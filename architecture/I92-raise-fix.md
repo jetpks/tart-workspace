@@ -238,35 +238,343 @@ high; peak-window flip owned by `bin/model-window.fish`).
 
 ## Specification
 
-<!-- WHAT / HOW — the full, self-contained delegation contract.
-Write + commit: `architect section raise-fix specification --from <file>`. -->
+# I92 specification — raise-fix (lane: core, repo: io-event)
 
-- **Objective** — what to build and why; cite **BRIEF §N** for durable context (e.g. `(BRIEF §3.1)`).
-- **Output format** — raw tables, numbers, commit SHAs, test output paths.
-- **Tool guidance** — exact verification commands for the target repo; the
-  APIs/formats/versions to verify against live dependencies before writing code.
-- **Boundaries** — may-touch / must-not-touch / out-of-scope; no placeholders;
-  no refactors beyond the task. (Frozen stack: cite `BRIEF §2`.)
-- **Lane plan** — 1–4 lanes, each declaring: target repo `repos/<repo>`,
-  file-touch set (overlap-checked), objective, output format, boundaries. The
-  machine-readable declaration lives in the fenced ```lanes block below — the single
-  frozen source of truth `architect freeze` records and `architect provision`
-  materializes.
-- **Effort** — per lane, set at dispatch: `architect dispatch --effort <level>`,
-  translated + clamped to the lane's harness, with one line of why (the
-  escalation keywords `think hard` … `ultrathink` still work in-prompt).
+## Objective
+
+Ship the upstream-ready fix for the caught unwoken-deferral swallow
+(plan `notes/plan-20261030T181034Z-io-event-raise-patch.md` ENTRY 2 —
+the plan's LAST entry; mechanism
+`architecture/I91-raise-mechanism.md`): the minimal blocked-gated
+wakeup patch, a deterministic sus regression test (RED on unpatched,
+GREEN on patched), the existing suite green at the new frozen
+literal, dual-platform frozen-protocol verification with a live
+unpatched control arm, and a PR body at
+`build/land/io-event-pr-body-<ts>.md` the owner can file. The lane
+lands on the fork's integration branch
+`project/io-event-raise-patch`.
+
+## Deliverable shape (frozen)
+
+ONE lane `core`, repo io-event, base `6cc4bfd`. Tracked-file
+deliverables (the lane worktree, uncommitted per the no-commit
+protocol — the integrator makes the lane commit):
+
+1. `ext/io/event/selector/selector.c` — the C fix (Law 1a).
+2. `ext/io/event/selector/selector.h` — ONLY if the Law-1a fallback
+   idiom needs a declaration (the primary idiom does not touch it).
+3. `lib/io/event/selector/select.rb` — the symmetric pure-ruby fix
+   (Law 1b).
+4. `test/io/event/selector.rb` — the regression test (Law 2).
+
+Space-tree deliverables:
+
+5. `build/I92-raise-fix-core/report.md` — the Builder Report
+   (sections frozen below).
+6. `build/I92-raise-fix-core/scratch/**` — every artifact the report
+   cites: the carried repro assets (copies, never edits of the I91
+   sources), per-arm env recipes, protocol machinery + logs +
+   firing JSONs + VERDICT files, the deterministic-leg logs, the
+   linux leg's recipe + record.
+7. `build/land/io-event-pr-body-<UTC ts>.md` — the PR body (Law 7).
+
+The report's sections, frozen, in order: `STATUS:` line; PHASE 0
+declarations; THE FIX (both diffs summarized, the dispatch-idiom
+choice + defense, itemize-and-defend); REGRESSION TEST (the shape,
+the RED evidence on unpatched, the GREEN evidence on patched);
+SUITE RECORD (before/after literals); DETERMINISTIC LEG (both arms'
+logs); DARWIN PROTOCOL RECORD (per-round tables: arm, batch, pin +
+loaded-from + BACKEND assertion lines, iterations, first-firing iter
+or clean, wall, firing JSON name); LINUX RECORD (recipe, verdict,
+same tables); PR BODY (path + the frozen inventory checklist);
+ENVIRONMENT (host + in-container; gem versions per arm; load
+averages; steal verification); ARTIFACT INDEX (every scratch file,
+one line each).
+
+## The laws
+
+**Law 0 — scope (the constraint law).** Touch ONLY the frozen touch
+set (lane plan below). No commits, no pushes, no branches, no `gh`,
+no upstream interaction. `repos/io-event` (canon) stays clean at
+`6cc4bfd…`; the lane worktree HEAD stays `6cc4bfd…` (no commits —
+work is uncommitted at the tree); `repos/tart` tracked tree frozen
+at `48c34de5…` (untracked `t90*` tolerated); both socketry clones
+read-only at their Grounds SHAs. NO rig-specific or tart-specific
+code in tracked files: the tracked diff must contain no `tart`
+(word-bounded), no `I91`/`I92` tokens, no `build/` paths — rig assets
+live ONLY under `build/I92-raise-fix-core/scratch/**`. No version
+bump, no `releases.md`, no CI/gemspec/rubocop config changes. All
+scratch gems in scratch GEM_HOMEs anchored on `Gem.default_dir` or
+inside the disposable container. NEVER nohup.
+
+**Law 1 — the fix (ONE frozen shape).** Two same-mechanism edits,
+nothing else:
+
+- **(a) C, `ext/io/event/selector/selector.c`:** in
+  `IO_Event_Selector_ready_push`, after `queue_push(backend,
+  waiting);`, add a blocked-gated wakeup. PRIMARY idiom
+  (spec-time-compiled, GREEN): a file-static `ID id_wakeup`
+  interned in `Init_IO_Event_Selector` (the `id_fileno`/`id_wait`
+  precedent) and
+
+  ```c
+  // If the selector is blocked in a system call, wake it so the
+  // entry is flushed promptly:
+  if (backend->blocked) {
+      rb_funcall(backend->self, id_wakeup, 0);
+  }
+  ```
+
+  (comment wording is the builder's house-style choice; the C
+  semantics are frozen). FALLBACK idiom, ONLY if the primary proves
+  unsound, itemize-and-defended in the report: a tiny shared C
+  dispatcher confined to selector.c (+ a declaration in selector.h).
+  Constraints either way: exactly ONE behavioral call site
+  (ready_push); kqueue.c / epoll.c / uring.c / pidfd.c BYTE-FROZEN;
+  no new or removed `rb_define_method`; no signature changes; no
+  behavior change when `blocked == 0` (reactor-side pushes
+  untouched); compiles clean via `bundle exec bake build` with zero
+  new warnings.
+- **(b) Ruby, `lib/io/event/selector/select.rb`:** `Select#push`
+  calls `wakeup` after enqueueing to `@ready` (the same mechanism in
+  the pure-ruby backend — Grounds). One-expression change, house
+  style; must not raise on any existing green path (the full suite
+  is the proof); the method's return value is unspecified
+  (callers ignore it — the C `push` returns `Qnil` today).
+- House style both files: tabs, existing comment idiom, MIT headers
+  and `frozen_string_literal` lines untouched.
+
+**Law 2 — the regression test (frozen contract).** In
+`test/io/event/selector.rb`, inside the shared
+`Selector = Sus::Shared("a selector")` block's `with "#wakeup"`
+section (near the existing wakeup tests), ONE new test whose
+description is byte-exact:
+
+```ruby
+it "wakes up when a fiber is pushed from another thread" do
+```
+
+Body contract (house style — tabs; the spec-time-proven shape):
+
+- a `FakeFiber` (the file's existing class); the pusher thread waits
+  `sleep(0.001) until main.status == "sleep"` (the interruptable.rb
+  house pattern — lands the push in the blocked window; the GVL
+  argument in Grounds makes this deterministic), then
+  `selector.push(fiber)` — NO explicit `selector.wakeup` (that is
+  the property under test);
+- `expect do selector.select(5) end.to have_duration(be < 1)` — the
+  core assertion (unpatched: parks the full 5 s → RED; patched:
+  the push wakes the blocked selector → ~ms → GREEN; the 5 s bound
+  also makes a wedged select impossible — bounded wall-time always);
+- then `selector.select(0)` (the next-entry flush dispatches the
+  pushed entry — Grounds probe 4) and `expect(fiber.count).to be ==
+  1`;
+- `ensure thread.join`.
+- EXACTLY 2 assertions per instantiation (the duration + the count)
+  → darwin suite growth exactly +3 runs / +6 assertions (KQueue,
+  Select, Debug instantiations). No skips, no backend guards — the
+  test runs on EVERY backend (the Select leg is why Law-1b exists).
+
+**Law 3 — the suite bar at the new literal.** `BUNDLE_GEMFILE=gems.rb
+bundle exec sus` at the patched tree: exactly **323 passed / 21
+skipped / 344 total** (the 1040-assertion shape was spec-time
+measured with exactly this fix+test; the gate greps the
+passed/skipped/total literal). Growth over base EXACTLY +3 — any
+other delta is a loud failure, never a silent re-freeze.
+
+**Law 4 — the deterministic leg (the ENTRY 1 seed, flipped).** Copy
+`build/I91-raise-mechanism/scratch/deterministic.rb` (READ-ONLY
+source — copy, never edit) into lane scratch. Run it against BOTH
+trees via the I91 path-gem recipe (scratch Gemfile `source` +
+`gem "async", "2.46.0"` + `gem "io-event", path: "<tree>"`, `GEM_PATH`
+anchored on `Gem.default_dir`, `-I<tree>/ext`, `mkdir -p
+/tmp/i91-cycles` first — the JSON path's dir): the CANON
+(`repos/io-event`, baked) run MUST print `SWALLOW_DETERMINISTIC`
+(the control — the construction still detects the defect); the LANE
+run MUST print `DELIVERED` (the cure). Logs preserved in scratch.
+Exit codes are INVERTED between the arms (0 = swallow, 1 =
+delivered) and pipelines mask them — redirect to log files and
+assert on the lines (Grounds probe 5).
+
+**Law 5 — the darwin frozen protocol (the fix A/B).** Rig =
+`repro.rb` + `classify_firing.rb` + `batch.sh`/`driver.sh`/
+`law4_state.rb` COPIED from
+`build/I91-raise-mechanism/scratch/` into lane scratch and adapted
+(read-only sources) to the two arms:
+
+- **Arm P (patched):** the lane worktree, bake-built; scratch
+  Gemfile path-pinning it; `-I<wt>/ext`; WANT_PIN=1.22.3 +
+  loaded-from-worktree + BACKEND=KQueue assertion lines in every
+  batch log.
+- **Arm C (control):** canon `repos/io-event` @ 6cc4bfd, bake-built;
+  same recipe; WANT_PIN=1.22.3 + loaded-from-canon + BACKEND lines.
+- Protocol (the I89/I91 discipline): interleaved rounds (one P batch
+  then one C batch), a batch = `repro.rb 100` under a 300 s wall
+  watchdog (TERM, KILL +2 s, mid-run vs exit-teardown classified from
+  the log tail), continuous 8-way `ruby -e 'loop {}'` steal (started
+  before round 1, verified 8-alive each round start, re-spawned if
+  lapsed, killed on EVERY exit path), firing JSONs copied into
+  `scratch/firings/<arm>-<batch>.json` IMMEDIATELY, classification by
+  the I91 Law-2 ring signature via the copied classifier
+  (ring-match = counted; anything else = ANOMALY — disclosed with
+  its ring, never counted). Sequential, same host, same session,
+  no other heavy work; NEVER nohup.
+- **Stop rule (frozen):** run rounds until BOTH hold — Arm P has ≥
+  **300 iterations with ZERO counted ring-match firings**, AND Arm C
+  has ≥ **2 counted ring-match firings** (the rig-still-reproduces
+  proof — a silent rig is not a fix). Caps: 10 rounds (1000
+  iterations) per arm.
+- **Terminal states (frozen):** `PATCH_VERIFIED` (both conditions
+  met) / `FIX_REFUTED` (ANY counted ring-match firing on Arm P —
+  loud AC failure, the preserved JSON is the evidence) /
+  `RIG_ROT` (Arm C short of 2 firings at its cap — an escalation,
+  NEVER a pass). Anomalies disclosed, never counted either arm.
+- Record: `scratch/results.tsv`, `scratch/protocol.log` (steal
+  verification + stop-rule trace), per-batch logs, firing JSONs, and
+  `scratch/VERDICT` with frozen fields:
+  `verdict=` / `patched_iterations=` / `patched_firings=` /
+  `control_iterations=` / `control_firings=` / `rounds=`.
+
+**Law 6 — the Linux leg (epoll), disposable container.** Adapt
+`build/I91-raise-mechanism/scratch/linux/` (`run_linux.sh` +
+`inner.sh`, copies in `scratch/linux/`, re-runnable verbatim by the
+judge): Apple `container` CLI, `container run --rm`, ONLY lane
+scratch mounted — NEVER the repo, NEVER the worktree. The PATCHED
+source enters as a disposable copy of the lane tree inside lane
+scratch (`scratch/linux/patched-io-event/`, mounted read-only;
+inside, copied to /tmp, `gem build io-event.gemspec` && `gem install
+--local ./io-event-1.22.3.gem` — the epoll ext compiles FROM SOURCE
+in-container, build log preserved). Control arm: `gem install
+io-event -v 1.22.3 --no-document` from rubygems (== canon bytes)
++ `gem install async -v 2.46.0`. Record image tag+digest and
+in-container `ruby -v`. WANT_PIN=1.22.3 + BACKEND=EPoll assertions
+both arms; 8-way IN-CONTAINER steal; same batch shape, watchdogs,
+classification, stop rule (P ≥ 300 clean iterations AND C ≥ 2
+counted firings; caps 10 rounds per arm; FIX_REFUTED / RIG_ROT
+identical). Control firing JSONs under `scratch/linux/` are named
+`C-*.json` (the frozen naming the gate greps); batch logs and the
+in-container patched build log live under `scratch/linux/results/`.
+`scratch/linux/VERDICT` fields: `verdict=` / `image=` /
+`ruby=` / `patched_iterations=` / `patched_firings=` /
+`control_iterations=` / `control_firings=`. Container privilege
+demands or pull failures: STOP and escalate — never improvise host
+config.
+
+**Law 7 — the PR body.** `build/land/io-event-pr-body-<UTC ts>.md`
+(one file; the lane also copies it into its scratch for the ARTIFACT
+INDEX). Frozen inventory, every item present:
+
+1. Title + one-paragraph summary (unwoken ready-queue deferral
+   behind a parked selector; fix = wake on push when blocked).
+2. The mechanism, line-level (from ENTRY 1):
+   `IO_Event_Selector_raise` selector.c:320 → `rb_fiber_raise`
+   refused cross-thread → `Cancel::Later` via `Scheduler#push` →
+   `IO_Event_Selector_ready_push` selector.c:323 without wakeup →
+   parked in kevent/epoll for the target's own park duration; the
+   `blocked` flag's documented purpose selector.h:99-101.
+3. The fix: diff summary of BOTH files (selector.c ready_push;
+   select.rb push), no API change, no behavior change outside the
+   swallow window.
+4. The regression test (its byte-exact description) + RED/GREEN
+   evidence.
+5. The verification table: darwin AND linux, control vs patched —
+   iterations, firings, rates — plus the deterministic leg
+   before/after (SWALLOW_DETERMINISTIC → DELIVERED).
+6. References: the owner-filed upstream issue as the PLACEHOLDER
+   token `<ISSUE-NUMBER>` (the owner files the issue first and fills
+   it — never fabricate a number); the dossier path
+   `build/I89-io-event-ab-forensics/scratch/upstream-dossier.md`;
+   the ENTRY 1 report `build/I91-raise-mechanism/report.md`.
+7. **The caveat (I91 verdict ruling #4, mandatory):** I89's firing
+   JSONs record `wrapped_selector: Select::Waiter` — disclosed
+   plainly; I91's mechanism work enforced native backends; the fix
+   covers BOTH the C backends and the pure-ruby Select backend.
+8. The 1.22.1 ≡ 1.22.3 note (the raise path is byte-identical
+   across the A/B pins; I91 darwin rates 3/83 vs 3/91).
+9. House honesty: no claim that async itself changes; the async-side
+   alternatives are discussion only.
+
+**Law 8 — escalation + honesty.** Any frozen Grounds fact
+contradicting the lane tree, container failures/privilege demands, a
+patched-arm ring-match firing (FIX_REFUTED), or a control shortfall
+(RIG_ROT): STOP and declare (PHASE 0 / report) — never silently
+adapt. All other deviations itemize-and-defend in the report. Every
+claim in the report backed by a preserved artifact.
+
+## Tool guidance (exact, spec-time-tested at `repos/io-event` @ 6cc4bfd)
+
+- House build/test (cwd = the tree): `BUNDLE_GEMFILE=gems.rb bundle
+  install --quiet && BUNDLE_GEMFILE=gems.rb bundle exec bake build &&
+  BUNDLE_GEMFILE=gems.rb bundle exec sus` → `320 passed 21 skipped
+  out of 341 total (1034 assertions)` at base; `323 … 344 … (1040)`
+  patched. Suite ~2 s; build ~5 s; artifacts gitignored.
+- Run one test file: `BUNDLE_GEMFILE=gems.rb bundle exec sus
+  test/io/event/selector.rb` (base 110/5/115-ish; patched 113/5/118 —
+  measured 113 passed / 5 skipped / 118 total (308 assertions)).
+- Path-gem arm recipe (verified this session both directions):
+  bake-build the tree; scratch Gemfile `source` +
+  `gem "async", "2.46.0"` + `gem "io-event", path: "<tree>"`;
+  `bundle install` with `GEM_PATH=<scratch>:$(ruby -e 'print
+  Gem.default_dir')`; run with `-I<tree>/ext`. WITHOUT the `-I`,
+  `require "IO_Event"` silently falls back to pure-ruby Select —
+  the BACKEND boot assertion is the guardrail; a Select-backend
+  protocol run is harness rot, never data.
+- Deterministic leg: `mkdir -p /tmp/i91-cycles` first; log files,
+  never piped `$?` (Grounds probe 5).
+- Steal: `w=1; pids=""; while [ $w -le 8 ]; do ruby -e 'loop {}' &
+  pids="$pids $!"; w=$((w + 1)); done` — killed on EVERY exit path.
+- Container preflight: `/opt/homebrew/bin/container system status`
+  (running at spec time; image already pulled — I91 leg).
+- I91 assets to copy (READ-ONLY sources):
+  `build/I91-raise-mechanism/scratch/{repro.rb,deterministic.rb,
+  classify_firing.rb,driver.sh,batch.sh,law4_state.rb}` and
+  `build/I91-raise-mechanism/scratch/linux/{run_linux.sh,inner.sh}`.
+
+## Boundaries
+
+- **May touch (lane worktree, uncommitted):**
+  `ext/io/event/selector/selector.c`,
+  `ext/io/event/selector/selector.h` (fallback idiom only),
+  `lib/io/event/selector/select.rb`, `test/io/event/selector.rb`.
+- **May touch (space tree):** `build/I92-raise-fix-core/scratch/**`,
+  `build/I92-raise-fix-core/report.md`,
+  `build/land/io-event-pr-body-*.md`.
+- **Must not touch:** every other tracked file anywhere — notably
+  `repos/io-event` canon (clean at `6cc4bfd…`), the lane worktree's
+  other files (kqueue/epoll/uring/pidfd C, version.rb, releases.md,
+  CI, gemspec, gems.rb), `repos/tart` (frozen `48c34de5…`), both
+  socketry clones, the I89/I91 scratch assets (read-only sources),
+  installed gem environments beyond scratch homes.
+- **Never:** commit, push, branch, `gh`/upstream interaction; nohup;
+  rig-specific or tart-specific bytes in tracked files; a
+  patched-arm firing or control shortfall reported as anything but
+  FIX_REFUTED / RIG_ROT; host config changes.
+
+## Lane plan
 
 ```lanes
-# One entry per lane (1–4). The frozen out-of-bounds contract: `architect freeze`
-# writes each into space.yaml (name, repo, touch_set); `architect provision raise-fix`
-# materializes the worktrees + lane branches. Remove the comment markers to activate.
-# - name: lane-a            # lane name (required)
-#   repo: my-repo           # target repo under repos/ (required)
-#   touch:                  # every file this lane may write, enumerated — no globs (required, non-empty)
-#     - lib/my_repo/foo.rb
-#     - lib/my_repo/bar.rb
-#     - test/my_repo_test.rb
+- name: core
+  repo: io-event
+  touch:
+    - ext/io/event/selector/selector.c
+    - ext/io/event/selector/selector.h
+    - lib/io/event/selector/select.rb
+    - test/io/event/selector.rb
+    - build/I92-raise-fix-core/scratch/**
+    - build/I92-raise-fix-core/report.md
+    - build/land/io-event-pr-body-*.md
 ```
+
+Landing: the integrator merges the lane onto the fork's integration
+branch **`project/io-event-raise-patch`** (created from `6cc4bfd`;
+the lane record's `integration_branch` is set accordingly at
+provision/integration — the driving session owns that mechanics).
+No pushes — the owner pushes and files the PR.
+
+Effort: high at dispatch (production C + a dual-platform measurement
+protocol with a frozen evidence standard; judgment confined to house
+style, the dispatch-idiom choice within the frozen pair, and
+protocol execution).
 
 ## Acceptance Criteria
 
