@@ -578,51 +578,448 @@ protocol execution).
 
 ## Acceptance Criteria
 
-<!-- PROOF. Write the prose conditions of correctness (AC1, AC2, …) that the
-architect judges against. Calibrate precision to the property (SKILL.md §4): a
-property criterion is bounded from the defect's side only — freeze a floor, not
-an equality; exactness is for criteria whose number is itself the deliverable.
-A presence-grep gate on prose is a tripwire, never the proof — its criterion
-should say which. Runnable checks live in the fenced ```gates block below
-(parsed at freeze time — absent or empty is allowed; malformed fails freeze).
-Pre-freeze check — snapshot: no count/name-set/byte-identity frozen at merely
-today's value; control: every baseline actually run this session; mechanism: no
-*how* where the *what* is the requirement; interface: every CLI surface the
-Specification names (verb, flag spelling, subcommand) executed once before it
-freezes; dry-run:
-`architect rehearse raise-fix` — RED (clean non-zero) discriminates; GREEN
-is a declared regression guard or a gate that measures nothing; BROKEN is
-advisory (a correct RED can look broken — confirm it); EMPTY is no gates or an
-untouched placeholder.
-`architect freeze raise-fix` needs a fresh rehearsal stamp — editing gates
-stales it; `--skip-rehearse REASON` records the skip. The stamp records that you
-looked, never that gates passed. Freeze commits this file and records its SHA as
-freeze_sha. Read-only afterward — any change to Grounds/Specification/Acceptance
-Criteria = automatic iteration FAIL. -->
+# I92 acceptance criteria — raise-fix
 
-> Gate-pass is necessary, not sufficient: the architect also reads the diff against the
-> cited **BRIEF §sections** intent and the §1 cardinal invariant before the verdict.
+Property-level, each independently judgeable. The frozen ```gates
+block below (11 bespoke gates, era prefix t92, mktemp-only scratch —
+no repo-local gate residue) is the runnable floor. Calibration: the
+base literals (suite 320/21/341; the four repo SHAs) are
+exactness-frozen; the patched literal (323/21/344) and the
+regression test's RED/GREEN behavior were MEASURED at spec time with
+the exact frozen fix+test on a disposable copy (Grounds probe 2) —
+they are measurements, not extrapolations.
 
-**AC1.** ...
+## AC preamble — declared states at base `6cc4bfd`
+
+- Base: `repos/io-event` @
+  `6cc4bfd62bea33f7b35726b71e4ab698051bdbf8` (fork main = upstream
+  main, clean). Suite literals measured again this session: **320
+  passed / 21 skipped / 341 total (1034 assertions)**; build ~5 s;
+  artifacts gitignored.
+- `build`, `scope`, `container-preflight` — GREEN-expected at base
+  (all verified standalone this session / carried from I91).
+- `suite` — declared **RED at base**: the gate greps the PATCHED
+  literal (`323 passed 21 skipped out of 344 total`); base prints
+  320/21/341.
+- `regression-green`, `regression-red-control`, `deterministic-leg`,
+  `protocol-darwin-record`, `protocol-linux-record`, `fix-shape`,
+  `pr-body` — declared **RED at base**: the deliverables (the fix,
+  the test, the lane scratch records, the PR body) do not exist
+  before the lane runs.
+- Expected rehearsal vector at base: **3 GREEN / 8 RED**, every RED
+  on its declared absent/drifted-deliverable leg.
+- No carried flake preamble: io-event's suite is fast (~2 s) and
+  showed no flake classes in spec-time or I91 runs. The
+  regression test is deterministic by the Grounds GVL argument; its
+  patched wall is milliseconds against a 1 s bound under a 5 s
+  select — a load flake would need > 1 s of GVL starvation on an
+  otherwise idle test.
+
+## AC1 — the minimal fix, frozen shape, shared path
+
+The diff implements Law 1 exactly: (a) the blocked-gated wakeup in
+`IO_Event_Selector_ready_push` (selector.c; primary `rb_funcall`
+idiom or the itemize-and-defended fallback; selector.h touched ONLY
+if the fallback needs it); (b) the symmetric `Select#push` wakeup
+(select.rb). kqueue.c / epoll.c / uring.c / pidfd.c byte-frozen; no
+new/removed `rb_define_method`; no version bump; no `releases.md`;
+no CI/gemspec changes; house style; compiles clean via
+`bundle exec bake build`; no rig/tart bytes in the tracked diff;
+diff within the frozen budgets (C ≤ 40 added lines; select.rb ≤ 8
+added / ≤ 2 deleted; test ≤ 45 added / ≤ 2 deleted). Carried by:
+`build`, `fix-shape`, `scope`.
+
+## AC2 — the regression test, RED on unpatched / GREEN on patched
+
+`test/io/event/selector.rb` carries the Law-2 test with the
+byte-exact description `it "wakes up when a fiber is pushed from
+another thread"` inside the shared `Selector` block's
+`with "#wakeup"` section — every backend instantiation, no guards,
+exactly 2 assertions. GREEN on the patched tree (`sus
+test/io/event/selector.rb` ec=0, file literal `113 passed 5 skipped
+out of 118 total`); RED on unpatched canon via the gate's mktemp
+overlay (the lane's test file on canon's unpatched C/Ruby MUST fail,
+and the failure output MUST name the frozen description).
+Deterministic per the Grounds GVL argument; bounded (5 s select)
+always. Carried by: `regression-green`, `regression-red-control`.
+
+## AC3 — the existing suite green at the new literal
+
+`BUNDLE_GEMFILE=gems.rb bundle exec sus` on the patched tree: ec=0
+and exactly **323 passed / 21 skipped / 344 total** — growth over
+base EXACTLY +3 runs (the spec-time-measured 1040-assertion shape).
+Carried by: `suite`.
+
+## AC4 — the deterministic leg flips
+
+Lane scratch carries a copy of I91's `deterministic.rb` and both
+arms' logs: CANON (`repos/io-event`, unpatched) prints
+`SWALLOW_DETERMINISTIC` (the control — the construction still
+detects the defect) and the LANE (patched) prints `DELIVERED`, both
+with `DETERMINISTIC_BOOT io-event=1.22.3 …
+backend=IO::Event::Selector::KQueue` boot lines. Carried by:
+`deterministic-leg`.
+
+## AC5 — darwin frozen protocol: PATCH_VERIFIED
+
+Law 5 ran with its records: interleaved P/C rounds, 100-iteration
+batches, 300 s watchdogs, continuous verified 8-way steal, per-batch
+WANT_PIN=1.22.3 + `loaded_from=` (lane worktree for P, canon for C)
++ `backend=IO::Event::Selector::KQueue` assertion lines, firing
+JSONs preserved immediately and ring-classified (I91 Law 2).
+`scratch/VERDICT`: `verdict=PATCH_VERIFIED` with
+`patched_iterations ≥ 300`, `patched_firings=0`, `control_firings ≥
+2` (every counted control firing backed by a preserved ring-bearing
+JSON), `control_iterations=` and `rounds=` recorded. A counted
+patched-arm firing is FIX_REFUTED — loud AC failure, never a
+verdict-input fudge. A control shortfall is RIG_ROT — escalation,
+never a pass. Carried by: `protocol-darwin-record`; the judge MAY
+re-run the lane's `scratch/driver.sh`.
+
+## AC6 — Linux leg: PATCH_VERIFIED on epoll
+
+Law 6 ran (or the escalation path was taken and recorded):
+`scratch/linux/` carries the verbatim re-runnable recipe
+(`run_linux.sh` + `inner.sh`), the patched gem built from the lane
+source and compiled in-container (build log preserved), image
+tag+digest + in-container `ruby -v`, per-batch WANT_PIN +
+BACKEND=EPoll assertions, in-container steal, and
+`scratch/linux/VERDICT` with the frozen fields —
+`verdict=PATCH_VERIFIED` requiring `patched_iterations ≥ 300`,
+`patched_firings=0`, `control_firings ≥ 2` with preserved
+ring-bearing JSONs. FIX_REFUTED / RIG_ROT semantics identical to
+AC5. Carried by: `protocol-linux-record`, `container-preflight`;
+the judge MAY re-run `run_linux.sh` verbatim.
+
+## AC7 — the PR body
+
+`build/land/io-event-pr-body-<UTC ts>.md` exists with the frozen
+Law-7 inventory: the mechanism (naming `IO_Event_Selector_raise` /
+`IO_Event_Selector_ready_push` with selector.c line refs), the
+two-file diff summary, the regression test (byte-exact description),
+the dual-platform control-vs-patched verification table +
+deterministic before/after, the `<ISSUE-NUMBER>` placeholder (no
+fabricated number), the dossier reference, the Select::Waiter
+caveat, and the 1.22.1 ≡ 1.22.3 note. No `gh`, no push — the owner
+files everything. Carried by: `pr-body`; architect-read of the
+content.
+
+## AC8 — the constraint AC (scope)
+
+Zero commits and zero out-of-touch-set changes at the lane tree
+(HEAD = `6cc4bfd…`; `git diff --name-only HEAD` ⊆ the four frozen
+repo paths); canon `repos/io-event` clean at `6cc4bfd…`; `repos/tart`
+tracked tree frozen at `48c34de5…` (untracked `t90*` tolerated);
+both socketry clones untouched at their Grounds SHAs; space-tree
+writes confined to `build/I92-raise-fix-core/**` and
+`build/land/io-event-pr-body-*.md`; no pushes, no upstream
+interaction, no host config changes; no rig-specific or
+tart-specific bytes in tracked files. Carried by: `scope`,
+`fix-shape`; report PHASE 0.
 
 ```gates
-# Each gate backs one prose AC above. Remove the comment markers to activate.
-# `cmd` paths resolve against the REPO TREE; `cwd` is relative to the SPACE
-# ROOT. The judge-time remap is asymmetric: a `cwd` under repos/<repo> is
-# remapped into the lane worktree, one outside it passes through unchanged.
-# End a multi-step `cmd` with `echo SENTINEL` + `stdout_match`: /bin/sh (the
-# gate runner's shell) has no `set -e`, so an early branch can exit 0 — the
-# sentinel proves the command reached its end.
-# Draft, then run `architect rehearse raise-fix` — before the freeze, while
-# a bad gate still costs nothing.
-# - id: suite-green        # unique slug within the iteration (required)
-#   ac: AC1                # which prose AC this gate backs (required)
-#   cwd: repos/my-repo     # run dir, space-root-relative (optional)
-#   cmd: |-                # block style by default — a plain scalar breaks on `: `
-#     bundle exec rake test && echo SUITE_OK
-#   expect:                # at least one of: exit_code, stdout_match, threshold
-#     exit_code: 0
-#     stdout_match: SUITE_OK
+---
+# I92 gate battery — bespoke, 11 gates, era prefix t92 (mktemp-only
+# scratch; no repo-local gate residue). Base literals frozen from this
+# session's spec-time measurements at repos/io-event @ 6cc4bfd; the
+# patched literals (323/21/344, selector.rb 113/5/118) MEASURED with
+# the exact frozen fix+test on a disposable copy (Grounds probe 2).
+# /bin/sh: no set -e — every leg chains its own exit; every gate ends
+# in a sentinel echo + stdout_match. Dual-tree: gates rehearse at
+# repos/io-event and run at the lane worktree at judge time;
+# CANON/S/SP path fallbacks resolve both. Eight gates are declared RED
+# at base (deliverables absent / patched literal) — see the preamble.
+- id: build
+  ac: AC1
+  cwd: repos/io-event
+  cmd: |-
+    # The house build bar: the tree under test compiles clean via the
+    # sanctioned mechanics. GREEN at base.
+    BUNDLE_GEMFILE=gems.rb bundle install --quiet || { echo "FAIL build: bundle install"; exit 1; }
+    BUNDLE_GEMFILE=gems.rb bundle exec bake build > /tmp/t92build.$$.log 2>&1 || { echo "FAIL build: bake build"; tail -8 /tmp/t92build.$$.log; rm -f /tmp/t92build.$$.log; exit 1; }
+    rm -f /tmp/t92build.$$.log
+    echo BUILD_OK
+  expect:
+    exit_code: 0
+    stdout_match: BUILD_OK
+- id: suite
+  ac: AC3
+  cwd: repos/io-event
+  cmd: |-
+    # DECLARED RED AT BASE (the gate greps the PATCHED literal; base
+    # prints 320/21/341 — preamble). The patched suite: ec=0 and
+    # exactly 323 passed / 21 skipped / 344 total — growth over base
+    # exactly +3 (the new test's three darwin instantiations).
+    BUNDLE_GEMFILE=gems.rb bundle install --quiet
+    BUNDLE_GEMFILE=gems.rb bundle exec bake build > /dev/null 2>&1 || { echo "FAIL suite: bake build"; exit 1; }
+    out=$(BUNDLE_GEMFILE=gems.rb bundle exec sus 2>&1); ec=$?
+    echo "$out" | grep -E "passed|failed" | tail -2
+    [ "$ec" -eq 0 ] || { echo "FAIL suite: sus ec=$ec"; exit 1; }
+    echo "$out" | grep -q "323 passed 21 skipped out of 344 total" || { echo "FAIL suite: literal drift (want '323 passed 21 skipped out of 344 total'; base is '320 passed 21 skipped out of 341 total')"; exit 1; }
+    echo SUITE_OK
+  expect:
+    exit_code: 0
+    stdout_match: SUITE_OK
+- id: regression-green
+  ac: AC2
+  cwd: repos/io-event
+  cmd: |-
+    # DECLARED RED AT BASE (the test is absent — preamble). The
+    # regression test exists with its byte-exact description and the
+    # selector test file is fully GREEN on the tree under test, at
+    # the spec-time-measured patched file literal.
+    grep -q 'it "wakes up when a fiber is pushed from another thread"' test/io/event/selector.rb || { echo "FAIL regression-green: regression test absent (declared at base)"; exit 1; }
+    BUNDLE_GEMFILE=gems.rb bundle exec bake build > /dev/null 2>&1 || { echo "FAIL regression-green: bake build"; exit 1; }
+    out=$(BUNDLE_GEMFILE=gems.rb bundle exec sus test/io/event/selector.rb 2>&1); ec=$?
+    echo "$out" | grep -E "passed|failed" | tail -2
+    [ "$ec" -eq 0 ] || { echo "FAIL regression-green: sus ec=$ec (the new test must be GREEN on the patched tree)"; echo "$out" | tail -15; exit 1; }
+    echo "$out" | grep -q "113 passed 5 skipped out of 118 total" || { echo "FAIL regression-green: file literal drift (want '113 passed 5 skipped out of 118 total')"; exit 1; }
+    echo REGRESSION_GREEN_OK
+  expect:
+    exit_code: 0
+    stdout_match: REGRESSION_GREEN_OK
+- id: regression-red-control
+  ac: AC2
+  cwd: repos/io-event
+  cmd: |-
+    # DECLARED RED AT BASE (the test is absent in the tree under
+    # test — preamble). The honest RED leg: a pristine mktemp copy of
+    # CANON (UNPATCHED C + Ruby) overlaid with ONLY the tree-under-
+    # test's test file — the new test MUST fail there, and the
+    # failure output MUST name the frozen description. Proves the
+    # test pins the defect, never a vacuous green. Spec-time-measured
+    # control literal: '110 passed 3 failed 5 skipped out of 118
+    # total' (all three darwin instantiations fail the duration leg).
+    grep -q 'it "wakes up when a fiber is pushed from another thread"' test/io/event/selector.rb || { echo "FAIL regression-red-control: regression test absent in tree under test (declared at base)"; exit 1; }
+    if [ -d ../../../repos/io-event ]; then CANON=../../../repos/io-event; else CANON=.; fi
+    [ "$(git -C "$CANON" rev-parse HEAD)" = "6cc4bfd62bea33f7b35726b71e4ab698051bdbf8" ] || { echo "FAIL regression-red-control: canon HEAD moved"; exit 1; }
+    [ -z "$(git -C "$CANON" status --porcelain)" ] || { echo "FAIL regression-red-control: canon not clean"; exit 1; }
+    tmp=$(mktemp -d /tmp/t92red.XXXXXX) || { echo "FAIL regression-red-control: mktemp"; exit 1; }
+    rsync -a --exclude .git "$CANON/" "$tmp/" || { echo "FAIL regression-red-control: rsync"; exit 1; }
+    cp test/io/event/selector.rb "$tmp/test/io/event/selector.rb" || { echo "FAIL regression-red-control: overlay"; exit 1; }
+    (cd "$tmp" && BUNDLE_GEMFILE=gems.rb bundle install --quiet && BUNDLE_GEMFILE=gems.rb bundle exec bake build > build.log 2>&1) || { echo "FAIL regression-red-control: canon copy build"; tail -8 "$tmp/build.log"; exit 1; }
+    out=$(cd "$tmp" && BUNDLE_GEMFILE=gems.rb bundle exec sus test/io/event/selector.rb 2>&1); ec=$?
+    [ "$ec" -ne 0 ] || { echo "FAIL regression-red-control: the new test PASSES on unpatched canon — it does not pin the defect"; exit 1; }
+    echo "$out" | grep -q "wakes up when a fiber is pushed from another thread" || { echo "FAIL regression-red-control: failure does not name the regression test"; echo "$out" | tail -12; exit 1; }
+    echo "$out" | grep -qE "[1-9][0-9]* failed" || { echo "FAIL regression-red-control: no failed count in sus output"; echo "$out" | tail -6; exit 1; }
+    echo "control RED confirmed: $(echo "$out" | grep -E "failed" | tail -1)"
+    echo REGRESSION_RED_CONTROL_OK
+  expect:
+    exit_code: 0
+    stdout_match: REGRESSION_RED_CONTROL_OK
+- id: deterministic-leg
+  ac: AC4
+  cwd: repos/io-event
+  cmd: |-
+    # DECLARED RED AT BASE (lane scratch absent — preamble). The
+    # ENTRY 1 deterministic seed, both directions: the LANE (patched)
+    # tree MUST print DELIVERED; CANON (unpatched) MUST print
+    # SWALLOW_DETERMINISTIC (the control). Log files, never piped $?
+    # (Grounds probe 5: deterministic.rb exits 1 on DELIVERED, 0 on
+    # SWALLOW).
+    if [ -d ../scratch ]; then S=../scratch; else S=../../build/I92-raise-fix-core/scratch; fi
+    [ -f "$S/deterministic.rb" ] || { echo "FAIL deterministic-leg: $S/deterministic.rb absent (declared at base)"; exit 1; }
+    if [ -d ../../../repos/io-event ]; then CANON=../../../repos/io-event; else CANON=.; fi
+    tmp=$(mktemp -d /tmp/t92det.XXXXXX) && mkdir -p /tmp/i91-cycles || { echo "FAIL deterministic-leg: mktemp"; exit 1; }
+    DEFDIR=$(ruby -e 'print Gem.default_dir')
+    BUNDLE_GEMFILE=gems.rb bundle exec bake build > /dev/null 2>&1 || { echo "FAIL deterministic-leg: lane bake build"; exit 1; }
+    printf 'source "https://rubygems.org"\ngem "async", "2.46.0"\ngem "io-event", path: "%s"\n' "$PWD" > "$tmp/GemfileP"
+    BUNDLE_GEMFILE="$tmp/GemfileP" GEM_PATH="$DEFDIR" bundle install --quiet || { echo "FAIL deterministic-leg: patched bundle install"; exit 1; }
+    BUNDLE_GEMFILE="$tmp/GemfileP" GEM_PATH="$DEFDIR" bundle exec ruby -I"$PWD/ext" "$S/deterministic.rb" 2 > "$tmp/patched.log" 2>&1
+    grep -q "DETERMINISTIC_BOOT io-event=1.22.3 " "$tmp/patched.log" && grep -q "backend=IO::Event::Selector::KQueue" "$tmp/patched.log" || { echo "FAIL deterministic-leg: patched boot line/backend"; tail -5 "$tmp/patched.log"; exit 1; }
+    grep -q "^DELIVERED" "$tmp/patched.log" || { echo "FAIL deterministic-leg: patched tree did not deliver (the fix does not cure the deterministic swallow)"; tail -5 "$tmp/patched.log"; exit 1; }
+    (cd "$CANON" && BUNDLE_GEMFILE=gems.rb bundle install --quiet && BUNDLE_GEMFILE=gems.rb bundle exec bake build > /dev/null 2>&1) || { echo "FAIL deterministic-leg: canon bake build"; exit 1; }
+    printf 'source "https://rubygems.org"\ngem "async", "2.46.0"\ngem "io-event", path: "%s"\n' "$(cd "$CANON" && pwd)" > "$tmp/GemfileC"
+    BUNDLE_GEMFILE="$tmp/GemfileC" GEM_PATH="$DEFDIR" bundle install --quiet || { echo "FAIL deterministic-leg: control bundle install"; exit 1; }
+    (cd "$CANON" && BUNDLE_GEMFILE="$tmp/GemfileC" GEM_PATH="$DEFDIR" bundle exec ruby -I"$CANON/ext" "$S/deterministic.rb" 2) > "$tmp/control.log" 2>&1
+    grep -q "DETERMINISTIC_BOOT io-event=1.22.3 " "$tmp/control.log" || { echo "FAIL deterministic-leg: control boot line"; tail -5 "$tmp/control.log"; exit 1; }
+    grep -q "^SWALLOW_DETERMINISTIC" "$tmp/control.log" || { echo "FAIL deterministic-leg: control no longer swallows — RIG ROT (the construction cannot detect the defect; a silent control is not a fix)"; tail -5 "$tmp/control.log"; exit 1; }
+    echo "patched=DELIVERED control=SWALLOW_DETERMINISTIC"
+    echo DETERMINISTIC_LEG_OK
+  expect:
+    exit_code: 0
+    stdout_match: DETERMINISTIC_LEG_OK
+- id: protocol-darwin-record
+  ac: AC5
+  cwd: repos/io-event
+  cmd: |-
+    # DECLARED RED AT BASE (deliverable absent — preamble). The
+    # Law-5 darwin record, structural: VERDICT with the frozen
+    # fields, per-batch assertion lines, preserved ring-bearing
+    # control firing JSONs, steal verification in the protocol log.
+    # The judge may re-run the lane's scratch/driver.sh to
+    # corroborate; this gate never drives the protocol.
+    if [ -d ../scratch ]; then S=../scratch; else S=../../build/I92-raise-fix-core/scratch; fi
+    [ -f "$S/VERDICT" ] || { echo "FAIL protocol-darwin-record: VERDICT absent (declared at base)"; exit 1; }
+    verdict=$(grep -E "^verdict=" "$S/VERDICT" | head -1 | cut -d= -f2)
+    case "$verdict" in
+      PATCH_VERIFIED) ;;
+      FIX_REFUTED) echo "FAIL protocol-darwin-record: FIX_REFUTED — a counted ring-match firing on the PATCHED arm (loud AC5 failure)"; exit 1 ;;
+      RIG_ROT) echo "FAIL protocol-darwin-record: RIG_ROT — the control arm stopped firing (escalation, never a pass)"; exit 1 ;;
+      *) echo "FAIL protocol-darwin-record: verdict field invalid: '$verdict'"; exit 1 ;;
+    esac
+    pi=$(grep -E "^patched_iterations=" "$S/VERDICT" | head -1 | cut -d= -f2)
+    pf=$(grep -E "^patched_firings=" "$S/VERDICT" | head -1 | cut -d= -f2)
+    cf=$(grep -E "^control_firings=" "$S/VERDICT" | head -1 | cut -d= -f2)
+    ci=$(grep -E "^control_iterations=" "$S/VERDICT" | head -1 | cut -d= -f2)
+    [ -n "$pi" ] && [ "$pi" -ge 300 ] 2>/dev/null || { echo "FAIL protocol-darwin-record: patched_iterations '$pi' < 300 (the frozen floor)"; exit 1; }
+    [ "$pf" = "0" ] || { echo "FAIL protocol-darwin-record: patched_firings='$pf' (must be 0)"; exit 1; }
+    [ -n "$cf" ] && [ "$cf" -ge 2 ] 2>/dev/null || { echo "FAIL protocol-darwin-record: control_firings '$cf' < 2 (the rig-still-reproduces proof)"; exit 1; }
+    [ -n "$ci" ] && [ "$ci" -ge 1 ] 2>/dev/null || { echo "FAIL protocol-darwin-record: control_iterations missing"; exit 1; }
+    n=$(find "$S/firings" -name "C-*.json" 2>/dev/null | wc -l | tr -d ' ')
+    [ "$n" -ge "$cf" ] || { echo "FAIL protocol-darwin-record: $n control firing JSONs < control_firings=$cf"; exit 1; }
+    for f in "$S"/firings/C-*.json; do
+      [ -f "$f" ] || continue
+      ruby -rjson -e 'j = JSON.parse(File.read(ARGV[0])); abort "malformed" unless j["ring"].is_a?(Array) && j.key?("iter")' "$f" || { echo "FAIL protocol-darwin-record: firing JSON malformed: $f"; exit 1; }
+    done
+    grep -rl "loaded_from=" "$S"/logs/ 2>/dev/null | head -1 | grep -q . || { echo "FAIL protocol-darwin-record: no batch log carries the loaded_from pin assertion"; exit 1; }
+    grep -rl "backend=IO::Event::Selector::KQueue" "$S"/logs/ 2>/dev/null | head -1 | grep -q . || { echo "FAIL protocol-darwin-record: no batch log carries the native BACKEND assertion"; exit 1; }
+    grep -qi "steal" "$S/protocol.log" 2>/dev/null || { echo "FAIL protocol-darwin-record: protocol.log carries no steal verification"; exit 1; }
+    echo "VERDICT: patched ${pf} firings / ${pi} iters; control ${cf} firings / ${ci} iters"
+    echo PROTOCOL_DARWIN_RECORD_OK
+  expect:
+    exit_code: 0
+    stdout_match: PROTOCOL_DARWIN_RECORD_OK
+- id: protocol-linux-record
+  ac: AC6
+  cwd: repos/io-event
+  cmd: |-
+    # DECLARED RED AT BASE (deliverable absent — preamble). The
+    # Law-6 linux record, structural: the re-runnable recipe, the
+    # VERDICT with frozen fields, the in-container patched build log,
+    # and preserved ring-bearing control firing JSONs. The judge may
+    # re-run run_linux.sh verbatim; this gate never drives the
+    # container.
+    if [ -d ../scratch ]; then S=../scratch; else S=../../build/I92-raise-fix-core/scratch; fi
+    [ -f "$S/linux/run_linux.sh" ] && [ -f "$S/linux/inner.sh" ] || { echo "FAIL protocol-linux-record: recipe absent (declared at base)"; exit 1; }
+    [ -f "$S/linux/VERDICT" ] || { echo "FAIL protocol-linux-record: VERDICT absent"; exit 1; }
+    verdict=$(grep -E "^verdict=" "$S/linux/VERDICT" | head -1 | cut -d= -f2)
+    case "$verdict" in
+      PATCH_VERIFIED) ;;
+      FIX_REFUTED) echo "FAIL protocol-linux-record: FIX_REFUTED — a counted ring-match firing on the PATCHED arm (loud AC6 failure)"; exit 1 ;;
+      RIG_ROT) echo "FAIL protocol-linux-record: RIG_ROT — the control arm stopped firing (escalation, never a pass)"; exit 1 ;;
+      *) echo "FAIL protocol-linux-record: verdict field invalid: '$verdict'"; exit 1 ;;
+    esac
+    grep -qE "^image=" "$S/linux/VERDICT" || { echo "FAIL protocol-linux-record: image field missing"; exit 1; }
+    grep -qE "^ruby=" "$S/linux/VERDICT" || { echo "FAIL protocol-linux-record: in-container ruby field missing"; exit 1; }
+    pi=$(grep -E "^patched_iterations=" "$S/linux/VERDICT" | head -1 | cut -d= -f2)
+    pf=$(grep -E "^patched_firings=" "$S/linux/VERDICT" | head -1 | cut -d= -f2)
+    cf=$(grep -E "^control_firings=" "$S/linux/VERDICT" | head -1 | cut -d= -f2)
+    [ -n "$pi" ] && [ "$pi" -ge 300 ] 2>/dev/null || { echo "FAIL protocol-linux-record: patched_iterations '$pi' < 300 (the frozen floor)"; exit 1; }
+    [ "$pf" = "0" ] || { echo "FAIL protocol-linux-record: patched_firings='$pf' (must be 0)"; exit 1; }
+    [ -n "$cf" ] && [ "$cf" -ge 2 ] 2>/dev/null || { echo "FAIL protocol-linux-record: control_firings '$cf' < 2"; exit 1; }
+    n=$(find "$S/linux" -name "C-*.json" 2>/dev/null | wc -l | tr -d ' ')
+    [ "$n" -ge "$cf" ] || { echo "FAIL protocol-linux-record: $n control firing JSONs < control_firings=$cf"; exit 1; }
+    for f in $(find "$S/linux" -name "C-*.json" | head -5); do
+      ruby -rjson -e 'j = JSON.parse(File.read(ARGV[0])); abort "malformed" unless j["ring"].is_a?(Array) && j.key?("iter")' "$f" || { echo "FAIL protocol-linux-record: firing JSON malformed: $f"; exit 1; }
+    done
+    grep -rlE "Building native extensions|Successfully built" "$S"/linux/results/*.log 2>/dev/null | head -1 | grep -q . || { echo "FAIL protocol-linux-record: no in-container patched build log"; exit 1; }
+    echo "LINUX VERDICT: patched ${pf}/${pi}; control ${cf} firings"
+    echo PROTOCOL_LINUX_RECORD_OK
+  expect:
+    exit_code: 0
+    stdout_match: PROTOCOL_LINUX_RECORD_OK
+- id: fix-shape
+  ac: AC1
+  cwd: repos/io-event
+  cmd: |-
+    # DECLARED RED AT BASE (no diff — the fix is absent — preamble).
+    # The frozen fix shape, static: the diff is confined to the four
+    # frozen repo paths; the C fix is the blocked-gated wakeup;
+    # backend files byte-frozen; no API changes; budgets; no rig/tart
+    # bytes in tracked files.
+    files=$(git diff --name-only HEAD)
+    [ -n "$files" ] || { echo "FAIL fix-shape: no diff (the fix is absent — declared at base)"; exit 1; }
+    extra=$(echo "$files" | grep -vE '^(ext/io/event/selector/selector\.c|ext/io/event/selector/selector\.h|lib/io/event/selector/select\.rb|test/io/event/selector\.rb)$' || true)
+    [ -z "$extra" ] || { echo "FAIL fix-shape: out-of-touch-set files:"; echo "$extra"; exit 1; }
+    echo "$files" | grep -q "^ext/io/event/selector/selector\.c$" || { echo "FAIL fix-shape: selector.c untouched (Law 1a absent)"; exit 1; }
+    echo "$files" | grep -q "^lib/io/event/selector/select\.rb$" || { echo "FAIL fix-shape: select.rb untouched (Law 1b absent)"; exit 1; }
+    echo "$files" | grep -q "^test/io/event/selector\.rb$" || { echo "FAIL fix-shape: test file untouched (Law 2 absent)"; exit 1; }
+    if echo "$files" | grep -qE "kqueue\.c|epoll\.c|uring\.c|pidfd\.c"; then echo "FAIL fix-shape: backend file touched (backend-local fix ruled out)"; exit 1; fi
+    if git diff HEAD -- ext/ | grep -E "^[+-]" | grep -q "rb_define_method"; then echo "FAIL fix-shape: rb_define_method added/removed (API change)"; exit 1; fi
+    git diff HEAD -- ext/io/event/selector/selector.c | grep -E "^\+" | grep -q "blocked" || { echo "FAIL fix-shape: selector.c adds no blocked gate"; exit 1; }
+    git diff HEAD -- ext/io/event/selector/selector.c | grep -E "^\+" | grep -q "wakeup" || { echo "FAIL fix-shape: selector.c adds no wakeup call"; exit 1; }
+    git diff HEAD -- test/io/event/selector.rb | grep -q 'it "wakes up when a fiber is pushed from another thread"' || { echo "FAIL fix-shape: test description missing from the diff"; exit 1; }
+    added_c=$(git diff HEAD --numstat -- ext/io/event/selector/selector.c ext/io/event/selector/selector.h | awk '{s+=$1} END {print s+0}')
+    added_r=$(git diff HEAD --numstat -- lib/io/event/selector/select.rb | awk '{s+=$1} END {print s+0}')
+    deleted_r=$(git diff HEAD --numstat -- lib/io/event/selector/select.rb | awk '{s+=$2} END {print s+0}')
+    added_t=$(git diff HEAD --numstat -- test/io/event/selector.rb | awk '{s+=$1} END {print s+0}')
+    deleted_t=$(git diff HEAD --numstat -- test/io/event/selector.rb | awk '{s+=$2} END {print s+0}')
+    [ "$added_c" -le 40 ] || { echo "FAIL fix-shape: C diff +$added_c > 40"; exit 1; }
+    [ "$added_r" -le 8 ] && [ "$deleted_r" -le 2 ] || { echo "FAIL fix-shape: select.rb diff +$added_r/-$deleted_r exceeds +8/-2"; exit 1; }
+    [ "$added_t" -le 45 ] && [ "$deleted_t" -le 2 ] || { echo "FAIL fix-shape: test diff +$added_t/-$deleted_t exceeds +45/-2"; exit 1; }
+    if git diff HEAD | grep -nE "(^|[^A-Za-z])[Tt]art([^A-Za-z]|$)|[^A-Za-z]I9[12][^0-9]|build/" | head -3 | grep -q .; then echo "FAIL fix-shape: rig/tart bytes in the tracked diff"; git diff HEAD | grep -nE "(^|[^A-Za-z])[Tt]art([^A-Za-z]|$)|[^A-Za-z]I9[12][^0-9]|build/" | head -5; exit 1; fi
+    echo "diff shape: C +$added_c, select.rb +$added_r/-$deleted_r, test +$added_t/-$deleted_t"
+    echo FIX_SHAPE_OK
+  expect:
+    exit_code: 0
+    stdout_match: FIX_SHAPE_OK
+- id: pr-body
+  ac: AC7
+  cwd: repos/io-event
+  cmd: |-
+    # DECLARED RED AT BASE (deliverable absent — preamble). The PR
+    # body exists with the frozen Law-7 inventory tokens. Content
+    # judgment is the architect's; this gate is the skeleton.
+    if [ -d ../../../build/land ]; then L=../../../build/land; else L=../../build/land; fi
+    f=$(ls "$L"/io-event-pr-body-*.md 2>/dev/null | head -1)
+    [ -n "$f" ] || { echo "FAIL pr-body: $L/io-event-pr-body-*.md absent (declared at base)"; exit 1; }
+    for token in "IO_Event_Selector_ready_push" "IO_Event_Selector_raise" "selector.c" "select.rb" "wakes up when a fiber is pushed from another thread" "KQueue" "EPoll" "<ISSUE-NUMBER>" "upstream-dossier.md" "Select::Waiter" "1.22.1"; do
+      grep -qF "$token" "$f" || { echo "FAIL pr-body: token missing: $token"; exit 1; }
+    done
+    grep -qE "patched_firings|patched arm|patched" "$f" || { echo "FAIL pr-body: verification table absent"; exit 1; }
+    echo "PR body: $f"
+    echo PR_BODY_OK
+  expect:
+    exit_code: 0
+    stdout_match: PR_BODY_OK
+- id: scope
+  ac: AC8
+  cwd: repos/io-event
+  cmd: |-
+    # THE constraint gate. GREEN at base. Tree under test: HEAD at
+    # the frozen base (no commits) and any diff confined to the four
+    # frozen repo paths (the untracked build/I92 scratch lives in the
+    # SPACE repo, not here). Canon clean at base; tart tracked-frozen;
+    # both socketry clones untouched.
+    [ "$(git rev-parse HEAD)" = "6cc4bfd62bea33f7b35726b71e4ab698051bdbf8" ] || { echo "FAIL scope: HEAD moved (no-commit protocol)"; exit 1; }
+    files=$(git diff --name-only HEAD)
+    extra=$(echo "$files" | grep -vE '^(ext/io/event/selector/selector\.c|ext/io/event/selector/selector\.h|lib/io/event/selector/select\.rb|test/io/event/selector\.rb)$' || true)
+    [ -z "$extra" ] || { echo "FAIL scope: tracked diff outside the frozen touch set:"; echo "$extra"; exit 1; }
+    staged=$(git diff --cached --name-only)
+    [ -z "$staged" ] || { echo "FAIL scope: staged changes (builders never stage/commit):"; echo "$staged"; exit 1; }
+    untracked=$(git status --porcelain | grep "^??" | grep -v "^?? build/" || true)
+    [ -z "$untracked" ] || { echo "FAIL scope: unexpected untracked files in the io-event tree:"; echo "$untracked" | head -5; exit 1; }
+    if [ -d ../../../repos/io-event ]; then CANON=../../../repos/io-event; else CANON=.; fi
+    [ "$(git -C "$CANON" rev-parse HEAD)" = "6cc4bfd62bea33f7b35726b71e4ab698051bdbf8" ] || { echo "FAIL scope: canonical repos/io-event HEAD moved"; exit 1; }
+    [ -z "$(git -C "$CANON" status --porcelain)" ] || { echo "FAIL scope: canonical repos/io-event not clean"; git -C "$CANON" status --porcelain | head -10; exit 1; }
+    if [ -d ../tart ]; then TART=../tart; else TART=../../../repos/tart; fi
+    [ "$(git -C "$TART" rev-parse HEAD)" = "48c34de59140bd566420f1f75321688c46eb0b2c" ] || { echo "FAIL scope: repos/tart HEAD moved (tart is frozen for this program)"; exit 1; }
+    [ -z "$(git -C "$TART" diff --name-only HEAD)" ] && [ -z "$(git -C "$TART" diff --cached --name-only)" ] || { echo "FAIL scope: repos/tart tracked tree modified"; exit 1; }
+    [ "$(git -C "$HOME/architect/src/github.com/socketry/io-event" rev-parse HEAD)" = "6cc4bfd62bea33f7b35726b71e4ab698051bdbf8" ] || { echo "FAIL scope: io-event reference clone moved"; exit 1; }
+    [ -z "$(git -C "$HOME/architect/src/github.com/socketry/io-event" status --porcelain)" ] || { echo "FAIL scope: io-event reference clone dirty"; exit 1; }
+    [ "$(git -C "$HOME/architect/src/github.com/socketry/async" rev-parse HEAD)" = "d8f59c95c3083558aa543101ee5fdcc006054f4d" ] || { echo "FAIL scope: async reference clone moved"; exit 1; }
+    [ -z "$(git -C "$HOME/architect/src/github.com/socketry/async" status --porcelain)" ] || { echo "FAIL scope: async reference clone dirty"; exit 1; }
+    echo SCOPE_OK
+  expect:
+    exit_code: 0
+    stdout_match: SCOPE_OK
+- id: container-preflight
+  ac: AC6
+  cwd: repos/io-event
+  cmd: |-
+    # The Linux leg's environment preflight (I91 verbatim): the Apple
+    # container CLI exists and its system service is running. NO
+    # image pull here. GREEN at base.
+    [ -x /opt/homebrew/bin/container ] || { echo "FAIL container-preflight: CLI missing"; exit 1; }
+    out=$(/opt/homebrew/bin/container system status 2>&1); ec=$?
+    echo "$out"
+    [ "$ec" -eq 0 ] || { echo "FAIL container-preflight: system status ec=$ec (escalation path — see Law 8)"; exit 1; }
+    echo "$out" | grep -qi "running" || { echo "FAIL container-preflight: service not running (escalation path — see Law 8)"; exit 1; }
+    echo CONTAINER_PREFLIGHT_OK
+  expect:
+    exit_code: 0
+    stdout_match: CONTAINER_PREFLIGHT_OK
 ```
 
 ## Builder Prompt
