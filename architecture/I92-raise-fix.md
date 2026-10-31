@@ -1208,11 +1208,396 @@ PATCHED arm is a loud FIX_REFUTED, never a pass.
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I92-raise-fix-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence raise-fix --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### core
+
+# I92 builder report — raise-fix (lane core, repo io-event)
+
+STATUS: COMPLETE_WITH_CONCERNS
+
+Concerns (each detailed in its section below):
+1. **The frozen `deterministic-leg` GATE has a latent path bug that makes it un-GREEN-able at the lane worktree (the judge-time cwd) — the deliverable it gates is GREEN and proven by preserved artifacts.** Gate line 7 resolves `S=../scratch` relative to the invoking cwd; line 21 runs the control leg inside `(cd "$CANON" && … ruby … "$S/deterministic.rb")`, so at the lane tree `$S` becomes `space/repos/scratch` (nonexistent) → `LoadError: No such file or directory -- ../scratch/deterministic.rb` → the gate's control-leg grep fails. Rehearsal never surfaced this because at the rehearsal cwd (`repos/io-event`) the gate dies earlier on its declared absent-deliverable leg. Supervisor ruling on record (contact_supervisor, 2026-10-31T03:5xZ, after one timeout + one retry): **gate stays frozen as written; this report documents the bug + evidence verbatim; judge rules intent-vs-text.** Evidence that the gated deliverable satisfies the gate's own assertions: (a) the gate's PATCHED leg passes verbatim at the lane tree; (b) the control leg re-run VERBATIM with `$S` resolved to its intended target prints `SWALLOW_DETERMINISTIC` (preserved: `scratch/logs/deterministic-control-absolute-path.log`); (c) both directions preserved: `scratch/logs/deterministic-patched.log` (`DELIVERED`, raw ec 1) and `scratch/logs/deterministic-control.log` (`SWALLOW_DETERMINISTIC`, raw ec 0).
+
+## PHASE 0 declarations
+
+Grounds verification (all at dispatch, before any edit or measurement):
+
+| Fact | Verified value | Verdict |
+|------|----------------|---------|
+| lane worktree HEAD | `6cc4bfd62bea33f7b35726b71e4ab698051bdbf8`, porcelain empty at dispatch | MATCH |
+| canon `repos/io-event` | `6cc4bfd62bea33f7b35726b71e4ab698051bdbf8`, porcelain empty (re-verified again at report time) | MATCH |
+| `repos/tart` | HEAD `48c34de59140bd566420f1f75321688c46eb0b2c`, tracked diff empty, only standing untracked `t90*` residue | MATCH |
+| socketry io-event clone | `6cc4bfd62bea33f7b35726b71e4ab698051bdbf8`, clean | MATCH |
+| socketry async clone | `d8f59c95c3083558aa543101ee5fdcc006054f4d`, clean | MATCH |
+| base suite literal at the lane tree | `320 passed 21 skipped out of 341 total (1034 assertions)`, ec 0, porcelain clean after `bake build` | MATCH (measured this session) |
+| container preflight | `container system status` = running, client 1.5.0; image `docker.io/library/ruby:4.0` digest `sha256:dd87233ce44e8362fed00a1fd590c01e3dd8f8eb0001ea4a2c8a071388e9185b` already present (Grounds probe 6) | MATCH |
+| host | macOS 26.7.1 arm64-darwin25, 16 cores, `ruby 4.0.9 (2026-10-23 revision 3e93b23afc) +PRISM` (ambient mise; no `.ruby-version`, no tracked lockfile) | MATCH |
+| Grounds line refs at the tree | `IO_Event_Selector_raise` selector.c:320, `IO_Event_Selector_ready_push` selector.c:323, `Init_IO_Event_Selector` selector.c:143, `blocked` doc selector.h:99-101; select.rb push :104-108 / wakeup :37-46; shared block :35, `with "#wakeup"` :102, instantiations :987 (constants loop) + :1056 (`Debug::Selector`) | MATCH |
+
+No frozen Grounds fact contradicted the tree. PHASE 0 disagreements with the task spec: **none** — the frozen fix shape, test contract, suite literals, budgets, and protocols are internally consistent and spec-time-measured; every literal I measured matched the frozen value exactly. Judgment calls made inside frozen discretion, itemized:
+
+1. **`static ID id_wakeup` placement** (Law 1a leaves house-style choice): declared adjacent to the existing `static VALUE rb_IO_Event_Selector` / `static ID id_process_wait` block at selector.c:134-136 — before `Init_IO_Event_Selector` (:143) per the spec-time gotcha; interned immediately after `id_process_wait = rb_intern("process_wait")`. The `id_fileno`/`id_wait` static-ID precedent followed.
+2. **New test placement**: appended as the LAST test inside `with "#wakeup"` (after "doesn't block when readying another fiber"), matching the frozen contract ("in the shared block's `with "#wakeup"` section").
+3. **Law-2 `main.status` poll**: implemented as `main = Thread.current` captured in the test body + `sleep(0.001) until main.status == "sleep"` — the interruptable.rb:57 house pattern applied to the main test thread (it reports "sleep" while parked in the native select on every backend, including pure-ruby Select).
+4. **selector.h NOT touched** (the primary `rb_funcall` idiom needs no declaration there) — the frozen boundary explicitly permits zero-change.
+5. **Linux arms run as two sequential disposable container runs** (patched, then control) rather than interleaved inside one run — see LINUX RECORD, deviation note D1 (gem-home isolation makes per-arm floors the clean adaptation of the frozen Law-6 stop rule).
+6. **Pre-protocol machinery smoke batches** (`P-R99`/`C-R99`, before the driver's `results.tsv` truncation): kept and disclosed in DARWIN PROTOCOL RECORD + ARTIFACT INDEX; their C-R99 firing JSON is a ring-MATCH control firing from the smoke batch, preserved at `scratch/firings/C-R99.json` (not counted in any VERDICT; protocol totals come exclusively from `scratch/results.tsv` R1-R3).
+
+## THE FIX
+
+Law 1, both halves, primary idioms (no fallback needed; selector.h untouched). Full diff = +30/−0 across three files (numstat: selector.c +7/−0, select.rb +3/−0, test/io/event/selector.rb +20/−0 — all inside the frozen budgets C ≤ +40, select.rb ≤ +8/−2, test ≤ +45/−2).
+
+**selector.c (+7):**
+
+```c
+ static VALUE rb_IO_Event_Selector = Qnil;
+ static ID id_process_wait;
++static ID id_wakeup;
+```
+```c
+ 	id_process_wait = rb_intern("process_wait");
++	id_wakeup = rb_intern("wakeup");
+```
+```c
+ 	queue_push(backend, waiting);
++	
++	// If the selector is currently blocked in a system call, wake it up so that the queued fiber is processed promptly. Otherwise, the entry may wait for the next unrelated wakeup (which may never come).
++	if (backend->blocked) {
++		rb_funcall(backend->self, id_wakeup, 0);
++	}
+ }
+```
+
+Dispatch-idiom choice: **PRIMARY** (`rb_funcall(backend->self, id_wakeup, 0)`; the file-static `ID` interned in `Init_IO_Event_Selector`, exactly the `id_fileno`/`id_wait` precedent). Defense of the primary: spec-time-compiled and suite-green (Grounds probe 2); KQueue/EPoll/URing all define `wakeup` on the selector object, so the polymorphic Ruby dispatch reaches the right backend wakeup with zero new C surface — no selector.h change, no function pointer table, no signature change, `rb_define_method` set untouched. Compiles with **zero new warnings** (`bake build` log grep -ic warning = 0; preserved at report-time only as the gate outcome `build` ec=0 — the build log itself is /tmp-volatile by gate design; the gate re-runs clean).
+
+Behavior when `blocked == 0` (reactor-side pushes, the hot path): unchanged — the gate is exactly `if (backend->blocked)`. kqueue.c/epoll.c/uring.c/pidfd.c byte-frozen (fix-shape gate: no backend file in the diff). No rig/tart/I9x/`build/` bytes in the tracked diff (fix-shape gate grep clean, re-verified by hand at report time).
+
+**select.rb (+3):**
+
+```ruby
+ 			# Append the given fiber into the ready list.
+ 			def push(fiber)
+ 				@ready.push(fiber)
++				
++				# If the selector is currently blocked, wake it up so that the fiber is resumed promptly:
++				wakeup
+ 			end
+```
+
+Same mechanism in the pure-ruby backend (Grounds: identical push/blocked/wakeup triad); `wakeup` returns true/false without raising; the method's return value stays unspecified (callers ignore it — the C `push` returns Qnil today).
+
+## REGRESSION TEST
+
+Law 2 contract, byte-exact description, in `test/io/event/selector.rb` inside the shared `Selector = Sus::Shared("a selector")` block's `with "#wakeup"` section (the +20 diff, verbatim):
+
+```ruby
+		it "wakes up when a fiber is pushed from another thread" do
+			fiber = FakeFiber.new
+			main = Thread.current
+			
+			thread = Thread.new do
+				sleep(0.001) until main.status == "sleep"
+				selector.push(fiber)
+			end
+			
+			expect do
+				selector.select(5)
+			end.to have_duration(be < 1)
+			
+			selector.select(0)
+			
+			expect(fiber.count).to be == 1
+		ensure
+			thread.join
+		end
+```
+
+Exactly 2 assertions per instantiation (duration + count); no skips, no backend guards — runs on EVERY backend (KQueue, Select, Debug on darwin; EPoll elsewhere). NO explicit `selector.wakeup` — that is the property under test. The `select(0)` leg exists because the wakeup returns the blocking select without flushing in-call (Grounds probe 4: the queued entry dispatches at the next select entry).
+
+**RED on unpatched** (my test file overlaid on a pristine mktemp rsync of canon, unpatched C+Ruby, `bake build` in the copy): `110 passed 3 failed 5 skipped out of 118 total (308 assertions)`, ec=1 — all three darwin instantiations fail the duration leg at ~5.00 s vs the `be < 1` bound, and the failure output names the frozen description. Preserved verbatim: `scratch/logs/red-control.log` (selected lines):
+
+```
+110 passed 3 failed 5 skipped out of 118 total (308 assertions)
+describe IO::Event::Selector::Select ... it wakes up when a fiber is pushed from another thread ...
+	expect 5.0053600003011525 to be < 1  ✗ assertion failed test/io/event/selector.rb:164
+describe IO::Event::Selector::KQueue ... ✗ 5.00094800023362 ...
+describe IO::Event::Debug::Selector ...  ✗ 5.002121000085026 ...
+```
+
+(The count assertion passes on unpatched because `select(0)` after the 5 s expiry flushes the queued entry — the defect is the 5 s PARK, which is exactly what fails.)
+
+**GREEN on patched**: file run `113 passed 5 skipped out of 118 total (308 assertions)` ec=0 (regression-green gate output, preserved in the SUITE RECORD below).
+
+Determinism (Grounds GVL argument, restated from the frozen spec, not re-derived): the pusher's C `push` needs the GVL; the selecting thread releases it only inside `IO_Event_Selector_blocking_operation` AFTER `blocked = 1`; the select-entry flush covers the pre-entry case. The status-poll lands the push in the blocked window with a 5 s margin; bounded wall-time always (select(5)).
+
+## SUITE RECORD
+
+| Run | Command (cwd = lane tree) | Result |
+|-----|---------------------------|--------|
+| base (pre-edit) | `BUNDLE_GEMFILE=gems.rb bundle install --quiet && BUNDLE_GEMFILE=gems.rb bundle exec bake build && BUNDLE_GEMFILE=gems.rb bundle exec sus` | `320 passed 21 skipped out of 341 total (1034 assertions)`, ec 0 |
+| patched (full) | same | **`323 passed 21 skipped out of 344 total (1040 assertions)`**, ec 0 — growth exactly +3 runs / +6 assertions |
+| patched (file) | `BUNDLE_GEMFILE=gems.rb bundle exec sus test/io/event/selector.rb` | `113 passed 5 skipped out of 118 total (308 assertions)`, ec 0 |
+| build | `BUNDLE_GEMFILE=gems.rb bundle exec bake build` | ec 0, zero warnings, porcelain clean after (artifacts gitignored) |
+
+Gate battery at the lane tree (all 11 extracted verbatim from the frozen ```gates block, run with cwd = lane worktree, 2026-10-31T03:4xZ):
+
+| Gate | ec | Key output |
+|------|----|-----------|
+| build | 0 | BUILD_OK |
+| suite | 0 | 323 passed 21 skipped out of 344 total (1040 assertions) / SUITE_OK |
+| regression-green | 0 | 113 passed 5 skipped out of 118 total (308 assertions) / REGRESSION_GREEN_OK |
+| regression-red-control | 0 | `control RED confirmed` (failure names the frozen description) / REGRESSION_RED_CONTROL_OK |
+| deterministic-leg | **1** | FAIL at the control leg: `No such file or directory -- ../scratch/deterministic.rb` — **the frozen gate's own path bug** (CONCERN 1; deliverable proven by artifacts, supervisor ruling on record) |
+| protocol-darwin-record | 0 | VERDICT: patched 0 firings / 300 iters; control 3 firings / 105 iters |
+| protocol-linux-record | 0 | LINUX VERDICT: patched 0/300; control 2 firings |
+| fix-shape | 0 | diff shape: C +7, select.rb +3/-0, test +20/-0 / FIX_SHAPE_OK |
+| pr-body | 0 | PR body: ../../../build/land/io-event-pr-body-20261031T032858Z.md / PR_BODY_OK |
+| scope | 0 | SCOPE_OK |
+| container-preflight | 0 | CONTAINER_PREFLIGHT_OK |
+
+10/11 GREEN; the 1 RED is CONCERN 1 (gate bug, not deliverable).
+
+## DETERMINISTIC LEG
+
+I91's `deterministic.rb` copied verbatim into lane scratch (read-only source, never edited). Recipe per the frozen Law 4 / path-gem arm recipe: scratch Gemfile (`source` + `gem "async", "2.46.0"` + `gem "io-event", path: <tree>`), `GEM_PATH` anchored on `Gem.default_dir`, `mkdir -p /tmp/i91-cycles` first, `-I<tree>/ext`, wait arg 2, output to LOG FILES (pipeline ec masking avoided; raw exit codes recorded here from the unpiped process).
+
+| Arm | Tree | Boot line | Outcome line | raw ec |
+|-----|------|-----------|--------------|--------|
+| patched (LANE) | lane worktree, bake-built | `DETERMINISTIC_BOOT io-event=1.22.3 async=2.46.0 backend=IO::Event::Selector::KQueue` | `DELIVERED (a wake flushed the deferral — not the deterministic swallow)` | 1 (delivered) |
+| control (CANON) | `repos/io-event` @ 6cc4bfd, bake-built | `DETERMINISTIC_BOOT io-event=1.22.3 async=2.46.0 backend=IO::Event::Selector::KQueue` | `SWALLOW_DETERMINISTIC cancel_returned=true cancelled_after=false ensure_ran=false target_alive=true` | 0 (swallow) |
+
+Logs preserved: `scratch/logs/deterministic-patched.log`, `scratch/logs/deterministic-control.log`. Control re-run through the frozen gate's own command shape with `$S` absolute (CONCERN 1 evidence): `scratch/logs/deterministic-control-absolute-path.log` — same `SWALLOW_DETERMINISTIC`.
+
+## DARWIN PROTOCOL RECORD
+
+Machinery (adapted from I91, copied read-only then adapted): `scratch/repro.rb` + `scratch/classify_firing.rb` VERBATIM copies; `scratch/batch.sh` adapted (arms P/C, loaded-from asserted on BOTH arms, batch ids `P-R<n>`/`C-R<n>`, firing JSONs `firings/P-R<n>.json`/`firings/C-R<n>.json` preserved IMMEDIATELY + ring-classified by the I91 Law-2 classifier); `scratch/law5_state.rb` (new; the I92 stop-rule evaluator: REFUTED on any counted P firing; YES at P ≥ 300 zero-firing AND C ≥ 2 counted; ROT/CAP_ANOMALY at the 10-round cap); `scratch/driver.sh` (interleaved P/C rounds, continuous 8-way `ruby -e 'loop {}'` steal started before round 1, verified 8-alive per round, re-spawned if lapsed, killed on every exit path via trap, VERDICT writer). Arms: P = lane worktree (path-gem, `-I<wt>/ext`, gemhomeP); C = canon `repos/io-event` @ 6cc4bfd (path-gem, `-I<canon>/ext`, gemhomeC). Both arms WANT_PIN=1.22.3 + loaded-from-tree assertion + native-KQueue boot assertion in every batch log. NEVER nohup; foreground throughout.
+
+Per-round table (protocol batches; `results.tsv` is the primary record):
+
+| Arm | Batch | Pin / loaded_from (batch log line) | Iterations | First-firing iter | Wall | Ring class | Firing JSON |
+|-----|-------|-----------------------------------|-----------|-------------------|------|-----------|-------------|
+| P | P-R1 | 1.22.3 / …/build/I92-raise-fix-core/wt | 100 | clean (BATCH_CLEAN, ec 0) | 24 s | — | — |
+| C | C-R1 | 1.22.3 / …/repos/io-event | 26 | 25 | 10 s | MATCH | firings/C-R1.json |
+| P | P-R2 | 1.22.3 / …/build/I92-raise-fix-core/wt | 100 | clean (BATCH_CLEAN, ec 0) | 24 s | — | — |
+| C | C-R2 | 1.22.3 / …/repos/io-event | 46 | 45 | 14 s | MATCH | firings/C-R2.json |
+| P | P-R3 | 1.22.3 / …/build/I92-raise-fix-core/wt | 100 | clean (BATCH_CLEAN, ec 0) | 24 s | — | — |
+| C | C-R3 | 1.22.3 / …/repos/io-event | 33 | 32 | 12 s | MATCH | firings/C-R3.json |
+
+Every batch body carries `REPRO_BOOT io-event=1.22.3 async=2.46.0 backend=IO::Event::Selector::KQueue ruby=ruby 4.0.9 … tart_free=true spin_rate=…it/ms`. Zero anomalies; all control firings ring-MATCH (classifier outputs in each batch log). Stop rule settled at round 3.
+
+**`scratch/VERDICT` (verbatim):**
+```
+verdict=PATCH_VERIFIED
+patched_iterations=300
+patched_firings=0
+control_iterations=105
+control_firings=3
+rounds=3
+```
+
+Steal verification (`scratch/protocol.log`): started before round 1, 8/8 alive at start; 8/8 at every round start (loads 2.25→8.14 1-min avg across rounds); killed at protocol end (`steal killed at protocol end`).
+
+Deviations / disclosures (itemize-and-defend):
+- **D0 (smoke batches)**: before launching the driver I smoke-tested both arms once (`batch.sh P 99` / `batch.sh C 99`) — P: 100 iters clean 25 s; C: fired iter 32, ring-MATCH, preserved `firings/C-R99.json` (+ logs `P-R99.log/.body`, `C-R99.log/.body`). The driver then truncated `results.tsv` per its frozen header-reset, so R99 TSV rows are not in the protocol record by design; the artifacts remain for inspection. Not counted anywhere.
+- The driver's stealer cleanup prints `Killed: 9` lines from the shell job tracker on the exit path (expected kill -9 of the 8 stealers; visible in the session transcript, harmless).
+
+## LINUX RECORD
+
+Recipe (adapted from I91's pair, both in `scratch/linux/`, re-runnable verbatim by the judge): `run_linux.sh` (host: preflight, refresh of the disposable patched-source copy `scratch/linux/patched-io-event/` = rsync of the lane tree minus .git/darwin build artifacts, image inspect, TWO sequential `container run --rm` arms, each mounting ONLY lane scratch — `/work` read-only, `scratch/linux/results` read-write at `/results`; NEVER the repo, NEVER the worktree) + `inner.sh <patched|control>` (inside: env record, install, WANT_PIN=1.22.3 + loaded-from + BACKEND=EPoll assertions on every batch, 8-way IN-CONTAINER steal with trap cleanup, 100-iter batches under 300 s watchdogs, per-arm stop floors, firing JSONs via the mount as `firings/P-R*.json`/`firings/C-R*.json`).
+
+- **Patched arm**: disposable copy → /tmp inside → signing metadata (`spec.cert_chain`/`spec.signing_key`) stripped from THE DISPOSABLE COPY ONLY (deviation D2 below) → `gem build io-event.gemspec` → `gem install --local ./io-event-1.22.3.gem --no-document` — the epoll native ext compiled FROM SOURCE in-container (build log preserved: `linux/results/build-io-event.log`, carries `Building native extensions. This could take a while...` + `Successfully installed io-event-1.22.3`).
+- **Control arm**: `gem install io-event -v 1.22.3 --no-document` from rubygems (== canon bytes per the frozen spec decision; the image pre-ships NO io-event — probed fresh container: empty `gem list io-event`) + async 2.46.0.
+
+Per-batch table (`linux/results/results.tsv` primary):
+
+| Arm | Batch | Pin / loaded_from | Iterations | First-firing iter | Wall | Ring class | Firing JSON |
+|-----|-------|-------------------|-----------|-------------------|------|-----------|-------------|
+| P | P-R1 | 1.22.3 / /usr/local/bundle/gems/io-event-1.22.3 | 100 | clean (ec 0) | 26 s | — | — |
+| P | P-R2 | 1.22.3 / same | 100 | clean (ec 0) | 26 s | — | — |
+| P | P-R3 | 1.22.3 / same | 100 | clean (ec 0) | 27 s | — | — |
+| C | C-R1 | 1.22.3 / /usr/local/bundle/gems/io-event-1.22.3 | 36 | 35 | 12 s | MATCH | firings/C-R1.json |
+| C | C-R2 | 1.22.3 / same | 22 | 21 | 10 s | MATCH | firings/C-R2.json |
+
+Every batch log carries `REPRO_BOOT io-event=1.22.3 async=2.46.0 backend=IO::Event::Selector::EPoll ruby=ruby 4.0.9 … [aarch64-linux] tart_free=true spin_rate=…it/ms` + the pin probe line. All control firings ring-MATCH. Steal: 8-way in-container, started/killed per arm (`linux/results/linux-protocol.log`).
+
+**`scratch/linux/VERDICT` (verbatim):**
+```
+verdict=PATCH_VERIFIED
+image=docker.io/library/ruby:4.0 digest=sha256:dd87233ce44e8362fed00a1fd590c01e3dd8f8eb0001ea4a2c8a071388e9185b
+ruby=ruby 4.0.9 (2026-10-23 revision 3e93b23afc) +PRISM [aarch64-linux]
+patched_iterations=300
+patched_firings=0
+control_iterations=58
+control_firings=2
+```
+
+Image digest identical to the Grounds probe 6 record. In-container kernel 6.18.15 aarch64, nproc=5 (`linux/results/environment.txt`).
+
+Deviations (itemize-and-defend):
+- **D1 (two sequential container runs, not in-container interleaving)**: the two arms install the same gem version (1.22.3) into the same in-container gem home; one run cannot hold both without GEM_HOME isolation tricks. Law 6 freezes per-arm batch shape/watchdogs/classification/stop rule and the `C-*.json` naming — all preserved — and does not freeze linux-side interleaving (that is Law 5's darwin discipline). Arms ran back-to-back, same host, same session, same image, no other heavy work; gem shadowing is structurally impossible this way, which the loaded-from assertions corroborate.
+- **D2 (signing metadata stripped from the disposable copy)**: `gem build io-event.gemspec` on an unmodified copy FAILS in-container — `Errno::ENOENT: No such file or directory @ rb_sysopen - /root/.gem/socketry-release.pem` (Gem::Security::Signer#initialize; captured in `linux/run_linux.log` from the probe run). The upstream release signing key cannot and must not exist in a disposable container. The strip touches the disposable scratch copy ONLY; the tracked gemspec is byte-untouched. The frozen recipe's build commands (`gem build` + `gem install --local`) run literally.
+- The patched-source copy refresh (`rsync --delete`) runs host-side on every `run_linux.sh` invocation, so a judge re-run measures the current lane tree bytes.
+
+## PR BODY
+
+Path: `build/land/io-event-pr-body-20261031T032858Z.md` — the ONLY `io-event-pr-body-*.md` in `build/land/` (verified: glob returns exactly one). Copy for the ARTIFACT INDEX: `scratch/pr-body-final.md`.
+
+Frozen Law-7 inventory checklist:
+
+| # | Item | Present |
+|---|------|---------|
+| 1 | Title + one-paragraph summary (unwoken ready-queue deferral behind a parked selector; fix = wake on push when blocked) | ✓ |
+| 2 | Mechanism line-level (`IO_Event_Selector_raise` selector.c:320 → refused cross-thread → `Cancel::Later` via `Scheduler#push` → `IO_Event_Selector_ready_push` selector.c:323 without wakeup → parked for the target's own park; `blocked` documented purpose selector.h:99-101) | ✓ |
+| 3 | Both-file diff summary (selector.c ready_push; select.rb push), no API change, no behavior change outside the swallow window | ✓ |
+| 4 | Regression test (byte-exact description) + RED/GREEN evidence | ✓ |
+| 5 | Dual-platform control-vs-patched table (darwin AND linux, iterations/firings/rates) + deterministic before/after (`SWALLOW_DETERMINISTIC` → `DELIVERED`) | ✓ |
+| 6 | `<ISSUE-NUMBER>` placeholder (no fabricated number) + dossier reference (`build/I89-io-event-ab-forensics/scratch/upstream-dossier.md`) + ENTRY 1 report (`build/I91-raise-mechanism/report.md`) | ✓ |
+| 7 | `Select::Waiter` caveat (I91 verdict ruling #4, mandatory; fix covers BOTH C backends and pure-ruby Select) | ✓ |
+| 8 | 1.22.1 ≡ 1.22.3 note (raise path byte-identical across A/B pins; darwin rates 3/83 vs 3/91) | ✓ |
+| 9 | House honesty: no claim async changes; async-side alternatives as discussion only | ✓ |
+
+## ENVIRONMENT
+
+- Host: macOS 26.7.1 (arm64-darwin25), 16 cores, 128 GB; `ruby 4.0.9 (2026-10-23 revision 3e93b23afc) +PRISM` (ambient mise). Load averages: darwin protocol rounds 2.25 / 5.81 / 8.14 (1-min, under the 8-way steal); at report time 1.54 2.23 2.64.
+- Gem versions per arm (all asserted in preserved logs):
+  - darwin P: io-event **1.22.3** loaded from the lane worktree (path gem + `-I<wt>/ext`) + async 2.46.0 (scratch GemfileP/gemhomeP).
+  - darwin C: io-event **1.22.3** loaded from `repos/io-event` (path gem + `-I<canon>/ext`) + async 2.46.0 (scratch GemfileC/gemhomeC).
+  - linux P: io-event **1.22.3** installed from the in-container `gem build` of the lane source (`/usr/local/bundle/gems/io-event-1.22.3`) + async 2.46.0.
+  - linux C: io-event **1.22.3** from rubygems (`/usr/local/bundle/gems/io-event-1.22.3`) + async 2.46.0.
+  - deterministic/red-control legs: same path-gem recipes; boot lines record io-event=1.22.3 async=2.46.0 backend=KQueue (all four logs preserved).
+- Container: Apple `container` CLI 1.5.0, system running; image `docker.io/library/ruby:4.0` digest `sha256:dd87233ce44e8362fed00a1fd590c01e3dd8f8eb0001ea4a2c8a071388e9185b` (== Grounds probe 6); in-container `ruby 4.0.9 (2026-10-23 revision 3e93b23afc) +PRISM [aarch64-linux]`, kernel 6.18.15 aarch64, nproc=5; mounts: scratch → /work (ro), scratch/linux/results → /results (rw).
+- Steal verification: darwin — 8/8 `ruby -e 'loop {}'` stealers alive at protocol start and at every round start, killed on every exit path (`scratch/protocol.log`); linux — 8-way IN-CONTAINER per arm, started/killed per arm (`scratch/linux/results/linux-protocol.log`).
+
+## ARTIFACT INDEX
+
+| Artifact | One line |
+|----------|----------|
+| `scratch/repro.rb` | I91's Law-1 rig, VERBATIM copy (WANT_PIN/FIRING_JSON/REPRO_BOOT/BATCH_CLEAN/FIRING contract) |
+| `scratch/deterministic.rb` | I91's deterministic swallow, VERBATIM copy (the Law-4 seed) |
+| `scratch/classify_firing.rb` | I91's Law-2 ring classifier, VERBATIM copy (exit 0 MATCH / 1 ANOMALY / 2 malformed) |
+| `scratch/batch.sh` | I92 batch runner: arms P/C, pin+loaded-from assertions BOTH arms, 300 s watchdog, immediate firing preservation, TSV record |
+| `scratch/law5_state.rb` | I92 stop-rule evaluator (REFUTED / YES / ROT / CAP_ANOMALY / NO) |
+| `scratch/driver.sh` | interleaved P/C rounds under 8-way steal, traps, VERDICT writer |
+| `scratch/GemfileP` / `GemfileC` (+ `.lock`) | path-gem arm recipes (lane worktree / canon) |
+| `scratch/gemhomeP/` / `gemhomeC/` | scratch GEM_HOMEs anchored on Gem.default_dir |
+| `scratch/results.tsv` | darwin protocol records, 6 batches (P-R1..3, C-R1..3) |
+| `scratch/protocol.log` | darwin protocol log (steal verification 8/8, per-round state, stop-rule trace, VERDICT write) |
+| `scratch/VERDICT` | darwin verdict: PATCH_VERIFIED, P 0/300, C 3/105, rounds=3 |
+| `scratch/logs/P-R1..3.log` + `.body`, `C-R1..3.log` + `.body` | per-batch logs (pin/loaded-from lines, REPRO_BOOT, TALLY, classification) + raw bodies |
+| `scratch/logs/P-R99.log` + `.body`, `C-R99.log` + `.body` | pre-protocol machinery smoke batches (disclosure D0) |
+| `scratch/firings/C-R1.json`, `C-R2.json`, `C-R3.json` | preserved darwin control firing rings (all ring-MATCH) |
+| `scratch/firings/C-R99.json` | smoke-batch control firing (ring-MATCH; not counted in any VERDICT) |
+| `scratch/logs/red-control.log` | RED evidence: my test file on unpatched canon overlay — 110 passed 3 failed 5 skipped out of 118 |
+| `scratch/logs/deterministic-patched.log` | LANE tree → `DELIVERED` (raw ec 1) + DETERMINISTIC_BOOT |
+| `scratch/logs/deterministic-control.log` | CANON → `SWALLOW_DETERMINISTIC` (raw ec 0) + DETERMINISTIC_BOOT |
+| `scratch/logs/deterministic-control-absolute-path.log` | the frozen gate's control leg re-run verbatim with `$S` absolute → `SWALLOW_DETERMINISTIC` (CONCERN 1 evidence) |
+| `scratch/linux/run_linux.sh` | host recipe (verbatim judge re-runnable): preflight, copy refresh, 2 container arms, VERDICT merge |
+| `scratch/linux/inner.sh` | in-container runner (patched/control modes): build-or-install, assertions, steal, batches, per-arm state |
+| `scratch/linux/patched-io-event/` | disposable patched-source copy (refreshed per run by run_linux.sh; darwin build artifacts excluded) |
+| `scratch/linux/VERDICT` | linux verdict: PATCH_VERIFIED + image digest + in-container ruby + P 0/300 + C 2/58 |
+| `scratch/linux/image-inspect.txt` | image tag + digest record |
+| `scratch/linux/run_linux.log` | host-side leg log incl. the signing-key ENOENT probe evidence (D2) |
+| `scratch/linux/results/image.txt` | image + digest (verbatim fields) |
+| `scratch/linux/results/environment.txt` | per-arm in-container ruby/uname/nproc |
+| `scratch/linux/results/build-io-event.log` | patched gem built in-container, epoll ext from source ("Building native extensions…", "Successfully installed io-event-1.22.3") |
+| `scratch/linux/results/build-control.log` | control arm rubygems install log |
+| `scratch/linux/results/results.tsv` | linux per-batch records (P-R1..3, C-R1..2) |
+| `scratch/linux/results/linux-protocol.log` | in-container steal + stop-rule trace |
+| `scratch/linux/results/patched.state` / `control.state` | per-arm floors (ok=YES iters=300 firings=0 / ok=YES iters=58 firings=2) |
+| `scratch/linux/results/logs/*.log` + `.body` | linux batch logs (REPRO_BOOT backend=EPoll, pin lines) + raw bodies |
+| `scratch/linux/results/firings/C-R1.json`, `C-R2.json` | preserved linux control firing rings (both ring-MATCH) |
+| `scratch/pr-body-final.md` | copy of the final PR body (Law 7 index copy) |
+| `build/land/io-event-pr-body-20261031T032858Z.md` | the PR body (exactly one `io-event-pr-body-*.md` at report time) |
+| `build/I92-raise-fix-core/report.md` | this report |
+
+## Scope-zero end-state (report time)
+
+Lane worktree: HEAD `6cc4bfd62bea33f7b35726b71e4ab698051bdbf8`, NO commits, nothing staged, tracked diff = exactly `ext/io/event/selector/selector.c` (+7), `lib/io/event/selector/select.rb` (+3), `test/io/event/selector.rb` (+20); `ext/io/event/selector/selector.h` untouched (primary idiom). Canon `repos/io-event` clean at `6cc4bfd…`; `repos/tart` tracked-frozen at `48c34de5…` (standing `t90*` untracked only); both socketry clones at their Grounds SHAs, clean. No pushes, no `gh`, no branches, no host config changes; container images left in place (sanctioned). Tracked diff contains zero `tart`/`I91`/`I92`/`build/` bytes (fix-shape gate + manual grep).
+
+```acceptance-report
+{
+  "criteriaSatisfied": [
+    {
+      "id": "criterion-1",
+      "status": "satisfied",
+      "evidence": "Concise result: all seven deliverables landed and measured — fix (selector.c +7, select.rb +3, primary rb_funcall idiom, zero warnings), regression test (+20, byte-exact description, 2 assertions, every backend), suite 323/21/344 (1040) GREEN, deterministic leg flipped both directions, darwin PATCH_VERIFIED (P 0/300, C 3/105 ring-MATCH), linux PATCH_VERIFIED (P 0/300, C 2/58 ring-MATCH), PR body with the full 9-item inventory. Residual risks: (1) the frozen deterministic-leg gate has a latent relative-path bug un-GREEN-able at the lane worktree (judge-time cwd) — deliverable proven by preserved artifacts, supervisor ruled gate-stays-frozen + document + judge rules intent-vs-text; (2) linux arms ran as two sequential disposable runs rather than in-container interleaved (deviation D1, disclosed); (3) signing metadata stripped from the disposable in-container gemspec copy only (deviation D2, tracked gemspec untouched)."
+    }
+  ],
+  "changedFiles": [
+    "build/I92-raise-fix-core/wt/ext/io/event/selector/selector.c",
+    "build/I92-raise-fix-core/wt/lib/io/event/selector/select.rb",
+    "build/I92-raise-fix-core/wt/test/io/event/selector.rb",
+    "build/I92-raise-fix-core/scratch/** (protocol machinery, logs, firings, verdicts, recipes)",
+    "build/I92-raise-fix-core/report.md",
+    "build/land/io-event-pr-body-20261031T032858Z.md"
+  ],
+  "testsAddedOrUpdated": [
+    "build/I92-raise-fix-core/wt/test/io/event/selector.rb — it \"wakes up when a fiber is pushed from another thread\" in the shared Selector block's with \"#wakeup\" section"
+  ],
+  "commandsRun": [
+    {
+      "command": "BUNDLE_GEMFILE=gems.rb bundle exec bake build && BUNDLE_GEMFILE=gems.rb bundle exec sus (lane tree)",
+      "result": "passed",
+      "summary": "build ec 0 zero warnings; suite 323 passed 21 skipped out of 344 total (1040 assertions)"
+    },
+    {
+      "command": "BUNDLE_GEMFILE=gems.rb bundle exec sus test/io/event/selector.rb",
+      "result": "passed",
+      "summary": "113 passed 5 skipped out of 118 total (308 assertions)"
+    },
+    {
+      "command": "regression-red-control overlay: lane test file on pristine canon rsync copy",
+      "result": "passed",
+      "summary": "110 passed 3 failed 5 skipped out of 118 total; all 3 darwin instantiations fail the duration leg at ~5.0s; failure names the frozen description"
+    },
+    {
+      "command": "deterministic.rb via path-gem recipe, both trees",
+      "result": "passed",
+      "summary": "LANE DELIVERED (ec 1); CANON SWALLOW_DETERMINISTIC (ec 0); boot lines backend=KQueue io-event=1.22.3"
+    },
+    {
+      "command": "scratch/driver.sh (interleaved P/C rounds, 8-way steal)",
+      "result": "passed",
+      "summary": "PATCH_VERIFIED at round 3: P 300 iters 0 firings; C 3 counted ring-MATCH firings / 105 iters"
+    },
+    {
+      "command": "scratch/linux/run_linux.sh (two disposable container arms)",
+      "result": "passed",
+      "summary": "PATCH_VERIFIED: P 300 iters 0 firings (EPoll compiled from source in-container); C 2 counted ring-MATCH firings / 58 iters"
+    },
+    {
+      "command": "frozen 11-gate battery at the lane worktree (extracted verbatim from architecture/I92-raise-fix.md)",
+      "result": "passed",
+      "summary": "10/11 GREEN; deterministic-leg RED solely on the gate's own relative-path bug (control leg cd's to canon then resolves S=../scratch); gate's patched leg passes; control leg with S absolute prints SWALLOW_DETERMINISTIC"
+    },
+    {
+      "command": "scope verification: git rev-parse/status at worktree, canon, tart, both socketry clones",
+      "result": "passed",
+      "summary": "worktree HEAD 6cc4bfd, 3-file diff, nothing staged; canon clean; tart 48c34de t90-only; clones at Grounds SHAs clean"
+    }
+  ],
+  "validationOutput": [
+    "suite: 323 passed 21 skipped out of 344 total (1040 assertions) — growth exactly +3/+6 over base 320/21/341 (1034)",
+    "file: 113 passed 5 skipped out of 118 total (308 assertions)",
+    "red-control: 110 passed 3 failed 5 skipped out of 118 total (308 assertions)",
+    "fix-shape: diff shape: C +7, select.rb +3/-0, test +20/-0 (budgets C<=+40, ruby<=+8/-2, test<=+45/-2)",
+    "scratch/VERDICT: verdict=PATCH_VERIFIED patched_iterations=300 patched_firings=0 control_iterations=105 control_firings=3 rounds=3",
+    "scratch/linux/VERDICT: verdict=PATCH_VERIFIED image=docker.io/library/ruby:4.0 digest=sha256:dd87233ce44e8362fed00a1fd590c01e3dd8f8eb0001ea4a2c8a071388e9185b ruby=4.0.9 aarch64-linux patched_iterations=300 patched_firings=0 control_iterations=58 control_firings=2"
+  ],
+  "residualRisks": [
+    "frozen deterministic-leg gate cannot pass at the lane worktree (its own relative-path bug, CONCERN 1) — judge must rule intent-vs-text using the preserved artifacts",
+    "linux arms sequential not interleaved (D1) and in-container signing strip on the disposable copy (D2) — both itemized-and-defended in the report",
+    "pre-protocol smoke batch artifacts (R99, incl. firings/C-R99.json) retained and disclosed; excluded from all VERDICT counts by design"
+  ],
+  "noStagedFiles": true,
+  "diffSummary": "io-event lane tree, uncommitted on 6cc4bfd: selector.c +7 (blocked-gated rb_funcall wakeup in IO_Event_Selector_ready_push via static id_wakeup interned in Init), select.rb +3 (Select#push calls wakeup after enqueue), test/io/event/selector.rb +20 (the frozen regression test, shared examples, every backend); selector.h untouched; kqueue/epoll/uring/pidfd byte-frozen; zero tracked bytes outside the four-path touch set",
+  "reviewFindings": [
+    "blocker (gate, not deliverable): architecture/I92-raise-fix.md AC block, deterministic-leg gate lines 'S=../scratch' + '(cd \"$CANON\" && … ruby \"$S/deterministic.rb\")' — relative S breaks at the lane-worktree cwd; evidence scratch/logs/deterministic-control-absolute-path.log",
+    "no blockers in the deliverable diff"
+  ],
+  "manualNotes": "Supervisor ruling on record (after one timeout + retry): gate stays frozen; report documents; STATUS COMPLETE_WITH_CONCERNS; judge rules intent-vs-text. All 10 other frozen gates GREEN at the lane tree. PR body is the only io-event-pr-body-* in build/land. The judge may re-run scratch/driver.sh and scratch/linux/run_linux.sh verbatim (run_linux.sh refreshes the patched-source copy from the lane tree on each invocation).",
+  "notes": ""
+}
+```
 
 ## Verdict
 
