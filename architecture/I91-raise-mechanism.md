@@ -1063,11 +1063,218 @@ harness rot reds).
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I91-raise-mechanism-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence raise-mechanism --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### forensics
+
+# I91 builder report — raise-mechanism (lane forensics, repo io-event)
+
+STATUS: COMPLETE
+
+## PHASE 0 declarations
+
+Grounds verification (all at dispatch, before any measurement):
+
+| Fact | Verified value | Verdict |
+|------|----------------|---------|
+| repos/io-event HEAD | `6cc4bfd62bea33f7b35726b71e4ab698051bdbf8`, porcelain empty | MATCH |
+| lane worktree HEAD | `6cc4bfd62bea33f7b35726b71e4ab698051bdbf8`, porcelain empty | MATCH |
+| repos/tart tracked tree | HEAD `48c34de59140bd566420f1f75321688c46eb0b2c`, tracked diff empty, only standing untracked `t90*` residue | MATCH |
+| socketry io-event clone | `6cc4bfd…`, clean | MATCH |
+| socketry async clone | `d8f59c95c3083558aa543101ee5fdcc006054f4d`, clean | MATCH |
+| suite literals | `320 passed 21 skipped out of 341 total (1034 assertions)`, ~2 s, ec 0, porcelain empty after `bake build` | MATCH (measured twice) |
+| container preflight | `container system status` = running, CLI 1.5.0 | MATCH |
+| host | ruby 4.0.9 (2026-10-23 revision 3e93b23afc) +PRISM, arm64-darwin25, 16 cores | MATCH |
+
+No frozen Grounds fact contradicted the tree. Declarations (itemize-and-defend, PROTOCOL AS RUN):
+
+1. **Ruby 4.0 `Fiber.set_scheduler` semantics discovered mid-flight**: ruby closes a thread's scheduler at thread exit and on re-set (ruby `scheduler.c`: `rb_fiber_scheduler_set` closes the previous; thread teardown calls `set_scheduler(nil)` -> `scheduler_close`). Adopting the live reactor scheduler on the interrupter thread therefore tears the reactor down (observed: `scheduler_close` -> run_loop -> cross-thread transfer FiberError; separate wedge test destroyed a live reactor). Resolution: the interrupter adopts a **delegating shim** (`ForeignThreadSchedulerShim` in repro.rb, inline shim in deterministic.rb/matrix S6): `raise`/`push` delegate to the live reactor scheduler *object* (same C entry points, same probes), `kernel_sleep` stays native, `scheduler_close` is a no-op. The frozen chain (Task#stop -> Fiber.scheduler.raise -> refused -> Cancel::Later) is preserved exactly.
+2. **The repro's rate knob**: a wall-clock spin cannot be stretched by steal; an iteration-bounded spin straddles the GVL preemption boundary (observed ~180 ms: the interrupter's spin holds the GVL, the reactor's kevent wake at 60 ms is serviced only at the timeslice boundary). The sweep budget is derived from a boot-time spin-rate calibration (`spin_rate=<it/ms>` in REPRO_BOOT) so the straddle holds on any host. Load only slides sweeps post-boundary — the swallow rate is monotone in load, which is the defect statement.
+3. **Post-trial shutdown wedge in the matrix/deterministic cells**: after a swallowed trial the leaked parked fiber prevents clean reactor exit (V0: a lost raise is permanent). Cells therefore run one CELL per process with runner timeouts; every outcome prints before the wedge. Noted as a symptom, not a bug in the harness.
+4. **I89 inheritance observation (not re-litigated)**: I89's BR2 firing JSON records `wrapped_selector: IO::Event::Selector::Select::Waiter` (the pure-ruby backend) yet was ring-MATCH. This lane's guardrail (native-backend boot assertion) was enforced on every run; noted for the record only.
+5. **space.yaml modified in the space-root repo at 13:24** (lane provisioning by space tooling) predates this lane's first action (~13:47). Not a tracked tree in the frozen set; all four frozen repos verified clean.
+
+## REPRO DESIGN
+
+`scratch/repro.rb` — async + io-event + stdlib ONLY (self-asserted `tart_free=true` from `$LOADED_FEATURES`; the gate greps the sources word-bounded). Topology (the I89 defect stripped of the orchestrator framework):
+
+- Reactor (Async::Scheduler) on the MAIN thread. Root task parks in `Task#wait(target)` (stays alive for the interrupt entry's `tasks_alive`).
+- TARGET task parks pre-IO in `sleep(3600)` (timer park, no ready-queue entry) with an ensure marker (`target_ensure` ring entry + explicit `target_park` fiber-oid recording).
+- SIBLING task: sleeps 0.06 s, then self-cancels via the deferral path (`Task.current.cancel(true)` -> Cancel::Later -> `Fiber.scheduler.yield`); the next cycle delivers it REACTOR-SIDE — the ring's delivered-cancel analog (cancelled_after=true, fiber_after=nil, finish! on a fiber ≠ the target's).
+- INTERRUPTER THREAD: adopts the delegating shim, work-bounded spin (the interrupt-position sweep), then `Task#stop(target)` — the full foreign-thread chain: `Task#cancel` -> `Fiber.scheduler.raise` -> io-event `IO_Event_Selector_raise` -> `rb_fiber_raise` (refused cross-thread, I89 V3) -> async rescues FiberError -> `Cancel::Later` pushed into io-event's ready queue **without waking the parked selector**.
+- Delivery requires a reactor cycle (each `select` flushes the ready queue first). The sweep straddles the last cycle: pre-boundary sweeps flush and deliver (clean); post-boundary sweeps queue a Cancel::Later into a selector parked in kevent(3600 s) — the cancel has RETURNED but the ensure never runs.
+- CLI/env/output contract: `ruby repro.rb <iterations=100>`; `WANT_PIN` asserted at boot (abort on drift); `FIRING_JSON` (default `/tmp/i91-cycles/repro-firing.json`, dir mkdir'd); `$stdout.sync`; boot line `REPRO_BOOT io-event=<v> async=<v> backend=<klass> ruby=<v> tart_free=true spin_rate=<it/ms>` with the native-backend abort (Select fallback = harness rot); per-iteration `.`; `FIRING at iteration <n>` + JSON `{iter, ring, ensure_ran}` + `TALLY …` + exit 1; `BATCH_CLEAN iterations=<n> firings=0` + exit 0; final `TALLY` always. Bounded 5 s delivery wait; firing exits via `exit!(1)` from the interrupter thread (never wedges on the stuck reactor).
+
+Ring probe (Mutex-synchronized), mapping I89's one level down: `CancelProbe` (Task#cancel branches: returned / FiberError, fiber_alive pre, cancelled_after, fiber_after post), `FinishProbe` (finish! + on_fiber), `CancelBangProbe` (cancel!), `SchedulerProbe` (scheduler_raise / scheduler_push with target identity), interrupter entry (tasks_alive), target ensure marker.
+
+## DETERMINISTIC ATTEMPT
+
+**ACHIEVED.** `scratch/deterministic.rb` — the swallow on demand, public API only, zero non-determinism: target parked in `sleep(3600)`; NO further wake scheduled (no sibling, no IO); foreign-thread `Task#stop` -> raise refused -> Cancel::Later queued unwoken -> 2 s bounded wait expires with `ensure_ran=false`. Three consecutive runs (io-event 1.22.1):
+
+```
+SWALLOW_DETERMINISTIC cancel_returned=true cancelled_after=false ensure_ran=false target_alive=true   (x3, exit 0)
+```
+
+The annotated interleaving is in the file header (ENTRY 2's regression-test seed). The measured probabilistic form (repro.rb) is its loaded-race sibling.
+
+Construction matrix (`scratch/matrix.rb` -> `scratch/matrix.out`, io-event 1.22.1, public API only, off-reactor observation + sanctioned `unblock(TeardownOp)` teardown so the observation never wakes the selector):
+
+| Cell | stale-entry source x raise path | Trials | Outcome |
+|------|--------------------------------|--------|---------|
+| S1 | none x same-thread Task#cancel (control) | 20 | delivered=20 |
+| S2 | `Scheduler#push(Cancel::Later)` stale INTERNAL entry x same-thread Task#cancel | 20 | delivered=20 (stale entry flushes benignly; same-thread raise delivers through it — V1/V2 hold even queued) |
+| S3 | `fiber_interrupt` reactor-side (belt path) | 20 | delivered=20 |
+| S4 | naive cross-thread `Scheduler#raise` | 5 | **REFUSED: "fiber called across threads"** (V3; captured in `s4_isolated.out` — the cell wedges the process at post-trial shutdown, itself V0-consistent) |
+| S5 | cross-thread `fiber_interrupt` (guarded belt path: push + wakeup -> reactor-side raise) | 5 | delivered=5 |
+| S6 | cross-thread Task#cancel, NO scheduled wake | 5 | **not_delivered=5 (the swallow, on demand)** |
+| S7 | racing timeout-unblock | — | NOT CONSTRUCTIBLE from public API single-threaded (a self-race within one thread is not expressible; the cross-thread cells carry that topology) |
+
+Which internal state cannot be reached from public API: a *pending FIBER-flagged entry whose owner is simultaneously resumed by another path* (the infinite-loop sibling's exact stale state) — the queue is mutated only under the GVL and every public raise/cancel/push path balances its own entries; only io-event's C internals can create the double-linked state. The deterministic swallow (S6/deterministic.rb) instead drives the *un-woken deferral* state, which IS reachable and IS the caught mechanism's precondition.
+
+## DARWIN RECORD
+
+Protocol: interleaved rounds (A then B), 100-iteration batches, 300 s watchdogs (TERM, KILL +2 s, mid-run vs exit-teardown classified), continuous 8-way `ruby -e 'loop {}'` steal verified 8-alive per round and killed on every exit path (`scratch/driver.sh`, `scratch/batch.sh`, `scratch/law4_state.rb`, adapted from the I89 pair). Stop rule: both arms >= 3 batches AND (>= 2 counted firings each OR 10 rounds).
+
+Pin/backend assertions (captured per batch log): Arm A `WANT_PIN=1.22.1` resolved `io-event=1.22.1 loaded_from=<default gem dir>`; Arm B `WANT_PIN=1.22.3` resolved `io-event=1.22.3 loaded_from=<lane worktree>` + loaded-from assertion; every batch body carries `REPRO_BOOT … backend=IO::Event::Selector::KQueue …`.
+
+| Arm | Batch | Pin | Iterations | First-firing iter | Wall s | Ring class | Firing JSON |
+|-----|-------|-----|-----------|-------------------|--------|------------|-------------|
+| A (1.22.1) | AR1 | 1.22.1 | 24 | 23 | 10 | MATCH | firings/AR1.json |
+| A | AR2 | 1.22.1 | 28 | 27 | 13 | MATCH | firings/AR2.json |
+| A | AR3 | 1.22.1 | 31 | 30 | 12 | MATCH | firings/AR3.json |
+| B (fork tip 1.22.3) | BR1 | 1.22.3 | 28 | 27 | 12 | MATCH | firings/BR1.json |
+| B | BR2 | 1.22.3 | 31 | 30 | 12 | MATCH | firings/BR2.json |
+| B | BR3 | 1.22.3 | 32 | 31 | 12 | MATCH | firings/BR3.json |
+
+Rates: **A = 3 firings / 83 iterations (0.036)**; **B = 3 / 91 (0.033)**. Zero anomalies; every firing ring-MATCH per Law 2 (classifier output in each batch log). Stop rule settled at round 3 (`protocol.log`: "both arms >=3 batches and >=2 counted firings"). Steal verified 8/8 at each round start; load averages 1.49-6.89 across rounds.
+
+## LINUX RECORD
+
+Recipe: `scratch/linux/run_linux.sh` (host side: preflight, pull-if-absent, one `container run --rm` with ONLY the lane scratch mounted — `/work` read-only, `scratch/linux/results` read-write; NEVER the repo, NEVER the worktree) + `scratch/linux/inner.sh` (inside: records `ruby -v`/`uname`/`nproc`; `gem install io-event -v 1.22.1 --no-document` — **the epoll native ext compiled FROM SOURCE**, build log preserved at `linux/results/build-io-event.log`; `gem install async -v 2.46.0`; WANT_PIN=1.22.1 + BACKEND=EPoll assertions; 8-way IN-CONTAINER steal; batches under 300 s watchdogs; early stop at >= 2 counted firings). The judge can re-run `run_linux.sh` verbatim.
+
+| Field | Value |
+|-------|-------|
+| Image | `docker.io/library/ruby:4.0`, config digest `sha256:dd87233ce44e8362fed00a1fd590c01e3dd8f8eb0001ea4a2c8a071388e9185b` (image-inspect.txt preserved) |
+| In-container ruby | `ruby 4.0.9 (2026-10-23 revision 3e93b23afc) +PRISM [aarch64-linux]`, kernel 6.18.15 aarch64, nproc=5 |
+| Build | `Building native extensions… Successfully installed io-event-1.22.1` (from source) + async 2.46.0 |
+
+| Batch | Iterations | First-firing iter | Ring class | Firing JSON |
+|-------|-----------|-------------------|------------|-------------|
+| LR1 | 24 | 23 | MATCH | firings/LR1.json |
+| LR2 | 34 | 33 | MATCH | firings/LR2.json |
+
+**Verdict (`scratch/linux/VERDICT`): EPOLL_REPRODUCES** — batches=2 (frozen early stop at 2 counted firings), firings=2, iterations=58. Boot lines: `REPRO_BOOT io-event=1.22.1 async=2.46.0 backend=IO::Event::Selector::EPoll …`.
+
+Per-platform comparison:
+
+| Platform / pin | Backend | Firings / iterations | Rate |
+|----------------|---------|---------------------|------|
+| darwin 1.22.1 | KQueue | 3 / 83 | 0.036 |
+| darwin fork-tip 1.22.3 | KQueue | 3 / 91 | 0.033 |
+| linux 1.22.1 (container) | EPoll | 2 / 58 | 0.034 |
+
+The defect is platform-independent: identical ring shape and near-identical rate on kqueue and epoll.
+
+## CAUGHT MECHANISM
+
+Attribution (functions + lines at the fork tip `6cc4bfd`; instrumented-copy line numbers in `scratch/INSTRUMENTATION.md`):
+
+1. Foreign-thread `Task#stop` -> async `Task#cancel` (async 2.46.0 task.rb:370): `Fiber.scheduler.raise(@fiber, Cancel, cause:)`.
+2. io-event `IO_Event_Selector_raise` (selector.c:320): pushes the CALLER's current fiber as a FIBER-flagged ready-queue entry (queue_push, selector.c:249), then `rb_ensure(wait_and_raise, …)` (selector.c:311-320) -> `IO_Event_Fiber_raise` = `rb_fiber_raise` (fiber.h:11, HAVE__RB_FIBER_RAISE). **CRuby refuses the cross-thread transfer** — `FiberError "fiber called across threads"`; `wait_and_transfer_ensure` (selector.c:305) pops the caller entry on the unwind (balanced).
+3. async rescues FiberError (task.rb:372-374) and pushes `Cancel::Later.new(self, cause)` via `Fiber.scheduler.push` (scheduler.rb:205-207) -> io-event `IO_Event_Selector_ready_push` (selector.c:351): the INTERNAL-flagged entry is linked into the ready queue — **and nothing wakes the parked selector.** Compare async's sanctioned foreign-thread entry `Scheduler#unblock` (scheduler.rb:263-269): push + `selector.wakeup`. io-event's selector.h:101 even documents the field for exactly this purpose: `blocked` — "Whether the selector is currently blocked in a system call without the GVL. Used by wakeup() to determine if an interrupt signal is needed." The deferral door is the one door that does not knock.
+4. The reactor is parked in `IO_Event_Selector_KQueue_select` (kqueue.c:1044): the ready queue is flushed at select entry (kqueue.c:1057 -> `IO_Event_Selector_ready_flush`, selector.c:365-424), then the thread sleeps in kevent until the next timer/fd/wakeup — in the caught firing, **3599.822 s** (the target's own park). A Cancel::Later pushed after that flush waits for the next unrelated wake — which never comes.
+5. The cancel call nevertheless RETURNS (the refusal was rescued inside async): the ring records `branch: returned` with `cancelled_after: false` at interrupt time, and the interrupter proceeds believing the cancel is in flight.
+6. **Delivery iff a later reactor cycle exists.** Any timer/IO/wakeup re-enters select; the entry flush pops the INTERNAL entry (`IO_Event_Selector_ready_pop`, selector.c:377) and transfers the Cancel::Later; `Cancel::Later#transfer` (async cancel.rb:76-80) re-enters `Task#cancel` — now SAME-THREAD — and `rb_fiber_raise` delivers into the parked fiber (ensure runs). The repro's clean iterations and matrix S1/S2/S3 (delivered 20/20 each) show exactly this.
+7. **If no cycle exists — the defect window — the loss is permanent**: the parked target fiber never resumes, its ensure never runs (V0), and any later finalization comes from a DIFFERENT fiber (async teardown/re-stop paths finalize tasks on the acting fiber — the ring's `finish!`/`cancel!` entries with `on_fiber` ≠ the target fiber's oid, Law-2 element 4).
+
+Instrumented evidence (`scratch/instrumented-io-event/`, trace pair `scratch/traces/I1.trace` + `I1.json`, ring-MATCH; trace points enumerated in `scratch/INSTRUMENTATION.md`) — the firing iteration, verbatim (thread tags: `thr=0x1f70221c0` = reactor, `thr=0x16fac3000` = interrupter):
+
+```
+t=…444.303 [reactor]  FLUSH_ENSURE placeholder=… count=1
+t=…444.303 [reactor]  SELECT_FLUSHED count=1            <- the iteration's last flush (sibling delivery)
+t=…444.327 [reactor]  SELECT_ENTER interval=3599.822489 s   <- parks for ~1 hour
+t=…444.334 [reactor]  SELECT_FLUSHED count=0
+t=…448.037 [interrupt] RAISE_ENTER target=0x120389a98 current=0x120388cd8 argc=3
+t=…448.042 [interrupt] QUEUE ready=0x0 waiting=0x0 []       <- QUEUE STATE AT RAISE TIME: EMPTY
+t=…448.044 [interrupt] QUEUE_PUSH node=… flags=FIBER fiber=0x120388cd8
+t=…448.048 [interrupt] FIBER_RAISE_CALL target=0x120389a98
+                       (NO FIBER_RAISE_RETURN — the cross-thread refusal unwound)
+t=…448.052 [interrupt] RAISE_ENSURE_POP node=… (rb_ensure cleanup on the exception path)
+t=…448.054 [interrupt] QUEUE_POP node=… flags=FIBER fiber=0x120388cd8
+t=…448.058 [interrupt] READY_PUSH_INTERNAL fiber=0x120388a58 (no selector wakeup)
+t=…448.061 [interrupt] QUEUE ready=0x8438ede00 waiting=0x8438ede00 [(node=… flags=INTERNAL fiber=0x120388a58)]
+                       <— TRACE ENDS. No SELECT_ENTER, no FLUSH_BEGIN, no READY_POP
+                          until the 5 s firing deadline exits the repro.
+```
+
+The Cancel::Later (0x120388a58) is in the queue at process exit, with the selector parked in kevent(3599.8 s) and no wake scheduled. The ring for the same iteration (I1.json, all five Law-2 elements true): `target_park on_fiber=2008`; `interrupt tasks_alive=[true,true]`; `scheduler_raise target_oid=2008`; `scheduler_push Cancel::Later`; sibling delivered-cancel (`branch: returned, cancelled_after=true, fiber_after=null`, `finish! on_fiber=2024 ≠ 2008`); target `branch: returned, cancelled_after=false` (the deferral return); `ensure_ran: false`.
+
+**Refinement of the dossier thesis** (stated, not re-litigated): the caught firing shows the ready queue EMPTY at raise time — the hazard is not an existing entry racing the raise; it is that the refusal-CREATED deferral entry arrives after the last flush behind a selector that nothing wakes. The 1.22.1 release-note stale-entry hazard ("a queued fiber resumed out of band…") is the sibling symptom of the same root cause: **queue entries whose delivery depends on a future flush that may never come**. All frozen consistency items hold:
+
+- **V0** (a lost raise is permanent): trace shows no flush until exit; deterministic.rb 3/3; matrix S6 5/5 not_delivered — the parked fiber never self-unwinds.
+- **V1/V2** (CRuby delivers same-thread 2000/2000): matrix S1/S2 delivered 20/20 (S2 even WITH a stale INTERNAL entry queued); the repro's clean iterations deliver through the flush.
+- **V3** (cross-thread raises refused 1000/1000 -> the deferral path exists): matrix S4 refused verbatim; the trace's FIBER_RAISE_CALL-without-RETURN; the ring's scheduler_push(Cancel::Later).
+- **Wrong-fiber finish! signature**: ring element (4) — finalizations around the swallow occur on fibers ≠ the target's (sibling/teardown), while the target never finalizes.
+- **1.22.1 ≡ 1.22.3**: darwin A/B rates 3/83 vs 3/91, both all-ring-MATCH; the instrumented trace itself is from the fork tip (1.22.3); the #232 diff does not touch this path.
+
+## FIX-SHAPE RECOMMENDATION
+
+Both frozen candidates addressed against the caught mechanism; **ONE recommendation: guarantee-delivery via wakeup-on-ready-push, gated on the selector's existing `blocked` flag.**
+
+- **invalidate-stale-entry** (a raise delivered into a fiber invalidates that fiber's pending entries): REJECTED as the primary. In the caught mechanism there is no delivery to hook invalidation onto — the raise is refused before any delivery, and the swallowed entry is the Cancel::Later *created by* the refusal. Invalidation addresses the stale-double-queue sibling symptom, not this defect.
+- **guarantee-delivery**: RECOMMENDED, minimal shape — in `IO_Event_Selector_ready_push` (selector.c:351), after `queue_push`, invoke the backend wakeup when `backend->blocked` is set (kqueue EHUP / epoll eventfd — the wakeup hooks already exist: kqueue.c:1179 et sym.). One call site, no API change, no behavior change outside the swallow window (reactor-side pushes observe `blocked == 0` and are untouched — the flag's documented purpose, selector.h:101, is precisely "used by wakeup()"), io-event house style. Effect: a deferral queued while the selector parks wakes it immediately; the flush at the top of the next select dispatches the Cancel::Later and the raise delivers same-thread within one loop cycle.
+- (c) async-side alternatives noted for the owner's upstream issue: `Scheduler#push` could route through `unblock` (push+wakeup — async 2.46's own sanctioned foreign-thread pattern), and `Task#cancel` could prefer `fiber_interrupt` (the belt path — matrix S5: delivered 5/5 cross-thread). Out of this program's io-event scope.
+
+Upstream-acceptability note: single minimal patch in shared selector code, no API change, no behavior change outside the swallow window (blocked-gated), symmetric across backends, and it converts the undocumented reliance "a queued entry will be flushed by some future cycle" into the invariant "queueing a deferral on a parked selector wakes it" — the same invariant `unblock` already provides. An ILLUSTRATIVE sketch diff lives at `scratch/FIX-SHAPE-SKETCH.md` (labeled; NOT the ENTRY 2 patch).
+
+## PROTOCOL AS RUN (deviations, itemized)
+
+1. repro rate knob rework: wall-clock spin (never fires — cannot be stretched by steal) -> iteration-bounded spin -> boot-calibrated sweep straddling the ~180 ms GVL-preemption boundary (final form; calibration recorded in REPRO_BOOT `spin_rate`).
+2. batch.sh firing-line extraction fixed: the repro's final dot prints without a newline, fusing `FIRING at iteration N` onto the dots line; extraction is now unanchored (first protocol launch aborted ROT on AR1 — a harness bug, re-run clean).
+3. foreign-thread scheduler adoption: three designs tried (adopt-the-reactor — destroys it at thread exit; busy-poll with adopted reactor — GVL interference masked swallows; delegating shim — final form, used by repro/deterministic/matrix-S6).
+4. matrix harness reworked twice (reactor-side cells, off-reactor observation, sanctioned unblock-teardown); S4's refusal evidence captured isolated (`s4_isolated.out`) because the S4 process wedges at post-trial shutdown (leaked fiber — V0-consistent).
+5. Linux leg: two runner bugs fixed before measurement (backend probe missing `require "async"`; inner count_dots breaking on the fused FIRING line, under-reporting iterations) — the leg was re-run end-to-end after the fix; the preserved record is the clean re-run. The first re-run's firings were also ring-MATCH (superseded artifact, not preserved).
+6. Deterministic.rb initial draft had the interrupter thread outside the reactor block (structural deadlock) — fixed; 3/3 deterministic runs after the fix.
+7. Instrumented copy: two build fixes (missing `pthread.h`; enum/struct visibility — helpers moved into selector.c), final build green via house mechanics.
+
+## ENVIRONMENT
+
+- Host: macOS 26.7.1 (Build 25G241), Darwin 25.6.0 (RELEASE_ARM64_T6041), arm64, 16 cores. `ruby 4.0.9 (2026-10-23 revision 3e93b23afc) +PRISM [arm64-darwin25]` (ambient mise; the io-event repo has no .ruby-version/no tracked lockfile). Load averages at darwin protocol rounds: 1.49-6.89 (8-way steal). Load at report time: 2.45 2.19 2.24.
+- Arm A gems (default gem home): io-event 1.22.1 (native prebuilt) + async 2.46.0. Arm B gems: io-event 1.22.3 loaded from the lane worktree (`-I<wt>/ext`, bake-built) + async 2.46.0 (scratch Gemfile/GEM_HOME `scratch/gemhomeB`). Instrumented arm: io-event 1.22.3 from `scratch/instrumented-io-event` (trace-gated build) + async 2.46.0 (`scratch/gemhomeI`).
+- Container: Apple container CLI 1.5.0 (system running); image `docker.io/library/ruby:4.0` (config digest sha256:dd87233ce44e8362fed00a1fd590c01e3dd8f8eb0001ea4a2c8a071388e9185b); in-container `ruby 4.0.9 … [aarch64-linux]`, kernel 6.18.15 aarch64, nproc=5; mounts: scratch -> /work (readonly), scratch/linux/results -> /results.
+- Steal verification: darwin 8/8 alive at every round start (`protocol.log`); linux 8-way steal INSIDE the container (`inner.sh`), killed on every exit path.
+
+## ARTIFACT INDEX
+
+| Artifact | Purpose |
+|----------|---------|
+| `scratch/repro.rb` | the self-contained repro (Law 1 contract, ring probe, frozen CLI/env/output contract) |
+| `scratch/GemfileA` / `GemfileB` / `GemfileI` (+ `.lock` files) | Arm A (1.22.1), Arm B (worktree path-gem), instrumented-copy env recipes |
+| `scratch/gemhomeB/` / `gemhomeI/` | scratch GEM_HOMEs (anchored on Gem.default_dir) |
+| `scratch/classify_firing.rb` | Law-2 ring classifier (exit 0 MATCH / 1 ANOMALY / 2 malformed) |
+| `scratch/batch.sh` | one A/B batch: pin+loaded-from assertions, 300 s watchdog, immediate firing preservation, TSV record |
+| `scratch/driver.sh` | interleaved rounds under 8-way steal, stop rule |
+| `scratch/law4_state.rb` | stop-rule evaluator |
+| `scratch/results.tsv` | darwin protocol records (6 batches) |
+| `scratch/protocol.log` | darwin protocol log (steal verification, stop rule) |
+| `scratch/logs/AR1..3.log+body, BR1..3.log+body, I1.log` | per-batch logs (assertions, REPRO_BOOT, TALLY, classification) + the instrumented firing batch log |
+| `scratch/firings/AR1..3.json, BR1..3.json` | preserved darwin firing rings (all ring-MATCH) |
+| `scratch/deterministic.rb` | Law-5 deterministic swallow (ENTRY 2 regression seed), 3/3 |
+| `scratch/matrix.rb` / `matrix.out` / `matrix.err` / `s4_isolated.out` | Law-5 construction matrix + raw outcomes |
+| `scratch/instrumented-io-event/` | the disposable fork-tip copy with C traces (builds via house mechanics) |
+| `scratch/instrumented-io-event/ext/io/event/selector/i91_trace.h` | trace infrastructure (gated on IO_EVENT_I91_TRACE) |
+| `scratch/INSTRUMENTATION.md` | every trace point: file:line, what, why |
+| `scratch/traces/I1.trace` + `I1.json` | preserved instrumented firing: queue state at raise time + ring-MATCH JSON (3110 trace lines) |
+| `scratch/FIX-SHAPE-SKETCH.md` | ILLUSTRATIVE sketch diff (labeled; not the ENTRY 2 patch) |
+| `scratch/linux/run_linux.sh` | Law-4 host recipe (verbatim judge re-run) |
+| `scratch/linux/inner.sh` | Law-4 inner runner (build from source, assertions, steal, batches, verdict) |
+| `scratch/linux/VERDICT` | EPOLL_REPRODUCES + image/ruby/batches/firings/iterations |
+| `scratch/linux/results/` | environment.txt, build-io-event.log (from-source compile), image-inspect.json, logs/LR1-2.*, firings/LR1-2.json, results.tsv, linux-protocol.log |
+| `scratch/linux/image-inspect.txt` / `results/image.txt` | image tag + digest record |
+| `scratch/scratch-firing-sample.json` | early calibration firing sample (superseded by firings/*) |
+| `build/I91-raise-mechanism/report.md` | this report |
+
+## Scope-zero end-state
+
+`git status --porcelain` empty and HEAD = `6cc4bfd…` at repos/io-event and the lane worktree; repos/tart tracked-frozen at `48c34de5…` (standing `t90*` residue only); both socketry clones at their Grounds SHAs; all instrumentation/builds/gems in scratch only; no commits, no pushes, no branches, no host config changes; container images left in place (sanctioned).
 
 ## Verdict
 
