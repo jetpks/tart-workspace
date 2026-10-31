@@ -88,7 +88,7 @@ tickets: []
 tags: []
 project:
   status: active
-  current_iteration: raise-mechanism
+  current_iteration: raise-fix
   iterations:
   - name: seam-spike
     ordinal: 1
@@ -3336,4 +3336,10 @@ project:
     rehearsal:
       gates_digest: 5647245663c0dbf669377dcbd1e43b7c69a679125615c61483e5c3761f2354ab
       at: '2026-10-30T12:36:20-06:00'
+  - name: raise-fix
+    ordinal: 92
+    file: architecture/I92-raise-fix.md
+    freeze_sha:
+    verdict: pending
+    lanes: []
   integration_branch: project/pi-port
