@@ -3319,13 +3319,20 @@ project:
     ordinal: 91
     file: architecture/I91-raise-mechanism.md
     freeze_sha: f64b2a4fd08a4c5939b5d97e3a8c51291dd8eeb6
-    verdict: pending
+    verdict: continue
     lanes:
     - name: forensics
       repo: io-event
       touch_set:
       - build/I91-raise-mechanism/scratch/**
       - build/I91-raise-mechanism/report.md
+      base_sha: 6cc4bfd62bea33f7b35726b71e4ab698051bdbf8
+      worktree: build/I91-raise-mechanism-forensics/wt
+      integration_branch:
+      harness: pi
+      model: zai/glm-5.3-flash
+      variant: false
+      effort: high
     rehearsal:
       gates_digest: 5647245663c0dbf669377dcbd1e43b7c69a679125615c61483e5c3761f2354ab
       at: '2026-10-30T12:36:20-06:00'
