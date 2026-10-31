@@ -3340,7 +3340,7 @@ project:
     ordinal: 92
     file: architecture/I92-raise-fix.md
     freeze_sha: eb48d8a244db2edd0bccc1899c3871cb943f7783
-    verdict: pending
+    verdict: continue
     lanes:
     - name: core
       repo: io-event
@@ -3352,6 +3352,13 @@ project:
       - build/I92-raise-fix-core/scratch/**
       - build/I92-raise-fix-core/report.md
       - build/land/io-event-pr-body-*.md
+      base_sha: 6cc4bfd62bea33f7b35726b71e4ab698051bdbf8
+      worktree: build/I92-raise-fix-core/wt
+      integration_branch:
+      harness: pi
+      model: zai/glm-5.3-flash
+      variant: false
+      effort: high
     rehearsal:
       gates_digest: ab36fe81d99c726168f48adab1df29819ac07cc37e5c25fa75a14d311d341fd4
       at: '2026-10-30T21:02:18-06:00'
