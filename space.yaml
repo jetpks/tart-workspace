@@ -3339,7 +3339,20 @@ project:
   - name: raise-fix
     ordinal: 92
     file: architecture/I92-raise-fix.md
-    freeze_sha:
+    freeze_sha: eb48d8a244db2edd0bccc1899c3871cb943f7783
     verdict: pending
-    lanes: []
+    lanes:
+    - name: core
+      repo: io-event
+      touch_set:
+      - ext/io/event/selector/selector.c
+      - ext/io/event/selector/selector.h
+      - lib/io/event/selector/select.rb
+      - test/io/event/selector.rb
+      - build/I92-raise-fix-core/scratch/**
+      - build/I92-raise-fix-core/report.md
+      - build/land/io-event-pr-body-*.md
+    rehearsal:
+      gates_digest: ab36fe81d99c726168f48adab1df29819ac07cc37e5c25fa75a14d311d341fd4
+      at: '2026-10-30T21:02:18-06:00'
   integration_branch: project/pi-port
