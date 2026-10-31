@@ -461,8 +461,10 @@ demands or pull failures: STOP and escalate — never improvise host
 config.
 
 **Law 7 — the PR body.** `build/land/io-event-pr-body-<UTC ts>.md`
-(one file; the lane also copies it into its scratch for the ARTIFACT
-INDEX). Frozen inventory, every item present:
+(EXACTLY ONE `io-event-pr-body-*.md` file at report time —
+superseded drafts are deleted, never accumulated; the lane also
+copies the final into its scratch for the ARTIFACT INDEX). Frozen
+inventory, every item present:
 
 1. Title + one-paragraph summary (unwoken ready-queue deferral
    behind a parked selector; fix = wake on push when blocked).
