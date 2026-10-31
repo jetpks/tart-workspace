@@ -1026,10 +1026,185 @@ tart-specific bytes in tracked files. Carried by: `scope`,
 
 ## Builder Prompt
 
-<!-- The exact lane-prompt(s) dispatched, recorded as provenance. One ###
-subsection per lane. A copy is written to build/I92-raise-fix-<lane>/prompt.md
-for stdin dispatch. Record + commit:
-`architect section raise-fix prompt --append --lane <lane> --from build/I92-raise-fix-<lane>/prompt.md`. -->
+### core
+
+# Lane core — raise-fix (I92) — Builder Prompt
+
+You are the builder for lane **core** of iteration **raise-fix**
+(repo `io-event`). Your worktree is the provisioned lane tree at
+`build/I92-raise-fix-core/wt`; your scratch is
+`build/I92-raise-fix-core/scratch/`; your report is
+`build/I92-raise-fix-core/report.md`. **Never commit, never push,
+never create branches, never `gh` — anywhere.** Read the frozen
+`architecture/I92-raise-fix.md` (Grounds / Specification /
+Acceptance Criteria) first — it is the contract; this prompt is the
+orientation.
+
+## The mission
+
+Ship the upstream-ready fix for the swallowed-cancellation defect
+I91 caught line-level. The mechanism (settled, do not re-litigate):
+a foreign-thread `Task#stop` → async `Task#cancel` →
+`Fiber.scheduler.raise` → io-event `IO_Event_Selector_raise`
+(selector.c:320) → `rb_fiber_raise` REFUSED cross-thread → async
+rescues `FiberError` → `Cancel::Later` via `Scheduler#push` →
+io-event `IO_Event_Selector_ready_push` (selector.c:323) links the
+INTERNAL entry **without waking the parked selector** → the reactor
+sleeps in kevent/epoll for the target's own park (3599.8 s in the
+caught trace) → the cancel RETURNED but the target's ensure NEVER
+runs. Permanent loss.
+
+Your deliverables: (1) the minimal fix — the blocked-gated wakeup in
+`IO_Event_Selector_ready_push` PLUS the symmetric one-line
+`Select#push` wakeup (Law 1 — the frozen shape, BOTH halves); (2)
+the regression test (Law 2 — byte-exact description, shared
+examples, every backend); (3) the suite green at the new literal
+323/21/344 (Law 3); (4) the deterministic leg both directions
+(Law 4); (5) the darwin frozen protocol PATCH_VERIFIED with a live
+control arm (Law 5); (6) the Linux container leg PATCH_VERIFIED
+(Law 6); (7) the PR body (Law 7).
+
+## The ground truth you inherit
+
+- The frozen fix+test were SPEC-TIME MEASURED both directions
+  (Grounds probe 2): unpatched + test → all 3 darwin instantiations
+  RED at ~5.0 s vs the `< 1` bound (`110 passed 3 failed 5 skipped
+  out of 118 total`); patched + test → full suite `323 passed 21
+  skipped out of 344 total (1040 assertions)`; `deterministic.rb`
+  DELIVERED on patched, SWALLOW_DETERMINISTIC on canon. Your job is
+  to reproduce that shape in the lane tree with house-style polish,
+  not to re-derive it.
+- The ILLUSTRATIVE sketch
+  (`build/I91-raise-mechanism/scratch/FIX-SHAPE-SKETCH.md`) is the
+  design note; the spec-time probe compiled and passed with the
+  `rb_funcall(backend->self, id_wakeup, 0)` idiom (`static ID
+  id_wakeup`, interned in `Init_IO_Event_Selector` — the
+  `id_fileno`/`id_wait` precedent; NOTE: the static declaration must
+  precede `Init_IO_Event_Selector`, which sits at selector.c:143 —
+  the probe's first attempt ordered it wrong).
+- The wakeup makes the blocking select RETURN; the queued entry is
+  dispatched by the flush at the NEXT select entry (kqueue.c
+  select flow, Grounds probe 4) — hence the test's
+  `selector.select(0)` + `fiber.count` assertion after the duration
+  assertion.
+- I91 assets to COPY (read-only sources, never edit):
+  `build/I91-raise-mechanism/scratch/{repro.rb, deterministic.rb,
+  classify_firing.rb, driver.sh, batch.sh, law4_state.rb}` and
+  `…/linux/{run_linux.sh, inner.sh}`. Adapt the driver/batch/state
+  machinery to arms P (lane worktree) / C (canon `repos/io-event`)
+  and the I92 stop rule (Law 5) — I91's stop rule is different.
+- io-event house mechanics (verified): `BUNDLE_GEMFILE=gems.rb` on
+  EVERY bundler invocation; `bundle install --quiet`,
+  `bundle exec bake build` (~5 s, artifacts gitignored),
+  `bundle exec sus` (~2 s). Repo has NO `.ruby-version`, NO tracked
+  lockfile — ruby is ambient mise 4.0.9.
+- Path-gem arm recipe (verified): bake-build the tree; scratch
+  Gemfile `source` + `gem "async", "2.46.0"` + `gem "io-event",
+  path: "<tree>"`; `bundle install` with GEM_PATH anchored on
+  `Gem.default_dir`; run with `-I<tree>/ext` — WITHOUT the `-I` the
+  require silently falls back to pure-ruby Select (harness rot,
+  never data; the BACKEND boot assertion is the guardrail).
+
+## The laws (frozen in the Specification — restated as discipline)
+
+- **Law 0 — scope.** Touch ONLY your four repo files (selector.c;
+  selector.h ONLY if the fallback idiom; select.rb;
+  test/io/event/selector.rb) + your scratch + report + the one
+  `build/land/io-event-pr-body-*.md`. No commits/branches/pushes.
+  Canon, tart, and the socketry clones stay frozen. No rig/tart/I9x
+  bytes or `build/` paths in tracked files (the fix-shape gate
+  greps). No version bump, no releases.md, no CI/gemspec edits.
+- **Law 1 — the fix.** C: after `queue_push` in ready_push, wake when
+  `backend->blocked` (primary rb_funcall idiom; fallback = shared C
+  dispatcher, itemize-and-defended). Ruby: `Select#push` calls
+  `wakeup` after enqueueing. kqueue/epoll/uring/pidfd byte-frozen.
+  No `rb_define_method` changes. Budgets: C ≤ +40 lines; select.rb
+  ≤ +8/−2; test ≤ +45/−2.
+- **Law 2 — the test.** Byte-exact description `it "wakes up when a
+  fiber is pushed from another thread"` in the shared `Selector`
+  block's `with "#wakeup"` section; the frozen body contract
+  (status-poll pusher thread, NO explicit wakeup, `select(5)` under
+  `have_duration(be < 1)`, then `select(0)` + `fiber.count == 1`,
+  `ensure thread.join`); exactly 2 assertions; every backend, no
+  guards.
+- **Law 3 — suite literal.** 323/21/344 exactly; growth +3 only.
+- **Law 4 — deterministic leg.** Copy of I91's deterministic.rb in
+  scratch; CANON run prints SWALLOW_DETERMINISTIC (control), LANE
+  run prints DELIVERED (cure); `mkdir -p /tmp/i91-cycles` first; log
+  files, never piped `$?` (exit codes are INVERTED: 0=swallow,
+  1=delivered).
+- **Law 5 — darwin protocol.** Interleaved P/C rounds, 100-iter
+  batches, 300 s watchdogs, continuous verified 8-way steal killed
+  on EVERY exit path, immediate firing preservation at
+  `scratch/firings/P-<batch>.json` / `C-<batch>.json`, I91 Law-2 ring
+  classification. Stop rule: P ≥ 300 iterations with ZERO counted
+  ring-match firings AND C ≥ 2 counted ring-match firings; caps 10
+  rounds/arm. Any counted P firing → `verdict=FIX_REFUTED` (stop,
+  loud, preserve the JSON); C shortfall at cap → `verdict=RIG_ROT`
+  (escalation, never a pass). `scratch/VERDICT` fields: verdict /
+  patched_iterations / patched_firings / control_iterations /
+  control_firings / rounds. Batch logs at `scratch/logs/*.log` carry
+  the `io-event=<v> loaded_from=<path>` pin assertion + REPRO_BOOT
+  backend lines (the I91 batch.sh shape).
+- **Law 6 — linux leg.** Adapt I91's `linux/run_linux.sh` +
+  `inner.sh`; ONLY lane scratch mounted; the patched source enters
+  as a disposable copy under `scratch/linux/patched-io-event/`
+  (mounted read-only, copied to /tmp inside, `gem build` + `gem
+  install --local` — epoll compiles from source in-container, build
+  log preserved under `scratch/linux/results/`); control = rubygems
+  io-event 1.22.3. Same stop rule; control firing JSONs named
+  `C-*.json`; `scratch/linux/VERDICT` fields: verdict / image /
+  ruby / patched_iterations / patched_firings / control_iterations /
+  control_firings. Container privilege demands or pull failures:
+  STOP and escalate.
+- **Law 7 — PR body.** `build/land/io-event-pr-body-<UTC ts>.md` —
+  EXACTLY ONE such file at report time. The frozen 9-item inventory
+  (Law 7): mechanism line-level, both-file diff summary, regression
+  test, dual-platform control-vs-patched table + deterministic
+  before/after, `<ISSUE-NUMBER>` placeholder (never fabricate),
+  dossier reference, the Select::Waiter caveat (mandatory), the
+  1.22.1 ≡ 1.22.3 note, async-side alternatives as discussion only.
+- **Law 8 — honesty.** Contradictions with frozen Grounds facts,
+  FIX_REFUTED, RIG_ROT, container failures: STOP and declare. All
+  other deviations itemize-and-defend in the report.
+
+## PHASE 0
+
+Before writing anything: read the frozen Grounds/Specification/AC
+end to end + the I91 report's CAUGHT MECHANISM and FIX-SHAPE
+sections. Verify the Grounds SHAs and suite literals at your tree
+(canon `6cc4bfd…` clean; tart `48c34de5…`; socketry clones; suite
+320/21/341). Any contradiction: declare it in PHASE 0 BEFORE
+proceeding — a contradiction is a stop-and-declare event.
+
+## The report (the deliverable alongside the diff)
+
+`build/I92-raise-fix-core/report.md`, frozen sections in order:
+`STATUS:` line; PHASE 0 declarations; THE FIX (both diffs
+summarized, the dispatch-idiom choice + defense,
+itemize-and-defend); REGRESSION TEST (shape + RED evidence on the
+unpatched overlay + GREEN evidence); SUITE RECORD (before/after
+literals); DETERMINISTIC LEG (both arms' logs); DARWIN PROTOCOL
+RECORD (per-round tables: arm, batch, pin/loaded-from/BACKEND lines,
+iterations, first-firing or clean, wall, firing JSON name); LINUX
+RECORD (recipe, verdict, tables); PR BODY (path + inventory
+checklist); ENVIRONMENT (host + in-container, gem versions per arm,
+load averages, steal verification); ARTIFACT INDEX (every scratch
+file, one line each). Every claim backed by a preserved artifact.
+
+## House discipline
+
+/bin/sh has NO `set -e` — chain `&&` / explicit exits. NEVER nohup.
+Scratch gem homes anchor on `Gem.default_dir`. Gates rehearse at
+`repos/io-event` and run at your worktree — your scratch therefore
+lives at `build/I92-raise-fix-core/scratch/` (the `../scratch`
+fallback from your worktree). The frozen 11-gate battery is the
+runnable floor: 3 gates are GREEN at base (`build`, `scope`,
+`container-preflight`); the other 8 are declared RED at base and
+must be GREEN at your tree at judge time — with two semantics to
+internalize: `regression-red-control` greens by proving the new test
+FAILS on unpatched canon, and a counted ring-match firing on the
+PATCHED arm is a loud FIX_REFUTED, never a pass.
 
 ## Builder Report
 
