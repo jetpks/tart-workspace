@@ -3353,13 +3353,14 @@ project:
       - build/I92-raise-fix-core/report.md
       - build/land/io-event-pr-body-*.md
       base_sha: 6cc4bfd62bea33f7b35726b71e4ab698051bdbf8
-      worktree: build/I92-raise-fix-core/wt
-      integration_branch:
+      worktree:
+      integration_branch: project/io-event-raise-patch
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: dcbecc09916d2fc3dc9ed6271b789b3f4c5dabbf
     rehearsal:
       gates_digest: ab36fe81d99c726168f48adab1df29819ac07cc37e5c25fa75a14d311d341fd4
       at: '2026-10-30T21:02:18-06:00'
-  integration_branch: project/pi-port
+  integration_branch: project/io-event-raise-patch
