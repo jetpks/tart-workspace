@@ -2,7 +2,7 @@
 name: architect-narrator
 description: Writes one prose context refresh to notes/narrative-*.md at verdict-landed, exception, or plan-complete — for a human whose context has gone stale; writes nothing else.
 tools: read, grep, find, ls, write
-model: openrouter/z-ai/glm-5.3-flash
+model: zai/glm-5.3-flash
 thinking: low
 systemPromptMode: replace
 inheritProjectContext: true
