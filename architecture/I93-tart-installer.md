@@ -418,51 +418,356 @@ filing by the loop.
 
 ## Acceptance Criteria
 
-<!-- PROOF. Write the prose conditions of correctness (AC1, AC2, …) that the
-architect judges against. Calibrate precision to the property (SKILL.md §4): a
-property criterion is bounded from the defect's side only — freeze a floor, not
-an equality; exactness is for criteria whose number is itself the deliverable.
-A presence-grep gate on prose is a tripwire, never the proof — its criterion
-should say which. Runnable checks live in the fenced ```gates block below
-(parsed at freeze time — absent or empty is allowed; malformed fails freeze).
-Pre-freeze check — snapshot: no count/name-set/byte-identity frozen at merely
-today's value; control: every baseline actually run this session; mechanism: no
-*how* where the *what* is the requirement; interface: every CLI surface the
-Specification names (verb, flag spelling, subcommand) executed once before it
-freezes; dry-run:
-`architect rehearse tart-installer` — RED (clean non-zero) discriminates; GREEN
-is a declared regression guard or a gate that measures nothing; BROKEN is
-advisory (a correct RED can look broken — confirm it); EMPTY is no gates or an
-untouched placeholder.
-`architect freeze tart-installer` needs a fresh rehearsal stamp — editing gates
-stales it; `--skip-rehearse REASON` records the skip. The stamp records that you
-looked, never that gates passed. Freeze commits this file and records its SHA as
-freeze_sha. Read-only afterward — any change to Grounds/Specification/Acceptance
-Criteria = automatic iteration FAIL. -->
+# I93 acceptance criteria — tart-installer
 
-> Gate-pass is necessary, not sufficient: the architect also reads the diff against the
-> cited **BRIEF §sections** intent and the §1 cardinal invariant before the verdict.
+Property-level, each independently judgeable. The frozen ```gates
+block below (9 bespoke gates, era prefix t93, mktemp-only scratch — no
+repo-local gate residue) is the runnable floor. Calibration: the base
+literals (suite 693/3520/0F/0E/0S; base SHA; RENDER_SCRIPT sha) are
+exactness-frozen from THIS session's measurements; the patched suite
+literal (708 runs) is exactness-frozen by construction — growth is
+exactly the 15 named pins, no more, no fewer.
 
-**AC1.** ...
+## AC preamble — declared states at base `2c5ce379d6a9b0718d05e1d02dbf935d51d77969`
+
+- Base: `repos/space-architect` @ `2c5ce37` (main, tree clean before
+  AND after a full `bundle exec rake`; suite **693 runs / 3520
+  assertions / 0 failures / 0 errors / 0 skips**, wall ~99 s — measured
+  this session). node v24.18.0 on PATH (the agent render pipeline runs
+  it for real, in-suite and in gates).
+- `scope`, `stays-intact` — GREEN-expected at base (clean tree; all
+  no-diff/assertion legs vacuously true).
+- `suite` — declared **RED at base**: the gate greps the PATCHED
+  literal `708 runs`; base prints 693.
+- `skills-tart-live`, `agents-tart-live`, `one-shot-tart-live`,
+  `one-shot-reject`, `help-truth`, `pr-body` — declared **RED at
+  base**, each on its declared leg: `install-skills --provider tart`
+  errors `Unknown provider 'tart'` (measured this session);
+  `install-agents --provider tart` dies on the unknown dry-cli option;
+  `install --provider tart` dies at the skills step;
+  `install --provider claude` at base PROCEEDS (creates `.claude`
+  skills under the staged HOME, then fails at the extension step
+  against the gate's instant-fail fake `pi` shim — the gate's frozen
+  rejection message is absent and `$H/.claude` exists); the `--help`
+  output carries the pi-only descs; no `build/land/` PR body exists.
+- Expected rehearsal vector at base: **2 GREEN / 7 RED**, every RED on
+  its declared absent/drifted-deliverable leg.
+- No carried flake preamble: the suite showed zero flake classes this
+  session and in recent history; the live CLI gates are deterministic
+  (staged HOME, stub extension, fake-pi shim — no network, no timing
+  bets).
+
+## AC1 — tart skills install (plan direction 1)
+
+`architect install-skills --provider tart` installs the five bundled
+skills to `<HOME>/.tart/skills`; `--project` installs to
+`<cwd>/.tart/skills`. Idempotent rerun (all `:unchanged`), conflict
+refusal without `--force` (`Space::Core::Error` matching /Refusing to
+overwrite/), `--force` update, and dry-run (`:would_install` /
+`:unchanged` / `:conflict` / `:would_update`, zero writes) byte-match
+the existing providers' semantics — the shared `install_skill` code
+path, never a tart fork of it. The tart arm reads NO env override
+(`PI_CODING_AGENT_DIR` must not move it); the unknown-provider error
+lists the grown vocabulary `claude, codex, opencode, pi, tart`.
+Carried by: pins 1–7 + 12 (Specification L6), gates `skills-tart-live`,
+`suite`.
+
+## AC2 — tart playbook install (plan direction 2)
+
+`architect install-agents --provider tart` renders the four role
+playbooks from the installed architect-loop extension to
+`<HOME>/.tart/agents` — bytes IDENTICAL to the pi render from the same
+extension (one render, two dest roots; RENDER_SCRIPT sha-frozen) — and
+removes a stale `architect-coordinator.md` found there (dry-run reports
+`:would_remove`, never deletes). The tart arm ignores
+`PI_AGENTS_DIR`/`PI_CODING_AGENT_DIR`; `--provider pi` (default)
+behavior is byte-preserved; an unknown provider raises
+`Unknown provider '<p>'. Expected one of: pi, tart` BEFORE any render.
+Carried by: pins 8–11 + 13, gate `agents-tart-live`, `suite`.
+
+## AC3 — the tart one-shot (plan direction 3)
+
+`architect install --provider tart` performs tart skills, prints exactly
+one skip line — the frozen
+`extension: skipped (tart's architect surfaces are native — no pi extension step)`
+— in place of the extension step, then tart agents; the string
+`Extensions source` never appears; output order is skills → skip →
+playbooks. `--provider pi` output and behavior byte-preserved. The
+one-shot validates the provider BEFORE any side effect: skills-only
+providers (`claude`/`codex`/`opencode`) die with the frozen message
+naming `install-skills` (Specification L5); anything else dies with
+`Unknown provider '<p>'. architect install supports: pi, tart`. Both
+exit nonzero with zero filesystem side effects. Carried by: pins 14–15,
+gates `one-shot-tart-live`, `one-shot-reject`.
+
+## AC4 — help tells the truth for both targets (plan direction 4)
+
+The five frozen desc strings (Specification L3/L4/L5) ship byte-exact;
+`install-agents --help` names BOTH `~/.pi/agent/agents` and
+`~/.tart/agents` and shows the new `--provider` option;
+`install --help` carries `(pi only)` for the extension step;
+`install-skills --help` names all five providers. No shared desc
+hardcodes a pi-only path. The class comments above InstallAgents and
+Install are updated to match. Presence-grep is a tripwire here — the
+property is the frozen strings themselves, judgeable by reading the
+diff. Carried by: gate `help-truth`.
+
+## AC5 — regression: everything else byte-frozen (plan direction 5)
+
+`bundle exec rake` at the lane tree: exit 0 and exactly **708 runs**
+(693 base + exactly the 15 declared pins), `0 failures, 0 errors,
+0 skips`. The diff contains ZERO changes to:
+`lib/space_architect/extension_installer.rb`, the bundled `skill/`
+tree, `lib/space_architect/version.rb` (no version bump — release is
+the owner's post-landing tag), `test/extension_installer_test.rb`,
+`test/help_test.rb`, `space-architect.gemspec`, `Gemfile`,
+`Gemfile.lock`. `RENDER_SCRIPT` bytes unchanged (sha-pinned). The three
+touched test files are ADDITIVE-ONLY (zero deleted lines each). Nothing
+outside the frozen touch set is modified or created in the repo tree.
+Carried by: gates `suite`, `scope`, `stays-intact`.
+
+## AC6 — landing artifacts
+
+The lane writes the PR body to `build/land/space-architect-pr-body-*.md`
+(space tree): what/why (the 2026-11-10 tart coordinator-relapse
+incident), the one-render-two-dest-roots design, the 15-pin growth and
+measured suite line, and the owner's post-landing steps (push,
+PR, tag-driven release, then `architect install --provider tart` on
+this machine). The lane record's `integration_branch` is
+`project/tart-installer` (driver-set, I86/I92 normalization precedent).
+NO pushes, no PR filing. Carried by: gate `pr-body` (existence +
+content floor; the judge reads the body for the rest).
 
 ```gates
-# Each gate backs one prose AC above. Remove the comment markers to activate.
-# `cmd` paths resolve against the REPO TREE; `cwd` is relative to the SPACE
-# ROOT. The judge-time remap is asymmetric: a `cwd` under repos/<repo> is
-# remapped into the lane worktree, one outside it passes through unchanged.
-# End a multi-step `cmd` with `echo SENTINEL` + `stdout_match`: /bin/sh (the
-# gate runner's shell) has no `set -e`, so an early branch can exit 0 — the
-# sentinel proves the command reached its end.
-# Draft, then run `architect rehearse tart-installer` — before the freeze, while
-# a bad gate still costs nothing.
-# - id: suite-green        # unique slug within the iteration (required)
-#   ac: AC1                # which prose AC this gate backs (required)
-#   cwd: repos/my-repo     # run dir, space-root-relative (optional)
-#   cmd: |-                # block style by default — a plain scalar breaks on `: `
-#     bundle exec rake test && echo SUITE_OK
-#   expect:                # at least one of: exit_code, stdout_match, threshold
-#     exit_code: 0
-#     stdout_match: SUITE_OK
+---
+# I93 gate battery — bespoke, 9 gates, era prefix t93 (mktemp-only
+# scratch; no repo-local gate residue). Base literals frozen from this
+# session's measurements at repos/space-architect @ 2c5ce37; the
+# patched suite literal (708 runs) is frozen by construction (693 base
+# + exactly the 15 declared pins). /bin/sh: no set -e — every leg
+# chains its own exit; every gate ends in a sentinel echo +
+# stdout_match. Judge-time remap: cwd repos/space-architect → the lane
+# worktree; ../.. from either resolves to the space root. Seven gates
+# are declared RED at base — see the preamble. Live gates stage HOME
+# in mktemp, render through a stub extension via node, and shim a
+# fake instant-fail `pi` — no network, no real user dirs touched.
+- id: suite
+  ac: AC5
+  cwd: repos/space-architect
+  cmd: |-
+    # DECLARED RED AT BASE (greps the patched literal 708; base prints
+    # 693 — preamble). The lane suite: ec=0 and exactly 708 runs
+    # (693 base + exactly the 15 declared pins), 0F/0E/0S.
+    out=$(bundle exec rake 2>&1); ec=$?
+    echo "$out" | tail -3
+    [ "$ec" -eq 0 ] || { echo "FAIL suite: rake ec=$ec"; exit 1; }
+    echo "$out" | grep -q "708 runs, " || { echo "FAIL suite: runs literal drift (want '708 runs' = 693 base + 15 declared pins; base is 693)"; exit 1; }
+    echo "$out" | grep -q "0 failures, 0 errors, 0 skips" || { echo "FAIL suite: nonzero F/E/S"; exit 1; }
+    echo SUITE_OK
+  expect:
+    exit_code: 0
+    stdout_match: SUITE_OK
+- id: scope
+  ac: AC5
+  cwd: repos/space-architect
+  cmd: |-
+    # GREEN at base (clean tree). Every modified/untracked path in the
+    # tree under test is inside the frozen touch set (lane work is
+    # UNCOMMITTED at the lane tree — porcelain shows it).
+    bad=$(git status --porcelain | sed 's/^...//' | grep -vE '^(lib/space_architect/skill_installer\.rb|lib/space_architect/agent_installer\.rb|lib/space_architect/cli/architect\.rb|test/skill_installer_test\.rb|test/agent_installer_test\.rb|test/architect_cli_test\.rb|docs/reference/project\.md)$' || true)
+    if [ -n "$bad" ]; then echo "FAIL scope: out-of-touch-set paths:"; echo "$bad"; exit 1; fi
+    echo SCOPE_OK
+  expect:
+    exit_code: 0
+    stdout_match: SCOPE_OK
+- id: stays-intact
+  ac: AC5
+  cwd: repos/space-architect
+  cmd: |-
+    # GREEN at base (every no-diff leg vacuously true). The
+    # regression freeze: extension installer, bundled skills, version,
+    # deps, and the untouched test files carry ZERO diff; RENDER_SCRIPT
+    # bytes sha-pinned; the three touched test files are additive-only.
+    base=2c5ce379d6a9b0718d05e1d02dbf935d51d77969
+    git diff --quiet "$base" -- lib/space_architect/extension_installer.rb skill lib/space_architect/version.rb test/extension_installer_test.rb test/help_test.rb space-architect.gemspec Gemfile Gemfile.lock || { echo "FAIL stays-intact: frozen-path diff:"; git diff --stat "$base" -- lib/space_architect/extension_installer.rb skill lib/space_architect/version.rb test/extension_installer_test.rb test/help_test.rb space-architect.gemspec Gemfile Gemfile.lock; exit 1; }
+    sha=$(sed -n '/RENDER_SCRIPT = <<~JS/,/^      JS$/p' lib/space_architect/agent_installer.rb | shasum -a 256 | cut -d' ' -f1)
+    [ "$sha" = "a3a62d75e6fff8a7b121f835f99d7531792684ad35b2348b97ec02f087c017b9" ] || { echo "FAIL stays-intact: RENDER_SCRIPT bytes drifted (sha $sha)"; exit 1; }
+    for f in test/skill_installer_test.rb test/agent_installer_test.rb test/architect_cli_test.rb; do
+      del=$(git diff "$base" -- "$f" | grep -c '^-[^-]' || true)
+      [ "$del" = "0" ] || { echo "FAIL stays-intact: $f deletes $del line(s) — test pins are additive-only"; exit 1; }
+    done
+    echo STAYS_INTACT_OK
+  expect:
+    exit_code: 0
+    stdout_match: STAYS_INTACT_OK
+- id: skills-tart-live
+  ac: AC1
+  cwd: repos/space-architect
+  cmd: |-
+    # DECLARED RED AT BASE (first command errors 'Unknown provider
+    # tart' — measured this session). Live CLI: tart skills global /
+    # project / dry-run / conflict / force / unknown-vocabulary, all
+    # against a staged mktemp HOME.
+    H=$(mktemp -d /tmp/t93skills.XXXXXX); P=$(mktemp -d /tmp/t93proj.XXXXXX)
+    export HOME="$H" XDG_CONFIG_HOME="$H/xdg" BUNDLE_GEMFILE="$PWD/Gemfile"
+    bundle exec exe/architect install-skills --provider tart > "$H/out1" 2>&1 || { echo "FAIL skills-tart: install ec"; cat "$H/out1"; rm -rf "$H" "$P"; exit 1; }
+    grep -q "skills for tart" "$H/out1" || { echo "FAIL skills-tart: say line"; cat "$H/out1"; rm -rf "$H" "$P"; exit 1; }
+    for s in architect architect-discuss architect-action architect-status architect-research; do
+      [ -f "$H/.tart/skills/$s/SKILL.md" ] || { echo "FAIL skills-tart: missing $s"; rm -rf "$H" "$P"; exit 1; }
+    done
+    bundle exec exe/architect install-skills --provider tart > "$H/out2" 2>&1
+    [ "$(grep -c unchanged "$H/out2")" = "5" ] || { echo "FAIL skills-tart: rerun not idempotent"; cat "$H/out2"; rm -rf "$H" "$P"; exit 1; }
+    echo tampered > "$H/.tart/skills/architect/SKILL.md"
+    bundle exec exe/architect install-skills --provider tart --dry-run > "$H/out3" 2>&1
+    grep -q conflict "$H/out3" && [ "$(cat "$H/.tart/skills/architect/SKILL.md")" = tampered ] || { echo "FAIL skills-tart: dry-run conflict semantics"; cat "$H/out3"; rm -rf "$H" "$P"; exit 1; }
+    bundle exec exe/architect install-skills --provider tart --force > "$H/out4" 2>&1
+    grep -q updated "$H/out4" && [ "$(cat "$H/.tart/skills/architect/SKILL.md")" != tampered ] || { echo "FAIL skills-tart: force update"; cat "$H/out4"; rm -rf "$H" "$P"; exit 1; }
+    (cd "$P" && bundle exec exe/architect install-skills --provider tart --project > "$H/out5" 2>&1)
+    [ -f "$P/.tart/skills/architect/SKILL.md" ] || { echo "FAIL skills-tart: project variant dest"; cat "$H/out5"; rm -rf "$H" "$P"; exit 1; }
+    out=$(bundle exec exe/architect install-skills --provider bogus 2>&1); ec=$?
+    [ "$ec" -ne 0 ] && echo "$out" | grep -q "claude, codex, opencode, pi, tart" || { echo "FAIL skills-tart: unknown-provider vocabulary"; echo "$out"; rm -rf "$H" "$P"; exit 1; }
+    rm -rf "$H" "$P"
+    echo SKILLS_TART_OK
+  expect:
+    exit_code: 0
+    stdout_match: SKILLS_TART_OK
+- id: agents-tart-live
+  ac: AC2
+  cwd: repos/space-architect
+  cmd: |-
+    # DECLARED RED AT BASE (install-agents has no --provider option —
+    # dry-cli error). Live CLI: tart playbooks render to ~/.tart/agents,
+    # byte-identical to the pi render, stale coordinator removed,
+    # dry-run reports without deleting. Stub extension staged under the
+    # pi git-install layout; node renders for real.
+    H=$(mktemp -d /tmp/t93agents.XXXXXX)
+    export HOME="$H" XDG_CONFIG_HOME="$H/xdg" PI_CODING_AGENT_DIR="$H/.pi/agent" SPACE_ARCHITECT_GLOBAL_CONFIG="$H/architect.yaml"
+    printf 'version: 1\nroles: {}\n' > "$H/architect.yaml"
+    mkdir -p "$H/.pi/agent/git/gate.local/stub/pi-extensions" "$H/.tart/agents"
+    cat > "$H/.pi/agent/git/gate.local/stub/pi-extensions/architect-loop.ts" <<'TS'
+    import * as fs from "node:fs";
+    export function resolveConfig(_startDir: string, _options: object): { roles: Record<string, { model: string }> } | null {
+      return fs.existsSync(process.env.SPACE_ARCHITECT_GLOBAL_CONFIG || "")
+        ? { roles: { spec: { model: "prov/x" }, builder: { model: "prov/x" },
+                     judge: { model: "prov/x" }, narrator: { model: "prov/x" } } }
+        : null;
+    }
+    export function renderAgentFile(role: string, config: { roles: Record<string, { model: string }> }): string {
+      return `---\nname: architect-${role}\nmodel: ${config.roles[role].model}\n---\nplaybook body for ${role}`;
+    }
+    TS
+    echo stale > "$H/.tart/agents/architect-coordinator.md"
+    bundle exec exe/architect install-agents --provider tart > "$H/out1" 2>&1 || { echo "FAIL agents-tart: install ec"; cat "$H/out1"; rm -rf "$H"; exit 1; }
+    grep -q "role playbooks for tart" "$H/out1" || { echo "FAIL agents-tart: say line"; cat "$H/out1"; rm -rf "$H"; exit 1; }
+    for r in spec builder judge narrator; do
+      [ -f "$H/.tart/agents/architect-$r.md" ] || { echo "FAIL agents-tart: missing architect-$r.md"; rm -rf "$H"; exit 1; }
+    done
+    [ ! -e "$H/.tart/agents/architect-coordinator.md" ] || { echo "FAIL agents-tart: stale coordinator survived"; rm -rf "$H"; exit 1; }
+    grep -q "playbook body for spec" "$H/.tart/agents/architect-spec.md" || { echo "FAIL agents-tart: render content"; rm -rf "$H"; exit 1; }
+    bundle exec exe/architect install-agents --provider pi > "$H/out2" 2>&1 || { echo "FAIL agents-tart: pi render ec"; cat "$H/out2"; rm -rf "$H"; exit 1; }
+    diff -r "$H/.pi/agent/agents" "$H/.tart/agents" > /dev/null || { echo "FAIL agents-tart: tart render not byte-identical to pi render"; diff -r "$H/.pi/agent/agents" "$H/.tart/agents"; rm -rf "$H"; exit 1; }
+    echo stale2 > "$H/.tart/agents/architect-coordinator.md"
+    bundle exec exe/architect install-agents --provider tart --dry-run > "$H/out3" 2>&1
+    grep -q would_remove "$H/out3" && [ "$(cat "$H/.tart/agents/architect-coordinator.md")" = stale2 ] || { echo "FAIL agents-tart: dry-run removal semantics"; cat "$H/out3"; rm -rf "$H"; exit 1; }
+    rm -rf "$H"
+    echo AGENTS_TART_OK
+  expect:
+    exit_code: 0
+    stdout_match: AGENTS_TART_OK
+- id: one-shot-tart-live
+  ac: AC3
+  cwd: repos/space-architect
+  cmd: |-
+    # DECLARED RED AT BASE (install --provider tart dies at the skills
+    # step: unknown provider). The tart one-shot: skills → frozen skip
+    # line → playbooks, in order, NO extension step output.
+    H=$(mktemp -d /tmp/t93oneshot.XXXXXX)
+    export HOME="$H" XDG_CONFIG_HOME="$H/xdg" PI_CODING_AGENT_DIR="$H/.pi/agent" SPACE_ARCHITECT_GLOBAL_CONFIG="$H/architect.yaml"
+    printf 'version: 1\nroles: {}\n' > "$H/architect.yaml"
+    mkdir -p "$H/.pi/agent/git/gate.local/stub/pi-extensions"
+    cat > "$H/.pi/agent/git/gate.local/stub/pi-extensions/architect-loop.ts" <<'TS'
+    import * as fs from "node:fs";
+    export function resolveConfig(_startDir: string, _options: object): { roles: Record<string, { model: string }> } | null {
+      return fs.existsSync(process.env.SPACE_ARCHITECT_GLOBAL_CONFIG || "")
+        ? { roles: { spec: { model: "prov/x" }, builder: { model: "prov/x" },
+                     judge: { model: "prov/x" }, narrator: { model: "prov/x" } } }
+        : null;
+    }
+    export function renderAgentFile(role: string, config: { roles: Record<string, { model: string }> }): string {
+      return `---\nname: architect-${role}\nmodel: ${config.roles[role].model}\n---\nplaybook body for ${role}`;
+    }
+    TS
+    bundle exec exe/architect install --provider tart > "$H/out" 2>&1 || { echo "FAIL one-shot-tart: ec"; cat "$H/out"; rm -rf "$H"; exit 1; }
+    grep -qF "extension: skipped (tart's architect surfaces are native — no pi extension step)" "$H/out" || { echo "FAIL one-shot-tart: frozen skip line absent"; cat "$H/out"; rm -rf "$H"; exit 1; }
+    grep -q "Extensions source" "$H/out" && { echo "FAIL one-shot-tart: extension step ran"; cat "$H/out"; rm -rf "$H"; exit 1; }
+    s=$(grep -nF "skills →" "$H/out" | head -1 | cut -d: -f1)
+    e=$(grep -nF "extension: skipped" "$H/out" | head -1 | cut -d: -f1)
+    a=$(grep -nF "role playbooks →" "$H/out" | head -1 | cut -d: -f1)
+    [ -n "$s" ] && [ -n "$e" ] && [ -n "$a" ] && [ "$s" -lt "$e" ] && [ "$e" -lt "$a" ] || { echo "FAIL one-shot-tart: output order (skills=$s skip=$e agents=$a)"; cat "$H/out"; rm -rf "$H"; exit 1; }
+    grep -qF ".tart/skills" "$H/out" && grep -qF ".tart/agents" "$H/out" || { echo "FAIL one-shot-tart: tart dests absent from output"; cat "$H/out"; rm -rf "$H"; exit 1; }
+    [ -f "$H/.tart/skills/architect/SKILL.md" ] && [ -f "$H/.tart/agents/architect-spec.md" ] || { echo "FAIL one-shot-tart: files missing on disk"; rm -rf "$H"; exit 1; }
+    rm -rf "$H"
+    echo ONE_SHOT_TART_OK
+  expect:
+    exit_code: 0
+    stdout_match: ONE_SHOT_TART_OK
+- id: one-shot-reject
+  ac: AC3
+  cwd: repos/space-architect
+  cmd: |-
+    # DECLARED RED AT BASE (no validation exists: --provider claude
+    # PROCEEDS — creates $H/.claude, then dies at the extension step
+    # against the fake-pi shim; --provider bogus dies with the
+    # SkillInstaller message, not the frozen one-shot message). The
+    # fake `pi` (instant exit 1) keeps the base leg fast, hermetic,
+    # and network-free at rehearsal AND judge time.
+    H=$(mktemp -d /tmp/t93reject.XXXXXX)
+    mkdir -p "$H/bin"; printf '#!/bin/sh\nexit 1\n' > "$H/bin/pi"; chmod +x "$H/bin/pi"
+    export HOME="$H" XDG_CONFIG_HOME="$H/xdg" PATH="$H/bin:$PATH"
+    out=$(bundle exec exe/architect install --provider claude 2>&1); ec=$?
+    [ "$ec" -ne 0 ] || { echo "FAIL one-shot-reject: claude accepted (ec=0)"; echo "$out"; rm -rf "$H"; exit 1; }
+    echo "$out" | grep -qF "claude is a skills-only provider — architect install runs the full stack (skills, extension, playbooks) for pi or tart; for skills only, run: architect install-skills --provider claude" || { echo "FAIL one-shot-reject: frozen skills-only message absent"; echo "$out"; rm -rf "$H"; exit 1; }
+    [ ! -e "$H/.claude" ] || { echo "FAIL one-shot-reject: side effects before validation"; rm -rf "$H"; exit 1; }
+    out=$(bundle exec exe/architect install --provider bogus 2>&1); ec=$?
+    [ "$ec" -ne 0 ] && echo "$out" | grep -qF "Unknown provider 'bogus'. architect install supports: pi, tart" || { echo "FAIL one-shot-reject: frozen unknown message absent"; echo "$out"; rm -rf "$H"; exit 1; }
+    rm -rf "$H"
+    echo ONE_SHOT_REJECT_OK
+  expect:
+    exit_code: 0
+    stdout_match: ONE_SHOT_REJECT_OK
+- id: help-truth
+  ac: AC4
+  cwd: repos/space-architect
+  cmd: |-
+    # DECLARED RED AT BASE (pi-only descs — measured this session).
+    # The frozen desc strings, live through dry-cli usage rendering.
+    H=$(mktemp -d /tmp/t93help.XXXXXX); export HOME="$H"
+    bundle exec exe/architect install-agents --help > "$H/h1" 2>&1
+    grep -qF "~/.tart/agents" "$H/h1" && grep -qF "~/.pi/agent/agents" "$H/h1" && grep -qF -- "--provider=VALUE" "$H/h1" || { echo "FAIL help-truth: install-agents help"; cat "$H/h1"; rm -rf "$H"; exit 1; }
+    bundle exec exe/architect install --help > "$H/h2" 2>&1
+    grep -qF "(pi only)" "$H/h2" && grep -qF "Full-stack install target: pi | tart" "$H/h2" || { echo "FAIL help-truth: install help"; cat "$H/h2"; rm -rf "$H"; exit 1; }
+    bundle exec exe/architect install-skills --help > "$H/h3" 2>&1
+    grep -qF "claude | codex | opencode | pi | tart" "$H/h3" || { echo "FAIL help-truth: install-skills help"; cat "$H/h3"; rm -rf "$H"; exit 1; }
+    rm -rf "$H"
+    echo HELP_TRUTH_OK
+  expect:
+    exit_code: 0
+    stdout_match: HELP_TRUTH_OK
+- id: pr-body
+  ac: AC6
+  cwd: repos/space-architect
+  cmd: |-
+    # DECLARED RED AT BASE (no PR body exists). Existence + the frozen
+    # content floor; the judge reads the body for the rest of AC6.
+    SPACEROOT=$(cd ../.. && pwd)
+    f=$(ls "$SPACEROOT"/build/land/space-architect-pr-body-*.md 2>/dev/null | head -1)
+    [ -n "$f" ] || { echo "FAIL pr-body: no build/land/space-architect-pr-body-*.md (declared at base)"; exit 1; }
+    grep -qF "install --provider tart" "$f" || { echo "FAIL pr-body: does not name the command"; exit 1; }
+    grep -qi "coordinator" "$f" || { echo "FAIL pr-body: incident absent"; exit 1; }
+    echo PR_BODY_OK
+  expect:
+    exit_code: 0
+    stdout_match: PR_BODY_OK
 ```
 
 ## Builder Prompt
