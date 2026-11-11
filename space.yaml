@@ -3374,7 +3374,7 @@ project:
     ordinal: 93
     file: architecture/I93-tart-installer.md
     freeze_sha: e65cbe3fac55d5bd4a38f322f605cb4b064e9ad9
-    verdict: pending
+    verdict: continue
     lanes:
     - name: core
       repo: space-architect

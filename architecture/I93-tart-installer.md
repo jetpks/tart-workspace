@@ -1046,15 +1046,84 @@ STATUS: DELIVERED — `bundle exec rake` → `708 runs, 3591 assertions, 0 failu
 
 ## Verdict
 
-<!-- ARCHITECT JUDGMENT, written in a LATER session than the dispatch.
-Write + commit: `architect section tart-installer verdict --from <file>`. -->
+# I93 tart-installer — Verdict
 
-- **Disagreement rulings** — each PHASE 0 disagreement: ACCEPT / REJECT / MODIFY + why; cite the
-  BRIEF §section in tension beside file:line.
-- **Acceptance Criteria integrity** — frozen sections unchanged since freeze (`architect verify tart-installer`)?
+**Disagreement rulings** — the builder declared ZERO PHASE 0 contract
+disagreements (every Grounds claim re-verified against the checked-out
+sources before coding; judge spot-confirmed the load-bearing ones:
+`PROVIDERS` at skill_installer.rb:9, the claude-arm template,
+`remove_stale_coordinator` dest-relative, the test seams). Two
+gate-body defects were itemized-and-defended in the lane report and
+owner-ruled (2026-11-11); the judge re-ruled each on independently
+reproduced evidence:
+
+- **D1 — `skills-tart-live` leg 7 (project variant): ACCEPT.**
+  Judge reproduced verbatim from the lane tree: `(cd $P && bundle exec
+  exe/architect …)` exits 127 (`bundler: command not found:
+  exe/architect`) for ANY repo content — Bundler resolves the relative
+  executable path against the process cwd; at base rehearsal the gate
+  died on leg 1, so the leg was never exercised at spec time. The
+  asserted property is proven green by hand on the branch: the
+  absolute-path form installs all five skills to `$P/.tart/skills`
+  (ec=0, SKILL.md on disk), and leg 8's unknown-provider vocabulary
+  (`claude, codex, opencode, pi, tart`, ec=1) is byte-exact. Carried
+  in-suite by pins `test_dest_root_tart_project` +
+  `test_install_skills_provider_tart_cli`. Frozen gate text stands
+  unamended (the I92 `deterministic-leg` precedent: gate-stays-frozen,
+  defect recorded, AC ruled on intent); the proposed one-line patch
+  (capture the repo path before the subshell) is a re-freeze candidate
+  for any future battery reusing this shape.
+- **D2 — `pr-body` `SPACEROOT=$(cd ../.. && pwd)`: ACCEPT.** From the
+  lane worktree `build/I93-tart-installer-core/wt`, `../..` resolves to
+  `build/`, not the space root — the gate preamble's "from either"
+  invariant is false under the judge-time worktree remap (the wt nests
+  three deep, as every lane worktree in this space does). The
+  deliverable exists at the true space root
+  (`build/land/space-architect-pr-body-20261111T063206Z.md`) and passes
+  the gate's content floor verbatim (names `install --provider tart`;
+  names the coordinator incident); the judge read the body in full for
+  the rest of AC6. Frozen text stands unamended; the proposed
+  remap-aware resolution is a re-freeze candidate.
+
+**Acceptance Criteria integrity** — `architect verify tart-installer`:
+4/4 PASS (frozen sections untouched since freeze `e65cbe3` — the only
+post-freeze arch-file commit is evidence `6a63a6b`, appending the
+Builder Report; no builder commits past base `2c5ce37` in the lane
+worktree; report exists; in-bounds). Cold gate battery at the lane
+worktree (`architect gate tart-installer core`): **7/9 GREEN** —
+`suite` (708 runs / 3591 assertions / 0F/0E/0S, exit 0), `scope`,
+`stays-intact` (RENDER_SCRIPT sha `a3a62d75…c017b9` matches; the three
+test files additive-only), `agents-tart-live`, `one-shot-tart-live`,
+`one-shot-reject`, `help-truth`; the 2 REDs are exactly D1/D2 above,
+both gate-body mechanics, both asserted properties independently
+proven green by the judge.
+
+Judge read the full diff against the Specification's intent: L1's tart
+arm is byte-shaped on the frozen template; L2 validates the provider
+FIRST and keeps the pi dest expression byte-for-byte with
+RENDER_SCRIPT untouched; L3/L4/L5's five frozen desc strings, the skip
+line, both rejection messages, and the say-line shapes are byte-exact;
+all 15 named pins exist (grep-verified), the suite grew exactly 693 →
+708; `docs/reference/project.md`'s stale `claude` default is corrected
+per L7. No 16th pin, no strays.
 
 | AC# | Raw result | Brief § | Verdict |
 |-----|------------|---------|---------|
-|     |            |         | PASS/FAIL/INVALID |
+| AC1 | skills-tart-live legs 1–6 + 8 GREEN cold at the lane tree; leg-7 property hand-proven (D1); pins 1–7, 12 in the 708 suite | §6 | PASS |
+| AC2 | agents-tart-live GREEN cold: four playbooks → `~/.tart/agents`, byte-identical to the pi render, stale coordinator removed, dry-run reports without deleting; pins 8–11, 13 | §6 | PASS |
+| AC3 | one-shot-tart-live + one-shot-reject GREEN cold: skills → frozen skip line → playbooks in order, `Extensions source` absent; skills-only/unknown rejections exit nonzero with zero side effects; pins 14–15 | §6 | PASS |
+| AC4 | help-truth GREEN cold; the five frozen desc strings verified byte-exact in the diff read | §6 | PASS |
+| AC5 | suite 708/3591/0F/0E/0S cold at the lane tree; SCOPE_OK; STAYS_INTACT_OK (frozen paths zero-diff, RENDER_SCRIPT sha pinned, test files additive-only) | §6 | PASS |
+| AC6 | PR body at `build/land/space-architect-pr-body-20261111T063206Z.md` — incident, one-render-two-dests, 15-pin growth, measured suite line, owner post-landing steps; lane `integration_branch` normalized to `project/tart-installer` (D2 covers the gate-leg) | §6 | PASS |
 
-- **Iteration** — KILL / CONTINUE + the single decisive reason (e.g. "diff vs BRIEF §1/§3.3 faithful — CONTINUE").
+- **Iteration** — **CONTINUE** — the diff is byte-faithful to the
+  frozen L1–L8 contract (one render, two dest roots; frozen strings
+  exact; suite 693 → 708 with exactly the 15 declared pins; regression
+  freeze clean), both cold-gate REDs are owner-ruled gate-body defects
+  whose asserted properties the judge independently proved green, and
+  the landing artifacts (PR body + `project/tart-installer` branch
+  target) are in place. Residuals: the two gate-body defects are
+  re-freeze candidates (never amend frozen text); the tag-driven
+  release + `architect install --provider tart` on this machine are
+  the owner's post-landing steps (no pushes, no PR filing by the
+  loop).
