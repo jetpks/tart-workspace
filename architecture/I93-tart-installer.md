@@ -772,10 +772,83 @@ content floor; the judge reads the body for the rest).
 
 ## Builder Prompt
 
-<!-- The exact lane-prompt(s) dispatched, recorded as provenance. One ###
-subsection per lane. A copy is written to build/I93-tart-installer-<lane>/prompt.md
-for stdin dispatch. Record + commit:
-`architect section tart-installer prompt --append --lane <lane> --from build/I93-tart-installer-<lane>/prompt.md`. -->
+### core
+
+# I93 tart-installer — lane `core` builder prompt
+
+You are the builder for lane **core** of iteration **I93 tart-installer**
+(space `20261009-pi-port`). Your contract is the FROZEN file
+`architecture/I93-tart-installer.md` — Grounds, Specification (L1–L8),
+Acceptance Criteria (AC1–AC6 + the 9-gate frozen battery). Read it first;
+it is self-contained. Anything not in the contract is not the task.
+
+## The task in one paragraph
+
+`tart` becomes a first-class installer target in the space-architect gem
+(repo `repos/space-architect`, base `2c5ce37`, main). One
+`architect install --provider tart` refreshes everything tart reads —
+`~/.tart/skills` and `~/.tart/agents` — with the pi target's exact
+idempotence/force/dry-run/stale-coordinator semantics. One render
+pipeline, two dest roots; no tart-specific playbook text; no invented
+env overrides (tart has no root env seam — `HOME` staging is the whole
+seam, exactly like the claude provider arm).
+
+## What you deliver
+
+1. The L1–L5 code changes in `lib/space_architect/skill_installer.rb`,
+   `lib/space_architect/agent_installer.rb`,
+   `lib/space_architect/cli/architect.rb` — with the FROZEN strings
+   (vocabulary, error templates, skip line, five desc strings) byte-exact
+   as the Specification freezes them.
+2. EXACTLY the 15 named test pins (Specification L6) — additive-only
+   edits to `test/skill_installer_test.rb` (+7),
+   `test/agent_installer_test.rb` (+4), `test/architect_cli_test.rb`
+   (+4, stub extension duplicated with the provenance comment). The suite
+   grows 693 → **708 runs**, 0F/0E/0S. No 16th pin; no deleted lines in
+   those three files.
+3. Optional: `docs/reference/project.md` install-skills section refresh
+   (in the touch set; not required).
+4. The PR body at `build/land/space-architect-pr-body-<UTC>.md` (AC6
+   content floor + the owner post-landing steps).
+5. Your scratch + report: `build/I93-tart-installer-core/scratch/**`
+   and `build/I93-tart-installer-core/report.md` (raw evidence: command
+   output, the measured suite line, the live-gate results you re-ran).
+
+## Boundaries (L8 — the scope/stays-intact gates enforce them)
+
+- NEVER touch: `extension_installer.rb`, the bundled `skill/` tree,
+  `version.rb` (no bump), `extension_installer_test.rb`, `help_test.rb`,
+  the gemspec, `Gemfile`, `Gemfile.lock`, anything under `repos/tart`.
+- `RENDER_SCRIPT` bytes are sha-frozen; `remove_stale_coordinator` and
+  the render pipeline are untouched.
+- No new deps, no sleeps, no new env vars. House style:
+  `# frozen_string_literal: true`, the existing terminal/pastel seams.
+- **Never commit, stage, or push anything.** Your work stays
+  uncommitted at the lane tree (the no-commit protocol; the integrator
+  owns commits). The git-write guard denying you is expected behavior.
+
+## Verification (run all of it; the judge re-runs it cold)
+
+- `cd repos/space-architect && bundle exec rake` →
+  `708 runs, …, 0 failures, 0 errors, 0 skips`.
+- The frozen gate battery is in the arch file's ```gates block. You can
+  run any gate body by hand from the repo root; the live gates stage
+  their own mktemp HOME, a stub extension, and a fake `pi` — they never
+  touch the real `~/.tart`, `~/.pi`, or the network.
+- Base behavior was measured at spec time; the 7 declared-RED gates go
+  GREEN by your hand, the 2 declared-GREEN gates stay GREEN.
+
+## Discipline
+
+- PHASE 0 first: read the contract; if anything in it contradicts the
+  checked-out sources, STOP and itemize the disagreement in your report
+  rather than improvising (itemize-and-defend).
+- Where the contract freezes a string, the string wins over your taste.
+- Where the contract is silent (pin placement within a file, helper
+  names, constant names beyond the frozen ones), house style decides;
+  record judgment calls in the report.
+- End the report with a STATUS line: `STATUS: DELIVERED` + the measured
+  suite line, or `STATUS: BLOCKED` + the exact blocker.
 
 ## Builder Report
 
