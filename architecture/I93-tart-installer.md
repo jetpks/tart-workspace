@@ -852,11 +852,197 @@ seam, exactly like the claude provider arm).
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I93-tart-installer-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence tart-installer --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### core
+
+# I93 tart-installer — lane `core` builder report
+
+Repo: `repos/space-architect` lane worktree `build/I93-tart-installer-core/wt`
+(@ `2c5ce379d6a9b0718d05e1d02dbf935d51d77969`, main, clean at start). Work
+uncommitted at the lane tree (no-commit protocol; `git status --porcelain`
+shows exactly the 7 touch-set files, nothing staged).
+
+## PHASE 0 — contract vs checked-out sources
+
+Zero disagreements. Every Grounds claim verified before coding:
+
+- `SkillInstaller::PROVIDERS = %w[claude codex opencode pi].freeze` at
+  `skill_installer.rb:9`; claude arm shape matches the L1 template (:18-20).
+- `AgentInstaller.install(env: ENV, force:, dry_run:, dest:, extension_dir:)`
+  at :53; `dest ||=` :61; `remove_stale_coordinator` dest-relative; `default_dest`
+  :79-81; `RENDER_SCRIPT` :23-38 (sha `a3a62d75e6fff8a7b121f835f99d7531792684ad35b2348b97ec02f087c017b9`,
+  re-hashed post-change — unchanged).
+- CLI InstallSkills/InstallExtensions/InstallAgents/Install sections match
+  Grounds G3 (pi-only `install-agents` say line, no `--provider` option, Install
+  ordering comment, `Extensions source` only in InstallExtensions/one-shot pi arm).
+- `test_helper.rb` seams at :73-112 (`invoke` :73-78, `with_env` :89-101,
+  `temp_env` :103-112); STUB_EXTENSION + env pins in `agent_installer_test.rb`;
+  `help_test.rb` pins command names only; `docs/reference/project.md:69` carried
+  the stale `claude` default.
+- space-cadet 9.2.0: `XDG.home(env:)` = `env.fetch("HOME", Dir.home)`;
+  `handle_errors` rescues `Space::Core::Error` → message + `exit_code: 1`;
+  `terminal.error` writes stderr (so pin 15's `err` assertion is correct);
+  `project_config` = `Space::Core::Config.load` (env-driven, per-command memo).
+- Probed live: dry-cli 1.4.1 renders descs UNWRAPPED on one line — the frozen
+  help grep substrings survive intact (verified in `scratch/help-truth.txt`).
+
+## Delivered
+
+L1–L5 (byte-exact frozen strings), the 15 named pins, L7 docs refresh, PR body.
+
+- `lib/space_architect/skill_installer.rb`: PROVIDERS + `tart`; one dest_root
+  arm shaped exactly on the L1 template (`<HOME>/.tart/skills` global,
+  `<cwd>/.tart/skills` project; no env override). `install`/`install_skill`/
+  `same_content?`/`source_skills` untouched.
+- `lib/space_architect/agent_installer.rb`: `PROVIDERS = %w[pi tart].freeze`;
+  `provider: "pi"` keyword validated first (`validate_provider!`, same error
+  template as SkillInstaller); `default_dest(env, provider)` — `pi` arm is the
+  existing expression, `tart` arm is
+  `Pathname.new(Space::Core::XDG.home(env: env)).join(".tart", "agents")`;
+  header comment updated for both targets (one render, two dest roots).
+- `lib/space_architect/cli/architect.rb`: InstallSkills `--provider` desc →
+  `Skill install target: claude | codex | opencode | pi | tart (default: pi)`;
+  InstallAgents new `--provider` option before `:force` + frozen desc +
+  `for #{provider}` say line + both-targets class comment; Install — validation
+  before every step (`validate_install_provider!`), frozen skills-only +
+  unknown-provider messages, tart skip line
+  `extension: skipped (tart's architect surfaces are native — no pi extension step)`
+  in place of the extension step, provider passed through to both installers,
+  frozen desc + option desc, ordering comment states the tart skip.
+- Tests: +7 / +4 / +4 pins exactly as L6 names them; all three files
+  additive-only (verified: `git diff 2c5ce37 -- <file> | grep -c '^-[^-]'` = 0
+  for each). Stub extension duplicated into `architect_cli_test.rb` with the
+  contract's provenance comment verbatim.
+- `docs/reference/project.md`: provider row → default `pi`, lists all five
+  targets; example comment gains tart.
+- PR body: `build/land/space-architect-pr-body-20261111T063206Z.md` (space
+  tree): incident, one-render-two-dests, 15-pin growth, measured suite line,
+  owner post-landing steps, integration branch `project/tart-installer`.
+
+## Measured suite line (the judge's calibration literal)
+
+```
+708 runs, 3591 assertions, 0 failures, 0 errors, 0 skips
+```
+
+`bundle exec rake`, exit 0, wall 98.38 s (`scratch/rake-full.log`). Base was
+693 runs / 3520 assertions — growth is exactly the 15 declared pins.
+
+## Frozen gate battery (run by hand from the repo root, bodies verbatim via
+`scratch/run_gates.rb` — YAML-extracted, no transcription; log:
+`scratch/gates-run.log`)
+
+| Gate | Declared at base | Measured now |
+|---|---|---|
+| suite (AC5) | RED (708 literal) | GREEN — ec 0, `SUITE_OK` |
+| scope (AC5) | GREEN | GREEN — `SCOPE_OK` |
+| stays-intact (AC5) | GREEN | GREEN — `STAYS_INTACT_OK`, RENDER_SCRIPT sha matches |
+| skills-tart-live (AC1) | RED | RED — see defect D1 below (legs 1–6 pass; leg 7 is the mechanics defect; leg 8 proven green by hand) |
+| agents-tart-live (AC2) | RED | GREEN — `AGENTS_TART_OK` |
+| one-shot-tart-live (AC3) | RED | GREEN — `ONE_SHOT_TART_OK` |
+| one-shot-reject (AC3) | RED | GREEN — `ONE_SHOT_REJECT_OK` |
+| help-truth (AC4) | RED | GREEN — `HELP_TRUTH_OK` |
+| pr-body (AC6) | RED | RED — see defect D2 below (passes verbatim from the canonical repo cwd; body exists) |
+
+Battery vector: 7 GREEN / 2 RED; every RED on a gate-body mechanics/path leg,
+every gate's asserted property proven green by hand (below).
+
+## PHASE-0-style itemized disagreements (supervisor ruling: itemize and defend)
+
+### D1 — `skills-tart-live` leg 7 cannot pass as written (gate mechanics, not code)
+
+Gate body leg: `(cd "$P" && bundle exec exe/architect install-skills --provider
+tart --project > "$H/out5" 2>&1)` where `$P` is a mktemp dir. Bundler resolves
+the relative executable path against the process cwd; from `$P` it exits 127
+(`bundler: command not found: exe/architect`) for ANY repo content. Reproduced
+three ways; even `bundle exec "$PWD/exe/architect"` from `$P` 127s (resolves
+inside `$P`). At base rehearsal this leg never executed — the gate died on leg
+1 (the declared RED), so the defect was invisible at spec time.
+
+Defense that the asserted property holds on this branch (raw):
+
+```
+$ cd $T && HOME=$T/home bundle exec ruby $REPO/exe/architect install-skills --provider tart --project
+Installed skills for tart → /private/tmp/t93projleg2.LfdrzU/.tart/skills
+  architect-action: installed … (all five skills)
+ec=0
+$ ls $T/.tart/skills → architect architect-action architect-discuss architect-research architect-status  # PROJECT_DEST_OK
+```
+
+Carried in-suite by pins `test_dest_root_tart_project` and
+`test_install_skills_provider_tart_cli`. Proposed one-line gate patch (owner's
+to apply): capture `REPO=$(pwd)` before the subshell and invoke
+`bundle exec "$REPO/exe/architect"` (or `bundle exec ruby "$REPO/exe/architect"`)
+inside it. Gate leg 8 (unknown vocabulary) proven green by hand:
+
+```
+$ HOME=$T bundle exec exe/architect install-skills --provider bogus; echo $?
+Unknown provider 'bogus'. Expected one of: claude, codex, opencode, pi, tart
+1
+```
+
+### D2 — `pr-body` `SPACEROOT` resolution is wrong under the lane-worktree remap
+
+Gate body: `SPACEROOT=$(cd ../.. && pwd)`. From canonical
+`repos/space-architect`, `../..` = space root (verified: the gate body passes
+verbatim from there — it finds the file). From the lane worktree
+`build/I93-tart-installer-core/wt`, `../..` = `build/` — the preamble's
+invariant "`../..` from either resolves to the space root" is false for the
+wt nesting (`build/<iter>-<lane>/wt` is three levels down; every lane worktree
+in this space, I33→I93, nests the same way). Raw:
+
+```
+SPACEROOT (from repos/space-architect) = /Users/eric/architect/spaces/20261009-pi-port
+  → ls $SPACEROOT/build/land/space-architect-pr-body-*.md
+  → …/build/land/space-architect-pr-body-20261111T063206Z.md   (found)
+SPACEROOT2 (from wt) = /Users/eric/architect/spaces/20261009-pi-port/build
+  → build/build/land/…                                          (absent)
+```
+
+The deliverable exists at the true space root:
+`build/land/space-architect-pr-body-20261111T063206Z.md` (gate's content floor
+greps pass: names `install --provider tart`, contains "coordinator"). Proposed
+gate patch under the wt remap: `SPACEROOT=$(cd ../../.. && pwd)` or remap-aware
+resolution.
+
+## Judgment calls (contract-silent; house style decided)
+
+1. Pin placement groups by concern (the existing files' organization): the two
+   tart dest_root pins sit at the ends of the global/project dest_root
+   sections; the four tart install pins after `test_install_overwrites_with_force`;
+   the unknown-provider message pin after `test_install_unknown_provider_raises`;
+   the tart dry-run pin closes the dry-run section; agent-installer and CLI tart
+   pins form labeled `tart — I93` blocks (CLI block mirrors the file's
+   `# ── I05: …` section-comment style).
+2. `AgentInstaller.default_dest` uses an explicit `when "tart"` with the pi
+   expression as `else` — keeps the pi expression literally byte-for-byte;
+   validation already guarantees the input, so no dead else-raise.
+3. `validate_provider!` mirrors SkillInstaller's private method name/shape;
+   `validate_install_provider!` lives as a private method on the Install
+   command class and reuses `AgentInstaller::PROVIDERS` /
+   `SkillInstaller::PROVIDERS` rather than introducing new constants (the only
+   frozen new constant is `AgentInstaller::PROVIDERS`).
+4. CLI pins stage the stub under `<HOME>/.pi/agent/git/gate.local/stub/pi-extensions/`
+   with `PI_CODING_AGENT_DIR` pointing there — byte-mirrors the gates' layout
+   (contract allows any `<PI_CODING_AGENT_DIR>/git/gate.local/stub/…`).
+5. Docs provider row uses `\|`-escaped pipes to keep the table intact while
+   matching the frozen desc vocabulary.
+
+## Residual risks
+
+- D1/D2 (above) — judge-side gate runs in the lane worktree will show the same
+  two REDs until the architect/integrator applies the proposed one-line gate
+  patches; all asserted properties are green on the branch (evidence above).
+- Node version drift across machines is inherent to the render pipeline
+  (pre-existing; suite already depended on node before this lane).
+- The 15-pin suite-literal growth (708) is exactness-frozen; any future pin
+  added to these three files without re-freezing the literal will trip the
+  `suite` gate (pre-existing property of the contract, noted for the judge).
+
+Scratch evidence: `scratch/rake-full.log`, `scratch/gates-run.log`,
+`scratch/gate-results.txt`, `scratch/run_gates.rb`, `scratch/help-truth.txt`,
+`scratch/lane.diff`.
+
+STATUS: DELIVERED — `bundle exec rake` → `708 runs, 3591 assertions, 0 failures, 0 errors, 0 skips` (exit 0, wall 98.38 s)
 
 ## Verdict
 
