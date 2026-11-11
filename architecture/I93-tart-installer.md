@@ -165,35 +165,256 @@ machine (the plan's post-landing follow-ups).
 
 ## Specification
 
-<!-- WHAT / HOW — the full, self-contained delegation contract.
-Write + commit: `architect section tart-installer specification --from <file>`. -->
+# I93 specification — tart-installer
 
-- **Objective** — what to build and why; cite **BRIEF §N** for durable context (e.g. `(BRIEF §3.1)`).
-- **Output format** — raw tables, numbers, commit SHAs, test output paths.
-- **Tool guidance** — exact verification commands for the target repo; the
-  APIs/formats/versions to verify against live dependencies before writing code.
-- **Boundaries** — may-touch / must-not-touch / out-of-scope; no placeholders;
-  no refactors beyond the task. (Frozen stack: cite `BRIEF §2`.)
-- **Lane plan** — 1–4 lanes, each declaring: target repo `repos/<repo>`,
-  file-touch set (overlap-checked), objective, output format, boundaries. The
-  machine-readable declaration lives in the fenced ```lanes block below — the single
-  frozen source of truth `architect freeze` records and `architect provision`
-  materializes.
-- **Effort** — per lane, set at dispatch: `architect dispatch --effort <level>`,
-  translated + clamped to the lane's harness, with one line of why (the
-  escalation keywords `think hard` … `ultrathink` still work in-prompt).
+**Objective.** `tart` becomes a first-class installer target: one
+`architect install --provider tart` refreshes everything tart reads —
+`~/.tart/skills` and `~/.tart/agents` — with the same idempotence, force,
+dry-run, and stale-coordinator-cleanup semantics the pi target has
+(BRIEF §6 frame: tart's architect surfaces are native; the gem catches
+up). The retired coordinator must not be resurrectable by any tart
+install path. Plan ENTRY 1 acceptance directions 1–5, frozen below.
+
+**Repo + base.** `repos/space-architect` @
+`2c5ce379d6a9b0718d05e1d02dbf935d51d77969` (`main`, clean). Verification
+gate: `bundle exec rake` (default task = full minitest suite), zero
+failures — measured base: **693 runs / 3520 assertions / 0F / 0E / 0S**,
+~99 s.
+
+## The contract
+
+### L1 — SkillInstaller: the tart arm (`lib/space_architect/skill_installer.rb`)
+
+- `PROVIDERS` becomes `%w[claude codex opencode pi tart].freeze`. The
+  unknown-provider error TEMPLATE is untouched — the vocabulary it prints
+  grows to `claude, codex, opencode, pi, tart` automatically.
+- `dest_root` gains exactly one arm, shaped on the claude arm:
+
+  ```ruby
+  when "tart"
+    base = project ? Pathname.new(cwd) : Pathname.new(Space::Core::XDG.home(env: env))
+    base.join(".tart", "skills")
+  ```
+
+  Global → `<HOME>/.tart/skills`; `--project` → `<cwd>/.tart/skills`.
+  **The tart arm reads NO env override** — tart has no root env seam
+  (Grounds G2); `HOME` via `XDG.home(env:)` is the whole seam, exactly
+  like claude. `PI_CODING_AGENT_DIR` must NOT influence the tart dest.
+- `install`, `install_skill`, `same_content?`, `source_skills`: untouched
+  — conflict/force/dry-run/idempotence semantics reach tart unchanged.
+
+### L2 — AgentInstaller: provider parameter (`lib/space_architect/agent_installer.rb`)
+
+- New constant `PROVIDERS = %w[pi tart].freeze`. `install` gains a
+  `provider: "pi"` keyword (full signature: `install(env: ENV,
+  provider: "pi", force: false, dry_run: false, dest: nil,
+  extension_dir: nil)`). The provider is validated FIRST — before the
+  extension lookup and before any render — raising
+  `Space::Core::Error, "Unknown provider '#{provider}'. Expected one of: #{PROVIDERS.join(', ')}"`
+  (same template as SkillInstaller).
+- `default_dest` gains the provider: `"pi"` → the EXISTING expression
+  byte-for-byte (`PI_AGENTS_DIR` env, else `<PI_CODING_AGENT_DIR|~/.pi/agent>/agents`);
+  `"tart"` → `Pathname.new(Space::Core::XDG.home(env: env)).join(".tart", "agents")`.
+  The tart arm ignores `PI_AGENTS_DIR`/`PI_CODING_AGENT_DIR` entirely
+  (tart has no env seam). An explicit `dest:` still wins over the
+  provider-derived default (the existing test seam).
+- `RENDER_SCRIPT`, `render_via_node`, `remove_stale_coordinator`,
+  `write_agent`, `locate_extension`: **byte-untouched** — one render, two
+  dest roots; the stale-coordinator removal is already dest-relative, so
+  tart gets it for free. The render source stays the installed pi
+  extension for BOTH providers (tart has no extension of its own; the
+  missing-extension error naming `architect install-extensions` is the
+  intended failure on a pi-less machine — Grounds open question 2).
+- The module header comment is updated to tell the truth for both
+  targets (pi `~/.pi/agent/agents`, tart `~/.tart/agents`).
+
+### L3 — CLI InstallSkills (`cli/architect.rb`)
+
+- Command desc UNCHANGED (already provider-neutral). The `--provider`
+  option desc becomes EXACTLY:
+  `Skill install target: claude | codex | opencode | pi | tart (default: pi)`
+- Everything else pass-through; the existing say-line shape
+  (`<verb> skills for <provider> → <path>`) already prints the provider.
+
+### L4 — CLI InstallAgents (`cli/architect.rb`)
+
+- New option: `option :provider, default: "pi", desc: "Playbook install target: pi | tart (default: pi)"`
+  (placed before `:force`), passed through as `provider:`.
+- The say line's hardcoded `for pi` becomes `for #{provider}` — pi
+  output byte-preserved by the default.
+- Desc becomes EXACTLY:
+  `Install the role playbooks (architect-spec/builder/judge/narrator) to the provider's agents dir (~/.pi/agent/agents for pi, ~/.tart/agents for tart), rendered from the installed architect-loop extension, and remove a stale architect-coordinator.md`
+- The class comment above is updated for both targets (it still says
+  "Role playbooks to ~/.pi/agent/agents" today).
+
+### L5 — CLI Install one-shot (`cli/architect.rb`)
+
+- Provider validated FIRST, before any step runs (no partial side
+  effects):
+  - `pi` or `tart` → proceed.
+  - any other SkillInstaller provider (`claude`, `codex`, `opencode`) →
+    `Space::Core::Error` with EXACTLY this template:
+    `#{provider} is a skills-only provider — architect install runs the full stack (skills, extension, playbooks) for pi or tart; for skills only, run: architect install-skills --provider #{provider}`
+  - anything else → `Space::Core::Error, "Unknown provider '#{provider}'. architect install supports: pi, tart"`.
+- `--provider pi` (default): **byte-preserved output and behavior** —
+  skills → extension → agents, the existing say lines untouched.
+- `--provider tart`: tart skills, then the extension step is SKIPPED
+  (tart has no pi extension; its surfaces are native) with EXACTLY one
+  say line in its place —
+  `extension: skipped (tart's architect surfaces are native — no pi extension step)`
+  — then tart agents (provider passed through). Output order: skills
+  block, skip line, playbooks block. The string `Extensions source` NEVER
+  appears in tart output. The ordering comment above the class is updated
+  to state the tart skip.
+- Desc becomes EXACTLY:
+  `Install everything for this machine: skills, the architect-loop extension (pi only), then the role playbooks (--provider pi|tart, default pi)`
+- The `--provider` option desc becomes EXACTLY:
+  `Full-stack install target: pi | tart (default: pi; skills-only providers are rejected — use install-skills for those)`
+
+### L6 — the 15 new test pins (EXACTLY these; suite grows 693 → **708 runs**)
+
+Additive-only edits to the three named test files (zero deleted lines).
+House style: `# frozen_string_literal: true`, the existing `temp_env` /
+`invoke` / `with_env` seams, no new deps, no sleeps.
+
+`test/skill_installer_test.rb` (+7):
+
+1. `test_dest_root_tart_global` — dest == `<tmp>/home/.tart/skills`;
+   merge a bogus `PI_CODING_AGENT_DIR` into the env and assert the tart
+   dest is UNAFFECTED (the no-env-seam property).
+2. `test_dest_root_tart_project` — dest == `<cwd>/.tart/skills`.
+3. `test_install_tart_copies_all_skills` — all five skills `:installed`,
+   `SKILL.md` on disk (mirror the claude pin's shape).
+4. `test_install_tart_rerun_is_unchanged` — second install all
+   `:unchanged`.
+5. `test_install_tart_conflict_raises_without_force_and_force_updates` —
+   tampered dest raises `Space::Core::Error` matching /Refusing to
+   overwrite/; `force: true` → `:updated`, content restored.
+6. `test_install_tart_dry_run_reports_without_writing` — fresh dest:
+   `:would_install`, nothing on disk; tampered dest: `:conflict` without
+   force, `:would_update` with force, tampered bytes survive.
+7. `test_unknown_provider_message_lists_tart` — the raised message
+   includes the exact substring `claude, codex, opencode, pi, tart`.
+
+`test/agent_installer_test.rb` (+4):
+
+8. `test_tart_provider_installs_the_four_playbooks_to_dot_tart_and_removes_a_stale_coordinator`
+   — `install(env:, provider: "tart", extension_dir: @ext_dir)`; dest_root
+   == `Pathname.new(File.join(@tmp[:root], "home", ".tart", "agents"))`
+   (the helper env's `PI_AGENTS_DIR`/`PI_CODING_AGENT_DIR` stay SET —
+   the passing test proves the tart arm ignores them); the four
+   `architect-<role>.md` `:installed` with the stub-rendered bytes; a
+   planted `architect-coordinator.md` reported `:removed` and gone.
+9. `test_tart_playbooks_are_byte_identical_to_the_pi_render` — install
+   both providers (same stub extension, same env); for each role,
+   `File.read` of the pi dest == `File.read` of the tart dest.
+10. `test_tart_dry_run_reports_the_stale_coordinator_removal_without_deleting`
+    — `dry_run: true` reports `:would_remove`; the file's bytes survive.
+11. `test_unknown_agent_provider_raises_naming_pi_and_tart` —
+    `provider: "bogus"` raises `Space::Core::Error` matching
+    /Unknown provider 'bogus'. Expected one of: pi, tart/.
+
+`test/architect_cli_test.rb` (+4) — `invoke` + `with_env`; the stub
+extension is DUPLICATED into this file with a provenance comment
+(`Duplicated from agent_installer_test.rb — test/test_helper.rb is
+outside this lane's declared touch set`), staged at
+`<PI_CODING_AGENT_DIR>/git/gate.local/stub/pi-extensions/architect-loop.ts`,
+with `SPACE_ARCHITECT_GLOBAL_CONFIG` pointed at a written temp yaml (node
+runs for real — the suite already depends on it):
+
+12. `test_install_skills_provider_tart_cli` — `invoke("install-skills",
+    "--provider", "tart")`; out matches /skills for tart/ and the staged
+    skills exist under `<HOME>/.tart/skills`.
+13. `test_install_agents_provider_tart_cli` — stale coordinator planted;
+    `invoke("install-agents", "--provider", "tart")`; out matches
+    /role playbooks for tart/; the four playbooks exist under
+    `<HOME>/.tart/agents`; the coordinator file is gone.
+14. `test_install_provider_tart_skips_the_extension_step` —
+    `invoke("install", "--provider", "tart")`; out contains the skills
+    line naming `.tart/skills`, then the frozen skip line, then the
+    playbooks line naming `.tart/agents` (assert the ORDER via string
+    indices); out NEVER contains `Extensions source`; skills and
+    playbooks on disk.
+15. `test_install_rejects_a_skills_only_provider` —
+    `invoke("install", "--provider", "claude")`; err matches the frozen
+    skills-only message for `claude`; `<HOME>/.claude` does NOT exist
+    (validation precedes every side effect).
+
+### L7 — docs
+
+`docs/reference/project.md` MAY be updated (in the touch set): the
+install-skills provider row lists all five providers with default `pi`
+(its current `claude` default is stale drift) and the example comment
+gains `tart`. Not AC-gated beyond scope.
+
+### L8 — boundaries
+
+- **Must NOT change:** `lib/space_architect/extension_installer.rb`; the
+  bundled `skill/` tree; `lib/space_architect/version.rb` (no version
+  bump — the tag-driven release is the owner's post-landing follow-up);
+  `test/extension_installer_test.rb`; `test/help_test.rb`;
+  `space-architect.gemspec`; `Gemfile`; `Gemfile.lock` (no new deps);
+  anything under `repos/tart` (read-only grounds). `RENDER_SCRIPT` bytes
+  frozen (the gate sha-pins the region).
+- The playbook render pipeline is untouched — one render, two dest
+  roots. No tart-specific playbook text, ever.
+- No env-var overrides invented for tart's home (it has none).
+- No refactors beyond the contract; house style (frozen_string_literal,
+  terminal seams, dry pastel); the three touched test files are
+  additive-only.
+
+## Lane plan
+
+ONE lane, `core`, repo `space-architect`. Touch set below (the fenced
+block is the frozen source of truth). Effort at dispatch: **medium** — a
+mechanical provider-arm addition with frozen strings and named pins;
+judgment confined to pin placement and house style.
 
 ```lanes
-# One entry per lane (1–4). The frozen out-of-bounds contract: `architect freeze`
-# writes each into space.yaml (name, repo, touch_set); `architect provision tart-installer`
-# materializes the worktrees + lane branches. Remove the comment markers to activate.
-# - name: lane-a            # lane name (required)
-#   repo: my-repo           # target repo under repos/ (required)
-#   touch:                  # every file this lane may write, enumerated — no globs (required, non-empty)
-#     - lib/my_repo/foo.rb
-#     - lib/my_repo/bar.rb
-#     - test/my_repo_test.rb
+- name: core
+  repo: space-architect
+  touch:
+    - lib/space_architect/skill_installer.rb
+    - lib/space_architect/agent_installer.rb
+    - lib/space_architect/cli/architect.rb
+    - test/skill_installer_test.rb
+    - test/agent_installer_test.rb
+    - test/architect_cli_test.rb
+    - docs/reference/project.md
+    - build/I93-tart-installer-core/scratch/**
+    - build/I93-tart-installer-core/report.md
+    - build/land/space-architect-pr-body-*.md
 ```
+
+## Verification commands (exact; all tested this session)
+
+- House bar (cwd `repos/space-architect`): `bundle exec rake` →
+  `708 runs, …, 0 failures, 0 errors, 0 skips` (693 base + exactly the
+  15 declared pins).
+- Live CLI smoke (staged HOME; node on PATH):
+  `HOME=<tmp> bundle exec exe/architect install-skills --provider tart`
+  then `--dry-run` / `--force` / `--project` variants;
+  `install-agents --provider tart` against a stub extension staged under
+  `<PI_CODING_AGENT_DIR>/git/<host>/<owner>/pi-extensions/architect-loop.ts`
+  with `SPACE_ARCHITECT_GLOBAL_CONFIG` set;
+  `install --provider tart`; `install --provider claude` (expect the
+  frozen rejection, exit 1, zero side effects).
+- Truth: `bundle exec exe/architect install-agents --help`,
+  `install --help`, `install-skills --help`.
+
+## Landing
+
+The integrator merges the lane onto **`project/tart-installer`** on
+`repos/space-architect` (created from `2c5ce37`) — NOT the space-wide
+`project/pi-port`; the driver verifies the lane record's
+`integration_branch` reads `project/tart-installer` (the I86/I92
+normalization precedent). The lane also writes the PR body to
+`build/land/space-architect-pr-body-<UTC>.md`: what/why (the 2026-11-10
+coordinator-relapse incident), the one-render-two-dests design, the
+15-pin test growth, the measured suite line, and the owner's
+post-landing steps (push, PR, tag-driven release, then
+`architect install --provider tart` on this machine). NO pushes, no PR
+filing by the loop.
 
 ## Acceptance Criteria
 
