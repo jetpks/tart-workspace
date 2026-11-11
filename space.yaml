@@ -3373,7 +3373,23 @@ project:
   - name: tart-installer
     ordinal: 93
     file: architecture/I93-tart-installer.md
-    freeze_sha:
+    freeze_sha: e65cbe3fac55d5bd4a38f322f605cb4b064e9ad9
     verdict: pending
-    lanes: []
+    lanes:
+    - name: core
+      repo: space-architect
+      touch_set:
+      - lib/space_architect/skill_installer.rb
+      - lib/space_architect/agent_installer.rb
+      - lib/space_architect/cli/architect.rb
+      - test/skill_installer_test.rb
+      - test/agent_installer_test.rb
+      - test/architect_cli_test.rb
+      - docs/reference/project.md
+      - build/I93-tart-installer-core/scratch/**
+      - build/I93-tart-installer-core/report.md
+      - build/land/space-architect-pr-body-*.md
+    rehearsal:
+      gates_digest: 5c67d1774543e4279c61771e76fbf7092db6712c16454e01445a553e0469c16e
+      at: '2026-11-10T23:05:52-07:00'
   integration_branch: project/io-event-raise-patch
