@@ -3508,13 +3508,14 @@ project:
       - build/I96-tool-arg-crash-core/scratch/**
       - build/I96-tool-arg-crash-core/report.md
       base_sha: 0e56007380527d9ccea487a890dbeb7891ef7fac
-      worktree: build/I96-tool-arg-crash-core/wt
-      integration_branch:
+      worktree:
+      integration_branch: project/tool-arg-crash
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: d0b79a6f9c376f4e8da03deaed8a5b7c5f2e459e
     rehearsal:
       gates_digest: efc49e31da1b720df9e9f845766db1ca7aece4248fae888253f2b0c78e906ecb
       at: '2026-11-14T15:44:35-07:00'
-  integration_branch: project/loop-parity
+  integration_branch: project/tool-arg-crash
