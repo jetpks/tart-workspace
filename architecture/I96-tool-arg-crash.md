@@ -741,11 +741,267 @@ disagreement BEFORE building.
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I96-tool-arg-crash-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence tool-arg-crash --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### core
+
+# I96 `tool-arg-crash` — lane `core` builder report
+
+Base: `a381e9e8785c9d7c17a170e35d4ce1245d989efa` (worktree `wt/`, branch
+`lane/I96-tool-arg-crash-core`, tree content-identical to the frozen base at
+session start — measured: clean porcelain, `git log -1` `0e56007` whose tree
+is the base's per the Grounds).
+
+## STATUS
+
+STATUS: COMPLETE_WITH_CONCERNS (2 — both itemized below: the sanctioned
+I85/I86 Gemfile.lock heal movement, and a measured observation on the frozen
+scope gate's branch glob; every gate is GREEN at the delivered tree).
+
+## PHASE 0 declarations
+
+Read in full before writing a line: `architecture/I96-tool-arg-crash.md`
+(Grounds, Specification S1–S5 + 7 pins, Acceptance Criteria + 5-gate
+battery), `lib/tart/tools/safe_execute.rb`, `lib/tart/schemas/tools.rb`, the
+14 SafeExecute includers, `chat.rb` executor, `agent_loop_test.rb` +
+`test/support/mock_llm_server.rb` + `test/test_helper.rb` harnesses. Every
+claim below was probed live at the base tree BEFORE the edit (scratch
+`p1.out`/`p2.base-red.out`/`p3.out`). **No spec disagreement requiring a
+ruling.** Itemized measurements and delegated-choice records:
+
+1. **Pin 3's edit edge is satisfiable exactly as written** — probe
+   (`p1.out`): `Schemas::Tools.validate("edit", {path: "x"})` returns the
+   canonical `Validation failed for tool "edit":\n  - edits: is missing\n\n
+   Received arguments:\n{\n  "path": "x"\n}`. dry-schema does NOT evaluate
+   `rule(:edits)` when the key is absent (the rule fires only on
+   present-but-invalid, where pinned-precedence wins — re-measured:
+   `validate("edit", {edits: []})` → the pinned Edit string, byte-exact as
+   Grounds measurement 4). The `is missing` wrapper therefore comes straight
+   out of the S2 consult; no shape tension.
+2. **Pin 6's literal `Tart::Tools::Memory.call("bogus" => 1)`** — Memory has
+   no class-level `call` (only `Tart::MCP::Tool` defines one, and it is
+   out-of-scope by Grounds measurement 7). The prompt's own constructor list
+   (`Memory(cwd:)`) confirms instance construction; the pin is implemented
+   as `Tools::Memory.new(cwd: @dir).call("bogus" => 1)` — same tool, same
+   contract-less KeyError class, same belt property. Notation shorthand, not
+   a spec conflict.
+3. **Belt payload input (delegated by D3)** — the spec fixes the rendering
+   FUNCTION (`JSON.pretty_generate` with the `JSON::GeneratorError` →
+   inspect fallback), not the input hash. I render the same
+   symbolized-minus-`:tool_call` hash the S2 consult consumes (one hash,
+   one rendering). Measured: raw string-keyed vs symbolized render
+   BYTE-IDENTICALLY under `JSON.pretty_generate` (`p3.out`); they differ
+   only in the inspect-fallback corner (non-JSON-serializable values),
+   where the symbolized form is also the truthful "what the binding
+   attempted".
+4. **Grounds measurement 6 says "all 13 SafeExecute tools" but lists 14
+   names** (ls included). Measured: 14 includers (`grep -rn "include
+   SafeExecute" lib/`). The seam is name-agnostic; coverage unaffected; the
+   list is authoritative over the count.
+
+## THE DIFF ITEMIZED
+
+`git diff a381e9e8785c9d7c17a170e35d4ce1245d989efa` at the delivered tree =
+`lib/tart/tools/safe_execute.rb` (+26), `Gemfile.lock` (2 stamp lines, see
+below), plus the NEW `test/safe_execute_binding_test.rb` (118 lines,
+untracked). Nothing else (measured porcelain at report time:
+`M Gemfile.lock`, `M lib/tart/tools/safe_execute.rb`,
+`?? test/safe_execute_binding_test.rb`).
+
+### Hunk 1 — `lib/tart/tools/safe_execute.rb` (@@ -42,6 +42,32 @@) — the ONLY production hunk
+
+OLD bytes:
+```ruby
+      def call(tool_call: nil, **arguments)
+        normalized = arguments.transform_keys(&:to_sym)
+        normalized[:tool_call] = tool_call if tool_call && execute_accepts_tool_call?
+        execute(**normalized)
+      end
+```
+
+NEW bytes: the 4 body lines above are BYTE-IDENTICAL (signature
+`def call(tool_call: nil, **arguments)` byte-exact — the stays-intact grep
+passes; normalization, `:tool_call` duck idiom, splat untouched — S1), then
+appended AFTER the `execute(**normalized)` dispatch line:
+```ruby
+      rescue ArgumentError => e
+        # I96 (jetpks/tart#19): a provider shape that cannot bind — a missing
+        # required keyword, or an unknown one — raises HERE, before execute's
+        # in-body safe_execute rescue and validate_input ever run, and the
+        # escape killed the whole session. Consult the I43 seam first (S2) on
+        # the raw symbolized arguments minus the +tool_call+ duck: a failure
+        # IS the result — dry's canonical `…: is missing` wrapper with the
+        # pinned-rule precedence intact. When validation passes (the pure
+        # unknown-keyword class) or the name has no registered contract (the
+        # KeyError belted away — memory, subagent, contact_supervisor,
+        # architect_loop, architect_compact), ONE minted wrapper speaks the
+        # binding error as its single failure line, rendered by the seam's
+        # own pretty_arguments (S3). Never re-raises; the green path and the
+        # present-invalid path (in-body validation on the BOUND kwargs) stay
+        # byte-unchanged — pre-dispatch validation was REJECTED (D1): it
+        # would re-route those frozen bytes and leave unknown keys crashing.
+        received = normalized.reject { |key, _value| key == :tool_call }
+        consulted =
+          begin
+            Schemas::Tools.validate(self.class.pi_name, received)
+          rescue KeyError
+            nil # a contract-less name: the belt speaks for the seam
+          end
+        consulted ||
+          {error: "Validation failed for tool \"#{self.class.pi_name}\":\n  - #{e.message}\n\n" \
+                  "Received arguments:\n#{Schemas::Tools.pretty_arguments(received)}"}
+      end
+```
+Laws cited: **S1** (the only rescue at the `call` level, positioned after the
+dispatch; never re-raises; no new raise path — the consult is belted for
+KeyError and `Schemas::Tools.validate` cannot raise on a Hash input per the
+seam's own contract comment); **S2** (consult on the RAW SYMBOLIZED
+arguments minus the `:tool_call` duck; a returned failure IS the result —
+canonical `is missing` vocabulary + pinned-rule precedence for free);
+**S3** (KeyError → nil belt; the belt string is the ONLY minted string, in
+the seam's wrapper vocabulary with `e.message` as the single failure line);
+**S5/D1** (recorded why-comment); **S4** (nothing below `private` is
+touched — the in-body `safe_execute` rescue order (CancelledError first,
+I94 D4 carve-out) and `validate_input` are byte-untouched; the
+stays-intact structural pins verified: CancelledError line < StandardError
+line, `rescue ArgumentError` present). The consult rides the existing seam
+directly (`Schemas::Tools.validate`) rather than the private `validate_input`
+idiom — the builder's-choice branch of S2; same seam, same pi_name keying.
+
+### Gemfile.lock — bundler self-checksum heal (NOT a builder edit; itemize-and-defend, the I85/I86 class)
+
+Two hunks, measured `git diff -- Gemfile.lock`:
+- PATH specs block: `-    tart (0.2.0)` → `+    tart (0.2.1)`
+- CHECKSUMS block: `-  tart (0.2.0)` → `+  tart (0.2.1)`
+
+Defense: the BASE tree itself ships `lib/tart/version.rb` = `"0.2.1"` while
+its own `Gemfile.lock` stamps `tart (0.2.0)` in both places (measured at
+`a381e9e`: `git show a381e9e:Gemfile.lock | grep "tart (0"` → both 0.2.0).
+The session's FIRST `bundle exec` healed exactly those two stamp lines
+(the tree was clean before it — measured). Zero other lines moved; no new
+dependencies; no Gemfile/.ruby-version movement. The frozen scope gate
+GREENs on this tree. The driver's documented `--accept-bounds` freeze path
+covers this class.
+
+### New file — `test/safe_execute_binding_test.rb`
+
+118 lines, exactly the 7 Specification pins, helpers self-contained
+(`web_search_tool`, `error_result`, `kernel_agent`, `run_on_kernel` — the
+reference harnesses' helpers are class-private, the I90/I94 precedent;
+`require_relative "test_helper"` + `support/mock_llm_server` per the
+I90 file's own header idiom). No sleeps, no skips, no network beyond the
+loopback MockLLMServer. Laws: the 7 pins verbatim (S pins 1–7), hermeticity
+house law (zero `sleep` tokens — grep-checked), 0 skips.
+
+## SEMANTICS AS SHIPPED
+
+The rescue's decision order, in the shipped words:
+
+1. `call` dispatches `execute(**normalized)` exactly as before — the green
+   path and the in-body `validate_input`-on-BOUND-kwargs path (pin 4's
+   frozen bytes) are unreachable by the rescue (no ArgumentError ever
+   escapes a tool body: every execute opens with `safe_execute do`).
+2. On `ArgumentError` at the binding: strip `:tool_call` from the
+   symbolized arguments → `received`.
+3. Consult the I43 seam: `Schemas::Tools.validate(self.class.pi_name,
+   received)`. A contract-less name raises `KeyError` → belted to nil.
+4. A failure Hash → THAT is the result: dry's canonical
+   `Validation failed for tool "<name>":\n  - <key>: is missing\n\nReceived
+   arguments:\n<pretty>` wrapper, pinned-rule precedence intact (S2 wins
+   the mixed missing+unknown case — Ruby binding precedence makes the
+   ArgumentError say MISSING there, measured).
+5. nil (pure unknown-keyword) → the ONE minted belt string, byte template:
+   `Validation failed for tool "<pi_name>":\n  - <e.message>\n\nReceived
+   arguments:\n<pretty>` where `<pretty>` =
+   `Schemas::Tools.pretty_arguments(received)` — the seam's own
+   JSON.pretty_generate with the JSON::GeneratorError → inspect fallback.
+   Measured examples: bash + zzz → `Validation failed for tool "bash":\n
+   - unknown keyword: :zzz\n\nReceived arguments:\n{\n  "command": "echo
+   hi",\n  "zzz": 1\n}`; memory + bogus → the same vocabulary with
+   `- unknown keyword: :bogus` (the KeyError swallowed, no escape).
+6. Never re-raises; no new raise path; the rescue ALWAYS yields a Hash
+   `{error: …}`.
+
+## THE PINS
+
+File `test/safe_execute_binding_test.rb` — exactly 7, measured 7 runs /
+75 assertions / 0F / 0E / 0S:
+
+| # | name | property | why deterministic |
+|---|------|----------|-------------------|
+| 1 | `test_missing_required_argument_returns_the_validation_error` | the issue repro: no-arg `web_search.call` returns the canonical wrapper BYTE-EXACT (`- query: is missing`, payload `{}`), never raises | binding fails before any transport work; the stub transport would NoMethodError loudly if a leg ever reached it |
+| 2 | `test_every_required_keyword_tool_returns_validation_error_when_required_args_omitted` | seven tools (bash, edit, read, write, grep, find, web_fetch), each no-arg call → wrapper header + EVERY required key's `is missing` line (write/edit assert BOTH) | pure validation-path bytes, no I/O, no transport, no clock |
+| 3 | `test_partial_omission_names_only_the_missing_key` | `edit("path" => …)` lists ONLY `- edits: is missing`; `write("content" => "x")` ONLY `- path: is missing` (single-line-ness anchored on the failure block's blank line) | dry reports missing keys, rule does not fire on absence (probe-measured); no I/O |
+| 4 | `test_present_but_invalid_is_byte_unchanged` | `web_search.call("query" => 42)` equals today's exact bytes incl. bound defaults `"numResults": null` / `"includeText": false` | the rescue is never entered on this path; in-body wrapper bytes are frozen; equality against a file constant |
+| 5 | `test_unknown_keyword_returns_validation_shaped_error_never_raises` | bash + `zzz` → belt wrapper with `- unknown keyword: :zzz` and BOTH keys in the payload; mixed `web_search("bogus" => 1)` → canonical `- query: is missing` (S2 wins) | e.message + dry prose are pure functions of the sent hash; Ruby binding precedence measured |
+| 6 | `test_contractless_tool_belt_never_raises` | `Memory.new(cwd:).call("bogus" => 1)` (no registered contract, KeyError class) → wrapper vocabulary with `- unknown keyword: :bogus` | the belt swallows the KeyError; Memory#initialize is side-effect-free; execute never entered |
+| 7 | `test_the_agent_session_survives_a_missing_arg_tool_call` | the #19 observable at the loop level: scripted session (bash `{}` then a plain message) COMPLETES with roles `%i[user assistant tool assistant]` + the round-2 content; the second captured request carries call_1's tool message whose content matches `Validation failed for tool "bash"` / `- command: is missing` (one decode recovers the canonical wrapper) | MockLLMServer on 127.0.0.1 ephemeral port + scripted responses + ScriptedSession double; zero sleeps, zero timing assertions |
+
+## GATE EVIDENCE
+
+Gate scripts transcribed BYTE-EXACT from the frozen ```gates block by
+machine extraction (ruby + YAML.safe_load) into `scratch/gates/<id>.sh`;
+every run below is this session's own run at the lane worktree under
+`/bin/sh`, exit code recorded:
+
+| gate | result (measured one-liner) | ec |
+|------|------------------------------|----|
+| `suite` | `1580 runs, 11196 assertions, 0 failures, 0 errors, 5 skips` → `SUITE_OK` (want 1573+7=1580 ✓, 0F/0E/5S ✓; assertions ride the standing dynamic band — observed 11187/11197/11196 across three full runs this session) | 0 |
+| `pins` | standalone file: `7 runs, 75 assertions, 0 failures, 0 errors, 0 skips` → `PINS_OK arm=delivered` | 0 |
+| `repro` | `LEG1 Validation failed for tool "web_search":` + `- query: is missing` + `LEG2 Validation failed for tool "bash":` + `- unknown keyword: :zzz` → `REPRO_OK arm=delivered` | 0 |
+| `scope` | `SCOPE_OK branch=lane/I96-tool-arg-crash-core` (porcelain confined to the touch set) | 0 |
+| `stays-intact` | `STAYS_INTACT_OK delivered=yes` — I43 seam sha `-c` OK, on_event rail sha OK, wake_bridge sha OK, frozen neighbors zero-diff, tools/ diff confined to safe_execute.rb, frozen test files zero-diff, signature byte-exact, CancelledError < StandardError, `rescue ArgumentError` present | 0 |
+
+RED-at-base evidence (hand-run at this worktree BEFORE the edit, scratch
+`p2.base-red.out`): all legs raised — `web_search no args RAISES
+ArgumentError: missing keyword: :query`, `bash unknown RAISES ArgumentError:
+unknown keyword: :zzz`, `write nothing RAISES ArgumentError: missing
+keywords: :path, :content`, `edit partial` msg `missing keyword: :edits`,
+`memory bogus RAISES ArgumentError: unknown keyword: :bogus`; the same
+script at the delivered tree (`p2.out`) prints `=> no raise` for every leg.
+
+Suite-bar cross-check outside the gate: direct `TERM=xterm-256color
+COLORTERM=truecolor bundle exec rake` → `1580 runs, 11187 assertions,
+0 failures, 0 errors, 5 skips`, wall 233.0 s (base measured 1573/235.2 s in
+the Grounds — +7 runs = exactly the lane's declared pins; 5 skips unchanged,
+no new skips).
+
+## ARTIFACT INDEX
+
+All under `build/I96-tool-arg-crash-core/scratch/`:
+
+- `p1.rb` / `p1.out` — seam consult probes (pin-3 edit edge, canonical
+  wrappers, unknown-key pass-through, memory KeyError).
+- `p2.rb` / `p2.base-red.out` — the binding-class probe run at base content
+  BEFORE the edit (the RED-at-base record, transcribed verbatim from the
+  session's own run).
+- `p2.out` — the same probe at the delivered tree (every leg cured,
+  `no raise`; pin-4 frozen bytes unchanged).
+- `p3.rb` / `p3.out` — all-8 no-arg wrapper bytes (line order =
+  declaration order) + the belt payload render identity
+  (string-keyed vs symbolized byte-identical).
+- `gates/pins.sh` … `gates/suite.sh` — the 5 gate scripts, byte-exact
+  machine extraction from the frozen block (668/706/1418/955/3157 bytes).
+- `gates/pins.out` … `gates/suite.out` — the recorded runs above, verbatim,
+  each with its exit code.
+
+## CONCERNS (the 2 behind COMPLETE_WITH_CONCERNS)
+
+1. **Gemfile.lock heal movement present at the delivered tree** — the two
+   `tart (0.2.0)` → `(0.2.1)` stamp hunks itemized above. The contract
+   sanctions exactly this class ("the ONLY legitimate lane-tree
+   Gemfile.lock movement is the I85/I86 bundler self-checksum heal class —
+   itemize-and-defend, never silent"); it is itemized and defended; the
+   scope gate GREENs. Driver action: the documented `--accept-bounds`
+   freeze path.
+2. **The frozen scope gate's strict arm cannot match this lane's branch
+   name** — measured: `case "lane/I96-tool-arg-crash-core"` against pattern
+   `lane/*tool-arg-crash` falls through to the `*)` arm (POSIX globs match
+   the whole string; the pattern's literal tail cannot absorb `-core`), so
+   the gate ran with the rehearsal-tree allow-list (Gemfile.lock included).
+   Outcome-neutral on this tree (porcelain carries only touch-set paths +
+   the sanctioned heal), and the true discipline lives in stays-intact,
+   which is strict and GREEN. Flagged so the architect can re-glob a future
+   battery (`lane/*tool-arg-crash*`) — the frozen gate was transcribed
+   verbatim, never edited.
 
 ## Verdict
 
