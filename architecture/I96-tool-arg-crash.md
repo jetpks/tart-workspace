@@ -225,35 +225,195 @@ Every measurement below is a live probe output, not a reading:
 
 ## Specification
 
-<!-- WHAT / HOW — the full, self-contained delegation contract.
-Write + commit: `architect section tool-arg-crash specification --from <file>`. -->
+# I96 specification — tool-arg-crash (repo: tart; lane: core)
 
-- **Objective** — what to build and why; cite **BRIEF §N** for durable context (e.g. `(BRIEF §3.1)`).
-- **Output format** — raw tables, numbers, commit SHAs, test output paths.
-- **Tool guidance** — exact verification commands for the target repo; the
-  APIs/formats/versions to verify against live dependencies before writing code.
-- **Boundaries** — may-touch / must-not-touch / out-of-scope; no placeholders;
-  no refactors beyond the task. (Frozen stack: cite `BRIEF §2`.)
-- **Lane plan** — 1–4 lanes, each declaring: target repo `repos/<repo>`,
-  file-touch set (overlap-checked), objective, output format, boundaries. The
-  machine-readable declaration lives in the fenced ```lanes block below — the single
-  frozen source of truth `architect freeze` records and `architect provision`
-  materializes.
-- **Effort** — per lane, set at dispatch: `architect dispatch --effort <level>`,
-  translated + clamped to the lane's harness, with one line of why (the
-  escalation keywords `think hard` … `ultrathink` still work in-prompt).
+## Objective
+
+One lane cures jetpks/tart#19: the binding-failure class at
+`SafeExecute#call` (missing required keyword; the sibling unknown
+keyword) returns the structured I43 validation result to the model —
+never an escaped exception — and the session continues; the model can
+self-correct next turn. The valid-call path and the
+present-but-invalid path are BYTE-UNCHANGED (the wrapper keeps its
+bound defaults; pi's golden error strings untouched). BRIEF §4
+(schema-gated safety), §7 item 2.
+
+## Base and driver notes (owner rulings — exact)
+
+- Base: `architect provision tool-arg-crash --base origin/main`
+  (`a381e9e8785c9d7c17a170e35d4ce1245d989efa`). Re-read
+  `git rev-parse HEAD origin/main` before freeze-time literals move —
+  a base change is a supervisor decision (I94 lesson).
+- Integration: `architect integrate --into project/tool-arg-crash`;
+  the lane record's `integration_branch` reads `project/
+  tool-arg-crash` (I86/I92 normalization precedent — the driver
+  verifies). NO pushes; the owner lands and files the PR
+  (`fixes #19`) and queues the patch release.
+- The gate command, EXACTLY, everywhere (suite + every standalone
+  test-file run + every probe): `TERM=xterm-256color
+  COLORTERM=truecolor bundle exec …`.
+- House conventions (carried verbatim, I88–I95 digests): /bin/sh no
+  `set -e` in gates; **NO `case` inside `$( )` in any gate** (bash
+  3.2 as /bin/sh); **64-char shas are diff-checked against the
+  measured value, never re-typed**; NEVER nohup a gate or suite run;
+  builders never commit/stage (the git-write guard denying
+  lane-worktree sessions is expected); itemize-and-defend every
+  hunk; gates end in a sentinel echo + stdout_match; mktemp-only
+  gate scratch (`/tmp/t96*` this era); untracked-scratch exemption
+  `^t[0-9]`; the Gemfile.lock exemption is OFF lane branches (the
+  only legitimate lane-tree Gemfile.lock movement is the I85/I86
+  bundler self-checksum heal class — itemize-and-defend +
+  `--accept-bounds`, never silent).
+
+## The frozen fix (S-Laws — all production change is ONE file,
+`lib/tart/tools/safe_execute.rb`)
+
+- **S1 — the boundary rescue.** `SafeExecute#call` gains
+  `rescue ArgumentError` AFTER the `execute(**normalized)` dispatch:
+  the ONLY rescue at the `call` level, returning a Hash `{error: …}`
+  — it never re-raises and introduces no new raise path. Nothing
+  else in `call` changes: the signature
+  `def call(tool_call: nil, **arguments)` stays byte-exact, the
+  `transform_keys(&:to_sym)` normalization, the
+  `:tool_call`-only-when-`execute_accepts_tool_call?` duck, and the
+  `execute(**normalized)` splat all stay as-is (the gem executor's
+  dispatch contract is untouched).
+- **S2 — the I43 seam consult (canonical case).** Inside the rescue,
+  the existing validation runs on the RAW SYMBOLIZED arguments minus
+  the `:tool_call` duck (i.e. `Schemas::Tools.validate(
+  self.class.pi_name, …)` via the `validate_input` idiom or
+  directly — builder's choice, same seam); **if it returns a
+  failure, that failure IS the call's result.** The missing-required
+  case thereby returns dry's canonical wrapper
+  (`Validation failed for tool "<name>":\n  - <key>: is missing\n\n
+  Received arguments:\n{…}`) — the same vocabulary path,
+  detail-text family, and pinned-rule precedence as the
+  present-invalid case. The seam file `lib/tart/schemas/tools.rb`
+  is BYTE-UNTOUCHED (sha-pinned).
+- **S3 — the belt (validate-nil / contract-less).** When validation
+  passes (the pure unknown-keyword class) or the tool name has no
+  registered contract (`KeyError` belted to nil), the result is ONE
+  minted string in the SAME wrapper vocabulary, the ArgumentError's
+  own message as the single failure line:
+  `Validation failed for tool "<pi_name>":\n  - <e.message>\n\n
+  Received arguments:\n<pretty>` — `<pretty>` rendered exactly as
+  the seam renders it (JSON.pretty_generate with the
+  JSON::GeneratorError → inspect fallback). This is the ONLY new
+  string minted this iteration (the plan's sanctioned
+  vocabulary-shape allowance). Ruby's binding precedence makes the
+  mixed missing+unknown case report MISSING (measured) — S2 wins
+  there, consistent.
+- **S4 — the frozen neighbors inside the same file.** The in-body
+  `safe_execute` rescue semantics stay AS-IS for body errors: the
+  I94 D4 carve-out (`ArgumentError` → byte-exact `e.message`; other
+  `StandardError` → class + first backtrace line) and the
+  `Fast::Completions::CancelledError` re-raise first are untouched;
+  `validate_input` keeps running IN-BODY with the BOUND kwargs (the
+  present-invalid wrapper keeps printing the bound defaults). No
+  test, golden, or frozen error string changes anywhere else.
+- **S5 — why this shape (D1, recorded per plan).** Pre-dispatch
+  validation was REJECTED on measured evidence: it would re-route
+  the present-invalid case through raw arguments and change the
+  pinned "Received arguments" bytes (Grounds measurement 5), and it
+  leaves unknown-keyword crashing. The rescue closes the whole
+  binding-failure family with an additive, green-path-neutral seam.
+
+## Pins (NEW `test/safe_execute_binding_test.rb` — exactly 7, hermetic, no network, no sleeps; helpers self-contained in the file, the I90/I94 precedent — the reference files' helpers are class-private)
+
+1. `test_missing_required_argument_returns_the_validation_error` —
+   THE issue repro, literal: `Tart::Tools::WebSearch.new(cwd: …,
+   env: {…EXA_API_KEY…}, http: <stub>)` called with NO arguments
+   returns a Hash whose `:error` EQUALS the canonical wrapper bytes
+   `Validation failed for tool "web_search":\n  - query: is
+   missing\n\nReceived arguments:\n{}` — never raises (the transport
+   stub is never reached).
+2. `test_every_required_keyword_tool_returns_validation_error_when_required_args_omitted`
+   — one pin, seven tools (bash, edit, read, write, grep, find,
+   web_fetch), each `call` with NO arguments returns `{error:}`
+   matching `^Validation failed for tool "<name>":` and naming
+   EVERY required key with `is missing` (write/edit assert BOTH
+   keys' lines).
+3. `test_partial_omission_names_only_the_missing_key` —
+   `edit.call("path" => <tmp path>)` (edits absent) → the wrapper
+   lists ONLY `- edits: is missing`; and `write` with only `content`
+   → ONLY `- path: is missing`.
+4. `test_present_but_invalid_is_byte_unchanged` —
+   `web_search.call("query" => 42)` returns the EXACT today bytes
+   (wrapper + `- query: must be a string` + the "Received arguments"
+   payload carrying `"numResults": null` and `"includeText":
+   false`) — pins D1's no-regression boundary at the seam.
+5. `test_unknown_keyword_returns_validation_shaped_error_never_raises`
+   — `bash.call("command" => "echo hi", "zzz" => 1)` → `{error:}`
+   matching the wrapper with `- unknown keyword: :zzz` as the
+   failure line and BOTH keys in the received payload; plus the
+   mixed case `web_search.call("bogus" => 1)` → the CANONICAL
+   `- query: is missing` wrapper (S2 wins, Ruby precedence
+   measured).
+6. `test_contractless_tool_belt_never_raises` —
+   `Tart::Tools::Memory.call("bogus" => 1)` (no registered contract,
+   KeyError class) → `{error:}` in the wrapper vocabulary with
+   `unknown keyword: :bogus` — the belt swallows the KeyError; no
+   escape.
+7. `test_the_agent_session_survives_a_missing_arg_tool_call` — the
+   #19 observable at the loop level, hermetic over
+   `MockLLMServer` + the kernel idiom (self-contained port of the
+   agent-loop test harness — `TestChat.build(@server, tools:)`,
+   `Core::Loop`, a scripted session): script round 1 =
+   `tool_calls: [{id: "call_1", name: "bash", arguments: {}}]`,
+   round 2 = a plain message; run the agent; assert the run
+   COMPLETES (result roles `%i[user assistant tool assistant]`,
+   the round-2 content), and the second captured request carries a
+   tool message for `call_1` whose content matches
+   `Validation failed for tool "bash"` and `- command: is missing`.
+   Deterministic by construction (no timing).
+
+## Lane plan (the frozen source of truth)
+
+Effort at dispatch: **high** — the production diff is small but
+P7's reactor harness is a real port (the I94 W3/W4 class of
+intricacy), and the byte-exact string pins demand care with
+frozen literals.
 
 ```lanes
-# One entry per lane (1–4). The frozen out-of-bounds contract: `architect freeze`
-# writes each into space.yaml (name, repo, touch_set); `architect provision tool-arg-crash`
-# materializes the worktrees + lane branches. Remove the comment markers to activate.
-# - name: lane-a            # lane name (required)
-#   repo: my-repo           # target repo under repos/ (required)
-#   touch:                  # every file this lane may write, enumerated — no globs (required, non-empty)
-#     - lib/my_repo/foo.rb
-#     - lib/my_repo/bar.rb
-#     - test/my_repo_test.rb
+- name: core
+  repo: tart
+  touch:
+    - lib/tart/tools/safe_execute.rb
+    - test/safe_execute_binding_test.rb
+    - build/I96-tool-arg-crash-core/scratch/**
+    - build/I96-tool-arg-crash-core/report.md
 ```
+
+## Verification commands (exact; tested this session at the base)
+
+- House bar (cwd `repos/tart` → the lane worktree at judge time):
+  `TERM=xterm-256color COLORTERM=truecolor bundle exec rake` → base
+  **1573 runs / 11108 assertions / 0F / 0E / 5S**, wall ~235 s;
+  lane tree **1580** (+ the 7 declared pins).
+- Standalone: `TERM=xterm-256color COLORTERM=truecolor bundle exec
+  ruby -Itest test/safe_execute_binding_test.rb` (7 runs / 0F / 0E /
+  0S at the lane tree).
+- The no-network repro (the `repro` gate transcribes it):
+  construct WebSearch with a stub transport, `p tool.call` — at the
+  lane tree it prints the `{error:}` Hash and exits 0; at BASE it
+  raises `ArgumentError: missing keyword: :query` (hand-run RED
+  evidence in the AC preamble).
+- Regression focus files at base: `test/golden_parity_test.rb`
+  (10/89), `test/schemas_test.rb`, `test/tools_test.rb`,
+  `test/web_search_tool_test.rb`, `test/bash_tool_test.rb`,
+  `test/agent_loop_test.rb` — all carried by the suite gate.
+
+## Builder Report (frozen section shape)
+
+`STATUS:` line; PHASE 0 declarations (every spec disagreement,
+itemized BEFORE building — none is a valid answer); THE DIFF
+ITEMIZED (old bytes → new bytes per hunk, each hunk's law cited);
+SEMANTICS AS SHIPPED (the rescue's decision order in the shipped
+words — validate-first, belt second — and the exact minted string);
+THE PINS (per pin: name, property, why deterministic); GATE
+EVIDENCE (the lane's own runs of every gate in the battery with a
+measured one-liner each — an absent gate entry is REJECT-class);
+ARTIFACT INDEX (every scratch file, one line each).
 
 ## Acceptance Criteria
 
