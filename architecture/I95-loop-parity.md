@@ -1341,6 +1341,83 @@ env audit.
   the dirs the playbook names. The arc and its assertions are A-Law 11 (1)-(6);
   name-filter the legs `/live/`.
 
+### looplog-records
+
+You are the builder for lane `looplog-records` of iteration I95 `loop-parity` (repo:
+space-architect, base 2cd5979e45585a0ffd83ca5b0f090fa34f8f0cd9 = origin/main). Read
+`architecture/I95-loop-parity.md` — the Specification's lane `looplog-records`
+B-Laws 1–6 and the Acceptance Criteria AC10–AC12 are your contract; this prompt
+orients you and adds the grounded record shapes, it does not replace them.
+
+## The task in one paragraph
+
+Extend `Space::Architect::Looplog` (follow + `--list`) to read TART run records
+alongside the existing pi roots, same rendering: the subagents home
+(`TART_SUBAGENTS_HOME` env else `~/.tart/subagents`) as per-run records identified
+by each run dir's `status.json`, and the tart sessions root (`TART_SESSIONS_DIR`
+env else `~/.tart/sessions`) narrowed to the space slug, its session files listed
+under the `"(session)"` label — plus a tart-record adapter onto the EXISTING
+Renderer's vocabulary so the display law, tags, stamps, and ✓/✗ lines are shared,
+not forked.
+
+## The grounded record shapes (measured this session — pin your fixtures against the REAL corpus)
+
+- A run dir `~/.tart/subagents/<run-id>/` carries `status.json` with the run
+  identity: `{"id","agent","task","taskChars","mode","state","pid","cwd","asyncDir",
+  "sessionRoot","startedAt","lastUpdate","timeoutMs"}` (the `task` can be
+  multi-line; the `cwd` is the spawn cwd — lane worktrees show as
+  `<space>/build/<id>-<lane>/wt` and keep the existing `tag_label` lane-tag law).
+  The transcript is the NEWEST `<run-dir>/sessions/**/*.jsonl`.
+- A tart session file (line 1): `{"type":"session","version":3,"id","timestamp",
+  "cwd"}`; message entries: `{"type":"message","id","parentId","timestamp",
+  "message":{"role","content",…}}` — user content a String; assistant entries carry
+  String content PLUS `tool_calls`, `thinking`, `thinking_signature`, usage keys
+  (`input_tokens`,`output_tokens`,`cache_write_tokens`), `provider`, `model`,
+  `finish_reason`; tool results are `role:"tool"` + `tool_call_id` + String
+  content. Real transcripts to transcribe fixtures from live under
+  `~/.tart/subagents/*/sessions/**` on this machine (name the source run ids in
+  your report); the pi fixtures `test/fixtures/looplog/{records.jsonl,
+  render.expected}` are BYTE-FROZEN.
+- The slug formula for the sessions root is the SAME one `session_slug` already
+  implements (verified identical to tart's `Agent::Session.dir_path` output).
+
+## Frozen decisions you must not relitigate (itemize-and-defend in PHASE 0 instead)
+
+- Both reader-side env overrides are the GEM's own (`TART_SESSIONS_DIR`,
+  `TART_SUBAGENTS_HOME`) — do NOT read tart's identity-namespaced spawn-side keys.
+- The `(session)` label for agent-less session files is the gem's own existing law
+  (`LoopCost::SESSION_AGENT`) — no invented labels, no mode detection.
+- A run with no transcript is not listed; malformed status.json skips silently.
+- `loop_cost.rb` UNTOUCHED (owner ruling: cost accounting out of scope); the
+  dispatch surface and its tests untouched; no new gem dependencies; the pi
+  discovery path byte-stable except the additive tart-root append; the six
+  existing looplog tests pass UNMODIFIED.
+- The tart repo is the OTHER lane — you never touch `repos/tart`.
+
+## Mechanics
+
+- Work ONLY in your provisioned lane worktree (cut from origin/main). NEVER
+  commit, never run any git write command. Long commands get explicit timeouts;
+  nothing in the background.
+- Scratch: `build/I95-loop-parity-looplog-records/scratch/**` (in the SPACE, not
+  the repo); report to `build/I95-loop-parity-looplog-records/report.md`.
+- Report shape: raw results only — tables, verbatim command output, the fixture
+  provenance list (source run ids + files), and the `## Looplog record-law
+  grounding` section (B-Law 6): the plan-time "I94 absent from --list" oddity
+  RESOLVED not-broken (re-run `architect looplog --list` in the space
+  20261009-pi-port with the installed gem and record the exact command + head
+  rows; state the mechanism — pi-subagents writes
+  `subagent-artifacts/<runid>_<agent>_transcript.jsonl` under the SPAWNING
+  session's dir, so subagent-driven loops ARE tracked; the plan-time observation
+  was most plausibly a follow-mode read outside the 900 s window), the record-law
+  statement for BOTH harnesses, and the cost-out-of-scope boundary note. End with
+  exactly one status line:
+  `STATUS: COMPLETE | COMPLETE_WITH_CONCERNS (list them) | BLOCKED (exact blocker + what you tried)`.
+- Gates you will be judged by (run them yourself first, from your worktree): the
+  `gem-suite`, `looplog-units`, `looplog-cli`, `gem-scope`, `gem-no-regression`
+  gates of the frozen gates block — `bundle exec rake test` must read strictly
+  > 708 runs / 0F / 0E / 0 skips.
+
 ## Builder Report
 
 <!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
