@@ -239,7 +239,8 @@ All at a detached worktree `tmp/t94-spec/base-wt2` @
 
 ## Objective
 
-Cure the two defects filed against jetpks/tart main @ `a8fd712` (plan
+Cure the two defects filed against jetpks/tart main @ `cd13c83`
+(owner re-base ruling 2026-11-14, after PR #16 landed mid-spec; plan
 `notes/plan-20261114T012359Z-tart-issue-fixes.md`, ENTRY 1 of 1):
 
 - **Lane `edit-integrity`** — issue #15: an applied edit can NEVER be
@@ -262,8 +263,9 @@ Two lanes, DISJOINT touch sets; neither touches the other's files.
 ## Base and driver notes (owner rulings — exact)
 
 - Base: `architect provision issue-fixes --base origin/main`
-  (`a8fd7123101bbc5f7f60a03f57b78352deac47a6`). `project/pi-port` is
-  DELIBERATELY DIVERGED — never provisioned, merged, or pushed here.
+  (`cd13c83ad43ac7805e763b6835ddef4e2350f298`). `project/pi-port` is
+  MERGED (PR #16) and stale-local — never cut lanes from it, never
+  provisioned, merged, or pushed here.
 - Integration: `architect integrate --into project/issue-fixes`;
   both lanes' records' `integration_branch` read
   `project/issue-fixes` (the I86/I92 normalization precedent — the
@@ -375,7 +377,7 @@ Two lanes, DISJOINT touch sets; neither touches the other's files.
    matching `\ANoMethodError: boom \(at .+\)`; an `ArgumentError`
    raise yields byte-exact `{error: "pi contract message"}`.
 
-Suite growth: exactly +6 runs (1529 → **1535** at the lane tree), 0
+Suite growth: exactly +6 runs (1535 → **1541** at the lane tree), 0
 deleted/renamed tests, skips stay 5.
 
 ## Lane `wake-wiring` (repo: tart) — the #14 cure
@@ -465,7 +467,7 @@ deleted/renamed tests, skips stay 5.
    print nothing to either stream, and the ask/notify rides
    `pending_next_turn` only.
 
-Suite growth: exactly +6 runs (1529 → **1535** at the lane tree), 0
+Suite growth: exactly +6 runs (1535 → **1541** at the lane tree), 0
 deleted/renamed, skips stay 5.
 
 ## Lane plan (the frozen source of truth)
@@ -498,13 +500,13 @@ reactor harnesses.
     - build/I94-issue-fixes-wake-wiring/report.md
 ```
 
-## Verification commands (exact; all tested this session at a8fd712)
+## Verification commands (exact; all tested this session at cd13c83)
 
 - House bar (cwd `repos/tart` → the lane worktree at judge time):
   `TERM=xterm-256color COLORTERM=truecolor bundle exec rake` → base
-  **1529 runs / 10347 assertions / 0F / 0E / 5S**, wall ~217 s.
-  Patched literal per lane: **1535 runs** (+6 declared pins);
-  integrated: **1541**.
+  **1535 runs / 10401 assertions / 0F / 0E / 5S**, wall ~214 s.
+  Patched literal per lane: **1541 runs** (+6 declared pins);
+  integrated: **1547**.
 - Focused standalone:
   `TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest test/edit_integrity_test.rb`
   (6 runs at the lane tree);
