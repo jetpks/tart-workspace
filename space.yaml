@@ -3418,12 +3418,13 @@ project:
       - build/I94-issue-fixes-edit-integrity/scratch/**
       - build/I94-issue-fixes-edit-integrity/report.md
       base_sha: cd13c83ad43ac7805e763b6835ddef4e2350f298
-      worktree: build/I94-issue-fixes-edit-integrity/wt
-      integration_branch:
+      worktree:
+      integration_branch: project/issue-fixes
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: e2395ad4af3490c47ca2dbe124ce20a887cf96db
     - name: wake-wiring
       repo: tart
       touch_set:
@@ -3435,13 +3436,14 @@ project:
       - build/I94-issue-fixes-wake-wiring/scratch/**
       - build/I94-issue-fixes-wake-wiring/report.md
       base_sha: cd13c83ad43ac7805e763b6835ddef4e2350f298
-      worktree: build/I94-issue-fixes-wake-wiring/wt
-      integration_branch:
+      worktree:
+      integration_branch: project/issue-fixes
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: 3c1e780b2b93a8e659e95bd7ea7c0d337f980247
     rehearsal:
       gates_digest: c363e9f16032ebce9e5c340a1cc4137c5faea06555a4ba6a2a895b7173982f24
       at: '2026-11-13T19:16:22-07:00'
-  integration_branch: project/tart-installer
+  integration_branch: project/issue-fixes
