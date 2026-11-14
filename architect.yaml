@@ -2,7 +2,8 @@
 # Space-local values override ~/.config/space-architect/architect.yaml (global).
 # Model ids are pi provider/model ids; `thinking` is the pi effort level.
 # Builder routing follows the owner's standing directive (builders zai/glm-5.3-flash);
-# spec/judge carry the strong-reasoning model; the coordinator only tends, so it rides flash.
+# spec/judge/architect ride zai/glm-5.3 (owner 2026-11-14: kimi-coding/k3 dropped — too slow);
+# the coordinator only tends, so it rides flash.
 #
 # PEAK WINDOW (owner 2026-10-14): z.ai direct doubles token cost Mon–Fri
 # 14:00–18:00 Asia/Shanghai (== Mon–Fri 00:00–04:00 America/Denver under MDT).
@@ -13,13 +14,13 @@
 version: 1
 roles:
   architect:
-    model: kimi-coding/k3
+    model: zai/glm-5.3
     thinking: high
   spec:
-    model: kimi-coding/k3
+    model: zai/glm-5.3
     thinking: high
   judge:
-    model: kimi-coding/k3
+    model: zai/glm-5.3
     thinking: high
   builder:
     model: zai/glm-5.3-flash
