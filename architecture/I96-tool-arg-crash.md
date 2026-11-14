@@ -654,10 +654,90 @@ where applicable); the suite at exactly **1580 runs / 0 failures /
 
 ## Builder Prompt
 
-<!-- The exact lane-prompt(s) dispatched, recorded as provenance. One ###
-subsection per lane. A copy is written to build/I96-tool-arg-crash-<lane>/prompt.md
-for stdin dispatch. Record + commit:
-`architect section tool-arg-crash prompt --append --lane <lane> --from build/I96-tool-arg-crash-<lane>/prompt.md`. -->
+### core
+
+## The task in one paragraph
+
+Close jetpks/tart#19 in the tart repo (lane worktree, base
+`a381e9e8785c9d7c17a170e35d4ce1245d989efa` = origin/main): today a
+tool call that omits a required keyword (or sends an unknown one)
+raises `ArgumentError` at the `execute(**normalized)` binding in
+`SafeExecute#call` — before the in-body `safe_execute` rescue or
+`validate_input` can run — and the escaped exception kills the whole
+agent session. You will add ONE boundary rescue in
+`lib/tart/tools/safe_execute.rb` (the only production edit) that
+returns the structured I43 validation result instead, and pin the
+cured behavior in ONE new test file. The frozen contract is
+`architecture/I96-tool-arg-crash.md` — Grounds (the measured defect
++ fix-shape rulings D1–D4), Specification (S-Laws S1–S5, the 7
+pins, the lane plan), Acceptance Criteria (6 ACs + the 5-gate
+battery). Read it in full before writing a line; PHASE 0 any
+disagreement BEFORE building.
+
+## What you deliver
+
+1. **`lib/tart/tools/safe_execute.rb`** — per S1–S5, additive only:
+   - `call` gains `rescue ArgumentError` after the `execute(**normalized)`
+     dispatch. The rescue ALWAYS returns a Hash `{error: …}` — never
+     re-raises, never introduces a new raise path. The signature
+     `def call(tool_call: nil, **arguments)` stays byte-exact; the
+     normalization, the `:tool_call` duck idiom, and the splat stay
+     as-is.
+   - Inside the rescue: run the I43 validation on the raw SYMBOLIZED
+     arguments MINUS the `:tool_call` duck (`Schemas::Tools.validate`
+     via the `validate_input` idiom or directly — your choice, same
+     seam); if it returns a failure, THAT failure is the result (the
+     missing-required case gets dry's canonical `- query: is missing`
+     wrapper — measured in Grounds §measurement-4). Belt the
+     `KeyError` (contract-less tool names: memory, subagent,
+     contact_supervisor, architect_loop, architect_compact) to nil.
+   - Belt string (validate-nil / KeyError case) — the ONLY minted
+     string, in the SAME wrapper vocabulary:
+     `Validation failed for tool "<pi_name>":\n  - <e.message>\n\nReceived arguments:\n<pretty>`
+     where `<pretty>` is the seam's own rendering
+     (JSON.pretty_generate with the JSON::GeneratorError → inspect
+     fallback). A spec-time prototype produced EXACTLY these bytes —
+     Grounds D3; verify yours match the `repro` gate's greps.
+   - DO NOT touch: the in-body `safe_execute` rescue semantics (the
+     I94 D4 carve-out and the CancelledError-first order), the
+     in-body `validate_input` calls in the tools, the
+     `lib/tart/schemas/tools.rb` seam (sha-frozen
+     `943a645712401678d94761b788748eadfed9728fa4e63ba038b636126c07e4f5`),
+     any other tool file, bin/tart, anything on the plan's
+     do-not-change list.
+2. **NEW `test/safe_execute_binding_test.rb`** — EXACTLY the 7 pins
+   of the Specification, hermetic (no network, no sleeps, no
+   live-keyed legs; 0 skips), helpers SELF-CONTAINED in the file (the
+   reference files' helpers are class-private — the I90/I94
+   precedent; port the agent-loop harness idiom: `MockLLMServer` +
+   `TestChat.build` + `Core::Loop` + a scripted session for pin 7).
+   Constructors measured at base: WebSearch(cwd:, env:, http:),
+   Bash(cwd:, env:), Read/Grep/Find/Write/Edit(cwd:),
+   WebFetch(cwd:, env:), Memory(cwd:).
+3. **Scratch + report** at `build/I96-tool-arg-crash-core/`
+   (`scratch/**` + `report.md` in the frozen report shape — STATUS,
+   PHASE 0 declarations, THE DIFF ITEMIZED with each hunk's law
+   cited, SEMANTICS AS SHIPPED, THE PINS, GATE EVIDENCE (your own
+   run of every gate, a measured one-liner each — an absent gate
+   entry is REJECT-class), ARTIFACT INDEX).
+
+## Boundaries (the scope/stays-intact gates enforce them)
+
+- Touch set (frozen): `lib/tart/tools/safe_execute.rb`,
+  `test/safe_execute_binding_test.rb`,
+  `build/I96-tool-arg-crash-core/**`. NOTHING else — Gemfile/
+  Gemfile.lock/.ruby-version stay zero-diff (any bundler
+  self-checksum heal movement is itemize-and-defend, never silent).
+- Gate command, EXACTLY: `TERM=xterm-256color COLORTERM=truecolor
+  bundle exec …` (bare rake fails theme tests false). House laws:
+  /bin/sh gates, no `set -e`, NO `case` inside `$( )`, shas
+  diff-checked never re-typed, NEVER nohup, mktemp-only gate scratch
+  (`/tmp/t96*`), builders NEVER commit or stage (the git-write guard
+  denying your session is expected), itemize-and-defend every hunk.
+- The suite bar at your tree: **1580 runs / 0F / 0E / 5S** (base
+  1573 + your exactly-7 pins); the standalone pin file: 7 runs /
+  0F/0E/0S. No new skips, no new dependencies, no frozen error
+  string changed anywhere.
 
 ## Builder Report
 
