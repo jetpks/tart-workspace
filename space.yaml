@@ -95,7 +95,7 @@ tickets: []
 tags: []
 project:
   status: active
-  current_iteration: tart-installer
+  current_iteration: issue-fixes
   iterations:
   - name: seam-spike
     ordinal: 1
@@ -3400,4 +3400,10 @@ project:
     rehearsal:
       gates_digest: 5c67d1774543e4279c61771e76fbf7092db6712c16454e01445a553e0469c16e
       at: '2026-11-10T23:05:52-07:00'
+  - name: issue-fixes
+    ordinal: 94
+    file: architecture/I94-issue-fixes.md
+    freeze_sha:
+    verdict: pending
+    lanes: []
   integration_branch: project/tart-installer
