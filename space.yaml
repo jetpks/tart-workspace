@@ -3404,7 +3404,7 @@ project:
     ordinal: 94
     file: architecture/I94-issue-fixes.md
     freeze_sha: b08ed78e43ad84b95fdc0e0eabf1ce941442559e
-    verdict: pending
+    verdict: continue
     lanes:
     - name: edit-integrity
       repo: tart
@@ -3417,6 +3417,13 @@ project:
       - test/fixtures/edit_i15_repro_edits.json
       - build/I94-issue-fixes-edit-integrity/scratch/**
       - build/I94-issue-fixes-edit-integrity/report.md
+      base_sha: cd13c83ad43ac7805e763b6835ddef4e2350f298
+      worktree: build/I94-issue-fixes-edit-integrity/wt
+      integration_branch:
+      harness: pi
+      model: zai/glm-5.3-flash
+      variant: false
+      effort: high
     - name: wake-wiring
       repo: tart
       touch_set:
@@ -3427,6 +3434,13 @@ project:
       - test/subagents_wake_wiring_test.rb
       - build/I94-issue-fixes-wake-wiring/scratch/**
       - build/I94-issue-fixes-wake-wiring/report.md
+      base_sha: cd13c83ad43ac7805e763b6835ddef4e2350f298
+      worktree: build/I94-issue-fixes-wake-wiring/wt
+      integration_branch:
+      harness: pi
+      model: zai/glm-5.3-flash
+      variant: false
+      effort: high
     rehearsal:
       gates_digest: c363e9f16032ebce9e5c340a1cc4137c5faea06555a4ba6a2a895b7173982f24
       at: '2026-11-13T19:16:22-07:00'

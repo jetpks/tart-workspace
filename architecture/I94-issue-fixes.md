@@ -1528,15 +1528,38 @@ lane tree per the no-commit protocol.
 
 ## Verdict
 
-<!-- ARCHITECT JUDGMENT, written in a LATER session than the dispatch.
-Write + commit: `architect section issue-fixes verdict --from <file>`. -->
+- **Disagreement rulings** — every PHASE 0 declaration, ruled:
 
-- **Disagreement rulings** — each PHASE 0 disagreement: ACCEPT / REJECT / MODIFY + why; cite the
-  BRIEF §section in tension beside file:line.
-- **Acceptance Criteria integrity** — frozen sections unchanged since freeze (`architect verify issue-fixes`)?
+  *Lane edit-integrity* (STATUS COMPLETE; "no blocking disagreements" + 4 observations):
+  - **Obs-1 ACCEPT** — "every multi-change shape is broken, not just i15" amplifies the Grounds' diagnosis without contradicting it; the corrupt-patch probe (` line6@@ -8,5 +8,5 @@`) is in scratch evidence. E3's cure scope covers it; no contract change.
+  - **Obs-2 ACCEPT** — the old recipe's adjacent-merge mispaired lines, so new hunk bodies necessarily differ exactly where old bytes round-tripped WRONG; E3 explicitly reserves grouper internals to the builder ("the AC's git-apply round-trips are the contract"), and the envelope FORM is preserved. No golden or session fixture pins patch bytes (verified: goldens pin `generate_diff_string` + error strings only).
+  - **Obs-3 ACCEPT** — environment note (system diff-lcs 2.0.0 under bare ruby); all runs under `bundle exec` per the frozen TERM command; no deviation taken.
+  - **Obs-4 ACCEPT** — trailing `\n` per hunk is a measured git-2.56.0 apply requirement inside the builder-owned emitter; the frozen round-trip legs pass byte-exact. Consistent with the spec's exclusion of `\ No newline` machinery (frozen on trailing-newline content only).
+
+  *Lane wake-wiring* (STATUS COMPLETE_WITH_CONCERNS; 5 declarations):
+  - **Decl-1 ACCEPT** — the frozen pin's "the reaper's notify fires" is unsatisfiable as written: the reaper legs converge adopted runs DISK-ONLY (manager.rb:729-731 "the adopter never speaks"), `notify_completion` fires only in `settle_run` under owned+async (manager.rb:717). The shipped REAL owned-async settle path (real `bin/tart -p` child → watcher settle → notify → kick_wake) meets the pin's declared property — a NEW request carrying `subagent-notify` content, ZERO native events — with strictly MORE reality than box-staging would give, crossing no sanctioned-double boundary. The staging phrase's facts (status.json running + live pid + result.json) are literally present.
+  - **Decl-2 ACCEPT** — W5's synchronous `channel.send(:surface, request)`: the spec itself declares the rescue the unit under test; a poll-thread race would be the cured I88 flake class; house precedent exists (`chat.send(:subagent_box_rows)`); the real scan→surface thread path is proven by W4.
+  - **Decl-3 ACCEPT** — the harness rail transcribes the frozen Proc+:synthetic arm byte-shape and records the else arm (doubles as the zero-native-events proof); the REAL rail region in bin/tart is byte-frozen and sha-pinned (`69fc1a57…`, verified cold by the gate). Matches the intercom/box harness idiom.
+  - **Decl-4 ACCEPT** — W1's 2-space markdown indent vs shipped file: mechanical byte-comparison re-run by this judge, TRUE.
+  - **Decl-5 ACCEPT** — no other disagreements found; verified against the diff.
+
+  *Grounds open questions (pre-declared, ruled):*
+  - **Q1 RATIFY** — the `ArgumentError` carve-out stays CLASS-based: all five pi golden error cases and every deliberate tool-contract raise are ArgumentError (byte-exact preserved, gate-proven); internal invariant ArgumentErrors staying bare is the accepted cost of a bright line, documented here.
+  - **Q2 RATIFY** — gate arm semantics as declared: an absent-arm GREEN is a disjointness PASS only; AC1–AC4 judged at the edit-integrity tree, AC5–AC6 at wake-wiring, AC7 at both. Judged exactly so below.
+  - **Q3 ACKNOWLEDGE** — rehearsal tree at base, 8G/0R expected, declared-RED hand-run; this judge inspected the raw RED evidence (wake: 6 runs 2F/3E at unpatched tree incl. the bare-rescue empty stderr; edit: INVARIANT_BROKEN + corrupt-patch shapes) — the falsifiability record is genuine.
+  - **Q4 ACCEPT** — metadata crash carries NO details; the pre-I57 header-only render is the supported shape (render/edit_block.rb:89 tolerates nil). No placeholder invented.
+  - **Q5 ACCEPT** — git-apply shell-outs declared; git present on dev + CI; the suite already shells to rg/fd/git elsewhere.
+
+- **Acceptance Criteria integrity** — `architect verify issue-fixes`: 8/8 PASS both lanes (frozen sections untouched, no builder commits, scratch reports present, in-bounds); `git diff b08ed78 HEAD -- <iteration file>` EMPTY. All 16 gate legs re-run COLD by this judge (8 per lane worktree): 16/16 PASS, suite 1541 runs / 0F / 0E / 5S at each lane tree.
 
 | AC# | Raw result | Brief § | Verdict |
 |-----|------------|---------|---------|
-|     |            |         | PASS/FAIL/INVALID |
+| AC1 | edit-integrity-live deliverable arm cold: `REPRO_SUCCESS`, exact success string, all 4 edits, `git apply --check`-clean + byte-exact round-trip; pin 1 green; guard-before-write verified in the diff | §7 tools functional | PASS |
+| AC2 | gate leg 1 cold: `INVARIANT_HOLDS`, `details=nil`, exact warn line; CancelledError propagates unwritten (pin 5) | §7 | PASS |
+| AC3 | `require "diff/lcs/hunk"` gone, `build_hunks` rides `line_diff_parts`; envelope preserved; 4 round-trip shapes byte-exact; `generate_diff_string`/goldens byte-untouched (edit-regression 10/89, 7/25, 13/29 all 0F/0E) | §7 | PASS |
+| AC4 | safe_execute matches E5 frozen shape byte-verbatim; pin 6 green both arms; CancelledError re-raise untouched | §7 | PASS |
+| AC5 | seam wired, `TUI.push_event` 0 hits tree-wide, rail sha `69fc1a57…` exact, Poller/core/manager/hooks/loop byte-untouched (stays-intact); W3/W4 real-object pins green cold (6 runs/144 assertions); intercom 28/269 + box 30/128 green | §7 | PASS |
+| AC6 | W5 green: exact warn string + ask survives; W6 green: nil-kernel silent, both riders on `pending_next_turn` only | §7 | PASS |
+| AC7 | 1541/0F/0E/5S cold at EACH lane tree; scope clean both (porcelain = exactly the lane touch sets); stays-intact both arms; fixture shas exact | §7 | PASS |
 
-- **Iteration** — KILL / CONTINUE + the single decisive reason (e.g. "diff vs BRIEF §1/§3.3 faithful — CONTINUE").
+- **Iteration** — **CONTINUE**. Both cures are real, minimal, and contract-faithful: the edit tool's reported result is now structurally independent of metadata generation (guard-before-write, warn, degrade-to-nil details), the crashing Hunk recipe is gone in favor of one proven engine with git-apply-clean round-trips, the wake ferry is a tested seam over the in-scope session with the rail byte-frozen — diff vs the frozen E/W-Laws faithful, 16/16 gate legs green cold, zero protocol violations (no commits, no staging, disjoint touch sets). Integrate both lanes → `project/issue-fixes`; owner lands/files the PR (`fixes #14`/`fixes #15`) and queues 0.2.1.
