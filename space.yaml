@@ -95,7 +95,7 @@ tickets: []
 tags: []
 project:
   status: active
-  current_iteration: loop-parity
+  current_iteration: tool-arg-crash
   iterations:
   - name: seam-spike
     ordinal: 1
@@ -3494,4 +3494,10 @@ project:
     rehearsal:
       gates_digest: b5e0f5b503120f13595383bf2d5c4b51b2487786b41cac8863c6fdf20a93311a
       at: '2026-11-13T23:02:22-07:00'
+  - name: tool-arg-crash
+    ordinal: 96
+    file: architecture/I96-tool-arg-crash.md
+    freeze_sha:
+    verdict: pending
+    lanes: []
   integration_branch: project/loop-parity
