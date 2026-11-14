@@ -520,51 +520,415 @@ REJECT-class); ARTIFACT INDEX (every scratch file, one line each).
 
 ## Acceptance Criteria
 
-<!-- PROOF. Write the prose conditions of correctness (AC1, AC2, …) that the
-architect judges against. Calibrate precision to the property (SKILL.md §4): a
-property criterion is bounded from the defect's side only — freeze a floor, not
-an equality; exactness is for criteria whose number is itself the deliverable.
-A presence-grep gate on prose is a tripwire, never the proof — its criterion
-should say which. Runnable checks live in the fenced ```gates block below
-(parsed at freeze time — absent or empty is allowed; malformed fails freeze).
-Pre-freeze check — snapshot: no count/name-set/byte-identity frozen at merely
-today's value; control: every baseline actually run this session; mechanism: no
-*how* where the *what* is the requirement; interface: every CLI surface the
-Specification names (verb, flag spelling, subcommand) executed once before it
-freezes; dry-run:
-`architect rehearse issue-fixes` — RED (clean non-zero) discriminates; GREEN
-is a declared regression guard or a gate that measures nothing; BROKEN is
-advisory (a correct RED can look broken — confirm it); EMPTY is no gates or an
-untouched placeholder.
-`architect freeze issue-fixes` needs a fresh rehearsal stamp — editing gates
-stales it; `--skip-rehearse REASON` records the skip. The stamp records that you
-looked, never that gates passed. Freeze commits this file and records its SHA as
-freeze_sha. Read-only afterward — any change to Grounds/Specification/Acceptance
-Criteria = automatic iteration FAIL. -->
+# I94 acceptance criteria — issue-fixes
 
-> Gate-pass is necessary, not sufficient: the architect also reads the diff against the
-> cited **BRIEF §sections** intent and the §1 cardinal invariant before the verdict.
+Property-level, each AC independently judgeable. The frozen ```gates
+block below (8 bespoke gates, era prefix t94, mktemp-only scratch — no
+repo-local gate residue) is the runnable floor. Calibration: the base
+literals (suite **1529 runs / 10347 assertions / 0F / 0E / 5S**, wall
+217.4 s; base SHA; rail-region sha; fixture shas) are
+exactness-frozen from THIS session's measurements at a detached
+worktree @ `a8fd712`; the patched suite literals are frozen by
+construction (1529 + exactly 6 declared pins per lane; 1541
+integrated).
 
-**AC1.** ...
+## AC preamble — declared states at base `a8fd7123101bbc5f7f60a03f57b78352deac47a6`
+
+- Base: `repos/tart` @ `a8fd712` = `origin/main` (tart 0.2.0). Suite
+  measured this session in a detached worktree: **1529/10347/0F/0E/5S,
+  wall 217 s**, ec=0, at the exact gate command
+  `TERM=xterm-256color COLORTERM=truecolor bundle exec rake`.
+- **Gate arm semantics (2 disjoint lanes, gates run per-lane-tree):**
+  every lane-specific gate is content-conditional. On a tree where its
+  lane's deliverable is PRESENT (the pin file / the seam file exists)
+  it runs the deliverable legs; where ABSENT it runs the disjointness
+  arm — the sibling lane's files must be byte-untouched vs
+  `a8fd712` — and echoes the same sentinel with `arm=…-absent-disjoint`.
+  An absent-arm GREEN is a DISJOINTNESS pass, never a deliverable
+  pass: **AC1–AC4 are judged at the `edit-integrity` lane tree,
+  AC5–AC6 at the `wake-wiring` lane tree, AC7 at both** (and at the
+  integrated branch, where both deliverable arms run).
+- **Declared-RED evidence lives at base, not in the vector:** the
+  deliverable legs were hand-run this session at `a8fd712` and fail
+  on the real defects — the verbatim i15 repro prints
+  `BUG: reported failure, but the file was already written`; the
+  injected-crash harness prints
+  `result={error: "injected metadata crash"}` / `mutated=true` /
+  `INVARIANT_BROKEN`; `Tart::TUI.respond_to?(:push_event)` → `false`;
+  `grep -c "TUI.push_event" bin/tart` → 1. The gate bodies transcribe
+  those exact commands.
+- **Rehearsal-tree declaration:** the space checkout `repos/tart` is
+  on the deliberately-diverged `project/pi-port` (owner ruling — never
+  provisioned/merged/pushed here), suite 1507 ≠ base 1529, with two
+  untracked `t90*` gate-scratch dirs (tolerated by `scope`'s standing
+  `^t[0-9]` scratch exemption — the I82/I90 carry-in). Expected
+  rehearsal vector there: **7 GREEN / 1 RED** — `suite` REDs on the
+  runs literal (the rehearsal tree is NOT the lane base; every other
+  gate GREENs on its shared/disjointness legs, which are
+  byte-identical between the trees — verified this session).
+- **Carried flake classes at THIS base** (the cures live only on the
+  diverged `project/pi-port`; a lane-tree full-suite run can fire
+  them): (a) the intercom TOCTOU ENOENT loud-red (I85–I88 history,
+  ~3/29 cold runs; signature `Errno::ENOENT` in
+  `test/subagents_intercom_test.rb` request-path handling) —
+  note-and-pass on a cold re-run of the failing file; (b) the I87
+  class-(a) chat-interrupt loud-red (io-event delivery; a LOUD red,
+  never a hang) — note-and-pass on cold re-run. NEVER run any gate or
+  the suite under nohup (the I75/I88 SIGHUP taint class).
+- Gates run with the repo cwd remapped to the lane worktree at judge
+  time; `/bin/sh`, no `set -e`; every gate ends in a sentinel echo +
+  stdout_match; scratch only under `/tmp/t94*` mktemp dirs.
+
+## AC1 — an applied edit can never report failure (lane `edit-integrity`, issue #15)
+
+The fixture repro (the i15 4-edit shape, shipped as
+`test/fixtures/edit_i15_repro_{orig.md,edits.json}` at the frozen
+shas) returns exactly
+`Successfully replaced 4 block(s) in ARCHITECT.md.`, writes all four
+edits, and carries a non-empty unified patch beginning
+`--- ARCHITECT.md\n+++ ARCHITECT.md\n@@ ` that `git apply`s to the
+original reproducing the written bytes byte-exact. Metadata
+generation runs BEFORE the write and inside the guard; the reported
+result is structurally independent of it. Carried by: pins E1–E3,
+gate `edit-integrity-live`, `edit-pins`, `suite`.
+
+## AC2 — the metadata-independence invariant, proven by injection (lane `edit-integrity`)
+
+With `generate_unified_patch` stubbed to raise (the one sanctioned
+injection): the edit still writes the file and returns the success
+string; the call carries NO details (the pre-I57 header-only render
+shape); stderr carries exactly
+`edit: display metadata generation failed: <Class>: <message>`. A
+`Fast::Completions::CancelledError` from the same stub PROPAGATES
+(the file unwritten). Carried by: pins E3–E5, gate
+`edit-integrity-live` leg 1.
+
+## AC3 — one diff recipe; patches that always apply (lane `edit-integrity`)
+
+`generate_unified_patch` derives hunks from the `line_diff_parts`
+engine; the `Diff::LCS.diff`+`Hunk` recipe and
+`require "diff/lcs/hunk"` are gone (the `diff/lcs` require stays —
+sdiff); Gemfile* untouched. The frozen envelope (`--- path`/`+++
+path`, `@@ -o,oc +n,nc @@`, context 4, headers only, empty string for
+no changes) holds, and git-apply round-trips are byte-exact for the
+repro shape, an adjacent-merge shape, a far-apart shape, and a
+single-line insertion. `generate_diff_string` output and every pi
+edit golden are byte-unchanged. Carried by: pins E1–E2, gates
+`edit-pins`, `edit-regression`, `stays-intact`.
+
+## AC4 — safe_execute tells the truth with context (lane `edit-integrity`)
+
+Non-ArgumentError failures yield
+`{error: "#{e.class}: #{e.message} (at #{e.backtrace.first})"}`
+(the ` (at …)` suffix omitted on a nil backtrace); `ArgumentError`
+yields byte-exact `{error: e.message}` (pi's contract raises — the
+five golden error cases hold byte-exact); `CancelledError` still
+propagates. Carried by: pin E6, gate `edit-regression`.
+
+## AC5 — the wake FIRES through the real wiring (lane `wake-wiring`, issue #14)
+
+A completion notify AND a supervisor ask each open a parent agent
+turn with ZERO keypress, driven through the real objects: the
+`Subagents.wake_bridge(session)` ferry (bin/tart's :458 wiring, the
+`TUI.push_event` reference gone tree-wide), the session's synthetic
+queue, a real `Core::Loop`, the BYTE-FROZEN on_event rail (region
+sha256 `69fc1a57f176ac57b9a75d17edb4731dcb53d2c3a0a22236b8171b6772fbf0d4`),
+and `Agent::Loop#wake`'s unchanged contract. The Poller,
+`lib/tart/core/**`, `lib/tart/subagents/manager.rb`, `hooks.rb`,
+`agent/loop.rb` are byte-untouched. Carried by: pins W1–W4, gates
+`wake-wiring-live`, `wake-regression`, `stays-intact`.
+
+## AC6 — wake failures are loud; print mode unchanged (lane `wake-wiring`)
+
+`SupervisorChannel#surface`'s rescue warns exactly
+`subagents: supervisor wake failed: #{e.message}` (kick_wake parity)
+and never loses the ask (queued before the wake attempt). With
+`kernel: nil` (print mode): no wake attempt, nothing on either
+stream, the ask/notify rides `pending_next_turn` only. Carried by:
+pins W5–W6, gate `wake-wiring-live`.
+
+## AC7 — the whole suite holds, lanes disjoint, scope tight (both lanes)
+
+Cold at the gate command at each lane tree: **1535 runs / 0F / 0E /
+5S** (1529 + exactly the lane's 6 declared pins; no deletions, no
+renames); integrated: **1541**. Every porcelain path sits inside the
+lane's frozen touch set; the shared frozen paths (Gemfile,
+Gemfile.lock, .ruby-version, `lib/tart/core`, `lib/tart/agent/loop.rb`,
+`lib/tart/hooks.rb`, `lib/tart/subagents/manager.rb`) carry zero diff;
+each lane's tree carries zero diff in the sibling's files; the
+fixtures match their frozen shas. Carried by: gates `suite`, `scope`,
+`stays-intact`.
 
 ```gates
-# Each gate backs one prose AC above. Remove the comment markers to activate.
-# `cmd` paths resolve against the REPO TREE; `cwd` is relative to the SPACE
-# ROOT. The judge-time remap is asymmetric: a `cwd` under repos/<repo> is
-# remapped into the lane worktree, one outside it passes through unchanged.
-# End a multi-step `cmd` with `echo SENTINEL` + `stdout_match`: /bin/sh (the
-# gate runner's shell) has no `set -e`, so an early branch can exit 0 — the
-# sentinel proves the command reached its end.
-# Draft, then run `architect rehearse issue-fixes` — before the freeze, while
-# a bad gate still costs nothing.
-# - id: suite-green        # unique slug within the iteration (required)
-#   ac: AC1                # which prose AC this gate backs (required)
-#   cwd: repos/my-repo     # run dir, space-root-relative (optional)
-#   cmd: |-                # block style by default — a plain scalar breaks on `: `
-#     bundle exec rake test && echo SUITE_OK
-#   expect:                # at least one of: exit_code, stdout_match, threshold
-#     exit_code: 0
-#     stdout_match: SUITE_OK
+---
+# I94 gate battery — bespoke, 8 gates, era prefix t94 (mktemp-only
+# scratch; no repo-local gate residue). Base literals frozen from this
+# session's measurements at a detached worktree @ a8fd712; patched
+# suite literals frozen by construction (1529 + 6 per lane's declared
+# pin file present; 1541 when both are). /bin/sh: no set -e — every
+# leg chains its own exit; every gate ends in a sentinel echo +
+# stdout_match. Judge-time remap: cwd repos/tart → the lane worktree.
+# Arm semantics per the preamble: content-conditional deliverable legs
+# vs absent-disjoint legs; the sentinel carries the arm. Declared at
+# the rehearsal tree (project/pi-port, diverged): 7 GREEN / 1 RED
+# (suite, on the runs literal). NEVER nohup.
+- id: suite
+  ac: AC7
+  cwd: repos/tart
+  cmd: |-
+    # DECLARED RED AT THE REHEARSAL TREE (project/pi-port prints
+    # 1507; the literal is computed against the a8fd712 lane base —
+    # preamble). The lane suite: ec=0 and exactly 1529 + 6 per
+    # declared pin file present (1535 per lane, 1541 integrated),
+    # 0F/0E/5S.
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec rake 2>&1); ec=$?
+    echo "$out" | tail -3
+    [ "$ec" -eq 0 ] || { echo "FAIL suite: rake ec=$ec"; exit 1; }
+    want=1529
+    [ -f test/edit_integrity_test.rb ] && want=$((want + 6))
+    [ -f lib/tart/subagents/wake_bridge.rb ] && want=$((want + 6))
+    echo "$out" | grep -q "$want runs, " || { echo "FAIL suite: runs literal drift (want $want = 1529 base + 6 per declared pin file; rehearsal-tree divergence is the declared RED)"; exit 1; }
+    echo "$out" | grep -q "0 failures, 0 errors, 5 skips" || { echo "FAIL suite: F/E/S drift (declared flake classes (a)/(b): note-and-pass on cold re-run of the failing file)"; exit 1; }
+    echo SUITE_OK
+  expect:
+    exit_code: 0
+    stdout_match: SUITE_OK
+- id: scope
+  ac: AC7
+  cwd: repos/tart
+  cmd: |-
+    # GREEN at rehearsal (porcelain carries only the tolerated t90*
+    # gate scratch). Lane work is UNCOMMITTED at the lane tree — every
+    # porcelain path must sit inside the branch's frozen touch set;
+    # foreign/integration trees use the union. The ^t[0-9] exemption
+    # is the standing gate-scratch idiom (I82/I90 carry-in).
+    branch=$(git rev-parse --abbrev-ref HEAD)
+    case "$branch" in
+      lane/*edit-integrity)
+        allow='^(lib/tart/tools/edit\.rb|lib/tart/tools/support/edit_diff\.rb|lib/tart/tools/safe_execute\.rb|test/edit_integrity_test\.rb|test/fixtures/edit_i15_repro_orig\.md|test/fixtures/edit_i15_repro_edits\.json)$' ;;
+      lane/*wake-wiring)
+        allow='^(bin/tart|lib/tart/subagents\.rb|lib/tart/subagents/supervisor\.rb|lib/tart/subagents/wake_bridge\.rb|test/subagents_wake_wiring_test\.rb)$' ;;
+      *)
+        allow='^(bin/tart|lib/tart/tools/edit\.rb|lib/tart/tools/support/edit_diff\.rb|lib/tart/tools/safe_execute\.rb|lib/tart/subagents\.rb|lib/tart/subagents/supervisor\.rb|lib/tart/subagents/wake_bridge\.rb|test/edit_integrity_test\.rb|test/subagents_wake_wiring_test\.rb|test/fixtures/edit_i15_repro_orig\.md|test/fixtures/edit_i15_repro_edits\.json)$' ;;
+    esac
+    bad=$(git status --porcelain | sed 's/^...//' | grep -vE "$allow" | grep -vE '^t[0-9]' || true)
+    if [ -n "$bad" ]; then echo "FAIL scope: out-of-touch-set paths (branch $branch):"; echo "$bad"; exit 1; fi
+    echo "SCOPE_OK branch=$branch"
+  expect:
+    exit_code: 0
+    stdout_match: SCOPE_OK
+- id: stays-intact
+  ac: AC7
+  cwd: repos/tart
+  cmd: |-
+    # GREEN at rehearsal (the shared frozen paths are byte-identical
+    # between project/pi-port and a8fd712 — measured this session;
+    # both deliverables absent → the conditional legs skip). The
+    # regression freeze: shared paths zero-diff; per-deliverable
+    # contract pins; reciprocal disjointness when only one
+    # deliverable is present.
+    base=a8fd7123101bbc5f7f60a03f57b78352deac47a6
+    git diff --quiet "$base" -- Gemfile Gemfile.lock .ruby-version lib/tart/core lib/tart/agent/loop.rb lib/tart/hooks.rb lib/tart/subagents/manager.rb || { echo "FAIL stays-intact: shared frozen path drift:"; git diff --stat "$base" -- Gemfile Gemfile.lock .ruby-version lib/tart/core lib/tart/agent/loop.rb lib/tart/hooks.rb lib/tart/subagents/manager.rb; exit 1; }
+    edit=no; wake=no
+    [ -f test/edit_integrity_test.rb ] && edit=yes
+    [ -f lib/tart/subagents/wake_bridge.rb ] && wake=yes
+    if [ "$edit" = yes ]; then
+      echo "2bb6f07a8c4837721799f1910b8fcbc06471a69728238f39097f9c3cec256b9a  test/fixtures/edit_i15_repro_orig.md" | shasum -a 256 -c - >/dev/null || { echo "FAIL stays-intact: repro orig fixture sha drift"; exit 1; }
+      echo "c3691f4bffa2516e77641f45b7da568243517a97e7d34bb547f6bdefa35f9b26  test/fixtures/edit_i15_repro_edits.json" | shasum -a 256 -c - >/dev/null || { echo "FAIL stays-intact: repro edits fixture sha drift"; exit 1; }
+      grep -q 'diff/lcs/hunk' lib/tart/tools/support/edit_diff.rb && { echo "FAIL stays-intact: the diff-lcs Hunk recipe require survives"; exit 1; }
+      extra=$(git diff --name-only "$base" -- lib/tart/tools | grep -vE '^(lib/tart/tools/edit\.rb|lib/tart/tools/support/edit_diff\.rb|lib/tart/tools/safe_execute\.rb)$' || true)
+      [ -z "$extra" ] || { echo "FAIL stays-intact: tools/ diff beyond the 3 named files:"; echo "$extra"; exit 1; }
+      git diff --quiet "$base" -- test/fixtures/edit_golden.json test/golden_parity_test.rb test/edit_details_test.rb test/edit_fold_test.rb || { echo "FAIL stays-intact: golden machinery drifted"; exit 1; }
+    fi
+    if [ "$wake" = yes ]; then
+      sha=$(sed -n '/# I48: the subagents completion wake arrives as a synthetic Proc/,/^        end$/p' bin/tart | shasum -a 256 | cut -d' ' -f1)
+      [ "$sha" = "69fc1a57f176ac57b9a75d17edb4731dcb53d2c3a0a22236b8171b6772fbf0d4" ] || { echo "FAIL stays-intact: the on_event rail region drifted (sha $sha)"; exit 1; }
+      extra=$(git diff --name-only "$base" -- bin/tart lib/tart/subagents.rb lib/tart/subagents | grep -vE '^(bin/tart|lib/tart/subagents\.rb|lib/tart/subagents/supervisor\.rb|lib/tart/subagents/wake_bridge\.rb)$' || true)
+      [ -z "$extra" ] || { echo "FAIL stays-intact: wake-side diff beyond the 4 named files:"; echo "$extra"; exit 1; }
+    fi
+    if [ "$edit" = yes ] && [ "$wake" = no ]; then
+      git diff --quiet "$base" -- bin/tart lib/tart/subagents.rb lib/tart/subagents test/subagents_wake_wiring_test.rb || { echo "FAIL stays-intact: edit lane touched wake files"; exit 1; }
+    fi
+    if [ "$wake" = yes ] && [ "$edit" = no ]; then
+      git diff --quiet "$base" -- lib/tart/tools test/edit_integrity_test.rb test/fixtures test/golden_parity_test.rb test/edit_details_test.rb test/edit_fold_test.rb || { echo "FAIL stays-intact: wake lane touched edit files"; exit 1; }
+    fi
+    echo "STAYS_INTACT_OK edit=$edit wake=$wake"
+  expect:
+    exit_code: 0
+    stdout_match: STAYS_INTACT_OK
+- id: edit-integrity-live
+  ac: AC1, AC2
+  cwd: repos/tart
+  cmd: |-
+    # Absent arm GREEN at rehearsal (lib/tart/tools byte-identical —
+    # measured). Deliverable legs hand-run at base this session: leg 1
+    # prints INVARIANT_BROKEN on the real defect; leg 2 prints the
+    # issue's BUG line shape via the verbatim repro.
+    base=a8fd7123101bbc5f7f60a03f57b78352deac47a6
+    if [ ! -f test/edit_integrity_test.rb ]; then
+      git diff --quiet "$base" -- lib/tart/tools test/fixtures || { echo "FAIL edit-integrity-live: edit files drifted on a non-edit tree"; exit 1; }
+      echo "EDIT_INTEGRITY_LIVE_OK arm=edit-absent-disjoint"
+      exit 0
+    fi
+    # Leg 1 — the AC2 invariant, live: an injected metadata crash can
+    # never flip a completed mutation (spec-time harness, transcribed).
+    D=$(mktemp -d /tmp/t94edit.XXXXXX)
+    cat > "$D/driver.rb" <<'RUBY'
+    require "tart"
+    require "tart/tools/edit"
+    require "tmpdir"
+    module Tart::Tools::EditDiff
+      def self.generate_unified_patch(*) = raise RuntimeError, "injected metadata crash"
+    end
+    Dir.mktmpdir do |dir|
+      File.write(File.join(dir, "f.txt"), "alpha\nbravo\ncharlie\n")
+      tool = Tart::Tools::Edit.new(cwd: dir)
+      result = tool.execute(path: "f.txt", edits: [{ oldText: "bravo", newText: "BRAVO" }])
+      mutated = File.read(File.join(dir, "f.txt")).include?("BRAVO")
+      puts "result=#{result.inspect}"
+      puts "mutated=#{mutated}"
+      puts "details=#{tool.details.inspect}"
+      puts(result.is_a?(String) && mutated && tool.details.nil? ? "INVARIANT_HOLDS" : "INVARIANT_BROKEN")
+    end
+    RUBY
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib "$D/driver.rb" 2>&1); ec=$?
+    echo "$out"
+    [ "$ec" -eq 0 ] || { echo "FAIL edit-integrity-live: leg-1 driver ec=$ec"; exit 1; }
+    echo "$out" | grep -q "INVARIANT_HOLDS" || { echo "FAIL edit-integrity-live: a metadata crash flipped the result (or details leaked)"; exit 1; }
+    echo "$out" | grep -q "edit: display metadata generation failed: RuntimeError: injected metadata crash" || { echo "FAIL edit-integrity-live: the warn line is missing or mis-shaped"; exit 1; }
+    # Leg 2 — the i15 fixture repro + the git-apply round trip.
+    R=$(mktemp -d /tmp/t94repro.XXXXXX)
+    cat > "$R/repro.rb" <<'RUBY'
+    require "tart"
+    require "tart/tools/edit"
+    require "json"
+    orig = File.read("test/fixtures/edit_i15_repro_orig.md")
+    edits = JSON.parse(File.read("test/fixtures/edit_i15_repro_edits.json"))["edits"]
+    dir = ARGV[0]
+    path = File.join(dir, "ARCHITECT.md")
+    File.write(path, orig)
+    tool = Tart::Tools::Edit.new(cwd: dir)
+    result = tool.execute(path: "ARCHITECT.md", edits: edits.map { |e| { oldText: e["oldText"], newText: e["newText"] } })
+    File.write(File.join(dir, "patch.diff"), tool.details[:patch]) if tool.details && tool.details[:patch]
+    puts "result=#{result.inspect}"
+    puts "all_edits_applied=#{edits.all? { |e| File.read(path).include?(e["newText"]) }}"
+    puts(result.is_a?(String) ? "REPRO_SUCCESS" : "REPRO_ERROR_RESULT")
+    RUBY
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib "$R/repro.rb" "$R" 2>&1); ec=$?
+    echo "$out"
+    [ "$ec" -eq 0 ] || { echo "FAIL edit-integrity-live: leg-2 driver ec=$ec"; exit 1; }
+    echo "$out" | grep -q "REPRO_SUCCESS" || { echo "FAIL edit-integrity-live: the i15 shape still errors"; exit 1; }
+    echo "$out" | grep -q 'result="Successfully replaced 4 block(s) in ARCHITECT.md."' || { echo "FAIL edit-integrity-live: success string drift"; exit 1; }
+    echo "$out" | grep -q "all_edits_applied=true" || { echo "FAIL edit-integrity-live: not all 4 edits landed"; exit 1; }
+    [ -s "$R/patch.diff" ] || { echo "FAIL edit-integrity-live: the unified patch vanished"; exit 1; }
+    head -1 "$R/patch.diff" | grep -q '^--- ARCHITECT.md$' || { echo "FAIL edit-integrity-live: patch envelope drift"; exit 1; }
+    A=$(mktemp -d /tmp/t94apply.XXXXXX)
+    cp test/fixtures/edit_i15_repro_orig.md "$A/ARCHITECT.md"
+    cp "$R/patch.diff" "$A/patch.diff"
+    ( cd "$A" && git apply --check patch.diff ) || { echo "FAIL edit-integrity-live: git apply --check rejects the patch"; exit 1; }
+    ( cd "$A" && git apply patch.diff ) || { echo "FAIL edit-integrity-live: git apply failed"; exit 1; }
+    cmp -s "$A/ARCHITECT.md" "$R/ARCHITECT.md" || { echo "FAIL edit-integrity-live: the patch round-trip is not byte-exact"; exit 1; }
+    echo "EDIT_INTEGRITY_LIVE_OK arm=edit-deliverable"
+  expect:
+    exit_code: 0
+    stdout_match: EDIT_INTEGRITY_LIVE_OK
+- id: edit-pins
+  ac: AC1, AC2, AC3, AC4
+  cwd: repos/tart
+  cmd: |-
+    # Absent arm GREEN at rehearsal. The lane's six declared pins,
+    # standalone at the exact TERM-prefixed command.
+    base=a8fd7123101bbc5f7f60a03f57b78352deac47a6
+    if [ ! -f test/edit_integrity_test.rb ]; then
+      git diff --quiet "$base" -- lib/tart/tools test/fixtures || { echo "FAIL edit-pins: edit files drifted on a non-edit tree"; exit 1; }
+      echo "EDIT_PINS_OK arm=edit-absent-disjoint"
+      exit 0
+    fi
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest test/edit_integrity_test.rb 2>&1); ec=$?
+    echo "$out" | tail -3
+    [ "$ec" -eq 0 ] || { echo "FAIL edit-pins: ec=$ec"; exit 1; }
+    echo "$out" | grep -q "6 runs, " || { echo "FAIL edit-pins: pin count drift (want exactly the 6 declared pins)"; exit 1; }
+    echo "$out" | grep -q "0 failures, 0 errors" || { echo "FAIL edit-pins: F/E nonzero"; exit 1; }
+    echo "EDIT_PINS_OK arm=edit-deliverable"
+  expect:
+    exit_code: 0
+    stdout_match: EDIT_PINS_OK
+- id: edit-regression
+  ac: AC3, AC4
+  cwd: repos/tart
+  cmd: |-
+    # Absent arm GREEN at rehearsal. pi's contract holds byte-exact:
+    # the golden battery (10/89 at base), the details side channel
+    # (7/25), the folded-path recovery — standalone, TERM-prefixed.
+    # (Measured at base this session; edit_fold_test.rb rides the same
+    # loader.)
+    if [ ! -f test/edit_integrity_test.rb ]; then
+      echo "EDIT_REGRESSION_OK arm=edit-absent-disjoint"
+      exit 0
+    fi
+    for f in test/golden_parity_test.rb test/edit_details_test.rb test/edit_fold_test.rb; do
+      out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest "$f" 2>&1); ec=$?
+      echo "$out" | tail -1
+      [ "$ec" -eq 0 ] || { echo "FAIL edit-regression: $f ec=$ec"; exit 1; }
+      echo "$out" | grep -q "0 failures, 0 errors" || { echo "FAIL edit-regression: $f F/E nonzero — pi contract drift"; exit 1; }
+    done
+    echo "EDIT_REGRESSION_OK arm=edit-deliverable"
+  expect:
+    exit_code: 0
+    stdout_match: EDIT_REGRESSION_OK
+- id: wake-wiring-live
+  ac: AC5, AC6
+  cwd: repos/tart
+  cmd: |-
+    # Absent arm GREEN at rehearsal (bin/tart + subagents byte-
+    # identical — measured; base carries the defect: grep finds
+    # 'TUI.push_event' once, respond_to? false — preamble). The
+    # deliverable legs: the real wiring greps, the frozen rail sha,
+    # the frozen warn string, and the six wiring pins standalone.
+    base=a8fd7123101bbc5f7f60a03f57b78352deac47a6
+    if [ ! -f lib/tart/subagents/wake_bridge.rb ]; then
+      git diff --quiet "$base" -- bin/tart lib/tart/subagents.rb lib/tart/subagents || { echo "FAIL wake-wiring-live: wake files drifted on a non-wake tree"; exit 1; }
+      echo "WAKE_WIRING_LIVE_OK arm=wake-absent-disjoint"
+      exit 0
+    fi
+    grep -q "Subagents\.wake_bridge(session)" bin/tart || { echo "FAIL wake-wiring-live: bin/tart does not wire the seam"; exit 1; }
+    grep -rq "TUI\.push_event" bin/tart lib && { echo "FAIL wake-wiring-live: the missing class-method reference survives:"; grep -rn "TUI\.push_event" bin/tart lib; exit 1; }
+    sha=$(sed -n '/# I48: the subagents completion wake arrives as a synthetic Proc/,/^        end$/p' bin/tart | shasum -a 256 | cut -d' ' -f1)
+    [ "$sha" = "69fc1a57f176ac57b9a75d17edb4731dcb53d2c3a0a22236b8171b6772fbf0d4" ] || { echo "FAIL wake-wiring-live: the on_event rail region drifted (sha $sha)"; exit 1; }
+    grep -q 'warn "subagents: supervisor wake failed: #{e.message}"' lib/tart/subagents/supervisor.rb || { echo "FAIL wake-wiring-live: the frozen surface warn string is absent"; exit 1; }
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest test/subagents_wake_wiring_test.rb 2>&1); ec=$?
+    echo "$out" | tail -3
+    [ "$ec" -eq 0 ] || { echo "FAIL wake-wiring-live: wiring pins ec=$ec"; exit 1; }
+    echo "$out" | grep -q "6 runs, " || { echo "FAIL wake-wiring-live: pin count drift (want exactly the 6 declared pins)"; exit 1; }
+    echo "$out" | grep -q "0 failures, 0 errors" || { echo "FAIL wake-wiring-live: F/E nonzero"; exit 1; }
+    echo "WAKE_WIRING_LIVE_OK arm=wake-deliverable"
+  expect:
+    exit_code: 0
+    stdout_match: WAKE_WIRING_LIVE_OK
+- id: wake-regression
+  ac: AC5
+  cwd: repos/tart
+  cmd: |-
+    # Absent arm GREEN at rehearsal. The subagent surfaces the wake
+    # rides on hold byte-behavior: the intercom battery (28/269 at
+    # base, ~10 s measured) and the box battery (30/128, ~33 s),
+    # standalone, TERM-prefixed. Declared flake class (a): a TOCTOU
+    # ENOENT red here is note-and-pass on one cold re-run of the
+    # failing file.
+    if [ ! -f lib/tart/subagents/wake_bridge.rb ]; then
+      echo "WAKE_REGRESSION_OK arm=wake-absent-disjoint"
+      exit 0
+    fi
+    for f in test/subagents_intercom_test.rb test/subagent_box_test.rb; do
+      out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest "$f" 2>&1); ec=$?
+      echo "$out" | tail -1
+      [ "$ec" -eq 0 ] || { echo "FAIL wake-regression: $f ec=$ec"; exit 1; }
+      echo "$out" | grep -q "0 failures, 0 errors" || { echo "FAIL wake-regression: $f F/E nonzero"; exit 1; }
+    done
+    echo "WAKE_REGRESSION_OK arm=wake-deliverable"
+  expect:
+    exit_code: 0
+    stdout_match: WAKE_REGRESSION_OK
 ```
 
 ## Builder Prompt
