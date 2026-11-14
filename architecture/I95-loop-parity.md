@@ -1917,15 +1917,134 @@ STATUS: COMPLETE
 
 ## Verdict
 
-<!-- ARCHITECT JUDGMENT, written in a LATER session than the dispatch.
-Write + commit: `architect section loop-parity verdict --from <file>`. -->
+# I95 verdict — loop-parity
 
-- **Disagreement rulings** — each PHASE 0 disagreement: ACCEPT / REJECT / MODIFY + why; cite the
-  BRIEF §section in tension beside file:line.
-- **Acceptance Criteria integrity** — frozen sections unchanged since freeze (`architect verify loop-parity`)?
+Judged cold 2026-11-14T04:0xZ (architect-judge session; both lane reports transcribed
+verbatim, gates re-run from the lane worktrees, diffs read against the Specification).
+
+## Post-flight mechanics
+
+`architect verify loop-parity` — 8/8 PASS. `git diff bdacce4 HEAD -- architecture/
+I95-loop-parity.md` — EMPTY (frozen regions untouched). `git -C <lane wt> log
+<base>..` — EMPTY both lanes (no builder commits). Gate battery cold, twice
+(driver-mode remap + looplog-records remap, per the AC preamble's disjoint-repo arms):
+tart lane tree 1573 runs / 11103 assertions / 0F / 0E / exactly 5S (> 1547 base);
+module-units 26 (≥15); live-fire 3 (≥2); seams-frozen both shas EXACT + frozen-path
+diff empty; gem lane tree 714 runs / 3604 / 0F / 0E / 0S (> 708 base); looplog-units
+12 (≥8) + pi fixtures byte-frozen; looplog-cli both tart row kinds rendered; base
+arms at the space checkouts exact (tart 1547/0F/0E/5S at repos/tart — default-off
+moves no settled byte; gem 708/0F/0E/0S). The ONE red: `scope` on the tart lane tree —
+`Gemfile.lock`, verified to be EXACTLY the pre-adjudicated I85/I86 bundler
+self-checksum heal (`tart (0.2.0)`→`(0.2.1)` in PATH+CHECKSUMS, 2+/2−, nothing else;
+the battery's own suite leg re-healed it after the builder's restore). Sanctioned per
+the frozen judge guidance: itemized-and-defended in the lane report, integrated under
+`--accept-bounds` with this reason recorded. Restored + scope re-run standalone:
+SCOPE_OK.
+
+## PHASE 0 disagreement rulings
+
+driver-mode:
+1. **Gate helper reads the settings hash row directly (no Settings.resolve_setting) —
+   ACCEPT.** The DEFAULTS/RESOLUTION_ENV registries live in settings.rb, outside the
+   frozen touch set; the ladder (env > file > default-off), spellings ("1"/"true"),
+   and default-OFF are preserved verbatim and pinned (test_gate_is_default_off…).
+   The cosmetic unknown-key diagnostic on a settings.json opt-in is the I70 class —
+   owner-ruled at the default-on flip. No BRIEF tension; the touch set IS the law here.
+2. **`register` gains additive defaulted `catalog: -> { Models.load }` — ACCEPT.**
+   The default IS A-Law 9's law verbatim; bin/tart passes nothing; the
+   Subagents.register additive-kwarg precedent (I48). Tests must never read the
+   owner's real models.json — testability, not scope.
+3. **The no-seam guard text carries pi's "this pi build exposes no ctx.compact"
+   byte-verbatim — ACCEPT.** A-Law 12's frozen-string law is byte-carry; a
+   tart-noun rewrite would be an unauthorized new-minted string. Pinned.
+4. **The playbook cwd mechanism (deviation 17, the material one) — ACCEPT.**
+   Verified at the seam: `spawn_run` carries NO cwd kwarg (manager.rb:157) —
+   pi's per-spawn cwd has no tart analog, and the frozen A-Law 6(d) re-expression
+   itself spawns without a cwd field. The stated tart cwd law + task-borne
+   lane-worktree cwd is the honest mechanism re-expression the spec sanctions;
+   the KB live fire (post-landing) exercises it for real.
+5. **Wire-captured, bounded-deadline wake assertions — ACCEPT.** The I94 W3/W4
+   idiom; no unbounded sleeps anywhere in the live legs.
+
+looplog-records:
+1. **Fixture location — RULED A by owner (2026-11-14, carried into this PHASE 0).**
+   Heredoc fixtures inside test/looplog_test.rb, exactly as provisionally
+   implemented: the frozen gem-scope allow-regex is anchored and can never match a
+   loose file under test/fixtures/looplog/ from a never-committed lane tree; the
+   B-Law 4 letter (location) is RATIFIED-deviant. Fixture byte-fidelity re-verified
+   by the judge: RUN_TRANSCRIPT_LINES is byte-identical to the real transcript of
+   run 01a1d7de-b210-… (diff clean); provenance table names real run ids/files.
+2. **Frozen usage mapping vs the corpus's cache_read_tokens/thinking_tokens —
+   MODIFY.** The builder's report paraphrases B-Law 4 as "cache_write_tokens→the
+   cache slot"; the frozen letter maps `cache_write_tokens`→cache-write and says
+   the ✓ line's cache-read FIELD stays nil — and the code instead fills the pi
+   vocabulary's DISPLAY slot (`"cacheRead" => msg["cache_write_tokens"]`,
+   looplog.rb adapter) that line 527/538 prints as "N cache read". Adjudicated by
+   measurement: across the real corpus cache_write_tokens is uniformly 0 (every
+   observed entry; cache_read_tokens carries the real numbers), so the rendered ✓
+   line is byte-identical to the spec-lawful nil ("0 cache read") — no fabricated
+   number ever displays, the parenthetical's purpose holds. Accepted THIS iteration
+   as display-null; the slot correction (cacheWrite field, cacheRead nil — or the
+   owner-ruled mapping of cache_read_tokens, the honest analogue) rides the
+   already-open owner follow-up. Both are one-line adapter changes; not
+   FAIL material against property-level AC10.
+3. **Null-tolerant task — ACCEPT.** Identity keys are cwd+agent (id has the law's
+   own dir-name fallback); task is display metadata. A REAL failed run (01a14df7,
+   task:null, real transcript) must stay listable — the skip law is for malformed
+   identity, not absent prose. Owner relayed, no objection.
+4. **custom_message → no output — ACCEPT.** Not enumerated by B-Law 4; follows the
+   pi renderer's own system/custom law; 5 corpus entries measured.
+
+## Grounds OQ rulings (per judge guidance)
+
+- **OQ 1 (compact scheduling): RATIFIED.** The no-abort post-run drain is strictly
+  safer; proven on the wire by the live compaction leg (the summarization request
+  carries `\n\nAdditional focus: ` + playbook, the wake resumes the session).
+- **OQ 2 (BRIEF §6): CITE-ONLY ratified.** The list-grows fact is logged in
+  Grounds; a BRIEF word-edit remains an owner call, unneeded for this landing.
+- **OQ 3 ((session) arm breadth): SIMPLE LAW ratified.** No non-task marker exists
+  in the session format (measured); the "hi"-chat fixture lists under it, honestly.
+- **OQ 4 (env-audit cure arm): measurement adjudicated HONEST — CLEAN.**
+  SSH_AUTH_SOCK rode verbatim into the bash-tool child of a real pty-launched tart
+  0.2.1; the PATH-head delta is the mise→bundler exec chain upstream of tart
+  (child BUNDLER_ORIG_PATH=none proves the I73 scrub found no records); the
+  closed subagent pick list recorded with its loop-need assessment. Cure arm
+  correctly never opened — child_env.rb/bash.rb byte-identical at the lane tree.
+
+## Acceptance criteria integrity
+
+Frozen sections unchanged since freeze (`architect verify` PASS; diff vs bdacce4
+empty). Frozen-string audit table present and spot-verified against the reference
+carries (spot-checked: never-idle-first-spawn sentence, the /loop success notice,
+the exactly-one-of error, INIT_HINT, the guard denial, ROLE_PLAYBOOKS — all
+byte-carried and pinned; new-minted tart spellings each pinned).
 
 | AC# | Raw result | Brief § | Verdict |
 |-----|------------|---------|---------|
-|     |            |         | PASS/FAIL/INVALID |
+| AC1 | default-off 1547/0F/0E/5S at base checkout; gate-on register verified in code+pins (bin/tart :481-485, before build_tools, interactive only; 0 Thread.new; 0 new deps) | §6 (BRIEF seam) | PASS |
+| AC2 | config laws + 4 role files + self-clean + zero .pi (grep: comment only) + real project-tier child boot in the live arc | A-Law 2/3 | PASS |
+| AC3 | playbook element audit (a)–(l) verbatim-pinned incl. the never-idle sentence; both surfaces one code path; session_start reset pinned | A-Law 6 | PASS |
+| AC4 | validate_model_ref laws green (malformed/miss/empty-catalog/suffix-beats-thinking); pre-write rejection pinned | A-Law 9 | PASS |
+| AC5 | carry bytes exact; nil byte-identical (base compaction pins green in-suite); single-slot pending drains at post-run, reason :manual; pi texts byte-carried; commands.rb comment amended | A-Law 7 | PASS |
+| AC6 | guard blocks through the real registry gate inside a lane worktree; 20 verbs; -C/-c skip; segment split; reads pass; OFF = no handler | A-Law 8 | PASS |
+| AC7 | 3 /live/ legs green cold: full arc w/ real bin/tart -p children + wakes; escalation round-trip on the LEAF request id (byte-pinned strings, request file swept); compaction carry on the wire; children reaped, run dirs terminal | A-Law 11 | PASS |
+| AC8 | hermetic pin in-suite; live pty raw output recorded; closed-env fact + assessment; verdict CLEAN; conditional arm untouched | A-Law 10 | PASS |
+| AC9 | 1573>1547 / 0F/0E / exactly 5S; 26 & 3 standalone; scope in-bounds modulo the sanctioned Gemfile.lock heal (I85/I86 class, --accept-bounds); both shas exact; frozen-path diff empty | A-Law 12 | PASS |
+| AC10 | both tart roots discovered (env-overridable); run/session laws per B-Law 2/3; shared Renderer adapter; CLI smoke renders both kinds; 6 new pins; real-corpus fixtures (byte-fidelity re-verified). MODIFY note: usage slot letter (see PHASE 0 B-2) — display-null on the whole real corpus | B-Law 1–4 | PASS |
+| AC11 | six existing looplog tests unmodified (320+/0−); pi fixtures byte-frozen; loop_cost.rb + dispatch untouched; no new deps | B-Law 5 | PASS |
+| AC12 | grounding section complete (exact commands, head rows, mechanism, boundary note); 714>708 / 0F/0E / 0S; standalone 12≥8; scope clean | B-Law 6 | PASS |
 
-- **Iteration** — KILL / CONTINUE + the single decisive reason (e.g. "diff vs BRIEF §1/§3.3 faithful — CONTINUE").
+## Iteration
+
+**CONTINUE** — the port is faithful where the spec froze pi's bytes and honest
+where it demanded tart re-expression: both lanes green cold at every frozen gate
+(the single scope red is the pre-adjudicated Gemfile.lock heal class), the live
+fire proves the parity mechanics that exist on this seam (spawn→wake→tend→escalate
+on the leaf request id→compact-with-carry), and the one letter deviation found by
+forensics (the looplog usage slot) is display-null on the entire real corpus and
+rides the owner's open cache-mapping follow-up.
+
+Post-landing reminders (owner-paced, per the plan): tag-driven gem release +
+`architect install` BEFORE the KB live fire; the follow-up rulings parked here —
+cache_read_tokens/cacheWrite slot correction (B-2), settings DEFAULTS row at any
+default-on flip (A-1), BRIEF §6 word-edit (OQ 2).
