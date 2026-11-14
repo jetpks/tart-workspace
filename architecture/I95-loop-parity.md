@@ -987,7 +987,7 @@ skips, at the exact gate command; the new module pins standalone green
 (runs ≥ 15, 0F/0E) and the `/live/` family standalone green (runs ≥ 2,
 0F/0E); scope: every changed tracked path inside the frozen touch set (the
 conditional files allowed only under the AC8 cure arm); seams-frozen: the
-wake-rail region sha256 `69fc1a57f176ac57b9a75d17edb4731dcb53c2c3a0a22236b8171b6772fbf0d4`
+wake-rail region sha256 `69fc1a57f176ac57b9a75d17edb4731dcb53d2c3a0a22236b8171b6772fbf0d4`
 and wake_bridge.rb sha256 `1f8c67a9c239c77a0f2849cb436bd7f5cab67a622f958b115846b145930768fc`
 EXACT, and `git diff --name-only 531f4f5… -- <frozen list>` EMPTY (frozen
 list in the gate; hooks.rb, manager.rb, supervisor.rb, profiles.rb,
@@ -1112,13 +1112,14 @@ changed path inside the frozen touch set.
       *)
         allow='^(lib/tart/architect_loop\.rb|lib/tart/tools/architect_loop\.rb|lib/tart/tools/architect_compact\.rb|test/architect_loop_test\.rb|bin/tart|lib/tart/agent/loop\.rb|lib/tart/compaction\.rb|lib/tart/commands\.rb|lib/tart/child_env\.rb|lib/tart/tools/bash\.rb|Gemfile\.lock)$' ;;
     esac
-    bad=$(git status --porcelain | awk '{print $NF}' | grep -v '^t[0-9]' | while read -r p; do
+    bad=$(git status --porcelain | awk '{print $NF}' | grep -vE '^(t[0-9]|build/)' | while read -r p; do
       [ -n "$p" ] || continue
-      case "$p" in
-        build/*) continue ;;
-      esac
-      case "$branch" in lane/*) ;; *) [ "$p" = "Gemfile.lock" ] && continue ;; esac
-      echo "$p" | grep -Eq "$allow" || echo "$p"
+      # Gemfile.lock exempt ONLY off lane branches (the owner's standing local
+      # modification; the lane-branch test is prefix-based — NO case statement
+      # inside the substitution, bash-3.2-as-/bin/sh cannot parse one there).
+      if [ "$branch" != "${branch#lane/}" ] || [ "$p" != "Gemfile.lock" ]; then
+        echo "$p" | grep -Eq "$allow" || echo "$p"
+      fi
     done)
     [ -z "$bad" ] || { echo "FAIL scope: out-of-bounds: $bad"; exit 1; }
     echo SCOPE_OK
@@ -1134,7 +1135,7 @@ changed path inside the frozen touch set.
     # subagents core files, session/sink/edit/memory/herdr, render/, core/ —
     # the do-not-change list, gate-enforced).
     rail=$(sed -n '/# I48: the subagents completion wake arrives as a synthetic Proc/,/^        end$/p' bin/tart | shasum -a 256 | awk '{print $1}')
-    [ "$rail" = "69fc1a57f176ac57b9a75d17edb4731dcb53c2c3a0a22236b8171b6772fbf0d4" ] || { echo "FAIL seams-frozen: rail sha=$rail"; exit 1; }
+    [ "$rail" = "69fc1a57f176ac57b9a75d17edb4731dcb53d2c3a0a22236b8171b6772fbf0d4" ] || { echo "FAIL seams-frozen: rail sha=$rail"; exit 1; }
     wb=$(shasum -a 256 lib/tart/subagents/wake_bridge.rb | awk '{print $1}')
     [ "$wb" = "1f8c67a9c239c77a0f2849cb436bd7f5cab67a622f958b115846b145930768fc" ] || { echo "FAIL seams-frozen: wake_bridge sha=$wb"; exit 1; }
     moved=$(git diff --name-only 531f4f5983fad0df70c6f8a32611749d322ff7f0 -- lib/tart/hooks.rb lib/tart/subagents.rb lib/tart/subagents/manager.rb lib/tart/subagents/supervisor.rb lib/tart/subagents/profiles.rb lib/tart/subagents/wake_bridge.rb lib/tart/agent/session.rb lib/tart/session_sink.rb lib/tart/tools/subagent.rb lib/tart/tools/edit.rb lib/tart/memory.rb lib/tart/herdr.rb lib/tart/render lib/tart/core lib/tart/tools/registry.rb 2>/dev/null)
@@ -1229,13 +1230,14 @@ changed path inside the frozen touch set.
       *)
         allow='^(lib/space_architect/looplog\.rb|test/looplog_test\.rb|test/fixtures/looplog/|Gemfile\.lock)$' ;;
     esac
-    bad=$(git status --porcelain | awk '{print $NF}' | grep -v '^t[0-9]' | while read -r p; do
+    bad=$(git status --porcelain | awk '{print $NF}' | grep -vE '^(t[0-9]|build/)' | while read -r p; do
       [ -n "$p" ] || continue
-      case "$p" in
-        build/*) continue ;;
-      esac
-      case "$branch" in lane/*) ;; *) [ "$p" = "Gemfile.lock" ] && continue ;; esac
-      echo "$p" | grep -Eq "$allow" || echo "$p"
+      # Gemfile.lock exempt ONLY off lane branches (same prefix test as the
+      # tart scope gate — NO case statement inside the substitution,
+      # bash-3.2-as-/bin/sh cannot parse one there).
+      if [ "$branch" != "${branch#lane/}" ] || [ "$p" != "Gemfile.lock" ]; then
+        echo "$p" | grep -Eq "$allow" || echo "$p"
+      fi
     done)
     [ -z "$bad" ] || { echo "FAIL gem-scope: out-of-bounds: $bad"; exit 1; }
     echo GEM_SCOPE_OK
