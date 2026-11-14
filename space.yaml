@@ -3468,12 +3468,13 @@ project:
       - build/I95-loop-parity-driver-mode/scratch/**
       - build/I95-loop-parity-driver-mode/report.md
       base_sha: 531f4f5983fad0df70c6f8a32611749d322ff7f0
-      worktree: build/I95-loop-parity-driver-mode/wt
-      integration_branch:
+      worktree:
+      integration_branch: project/loop-parity
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: 3003b594cb6a15dec322795fa5fc2d85c851ffe8
     - name: looplog-records
       repo: space-architect
       touch_set:
@@ -3483,13 +3484,14 @@ project:
       - build/I95-loop-parity-looplog-records/scratch/**
       - build/I95-loop-parity-looplog-records/report.md
       base_sha: 2cd5979e45585a0ffd83ca5b0f090fa34f8f0cd9
-      worktree: build/I95-loop-parity-looplog-records/wt
-      integration_branch:
+      worktree:
+      integration_branch: project/loop-parity
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: 6382ee20ea0e39e4e4186a49b21d1e0f81267c66
     rehearsal:
       gates_digest: b5e0f5b503120f13595383bf2d5c4b51b2487786b41cac8863c6fdf20a93311a
       at: '2026-11-13T23:02:22-07:00'
-  integration_branch: project/issue-fixes
+  integration_branch: project/loop-parity
