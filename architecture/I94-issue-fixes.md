@@ -933,10 +933,112 @@ fixtures match their frozen shas. Carried by: gates `suite`, `scope`,
 
 ## Builder Prompt
 
-<!-- The exact lane-prompt(s) dispatched, recorded as provenance. One ###
-subsection per lane. A copy is written to build/I94-issue-fixes-<lane>/prompt.md
-for stdin dispatch. Record + commit:
-`architect section issue-fixes prompt --append --lane <lane> --from build/I94-issue-fixes-<lane>/prompt.md`. -->
+### edit-integrity
+
+### edit-integrity
+
+# I94 issue-fixes — lane `edit-integrity` builder prompt
+
+You are the builder for lane **edit-integrity** of iteration
+**I94 issue-fixes** (space `20261009-pi-port`). Your contract is the
+FROZEN file `architecture/I94-issue-fixes.md` — Grounds, Specification
+(E-Laws E1–E6, pins E1–E6), Acceptance Criteria (AC1–AC4, AC7 + the
+8-gate frozen battery). Read it first; it is self-contained. Anything
+not in the contract is not the task.
+
+## The task in one paragraph
+
+The edit tool (repo `repos/tart`, base `a8fd712` = origin/main, tart
+0.2.0) currently writes the file and THEN generates display metadata —
+so a crash in the diff-lcs Hunk recipe (issue #15:
+`undefined method '[]=' for nil`) becomes the tool's result while the
+file carries the edits. You make the reported result structurally
+independent of metadata generation (guard + warn + degrade to no
+details), replace the crashing `Diff::LCS.diff`+`Hunk` patch recipe
+with hunks derived from the proven `line_diff_parts` engine (ONE diff
+recipe; patches that `git apply` cleanly), and give `safe_execute`'s
+internal-error results the exception class + first backtrace line
+while pi's `ArgumentError` contract messages stay byte-exact.
+
+## What you deliver
+
+1. `lib/tart/tools/edit.rb` — the E1/E2 guard: metadata generation
+   (diff string + unified patch) moves BEFORE `File.binwrite`, inside
+   a rescue that RE-RAISES `Fast::Completions::CancelledError`, warns
+   exactly `edit: display metadata generation failed: #{e.class}: #{e.message}`
+   on any other StandardError, and leaves `@details` nil on
+   degradation. The success string and the write path are untouched.
+2. `lib/tart/tools/support/edit_diff.rb` — E3:
+   `generate_unified_patch` derives its hunks from `line_diff_parts`;
+   the `Diff::LCS.diff`/`Diff::LCS::Hunk` recipe and
+   `require "diff/lcs/hunk"` are DELETED (`require "diff/lcs"` stays —
+   `line_diff_parts` and the fuzzy matcher ride `Diff::LCS.sdiff`).
+   The envelope is byte-preserved: `--- #{path}\n+++ #{path}\n` +
+   `@@ -o,oc +n,nc @@` hunks, context 4, headers only, `""` for no
+   changes; hunks merge when context windows overlap or touch.
+   E4: `generate_diff_string` output byte-unchanged (pi goldens hold).
+3. `lib/tart/tools/safe_execute.rb` — E5's frozen rescue shape
+   (ArgumentError byte-exact; everything else gets
+   `"#{e.class}: #{e.message} (at #{site})"`, site omitted when nil;
+   the CancelledError re-raise above is byte-untouched).
+4. `test/fixtures/edit_i15_repro_orig.md` +
+   `test/fixtures/edit_i15_repro_edits.json` — byte-exact copies from
+   `/Users/eric/architect/spaces/20261110-knowledge-builder/tmp/bugreports/ARCHITECT.orig.md`
+   and `…/replay-edits.json` (READ-ONLY source; the stays-intact gate
+   sha-pins both copies).
+5. NEW `test/edit_integrity_test.rb` — EXACTLY the 6 named pins
+   (Specification E-Pins), hermetic, self-contained helpers. Suite
+   grows 1529 → **1535 runs**, 0F/0E/5S. No 7th pin; nothing deleted
+   or renamed anywhere.
+6. Your scratch + report: `build/I94-issue-fixes-edit-integrity/scratch/**`
+   and `build/I94-issue-fixes-edit-integrity/report.md` (sections per
+   the Specification's Builder Report block).
+
+## Boundaries (the scope/stays-intact gates enforce them)
+
+- NEVER touch: `bin/tart`, `lib/tart/subagents.rb`,
+  `lib/tart/subagents/**`, `lib/tart/core/**`, `lib/tart/agent/loop.rb`,
+  `lib/tart/hooks.rb`, `lib/tart/render/**`, `Gemfile`, `Gemfile.lock`,
+  `.ruby-version`, `test/golden_parity_test.rb`,
+  `test/edit_details_test.rb`, `test/edit_fold_test.rb`,
+  `test/fixtures/edit_golden.json`, the OTHER lane's files
+  (`test/subagents_wake_wiring_test.rb` must not appear), anything
+  under `project/pi-port`.
+- The diff-lcs GEM stays (sdiff); no new deps; no version bump.
+- No mock/stub of classes under test EXCEPT the two sanctioned
+  metadata-crash/cancellation injections (pins E3–E5) — the defect
+  class demands them.
+- **Never commit, stage, or push anything.** Your work stays
+  uncommitted at the lane tree (the no-commit protocol; the
+  integrator owns commits). The git-write guard denying you is
+  expected behavior.
+
+## Verification (run all of it; the judge re-runs it cold)
+
+- `TERM=xterm-256color COLORTERM=truecolor bundle exec rake` →
+  **1535 runs, 0 failures, 0 errors, 5 skips** (NEVER bare rake —
+  the TERM prefix is the standing law).
+- `TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest test/edit_integrity_test.rb`
+  → 6 runs, 0F/0E.
+- Regression: `… ruby -Itest test/golden_parity_test.rb` (10 runs),
+  `… test/edit_details_test.rb`, `… test/edit_fold_test.rb` — all
+  0F/0E, byte-exact pi contract.
+- The `edit-integrity-live` gate's legs from the frozen battery —
+  run them; the injected-crash driver must print `INVARIANT_HOLDS`
+  and the fixture repro must print `REPRO_SUCCESS` with a
+  `git apply`-clean patch.
+- Declared flake classes at this base (note-and-pass on one cold
+  re-run of the failing file): the intercom TOCTOU ENOENT red; the
+  I87 class-(a) chat-interrupt loud-red. NEVER nohup any run.
+
+## Report
+
+The Builder Report sections are frozen in the Specification — PHASE 0
+declarations FIRST (disagree before you build, not after; "none" is a
+valid answer), the diff itemized per hunk with its law cited, the
+shipped guard order + hunk grouper algorithm in your shipped words,
+per-pin property + why-deterministic, and your own run of every gate
+in the battery with a measured one-liner each.
 
 ## Builder Report
 
