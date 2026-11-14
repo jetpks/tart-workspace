@@ -1446,11 +1446,225 @@ not forked.
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I95-loop-parity-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence loop-parity --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### driver-mode
+
+# I95 lane `driver-mode` — builder report (repo tart, base 531f4f5 = origin/main)
+
+Worktree: `build/I95-loop-parity-driver-mode/wt` (branch `lane/I95-loop-parity-driver-mode`, HEAD = 531f4f5, zero commits — builders never commit). Scratch: `build/I95-loop-parity-driver-mode/scratch/**`.
+
+## Changed tracked paths (final tree, post-restore)
+
+```
+ M bin/tart
+ M lib/tart/agent/loop.rb
+ M lib/tart/commands.rb
+ M lib/tart/compaction.rb
+?? lib/tart/architect_loop.rb
+?? lib/tart/tools/architect_compact.rb
+?? lib/tart/tools/architect_loop.rb
+?? test/architect_loop_test.rb
+```
+
+`lib/tart/child_env.rb` + `lib/tart/tools/bash.rb` (the declared conditional arm) are **byte-identical to base** — the A-Law 10 audit measured clean (see `## Environment audit`); the cure arm never opened.
+
+## Gate battery (run from the worktree, judge order)
+
+### suite (AC9)
+
+```
+=== SUITE GATE ===
+1573 runs, 11107 assertions, 0 failures, 0 errors, 5 skips
+ec=0
+runs=1573 > 1547 base OK
+F/E/S OK
+SUITE_OK
+```
+
+Base literal at 531f4f5: 1547 runs / 0F / 0E / 5S. Lane delta: **+26 runs** (the `architect_loop_test.rb` battery), **zero new skips** (exactly 5, all base).
+
+### module-units (AC9)
+
+```
+=== MODULE-UNITS GATE ===
+26 runs, 455 assertions, 0 failures, 0 errors, 0 skips
+MODULE_UNITS_OK runs=26
+```
+
+(≥ 15 required.)
+
+### live-fire (AC7)
+
+```
+=== LIVE-FIRE GATE ===
+3 runs, 91 assertions, 0 failures, 0 errors, 0 skips
+LIVE_FIRE_OK runs=3
+```
+
+(≥ 2 required.) The three `/live/` legs, each a real in-process driver session + real `bin/tart -p` children over MockLLMServer:
+
+1. `test_live_arc_installs_the_playbook_and_three_role_children_run_and_wake` — A-Law 11 (1)–(4): `architect_loop(from:)` result text = the composed playbook (first + last lines pinned on the wire), the four role files under `<space>/.tart/agents/` byte-asserted against the composer, NO `.pi/` anywhere, a real `architect-spec` child (system prompt = the project-tier profile body + the intercom bridge; wire tools = the role file's list + `contact_supervisor` LAST; wire model `toy-spec`; status.json `timeoutMs` 3600000), the completion notify + wake landing the driver's next request with the notify text and prior history (the I94 W3/W4 idiom), then the builder→judge chain tended the same way; every child reaped (`ps -p` empty), every run dir `completed` + `result.json success:true`.
+2. `test_live_escalation_round_trip_replies_on_the_leaf_request_id` — A-Law 11 (5): a real judge child calls `contact_supervisor` (need_decision); the ask surfaces in the driver's next request as user-role wire text with the byte-pinned strings (`Subagent needs a supervisor decision.` / `Run: <run id>` / `Agent: architect-judge` / the `Reply with: subagent({ action: "reply", reply_to: "…` hint / `(Reply to the pending request first.)`); the driver replies via the subagent tool's reply action on the LEAF request id (read from the child's control dir at serve time — no timing bet); the child's next request carries `**Reply from supervisor:**\nTHE RULING: yes` as the tool result; the request file is swept; the child completes.
+3. `test_live_compaction_after_first_child_launch_carries_the_playbook` — A-Law 11 (6): after the spec spawn the driver calls `architect_compact`; the pending compaction runs at the post-run point; the captured summarization request ends with `"\n\nAdditional focus: " + <the playbook>`; the tool's byte-carried result text rode the wire; the subsequent wake request's history carries the summary marker and the pre-compaction prompt is gone.
+
+### scope (AC9)
+
+```
+=== SCOPE GATE ===
+SCOPE_OK
+```
+
+Every changed tracked path inside the lane allow-regex. One itemization: **`Gemfile.lock`** carries the standing bundler self-checksum heal (I85/I86 class) — `tart (0.2.0)` → `tart (0.2.1)` in the PATH + CHECKSUMS sections (the base lock predates the 0.2.1 gemspec at the release commit; any `bundle exec` rewrites it). Restored to base bytes after each bundler-touching run; **judge-time `bundle exec rake` will re-heal it** — the sanctioned `--accept-bounds` class, recorded here per "never silent". No other out-of-bounds path.
+
+### seams-frozen (AC9/AC12)
+
+```
+=== SEAMS-FROZEN GATE ===
+rail sha OK          (bin/tart wake-rail region sha256 = 69fc1a57f176ac57b9a75d17edb4731dcb53d2c3a0a22236b8171b6772fbf0d4)
+wake_bridge sha OK   (lib/tart/subagents/wake_bridge.rb sha256 = 1f8c67a9c239c77a0f2849cb436bd7f5cab67a622f958b115846b145930768fc)
+frozen paths unmoved (git diff --name-only 531f4f5… over hooks.rb, subagents.rb, subagents/*, agent/session.rb,
+                      session_sink.rb, tools/subagent.rb, tools/edit.rb, memory.rb, herdr.rb, render/, core/,
+                      tools/registry.rb → empty)
+SEAMS_FROZEN_OK
+```
+
+### Standing laws re-verified by grep
+
+```
+grep -c "Thread.new" lib/tart/architect_loop.rb lib/tart/tools/architect_loop.rb lib/tart/tools/architect_compact.rb
+  → 0 / 0 / 0            (the threads-budget law; the only new threads live in the TEST harness,
+                          the sanctioned intercom/wake-wiring precedent)
+grep -n "\.pi" lib/tart/architect_loop.rb lib/tart/tools/architect_loop.rb lib/tart/tools/architect_compact.rb
+  → architect_loop.rb:15  (the ruling-3 comment only — "NOT read or write .pi/agents anywhere")
+grep -n "ArchitectLoop.register\|architect_loop_enabled?\|tools = build_tools" bin/tart
+  → :481 gate / :482 register / :485 build_tools   (interactive boot ONLY, BEFORE build_tools;
+                                                     the print boot carries no register site)
+grep -c custom_instructions lib/tart/compaction.rb lib/tart/agent/loop.rb → 3 / 11 (the declared seam)
+```
+
+## Frozen-string audit (every user-visible string the module emits)
+
+Carried-verbatim = byte-equal to the reference, cite = architect-loop.ts / builder-guard.ts line. New-minted-tart = a tart re-expression the arch names (A-Law 6/12), each pinned.
+
+| # | String (shape) | Class | Cite | Pin |
+|---|---|---|---|---|
+| 1 | `architect.yaml (#{file}): #{key} — expected #{expected}, got #{found}` (the `fail` shape; `nothing` for a missing value) | carried | architect-loop.ts:136 (`fail`, :109-113 region) | test_parse_failures_name_the_file_the_key_and_the_expectation |
+| 2 | `architect.yaml (#{file}): malformed YAML — #{message}` | carried | architect-loop.ts:146 | test_parse_failures_name_the_file_the_key_and_the_expectation |
+| 3 | `architect.yaml: roles.#{role}.model #{ref.inspect} — expected provider/model-id[:thinking]` | carried | architect-loop.ts:243 | test_validate_model_ref_laws |
+| 4 | `architect.yaml: roles.#{role}.model '#{ref}' does not resolve in this session's model registry (provider '#{provider}', id '#{model_id}'). Valid choices: #{choices}` | carried | architect-loop.ts:253-254 | test_validate_model_ref_laws |
+| 5 | `/loop --from needs a file path: /loop --from <plan file>` | carried | architect-loop.ts:415 | test_extract_plan_carries_pi_errors_byte_exact |
+| 6 | `/loop --from #{file}: cannot read plan file (#{message})` | carried | architect-loop.ts:420 | test_extract_plan_carries_pi_errors_byte_exact |
+| 7 | `/loop --from #{file} is empty — expected the plan text` | carried | architect-loop.ts:423 | test_extract_plan_carries_pi_errors_byte_exact |
+| 8 | `Usage: /loop <plan text> — or /loop --from <plan file>` | carried | architect-loop.ts:426 | test_extract_plan_carries_pi_errors_byte_exact |
+| 9 | INIT_HINT: `Create one: \`architect routing init\` (beside space.yaml) or \`architect routing init --global\` (~/.config/space-architect/architect.yaml).` | carried | architect-loop.ts:432 | test_loop_command_… (equality via no_config_message) |
+| 10 | `no architect.yaml found — looked for architect.yaml next to space.yaml upward from #{start_dir}, and #{global}. #{INIT_HINT}` | carried | architect-loop.ts:435 | test_loop_command_… / test_architect_loop_tool_exactly_one_of_and_error_shapes |
+| 11 | `architect-loop: unknown role key(s) in architect.yaml — ignored: #{keys}. Known roles: architect, spec, builder, judge, narrator.` | carried | architect-loop.ts:458 | test_architect_loop_tool_success_installs_and_returns_the_playbook |
+| 12 | `architect loop: driver mode engaged — this session now drives the plan (#{plan_ref}); driving starts this turn, first architect_compact after the first child launch.` | carried | architect-loop.ts:562 | test_loop_command_… / test_architect_loop_tool_success_installs_and_returns_the_playbook / the live arc |
+| 13 | `/loop` command description: `Enter driver mode on a plan: installs the driver playbook — driving starts this turn (no entry compaction)` | carried | architect-loop.ts:622 | test_loop_command_… |
+| 14 | `architect_loop` tool DESCRIPTION (`Enter driver mode on a plan — this session becomes the loop's driver (the detached coordinator is retired). …`) | carried | architect-loop.ts:638-643 | test_architect_loop_tool_exactly_one_of_and_error_shapes (load-bearing substrings) |
+| 15 | `architect_loop` params `from`/`plan` descriptions (`Path to the committed plan file (preferred). Exactly one of from \| plan is required.` / `The plan text verbatim (when no plan file exists). …`) | carried | architect-loop.ts:575-582 | test_architect_loop_tool_exactly_one_of_and_error_shapes |
+| 16 | `architect_loop: pass exactly one of \`from\` (path to the plan file, preferred) or \`plan\` (the plan text)` | carried | architect-loop.ts:657 | test_architect_loop_tool_exactly_one_of_and_error_shapes |
+| 17 | `architect_compact` tool DESCRIPTION (`Compact this session. While it is driving … never before this session's first child launch and never once every child has settled. No parameters.`) | carried | architect-loop.ts:687-691 | test_architect_compact_tool_texts_and_states |
+| 18 | `architect_compact: this pi build exposes no ctx.compact — nothing scheduled` | carried | architect-loop.ts:702 | test_architect_compact_tool_texts_and_states |
+| 19 | `architect_compact: compaction failed — #{message}` | carried | architect-loop.ts:708 | test_architect_compact_tool_texts_and_states |
+| 20 | `Session compaction scheduled with the driver playbook as customInstructions — the keep-essentials (plan reference, routing pins, per-iteration procedure) survive; ground everything else from disk.` | carried | architect-loop.ts:714 | test_architect_compact_tool_texts_and_states / the live compaction leg (wire) |
+| 21 | `Session compaction scheduled — no driver playbook in this session, compacted plainly.` | carried | architect-loop.ts:715 | test_architect_compact_tool_texts_and_states |
+| 22 | The compaction carry bytes: `"\n\nAdditional focus: " + custom_instructions` | carried | pi dist compaction.js:519 (`compaction.ts:719-720`) | test_summarization_prompt_carry_and_nil_bytes / the live compaction leg |
+| 23 | `architect builder guard: #{denial}` (block reason) | carried | builder-guard.ts:112 | test_the_guard_blocks_through_the_registry_gate_inside_a_lane_worktree |
+| 24 | `git #{sub} writes repository state — the architect CLI owns all commits and git mutations; leave repository state alone and report what you would have run` | carried | builder-guard.ts:74-75 | test_guard_denial_carries_the_ported_git_write_law |
+| 25 | ROLE_DESCRIPTIONS ×4 (spec/builder/judge/narrator) | carried | architect-loop.ts:260-265 | test_render_agent_file_frontmatter_is_the_tart_contract_only (equality) |
+| 26 | ROLE_PLAYBOOKS ×4 (the role bodies, incl. the builder PHASE 0 text) | carried | architect-loop.ts:267-330 | test_render_agent_file (body equality) / live leg (child system prompt) |
+| 27 | The never-idle-first-spawn sentence (`Never end your turn before the first child of this session is in flight; …`) | carried | architect-loop.ts:511-512 | test_driver_playbook_carries_every_element (verbatim) / AC3 |
+| 28 | The plan-line laws (file: `read it from disk at every wake, never from a remembered copy`; inline: `it lives nowhere on disk, so it is embedded verbatim below and rides in this playbook (the compaction keep-essentials).`) | carried | architect-loop.ts:506-508 | test_driver_playbook_carries_every_element (both arms) |
+| 29 | `architect.yaml (#{layers joined " + "}): roles.#{role} — expected every loop role (architect-spec, architect-builder, architect-judge, architect-narrator) routed to a model, got nothing` | carried | architect-loop.ts:192-198 | test_resolve_config_layers_global_base_space_override_and_demands_every_agent_role |
+| 30 | Playbook tart spawn spelling: `via the subagent tool (agent "architect-spec", async, …)`, `a subagent tool call carrying async: true and an explicit timeout_ms sized for that role's whole run — spec 3600000, builder 7200000, judge 7200000, narrator 300000` | new-minted-tart (A-Law 6(d)/(f) re-expression) | — | test_driver_playbook_carries_every_element |
+| 31 | Playbook tart cwd law: `(tart cwd law: role children always run in THIS session's cwd — launch the driver from the space root …; a builder child honors its lane-worktree cwd law through its task, …)` | new-minted-tart (A-Law 6(d) re-expression) | — | test_driver_playbook_carries_every_element |
+| 32 | Playbook escalation reply-action spelling: `subagent({ action: "reply", reply_to: "<requestId>", message: "..." })` | new-minted-tart (A-Law 6(j); mirrors the intercom §4.4 hint bytes) | — | test_driver_playbook_carries_every_element / the live escalation leg (executed on the wire) |
+| 33 | Playbook no-abort port note: `(Port note: the tart port never aborts the turn — architect_compact schedules the compaction at the post-run point; …)` — the ONE sanctioned sentence (A-Law 6(g)) | new-minted-tart | — | test_driver_playbook_carries_every_element |
+| 34 | `timeout_ms` identifier spellings in the playbook (pi's `timeoutMs` re-expressed to the tart tool's kwarg) | new-minted-tart (A-Law 6(f)/(i)) | — | test_driver_playbook_carries_every_element |
+
+## Deviation table (every deliberate divergence from architect-loop.ts / builder-guard.ts)
+
+| # | pi mechanism | tart port | Authority |
+|---|---|---|---|
+| 1 | Role agents written to `<spaceRoot>/.pi/agents/` | `<spaceRoot>/.tart/agents/` (the I49 project tier); zero `.pi` reads/writes anywhere | Owner ruling 3; A-Law 3 |
+| 2 | Builder ROLE_TOOLS `web_search, fetch_content, get_search_content` | `web_search, web_fetch` (tart's universe) | A-Law 3 (spelled) |
+| 3 | Frontmatter carries `systemPromptMode: replace` + `inheritProjectContext: true` | NOT emitted (tart's contract ignores them; replace is the port's only mode) | A-Law 3 (ruling 3) |
+| 4 | yaml `stringify({lineWidth: 0})` | `YAML.dump(fields, line_width: -1)` (Psych; every scalar one line, quotes where YAML demands) | A-Law 3 (stdlib-Psych note) |
+| 5 | `ctx.ui.notify` gated on `ctx.hasUI` | the module's `output:` callable (exists iff registered — the print boot never registers, so "hasUI" is structural) | A-Law 1 |
+| 6 | Trust-footgun inform (`.pi` siblings) | SKIPPED — the pi trust mechanic has no tart analog (`.tart/` is not trust-requiring) | A-Law 4 (declared) |
+| 7 | `errorResult` objects (`content`/`isError`/`structuredContent`) | plain String results; error results as `{error: message}` (OQ-7 — the port has no isError channel) | I47 OQ-7; A-Law 5 |
+| 8 | `label:` + `promptSnippet:` on registerTool | dropped (tart tools carry no label; no `<tools>` snippet row — the memory-tool precedent) | A-Law 5 |
+| 9 | `ctx.compact({customInstructions})` ABORTS the in-flight turn | `request_manual_compaction` single slot + the post-run drain at the existing compaction point, reactor fiber only — NO abort | Grounds OQ 1 (sanctioned); A-Law 7 |
+| 10 | `guardDenial` = gitWriteDenial + parseDenial (`bash -n`) | git-write denial ONLY (`bash -n` is a pi-harness turn-economy guard; tart's bash surface differs) | A-Law 8 (declared exclusion) |
+| 11 | Guard's session cwd captured from `ctx.cwd` at session_start | the register `cwd:` (tart's boot workdir is process-constant) | A-Law 8 ("the register `cwd:`") |
+| 12 | session_start cwd = `ctx.cwd` captured once | the handler reads the CONTEXT's cwd per emission (the memory-module idiom), register cwd as fallback | A-Law 3 (house idiom) |
+| 13 | `resolveConfig` reads `process.env` inside `globalConfigFile()` | `resolve_config(start_dir, global_file:, env: ENV)` — env threaded (tests inject) | A-Law 2 (testability) |
+| 14 | unknownRoles deduped via `Set` | `uniq` (same first-seen order) | semantics-equal |
+| 15 | Module state `let driverPlaybookText` | module-level ivar + reader/reset (GVL-atomic reference cell; reset at session_start) | A-Law 1 ("the module holds the state") |
+| 16 | Gate: none (pi loads extensions by file) | `architect_loop_enabled?(settings, identity)` — settings row `architect_loop` / `<IDENTITY>_ARCHITECT_LOOP` env tier, spellings `1`/`true`, DEFAULT OFF, interactive boot only | A-Law 1; AC1 |
+| 17 | The driver playbook's per-spawn `cwd` parentheticals (pi-subagents spawns carry cwd) | tart spawns run children in the driver session's cwd (the Manager's fixed cwd): the playbook states the tart cwd law and re-expresses the builder cwd through the task | A-Law 6(d) mechanism re-expression — **the material deviation, flagged for the judge** |
+| 18 | Playbook compaction paragraph says the compaction "aborts the turn" | pi's law text carried verbatim + the ONE added port-note sentence | A-Law 6(g) (sanctioned) |
+| 19 | `timeoutMs` / `model` field spellings | `timeout_ms` / `model` (the tart subagent tool's kwarg names) | A-Law 6(f) |
+| 20 | `installDriverMode` notifies only when `hasUI` | notifies through `output:` on both surfaces (the tool surface too, as pi does interactively) | pi-faithful |
+
+## The touched seams, hunk by hunk
+
+- **`lib/tart/compaction.rb`** — one function: `summarization_prompt(messages, previous_summary: nil, custom_instructions: nil)`; the base-prompt tail carries pi's exact `\n\nAdditional focus: ` bytes; nil AND empty leave today's bytes byte-identical (the base compaction pins in `test/compaction_test.rb` pass unmodified — full suite green).
+- **`lib/tart/agent/loop.rb`** — the require of `../architect_loop` (the I74 D1 precedent); `compact(custom_instructions: nil)`; `request_manual_compaction` + the (flag, payload) single slot (a plain compaction's payload is legitimately nil); `run_pending_manual_compaction` drained at the existing post-run point (`run_threshold_compaction(message) unless run_pending_manual_compaction` — one compaction per post-run point); `run_compaction(reason:, custom_instructions: nil)` → `summarize(preparation, custom_instructions: nil)` → the prompt seam. Additive, default-nil everywhere; today's bytes when nil.
+- **`lib/tart/commands.rb`** — exactly the one declared comment line amended (the recorded reduction retired).
+- **`bin/tart`** — the `architect_loop_enabled?` boot helper (delegating to the module's `enabled?`) + the gated `ArchitectLoop.register` call beside the Memory/Herdr/Subagents registers, BEFORE `build_tools`. The print boot untouched.
+- **`lib/tart/architect_loop.rb`** (NEW, ~560 lines) — the pure functions (find_space_root / parse_architect_yaml / resolve_config / split_model_spec / compose_model_spec / validate_model_ref / render_agent_file / write_agent_files / extract_plan / from_file_arg / no_config_message / generate_agent_files / driver_playbook / install_driver_mode / is_lane_worktree? / command_segments / git_subcommand / guard_denial / run_loop_command / enabled? / register) + the module-held playbook state.
+- **`lib/tart/tools/architect_loop.rb`** / **`lib/tart/tools/architect_compact.rb`** (NEW) — the `Fast::Completions::Tool` + `SafeExecute` house shape, pi_name `architect_loop` / `architect_compact`.
+- **`test/architect_loop_test.rb`** (NEW, 26 runs) — 23 unit pins + the env-audit hermetic pin + the 3 `/live/` legs; self-contained helpers (the I90 precedent).
+
+## PHASE 0 — itemized interpretations (defended; no frozen decision relitigated)
+
+1. **The gate helper does not ride `Settings.resolve_setting`.** `Settings::RESOLUTION_ENV.fetch("architect_loop")` would raise KeyError (settings.rb:172) and the DEFAULTS/RESOLUTION_ENV rows live in settings.rb — outside this lane's frozen touch set (the scope gate's allow-regex). Implementation: `ArchitectLoop.enabled?` reads the settings hash row directly (`settings.key?("architect_loop")`) + the `<IDENTITY>_ARCHITECT_LOOP` env tier, same spellings, same env > file > default-off ladder. Observable semantics identical; noted consequence: a settings.json opt-in row also emits the standing "unknown settings key" boot diagnostic until the owner adds the DEFAULTS row at the default-on flip (the I70 precedent's mechanical step).
+2. **`register` gains ONE additive defaulted kwarg `catalog: -> { Models.load }`.** A-Law 9 requires catalog-loaded-fresh validation; in-process tests cannot stage `Dir.home`, and the owner's real `~/.tart/models.json` must never be a test input. The default IS the A-Law 9 law verbatim (`Models.load` roots at `Agent::Session.default_root`), so `bin/tart` passes nothing. Precedent: `Subagents.register`'s own PHASE 0 additive defaulted kwargs (subagents.rb:234-241).
+3. **A-Law 5's no-seam guard text carries "this pi build exposes no ctx.compact" byte-verbatim** (the pi-harness noun in a tart tool) — the A-Law 12 carry law applied to the error text; the tart analog (a loop without the scheduling seam) is pinned.
+4. **The playbook cwd mechanism (deviation 17)** — the material one, judge-ruling material: pi's per-spawn cwd has no tart analog (the subagent tool carries no cwd; the Manager chdirs children to the driver's fixed cwd). The port states the tart cwd law in the playbook and honors the builder's lane-worktree cwd through the task text. The toy live fire proves the mechanics that exist on this seam (spawn/wake/intercom/compaction); the cwd law's real-space behavior is owner-visible prose, not code.
+5. **The live-fire (3) wake assertion** asserts from the captured WIRE (the driver's next request carries the notify + history), bounded-poll style — the I94 W3/W4 idiom; "zero-sleep" is honored in the reference sense (no unbounded sleeps; every wait carries an explicit deadline).
+
+## Environment audit (A-Law 10 / AC8)
+
+### (1) The hermetic pin — in-suite
+
+`Tart::ArchitectLoopTest#test_env_audit_hermetic_pin_bash_child_env_flows_post_scrub` (green in the suite): a staged parent env (`SSH_AUTH_SOCK=/tmp/fake-agent.sock` + a PATH whose first entry is a staged mise-shaped shim dir) flows through the bash tool's composed child env **verbatim post-scrub** — a REAL bash-tool child (`unsetenv_others` over `ChildEnv.scrub(ENV.to_h)`, bash.rb:218) prints both values back; the assertions read exactly the staged strings. Note recorded: under a bundle-exec'd parent the I73 ORIG-restore record wins, so the pin stages `BUNDLER_ORIG_PATH` alongside `ENV["PATH"]` — that precedence IS the law's explicit-copy arm working.
+
+### (2) The LIVE measurement — real interactively-launched tart 0.2.1 in a pty
+
+Harness: `scratch/env_audit_live.rb` (the signal-hygiene tmux idiom — staged HOME, one MockLLMServer, a wrapper spawning `bundle exec bin/tart <sandbox>` as a foreground child in the pane's pty, `PI_ARCHITECT_LOOP=1` staged). The boot settles on a stable screen (captured: `boot-screen.txt` — the real MOTD, v1.1.0 face, `[Extensions] herdr-agent-state`, no new row — the NO-MOTD-row law holds in a live boot), a scripted turn drives the bash tool, the child writes its actual env to disk, `/quit` exits clean (`EXIT=0`). Raw output:
+
+```
+== the bash-tool child's ACTUAL env (raw) ==
+/tmp/fake-agent.sock
+none
+/Users/eric/.pi/agent/bin
+/opt/homebrew/bin/mise
+rbenv: not found
+ARCHITECT_LOOP_REGISTERED=env-on
+```
+
+(line order: `SSH_AUTH_SOCK`; `BUNDLER_ORIG_PATH|cut -d: -f1`; `PATH|cut -d: -f1`; `command -v mise`; `command -v rbenv`; the staged-gate echo.)
+
+The launching wrapper's staged env (raw, `wrapper-env.json`) staged `SSH_AUTH_SOCK=/tmp/fake-agent.sock` and a PATH whose FIRST entry was the staged `…/scratch/env-audit-live/mise-shims` dir. The child's FULL PATH (25 entries, `bash-child-env.txt.full`) is a full, working PATH — the mise/bundler exec chain recomposed it (the `bundle` on this machine resolves through a mise shim, which re-execs and rewrites PATH before tart's process ever starts) — while `SSH_AUTH_SOCK` rode through **verbatim**.
+
+### (3) The subagent closed-env fact
+
+Role children receive the I48 CLOSED pick list (`lib/tart/subagents/manager.rb`, `child_env` :458-…): PATH, HOME, `TART_IDENTITY`, the identity-namespaced API key/base/model/provider/level/timeout keys, `SUBAGENTS_HOME`, `SUPERVISOR_CHANNEL`, `SUBAGENTS_AGENT`, the depth keys, the sink keys — **no `SSH_AUTH_SOCK`, by construction, regardless of launch** (pinned by `test/subagents_test.rb`'s sanctioned-env list). Loop-need assessment: role children work in LOCAL lane worktrees — builders never push and git reads need no ssh-agent — so the missing socket is a recorded fact, not a defect; any cure is an owner ruling (out of this lane).
+
+### (4) Verdict: **CLEAN — no cure arm.**
+
+The cure-arm condition ("the parent HAD the env but the bash-tool child did NOT") is not met: the live measurement shows the staged `SSH_AUTH_SOCK` inherited verbatim by the bash-tool child, and the hermetic pin proves the composition arm carries whatever the parent process env holds. The PATH-head delta between the launching env and the child is the mise→bundler exec chain's own recomposition **upstream of tart** (the child's `BUNDLER_ORIG_PATH` reads `none` — tart's scrub found no records and passed its process env through as-is, exactly the I73 no-op-when-clean law). `lib/tart/child_env.rb` and `lib/tart/tools/bash.rb` stay byte-identical.
+
+## Residual notes for the judge
+
+- The `Gemfile.lock` heal (scope itemization above) will re-appear at judge-time `bundle exec rake` — the sanctioned I85/I86 class, never silent.
+- The gate helper's settings-row read emits the standing unknown-key diagnostic when a user opts in via settings.json (PHASE 0 item 1) — cosmetic, owner-ruled at the default-on flip.
+- The live-fire legs assert the surfaced ask / notify bytes from the captured WIRE rather than the hooks queue (the intercom parent-loop form's assertion shape); the queue itself is left to the real wake consumer.
+- `scratch/` carries the audit harness (`env_audit_live.rb` + its raw outputs under `env-audit-live/`) and the child-repro (`debug_child.rb`) — lane scratch, not repo paths.
+
+STATUS: COMPLETE
 
 ## Verdict
 
