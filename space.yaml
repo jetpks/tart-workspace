@@ -3497,7 +3497,17 @@ project:
   - name: tool-arg-crash
     ordinal: 96
     file: architecture/I96-tool-arg-crash.md
-    freeze_sha:
+    freeze_sha: 3a6bad073fdf8095ed5f71974862b613d66cf54a
     verdict: pending
-    lanes: []
+    lanes:
+    - name: core
+      repo: tart
+      touch_set:
+      - lib/tart/tools/safe_execute.rb
+      - test/safe_execute_binding_test.rb
+      - build/I96-tool-arg-crash-core/scratch/**
+      - build/I96-tool-arg-crash-core/report.md
+    rehearsal:
+      gates_digest: efc49e31da1b720df9e9f845766db1ca7aece4248fae888253f2b0c78e906ecb
+      at: '2026-11-14T15:44:35-07:00'
   integration_branch: project/loop-parity
