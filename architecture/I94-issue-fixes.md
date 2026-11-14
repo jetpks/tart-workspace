@@ -224,35 +224,299 @@ All at a detached worktree `tmp/t94-spec/base-wt` @
 
 ## Specification
 
-<!-- WHAT / HOW — the full, self-contained delegation contract.
-Write + commit: `architect section issue-fixes specification --from <file>`. -->
+# I94 specification — issue-fixes (repo: tart; lanes: edit-integrity, wake-wiring)
 
-- **Objective** — what to build and why; cite **BRIEF §N** for durable context (e.g. `(BRIEF §3.1)`).
-- **Output format** — raw tables, numbers, commit SHAs, test output paths.
-- **Tool guidance** — exact verification commands for the target repo; the
-  APIs/formats/versions to verify against live dependencies before writing code.
-- **Boundaries** — may-touch / must-not-touch / out-of-scope; no placeholders;
-  no refactors beyond the task. (Frozen stack: cite `BRIEF §2`.)
-- **Lane plan** — 1–4 lanes, each declaring: target repo `repos/<repo>`,
-  file-touch set (overlap-checked), objective, output format, boundaries. The
-  machine-readable declaration lives in the fenced ```lanes block below — the single
-  frozen source of truth `architect freeze` records and `architect provision`
-  materializes.
-- **Effort** — per lane, set at dispatch: `architect dispatch --effort <level>`,
-  translated + clamped to the lane's harness, with one line of why (the
-  escalation keywords `think hard` … `ultrathink` still work in-prompt).
+## Objective
+
+Cure the two defects filed against jetpks/tart main @ `a8fd712` (plan
+`notes/plan-20261114T012359Z-tart-issue-fixes.md`, ENTRY 1 of 1):
+
+- **Lane `edit-integrity`** — issue #15: an applied edit can NEVER be
+  reported as a failure. The edit tool's reported result becomes
+  structurally independent of display-metadata generation, the
+  diff-lcs Hunk crash class is removed by deriving unified patches
+  from the proven `line_diff_parts` engine (ONE diff recipe instead
+  of two), and `safe_execute`'s internal-error results carry the
+  exception class + site (BRIEF §7 — the tool result is the model's
+  only picture of the filesystem).
+- **Lane `wake-wiring`** — issue #14: the interactive wake FIRES. A
+  subagent completion and a supervisor ask each open a parent agent
+  turn with zero keypress, through the real ferry — the bin/tart
+  closure's missing `TUI.push_event` class-method call becomes a
+  tested seam over the in-scope `session` (I48 §2.6) — and
+  `surface`'s bare rescue gains the Manager's warn parity.
+
+Two lanes, DISJOINT touch sets; neither touches the other's files.
+
+## Base and driver notes (owner rulings — exact)
+
+- Base: `architect provision issue-fixes --base origin/main`
+  (`a8fd7123101bbc5f7f60a03f57b78352deac47a6`). `project/pi-port` is
+  DELIBERATELY DIVERGED — never provisioned, merged, or pushed here.
+- Integration: `architect integrate --into project/issue-fixes`;
+  both lanes' records' `integration_branch` read
+  `project/issue-fixes` (the I86/I92 normalization precedent — the
+  driver verifies). NO pushes; the owner lands and files the PR
+  (`fixes #14` / `fixes #15`).
+- The gate command, EXACTLY, everywhere (suite + every standalone
+  test-file run):
+  `TERM=xterm-256color COLORTERM=truecolor bundle exec …`
+- House conventions (verbatim from the I88–I93 digests): /bin/sh no
+  `set -e` in gates (every leg chains its own exit); NEVER nohup a
+  gate or suite run (the I75/I88 SIGHUP taint); builders never
+  commit/stage (the git-write guard denying lane-worktree sessions is
+  expected); itemize-and-defend every hunk; gates end in a sentinel
+  echo + stdout_match; mktemp-only gate scratch; no mock/stub of
+  classes under test except where the defect class demands injection
+  (named below); small modifications to a working system.
+
+## Lane `edit-integrity` (repo: tart) — the #15 cure
+
+### E-Laws
+
+- **E1 — result independence (structural, not reorder-only).** In
+  `lib/tart/tools/edit.rb` `execute`, display-metadata generation
+  (`generate_diff_string` + `generate_unified_patch`) moves BEFORE
+  `File.binwrite` and runs inside a guard: on
+  `Fast::Completions::CancelledError` RE-RAISE (cancellation always
+  propagates — the safe_execute discipline); on any other
+  `StandardError`, WARN
+  `edit: display metadata generation failed: #{e.class}: #{e.message}`
+  (stderr, the exact frozen format) and continue with degraded
+  metadata. The write then runs; the success string
+  (`"Successfully replaced #{edits.length} block(s) in #{path}."`,
+  pi-golden-pinned) is returned regardless of the metadata outcome.
+  A write failure stays an honest `{error:}` on an unmutated file.
+- **E2 — degraded shape = NO details.** When the guard fires,
+  `@details` stays nil: the call carries no `details` (the pre-I57
+  header-only success render is the supported shape —
+  lib/tart/render/edit_block.rb:89 tolerates a nil/empty diff).
+  No placeholder patch, no nil-valued details hash.
+- **E3 — one diff recipe.** `EditDiff.generate_unified_patch` derives
+  its hunks from the `line_diff_parts` engine (the jsdiff-style
+  sdiff path that survives the #15 shape) — the `Diff::LCS.diff` +
+  `Diff::LCS::Hunk` recipe (`build_hunks`'s current body) and
+  `require "diff/lcs/hunk"` are DELETED. The `diff/lcs` require STAYS
+  (`line_diff_parts` and the fuzzy matcher ride `Diff::LCS.sdiff`);
+  Gemfile/Gemfile.lock untouched. The envelope is byte-preserved:
+  `--- #{path}\n+++ #{path}\n#{hunks}`, context 4, headers only,
+  empty string when there are no changes. Hunk emission: `@@
+  -old_start,old_count +new_start,new_count @@`, ` `/`-`/`+` line
+  prefixes, hunks merged when their context windows overlap or touch
+  (gap ≤ 2×context between change runs). The builder owns the hunk
+  grouper's internals; the AC's git-apply round-trips are the
+  contract.
+- **E4 — `generate_diff_string` output byte-unchanged** (pi golden
+  pins `test_edit_goldens_written_bytes_and_message` hold
+  byte-exact), and every pi error golden holds byte-exact (E5's
+  carve-out).
+- **E5 — safe_execute annotation.** `lib/tart/tools/safe_execute.rb`
+  :69 becomes (frozen shape):
+
+  ```ruby
+  rescue StandardError => e
+    site = e.backtrace&.first
+    message = e.is_a?(ArgumentError) ? e.message : "#{e.class}: #{e.message}#{" (at #{site})" if site}"
+    {error: message}
+  end
+  ```
+
+  `ArgumentError` is pi's deliberate contract-raise idiom (all five
+  golden error cases; every tool's model-facing raise) — byte-exact,
+  no prefix. Every other StandardError is an internal defect and
+  gains class + first backtrace line. `CancelledError` re-raise
+  byte-untouched above the rescue.
+- **E6 — the fixtures.** TWO new files, byte-exact copies from the
+  read-only kb-space bugreports dir (source paths in Grounds; sha256
+  pinned in AC7's stays-intact gate):
+  `test/fixtures/edit_i15_repro_orig.md` (sha
+  `2bb6f07a8c4837721799f1910b8fcbc06471a69728238f39097f9c3cec256b9a`)
+  and `test/fixtures/edit_i15_repro_edits.json` (sha
+  `c3691f4bffa2516e77641f45b7da568243517a97e7d34bb547f6bdefa35f9b26`).
+
+### E-Pins (NEW `test/edit_integrity_test.rb` — exactly 6, hermetic, self-contained helpers)
+
+1. `test_the_i15_repro_reports_success_applies_all_four_edits_and_the_patch_round_trips`
+   — fixture orig + edits; `execute` returns exactly
+   `Successfully replaced 4 block(s) in ARCHITECT.md.`; the written
+   bytes equal orig-with-the-4-replacements; `details[:patch]` is a
+   non-empty String beginning `--- ARCHITECT.md\n+++ ARCHITECT.md\n@@ `;
+   the patch applied to the orig via `git apply` in a mktemp dir
+   reproduces the written bytes byte-exact.
+2. `test_unified_patch_round_trips_adjacent_disjoint_and_single_line_insert_shapes`
+   — three more git-apply round-trips (all trailing-newline content):
+   two edits inside one context window (merge to one hunk), two edits
+   far apart (two hunks), a single-line insertion. Each asserts the
+   hunk count and the byte-exact round-trip.
+3. `test_a_metadata_crash_never_flips_a_completed_mutation` — the ONE
+   sanctioned injection (the defect class demands it): stub
+   `EditDiff.generate_unified_patch` to raise; the edit returns the
+   success string, the file is written, the call carries NO details.
+4. `test_a_metadata_crash_warns_with_class_and_message` — same
+   injection; `assert_output(nil, /edit: display metadata generation failed: RuntimeError: injected/)`
+   (the pin raises a RuntimeError so the class token is exact).
+5. `test_cancellation_propagates_through_the_metadata_guard` — the
+   stub raises `Fast::Completions::CancelledError`;
+   `assert_raises(Fast::Completions::CancelledError)`; the file is
+   NOT written (the guard re-raises before the write).
+6. `test_safe_execute_error_shapes` — one tool double exercising the
+   rescue both ways: a `NoMethodError` raise yields `{error:}`
+   matching `\ANoMethodError: boom \(at .+\)`; an `ArgumentError`
+   raise yields byte-exact `{error: "pi contract message"}`.
+
+Suite growth: exactly +6 runs (1529 → **1535** at the lane tree), 0
+deleted/renamed tests, skips stay 5.
+
+## Lane `wake-wiring` (repo: tart) — the #14 cure
+
+### W-Laws
+
+- **W1 — the seam (NEW file `lib/tart/subagents/wake_bridge.rb`), frozen:**
+
+  ```ruby
+  # frozen_string_literal: true
+
+  module Tart
+    module Subagents
+      # The interactive wake ferry (I48 §2.6): Manager/Supervisor kicks
+      # cross onto the reactor through the TUI session's synthetic-event
+      # channel — the block rides as a synthetic Proc and the boot's
+      # kernel.on_event rail asyncs it. Session#push_event is
+      # thread-safe; the rail no-ops the kick when a run is in flight.
+      def self.wake_bridge(session)
+        KernelBridge.new(->(block) { session.push_event(block) })
+      end
+    end
+  end
+  ```
+
+- **W2 — the boot wiring swap.** `bin/tart` :458 becomes
+  `kernel: Subagents.wake_bridge(session),` (the `session` block
+  param IS in scope). `lib/tart/subagents.rb` gains EXACTLY ONE line,
+  `require_relative "subagents/wake_bridge"`. NO OTHER bin/tart or
+  subagents.rb change: the `kernel.on_event` rail (bin/tart :576-583)
+  is BYTE-FROZEN (sha256 of the frozen region
+  `69fc1a57f176ac57b9a75d17edb4731dcb53d2c3a0a22236b8171b6772fbf0d4`,
+  pinned in AC7), and `TUI.push_event` appears NOWHERE in the tree
+  after the swap.
+- **W3 — the `surface` warn parity.** `lib/tart/subagents/supervisor.rb`
+  `SupervisorChannel#surface` (:360-368): the ONLY change is the
+  rescue body — `rescue StandardError => e` then
+  `warn "subagents: supervisor wake failed: #{e.message}"` (frozen
+  string; parity with Manager#kick_wake's
+  `"subagents: completion wake failed: #{e.message}"`, manager.rb
+  :1093 — manager.rb itself is byte-frozen). The ask is registered
+  and queued BEFORE the wake attempt (the existing order — a wake
+  failure never loses the ask); the `return unless @kernel` print/no
+  -kernel arm is byte-untouched.
+- **W4 — everything else byte-frozen:** `Agent::Loop#wake`, the I47
+  `send_next_turn`/`pending_next_turn` drain, the Poller,
+  `lib/tart/subagents/manager.rb`, `lib/tart/core/**`, print-mode
+  registration (kernel nil → no wake attempt, notify rides the final
+  drain — by design).
+
+### W-Pins (NEW `test/subagents_wake_wiring_test.rb` — exactly 6, hermetic, self-contained helpers in the intercom/box test idiom)
+
+1. `test_the_wake_ferry_lands_blocks_in_the_session_synthetic_queue`
+   — `Subagents.wake_bridge(Test::ScriptedSession.new)`; `bridge.async { }`;
+   the session's synthetic queue holds exactly the block (a Proc) —
+   the REAL ferry, no injected push.
+2. `test_bin_tart_wires_the_session_ferry_not_the_missing_class_method`
+   — source pin (the subagent_box Thread.new-grep idiom): bin/tart
+   matches `/Subagents\.wake_bridge\(session\)/` and does NOT include
+   `TUI.push_event`.
+3. `test_a_completion_notify_opens_a_parent_turn_with_zero_keypress`
+   — the WIRING-level regression: a REAL `Core::Loop` on a
+   ScriptedSession with the on_event rail wired to its frozen
+   contract (Proc + :synthetic → `kernel.async`), the REAL
+   `Subagents.wake_bridge(session)` as the Manager's kernel, a staged
+   terminal async run (the box-test staging idiom: status.json
+   running + a live pid + result.json), a real parent `Agent::Loop`
+   (TestChat against a scripted MockLLMServer) sitting IDLE. The
+   reaper's notify fires → the ferry pushes → the running kernel
+   drains the synthetic → the rail asyncs → `Loop#wake` opens a turn:
+   the mock server captures a NEW request carrying the
+   `subagent-notify` content with ZERO native events pushed. (RED at
+   base: the kick dies in the rescue; no second request ever
+   arrives.)
+4. `test_a_supervisor_ask_opens_a_parent_turn_with_zero_keypress` —
+   the same rail driven by a staged supervisor request file through
+   the SupervisorChannel's scan → `surface`: the wake turn carries
+   the ask as user-role wire text (the intercom test's round-trip
+   assertions shape), zero keypress.
+5. `test_surface_warns_on_wake_failure_and_keeps_the_ask` — a kernel
+   double whose `async` raises `RuntimeError, "boom"` (sanctioned
+   injection — the rescue IS the unit under test):
+   `assert_output(nil, /subagents: supervisor wake failed: boom/)`
+   and the ask still drained from `pending_next_turn`.
+6. `test_print_mode_nil_kernel_never_wakes_and_never_warns` — channel
+   + manager with `kernel: nil`: surface/kick paths raise nothing,
+   print nothing to either stream, and the ask/notify rides
+   `pending_next_turn` only.
+
+Suite growth: exactly +6 runs (1529 → **1535** at the lane tree), 0
+deleted/renamed, skips stay 5.
+
+## Lane plan (the frozen source of truth)
+
+Effort at dispatch: **high** both lanes — E3 is real algorithmic
+work behind a frozen contract; W3/W4's pins are intricate headless
+reactor harnesses.
 
 ```lanes
-# One entry per lane (1–4). The frozen out-of-bounds contract: `architect freeze`
-# writes each into space.yaml (name, repo, touch_set); `architect provision issue-fixes`
-# materializes the worktrees + lane branches. Remove the comment markers to activate.
-# - name: lane-a            # lane name (required)
-#   repo: my-repo           # target repo under repos/ (required)
-#   touch:                  # every file this lane may write, enumerated — no globs (required, non-empty)
-#     - lib/my_repo/foo.rb
-#     - lib/my_repo/bar.rb
-#     - test/my_repo_test.rb
+- name: edit-integrity
+  repo: tart
+  touch:
+    - lib/tart/tools/edit.rb
+    - lib/tart/tools/support/edit_diff.rb
+    - lib/tart/tools/safe_execute.rb
+    - test/edit_integrity_test.rb
+    - test/fixtures/edit_i15_repro_orig.md
+    - test/fixtures/edit_i15_repro_edits.json
+    - build/I94-issue-fixes-edit-integrity/scratch/**
+    - build/I94-issue-fixes-edit-integrity/report.md
+- name: wake-wiring
+  repo: tart
+  touch:
+    - bin/tart
+    - lib/tart/subagents.rb
+    - lib/tart/subagents/supervisor.rb
+    - lib/tart/subagents/wake_bridge.rb
+    - test/subagents_wake_wiring_test.rb
+    - build/I94-issue-fixes-wake-wiring/scratch/**
+    - build/I94-issue-fixes-wake-wiring/report.md
 ```
+
+## Verification commands (exact; all tested this session at a8fd712)
+
+- House bar (cwd `repos/tart` → the lane worktree at judge time):
+  `TERM=xterm-256color COLORTERM=truecolor bundle exec rake` → base
+  **1529 runs / 10347 assertions / 0F / 0E / 5S**, wall ~217 s.
+  Patched literal per lane: **1535 runs** (+6 declared pins);
+  integrated: **1541**.
+- Focused standalone:
+  `TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest test/edit_integrity_test.rb`
+  (6 runs at the lane tree);
+  `… test/subagents_wake_wiring_test.rb` (6 runs);
+  regression files `test/golden_parity_test.rb` (10/89),
+  `test/edit_details_test.rb` (7/25), `test/edit_fold_test.rb`,
+  `test/subagents_intercom_test.rb` (28/269),
+  `test/subagent_box_test.rb` (30/128).
+- The i15 live repro (post-fix, from the lane tree, fixtures-driven —
+  the `edit-integrity-live` gate transcribes this): success result,
+  all 4 edits applied, patch `git apply --check`-clean.
+
+## Builder Report (both lanes; sections frozen)
+
+`STATUS:` line; PHASE 0 declarations (every spec disagreement,
+itemized BEFORE building — none is a valid answer); THE DIFF
+ITEMIZED (old bytes → new bytes per hunk, each hunk's law cited);
+SEMANTICS AS SHIPPED (edit lane: the guard order + the hunk grouper's
+algorithm in the shipped words; wake lane: the zero-keypress wiring
+trace end-to-end); THE PINS (per pin: name, property, why
+deterministic); GATE EVIDENCE (the lane's own runs of every gate in
+the battery with a measured one-liner each — an absent gate entry is
+REJECT-class); ARTIFACT INDEX (every scratch file, one line each).
 
 ## Acceptance Criteria
 
