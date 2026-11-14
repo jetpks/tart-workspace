@@ -538,56 +538,56 @@ REJECT-class); ARTIFACT INDEX (every scratch file, one line each).
 Property-level, each AC independently judgeable. The frozen ```gates
 block below (8 bespoke gates, era prefix t94, mktemp-only scratch — no
 repo-local gate residue) is the runnable floor. Calibration: the base
-literals (suite **1529 runs / 10347 assertions / 0F / 0E / 5S**, wall
-217.4 s; base SHA; rail-region sha; fixture shas) are
+literals (suite **1535 runs / 10401 assertions / 0F / 0E / 5S**, wall
+~214 s; base SHA; rail-region sha; fixture shas) are
 exactness-frozen from THIS session's measurements at a detached
-worktree @ `a8fd712`; the patched suite literals are frozen by
-construction (1529 + exactly 6 declared pins per lane; 1541
+worktree @ `cd13c83`; the patched suite literals are frozen by
+construction (1535 + exactly 6 declared pins per lane; 1547
 integrated).
 
-## AC preamble — declared states at base `a8fd7123101bbc5f7f60a03f57b78352deac47a6`
+## AC preamble — declared states at base `cd13c83ad43ac7805e763b6835ddef4e2350f298`
 
-- Base: `repos/tart` @ `a8fd712` = `origin/main` (tart 0.2.0). Suite
-  measured this session in a detached worktree: **1529/10347/0F/0E/5S,
-  wall 217 s**, ec=0, at the exact gate command
-  `TERM=xterm-256color COLORTERM=truecolor bundle exec rake`.
+- Base: `repos/tart` @ `cd13c83` = `origin/main` (post PR #16;
+  owner re-base ruling 2026-11-14). Suite measured this session:
+  **1535/10401/0F/0E/5S, wall ~214 s**, ec=0, at the exact gate
+  command `TERM=xterm-256color COLORTERM=truecolor bundle exec rake`
+  (once in the spec-time rehearsal at the checkout, once standalone
+  in a detached worktree).
 - **Gate arm semantics (2 disjoint lanes, gates run per-lane-tree):**
   every lane-specific gate is content-conditional. On a tree where its
   lane's deliverable is PRESENT (the pin file / the seam file exists)
   it runs the deliverable legs; where ABSENT it runs the disjointness
   arm — the sibling lane's files must be byte-untouched vs
-  `a8fd712` — and echoes the same sentinel with `arm=…-absent-disjoint`.
+  `cd13c83` — and echoes the same sentinel with `arm=…-absent-disjoint`.
   An absent-arm GREEN is a DISJOINTNESS pass, never a deliverable
   pass: **AC1–AC4 are judged at the `edit-integrity` lane tree,
   AC5–AC6 at the `wake-wiring` lane tree, AC7 at both** (and at the
   integrated branch, where both deliverable arms run).
 - **Declared-RED evidence lives at base, not in the vector:** the
-  deliverable legs were hand-run this session at `a8fd712` and fail
+  deliverable legs were hand-run this session at `cd13c83` and fail
   on the real defects — the verbatim i15 repro prints
   `BUG: reported failure, but the file was already written`; the
   injected-crash harness prints
   `result={error: "injected metadata crash"}` / `mutated=true` /
-  `INVARIANT_BROKEN`; `Tart::TUI.respond_to?(:push_event)` → `false`;
-  `grep -c "TUI.push_event" bin/tart` → 1. The gate bodies transcribe
+  `INVARIANT_BROKEN`; the leg-2 repro driver prints
+  `REPRO_ERROR_RESULT` beside `all_edits_applied=true`;
+  `Tart::TUI.respond_to?(:push_event)` → `false`;
+  `grep -c "TUI.push_event" bin/tart` → 1; the wake gate's seam grep
+  FAILs `bin/tart does not wire the seam`. The gate bodies transcribe
   those exact commands.
-- **Rehearsal-tree declaration:** the space checkout `repos/tart` is
-  on the deliberately-diverged `project/pi-port` (owner ruling — never
-  provisioned/merged/pushed here), suite 1507 ≠ base 1529, with two
-  untracked `t90*` gate-scratch dirs (tolerated by `scope`'s standing
-  `^t[0-9]` scratch exemption — the I82/I90 carry-in). Expected
-  rehearsal vector there: **7 GREEN / 1 RED** — `suite` REDs on the
-  runs literal (the rehearsal tree is NOT the lane base; every other
-  gate GREENs on its shared/disjointness legs, which are
-  byte-identical between the trees — verified this session).
-- **Carried flake classes at THIS base** (the cures live only on the
-  diverged `project/pi-port`; a lane-tree full-suite run can fire
-  them): (a) the intercom TOCTOU ENOENT loud-red (I85–I88 history,
-  ~3/29 cold runs; signature `Errno::ENOENT` in
-  `test/subagents_intercom_test.rb` request-path handling) —
-  note-and-pass on a cold re-run of the failing file; (b) the I87
-  class-(a) chat-interrupt loud-red (io-event delivery; a LOUD red,
-  never a hang) — note-and-pass on cold re-run. NEVER run any gate or
-  the suite under nohup (the I75/I88 SIGHUP taint class).
+- **Rehearsal-tree declaration:** the space checkout `repos/tart`
+  sits at the base itself (cd13c83, post-PR-#16), with one untracked
+  `t90*` gate-scratch dir (tolerated by `scope`'s standing `^t[0-9]`
+  scratch exemption — the I82/I90 carry-in). Expected rehearsal
+  vector: **8 GREEN / 0 RED** — every deliverable gate GREENs on its
+  absent-disjoint arm; the declared-RED evidence above is the
+  falsifiability record.
+- **NO carried flake classes at this base:** the I87/I88 test-side
+  cures were already in a8fd712 (the kb branch was cut from a
+  pi-port descendant) and the I90 belt is in cd13c83 — a
+  TOCTOU-signature or chat-interrupt red is REAL (I87/I88 verdicts),
+  never note-and-pass. NEVER run any gate or the suite under nohup
+  (the I75/I88 SIGHUP taint class).
 - Gates run with the repo cwd remapped to the lane worktree at judge
   time; `/bin/sh`, no `set -e`; every gate ends in a sentinel echo +
   stdout_match; scratch only under `/tmp/t94*` mktemp dirs.
@@ -662,9 +662,9 @@ pins W5–W6, gate `wake-wiring-live`.
 
 ## AC7 — the whole suite holds, lanes disjoint, scope tight (both lanes)
 
-Cold at the gate command at each lane tree: **1535 runs / 0F / 0E /
-5S** (1529 + exactly the lane's 6 declared pins; no deletions, no
-renames); integrated: **1541**. Every porcelain path sits inside the
+Cold at the gate command at each lane tree: **1541 runs / 0F / 0E /
+5S** (1535 + exactly the lane's 6 declared pins; no deletions, no
+renames); integrated: **1547**. Every porcelain path sits inside the
 lane's frozen touch set; the shared frozen paths (Gemfile,
 Gemfile.lock, .ruby-version, `lib/tart/core`, `lib/tart/agent/loop.rb`,
 `lib/tart/hooks.rb`, `lib/tart/subagents/manager.rb`) carry zero diff;
@@ -676,32 +676,33 @@ fixtures match their frozen shas. Carried by: gates `suite`, `scope`,
 ---
 # I94 gate battery — bespoke, 8 gates, era prefix t94 (mktemp-only
 # scratch; no repo-local gate residue). Base literals frozen from this
-# session's measurements at a detached worktree @ a8fd712; patched
-# suite literals frozen by construction (1529 + 6 per lane's declared
-# pin file present; 1541 when both are). /bin/sh: no set -e — every
+# session's measurements at a detached worktree @ cd13c83; patched
+# suite literals frozen by construction (1535 + 6 per lane's declared
+# pin file present; 1547 when both are). /bin/sh: no set -e — every
 # leg chains its own exit; every gate ends in a sentinel echo +
 # stdout_match. Judge-time remap: cwd repos/tart → the lane worktree.
 # Arm semantics per the preamble: content-conditional deliverable legs
 # vs absent-disjoint legs; the sentinel carries the arm. Declared at
-# the rehearsal tree (project/pi-port, diverged): 7 GREEN / 1 RED
-# (suite, on the runs literal). NEVER nohup.
+# the rehearsal tree (the checkout sits AT the base): 8 GREEN / 0
+# RED — the deliverable-leg RED-at-base evidence is in the preamble.
+# NEVER nohup.
 - id: suite
   ac: AC7
   cwd: repos/tart
   cmd: |-
-    # DECLARED RED AT THE REHEARSAL TREE (project/pi-port prints
-    # 1507; the literal is computed against the a8fd712 lane base —
-    # preamble). The lane suite: ec=0 and exactly 1529 + 6 per
-    # declared pin file present (1535 per lane, 1541 integrated),
-    # 0F/0E/5S.
+    # GREEN at the rehearsal tree (the checkout sits at the base:
+    # 1535, neither pin file present). The lane suite: ec=0 and
+    # exactly 1535 + 6 per declared pin file present (1541 per lane,
+    # 1547 integrated), 0F/0E/5S. NO declared flake classes — a red
+    # is real.
     out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec rake 2>&1); ec=$?
     echo "$out" | tail -3
     [ "$ec" -eq 0 ] || { echo "FAIL suite: rake ec=$ec"; exit 1; }
-    want=1529
+    want=1535
     [ -f test/edit_integrity_test.rb ] && want=$((want + 6))
     [ -f lib/tart/subagents/wake_bridge.rb ] && want=$((want + 6))
-    echo "$out" | grep -q "$want runs, " || { echo "FAIL suite: runs literal drift (want $want = 1529 base + 6 per declared pin file; rehearsal-tree divergence is the declared RED)"; exit 1; }
-    echo "$out" | grep -q "0 failures, 0 errors, 5 skips" || { echo "FAIL suite: F/E/S drift (declared flake classes (a)/(b): note-and-pass on cold re-run of the failing file)"; exit 1; }
+    echo "$out" | grep -q "$want runs, " || { echo "FAIL suite: runs literal drift (want $want = 1535 base + 6 per declared pin file)"; exit 1; }
+    echo "$out" | grep -q "0 failures, 0 errors, 5 skips" || { echo "FAIL suite: F/E/S drift (no declared flake classes — a red is real)"; exit 1; }
     echo SUITE_OK
   expect:
     exit_code: 0
@@ -734,13 +735,12 @@ fixtures match their frozen shas. Carried by: gates `suite`, `scope`,
   ac: AC7
   cwd: repos/tart
   cmd: |-
-    # GREEN at rehearsal (the shared frozen paths are byte-identical
-    # between project/pi-port and a8fd712 — measured this session;
-    # both deliverables absent → the conditional legs skip). The
+    # GREEN at rehearsal (the checkout sits at the base; both
+    # deliverables absent → the conditional legs skip). The
     # regression freeze: shared paths zero-diff; per-deliverable
     # contract pins; reciprocal disjointness when only one
     # deliverable is present.
-    base=a8fd7123101bbc5f7f60a03f57b78352deac47a6
+    base=cd13c83ad43ac7805e763b6835ddef4e2350f298
     git diff --quiet "$base" -- Gemfile Gemfile.lock .ruby-version lib/tart/core lib/tart/agent/loop.rb lib/tart/hooks.rb lib/tart/subagents/manager.rb || { echo "FAIL stays-intact: shared frozen path drift:"; git diff --stat "$base" -- Gemfile Gemfile.lock .ruby-version lib/tart/core lib/tart/agent/loop.rb lib/tart/hooks.rb lib/tart/subagents/manager.rb; exit 1; }
     edit=no; wake=no
     [ -f test/edit_integrity_test.rb ] && edit=yes
@@ -777,7 +777,7 @@ fixtures match their frozen shas. Carried by: gates `suite`, `scope`,
     # measured). Deliverable legs hand-run at base this session: leg 1
     # prints INVARIANT_BROKEN on the real defect; leg 2 prints the
     # issue's BUG line shape via the verbatim repro.
-    base=a8fd7123101bbc5f7f60a03f57b78352deac47a6
+    base=cd13c83ad43ac7805e763b6835ddef4e2350f298
     if [ ! -f test/edit_integrity_test.rb ]; then
       git diff --quiet "$base" -- lib/tart/tools test/fixtures || { echo "FAIL edit-integrity-live: edit files drifted on a non-edit tree"; exit 1; }
       echo "EDIT_INTEGRITY_LIVE_OK arm=edit-absent-disjoint"
@@ -851,7 +851,7 @@ fixtures match their frozen shas. Carried by: gates `suite`, `scope`,
   cmd: |-
     # Absent arm GREEN at rehearsal. The lane's six declared pins,
     # standalone at the exact TERM-prefixed command.
-    base=a8fd7123101bbc5f7f60a03f57b78352deac47a6
+    base=cd13c83ad43ac7805e763b6835ddef4e2350f298
     if [ ! -f test/edit_integrity_test.rb ]; then
       git diff --quiet "$base" -- lib/tart/tools test/fixtures || { echo "FAIL edit-pins: edit files drifted on a non-edit tree"; exit 1; }
       echo "EDIT_PINS_OK arm=edit-absent-disjoint"
@@ -898,7 +898,7 @@ fixtures match their frozen shas. Carried by: gates `suite`, `scope`,
     # 'TUI.push_event' once, respond_to? false — preamble). The
     # deliverable legs: the real wiring greps, the frozen rail sha,
     # the frozen warn string, and the six wiring pins standalone.
-    base=a8fd7123101bbc5f7f60a03f57b78352deac47a6
+    base=cd13c83ad43ac7805e763b6835ddef4e2350f298
     if [ ! -f lib/tart/subagents/wake_bridge.rb ]; then
       git diff --quiet "$base" -- bin/tart lib/tart/subagents.rb lib/tart/subagents || { echo "FAIL wake-wiring-live: wake files drifted on a non-wake tree"; exit 1; }
       echo "WAKE_WIRING_LIVE_OK arm=wake-absent-disjoint"
@@ -925,9 +925,8 @@ fixtures match their frozen shas. Carried by: gates `suite`, `scope`,
     # Absent arm GREEN at rehearsal. The subagent surfaces the wake
     # rides on hold byte-behavior: the intercom battery (28/269 at
     # base, ~10 s measured) and the box battery (30/128, ~33 s),
-    # standalone, TERM-prefixed. Declared flake class (a): a TOCTOU
-    # ENOENT red here is note-and-pass on one cold re-run of the
-    # failing file.
+    # standalone, TERM-prefixed. NO declared flake classes — a red
+    # is real.
     if [ ! -f lib/tart/subagents/wake_bridge.rb ]; then
       echo "WAKE_REGRESSION_OK arm=wake-absent-disjoint"
       exit 0
