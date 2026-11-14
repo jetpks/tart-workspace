@@ -1666,6 +1666,255 @@ The cure-arm condition ("the parent HAD the env but the bash-tool child did NOT"
 
 STATUS: COMPLETE
 
+### looplog-records
+
+# I95 loop-parity — builder report, lane `looplog-records`
+
+Repo space-architect, lane worktree cut from origin/main at base
+`2cd5979e45585a0ffd83ca5b0f090fa34f8f0cd9`, branch `lane/I95-loop-parity-looplog-records`,
+worktree NEVER committed (`git status --porcelain` at end: only
+` M lib/space_architect/looplog.rb` + ` M test/looplog_test.rb`).
+Measured 2026-11-13 23:0x–24:00 local (-0700).
+
+## PHASE 0 disagreements (itemized-and-defended) + rulings taken
+
+1. **Fixture location vs the frozen `gem-scope` gate — needed a ruling; supervisor
+   contact TIMED OUT; ruling taken = embed fixtures as heredocs in
+   `test/looplog_test.rb`.** B-Law 4's letter says tart fixtures "live under
+   `test/fixtures/looplog/`". The frozen `gem-scope` gate's allow regex is ANCHORED:
+   `^(lib/space_architect/looplog\.rb|test/looplog_test\.rb|test/fixtures/looplog/)$`.
+   Measured (probe file created then deleted; no git write): an untracked loose file
+   there prints `?? test/fixtures/looplog/probe.tmp.jsonl` — the directory does NOT
+   collapse in porcelain because the two BYTE-FROZEN pi fixtures keep it tracked — and
+   that file path can never match the anchored alternative. Builders never commit, so
+   any loose fixture file makes the frozen gate permanently red from the lane worktree.
+   Embedding in `test/looplog_test.rb` (which matches its own anchored alternative)
+   keeps B-Law 4's substance — fixtures transcribed byte-verbatim from REAL run-dir
+   transcripts, provenance named below, pi fixtures byte-untouched — and makes every
+   frozen gate pass verbatim from the worktree. Empirical confirmation:
+   `gem-scope` printed `GEM_SCOPE_OK` with porcelain = exactly the two allowed paths.
+2. **`cache_read_tokens` exists in the real corpus, beyond the grounds' three usage
+   keys.** Full-corpus scan (40 transcripts, 597 assistant entries): usage key sets
+   `cache_read_tokens,cache_write_tokens,input_tokens,output_tokens,thinking_tokens`
+   (374), `cache_read_tokens,cache_write_tokens,input_tokens,output_tokens` (188),
+   plus smaller sets. B-Law 4's frozen mapping (output_tokens→output,
+   cache_write_tokens→the cache slot, cache-read stays nil — "no fabricated numbers")
+   was FOLLOWED AS WRITTEN; the corpus fact is recorded here for the verdict as a
+   possible follow-up owner ruling (mapping cache_read_tokens would be a one-line
+   adapter change).
+3. **B-Law 2 "missing keys → skipped silently" interpreted against the corpus.**
+   Real status.json key sets VARY per run (endedAt/timedOut/outputFile/error/model/
+   context/toolCallId are optional), and run `01a14df7-7750-7698-9c34-ffa5e5c475a5`
+   (state failed) carries `"task":null` AND a real child transcript. Therefore the
+   consumed keys required as Strings are `cwd` + `agent`; `id` falls back to the dir
+   name (the law's own fallback); `task` null/absent tolerates to nil rather than
+   erasing a real transcript-bearing run from `--list`.
+4. **`custom_message` entries (5 in the corpus — `subagent-notify` wakes) are not
+   enumerated by B-Law 4** → mapped to no output, the pi renderer's own law for
+   system/custom echoes ("everything of interest shows elsewhere"). Legacy role
+   `bashExecution` (old tart sessions) likewise falls to the else-arm.
+
+## Gates (frozen block, run byte-exact from the lane worktree)
+
+| gate | result | evidence |
+|------|--------|----------|
+| gem-suite | PASS | `GEM_SUITE_OK` — 714 runs / 3604 assertions / 0 failures, 0 errors, 0 skips (strictly > 708 base; looplog.rb diff vs base present-arm) |
+| looplog-units | PASS | `LOOPLOG_UNITS_OK` — standalone `bundle exec ruby -Itest test/looplog_test.rb` → `12 runs, 31 assertions, 0 failures, 0 errors, 0 skips` (≥ 8); `git diff --quiet <base> -- test/fixtures/looplog/records.jsonl test/fixtures/looplog/render.expected` clean (pi fixtures byte-frozen) |
+| looplog-cli | PASS | `LOOPLOG_CLI_OK` — staged `TART_SESSIONS_DIR`/`TART_SUBAGENTS_HOME` roots render BOTH row kinds (`architect-spec` run row + `(session)` row) + the task clip, via module-level `Space::Architect::Looplog.list(space:, io:, env:)` |
+| gem-scope | PASS | `GEM_SCOPE_OK` — branch `lane/I95-loop-parity-looplog-records`; porcelain = exactly ` M lib/space_architect/looplog.rb` + ` M test/looplog_test.rb`, both inside the frozen touch set |
+| gem-no-regression | PASS | `GEM_NO_REGRESSION_OK` — `git diff --name-only <base> -- lib/space_architect/loop_cost.rb lib/space_architect/pi lib/space_architect/dispatch* test/dispatch_detach_test.rb test/dispatch_liveness_test.rb test/fixtures/looplog/records.jsonl test/fixtures/looplog/render.expected` EMPTY |
+
+Verbatim gate transcripts: `scratch/gate-gem-suite.txt`, `scratch/gate-looplog-units.txt`,
+`scratch/gate-looplog-units-final.txt`, `scratch/gate-looplog-cli.txt`,
+`scratch/gate-gem-scope.txt`, `scratch/gate-gem-no-regression.txt`,
+`scratch/gate-looplog-cli.sh` (the byte-exact extracted gate scripts).
+
+Full-suite runs (final bytes): `714 runs, 3604 assertions, 0 failures, 0 errors, 0
+skips`, wall 103.3 s / 104.7 s, ec=0 — base at `2cd5979` was 708/3591/0F/0E/0S.
+
+One gate-caught defect fixed during the run: `tart_in_space?` originally expanded only
+the run's cwd — on macOS `/tmp` is a symlink to `/private/tmp`, so the
+`looplog-cli` gate's staged space (`/tmp/t95cli.X/space`) never matched the expanded
+cwd and the run-record row vanished. Fixed by expanding BOTH sides. (A first
+reproduction of `looplog-cli` also failed for a harness reason, not a gem reason: my
+double-quoted printf turned the gate's `\\n` JSON escape into a raw newline; the
+byte-exact extracted gate script passes.)
+
+## The diff
+
+```
+ 286	4	lib/space_architect/looplog.rb
+ 320	0	test/looplog_test.rb
+```
+
+The four deleted lines in `looplog.rb` are exactly the declared seams, each
+behavior-identical for pi records (t.cwd/t.task are nil on pi Transcripts → backscan
+wins; pi records pass through `adapt_record` as the single-element array → same emit,
+same `stamp_for(rec)`):
+
+```
+-              cwd, task = backscan(t.path)
+-            run.stamp = stamp_for(rec)
+-            emit(run, run.renderer.render(rec))
+-        def adopt(t)
+```
+
+New in `looplog.rb`: `tart_subagents_home`/`tart_sessions_root` (the gem's own
+reader-side env overrides — `TART_SUBAGENTS_HOME`, `TART_SESSIONS_DIR`; NOT tart's
+identity-namespaced spawn-side keys), `scan_tart_runs` (B-Law 2),
+`scan_tart_sessions` (B-Law 3, `(session)` label via the required
+`loop_cost.rb`'s `LoopCost::SESSION_AGENT` — adopted, not copied; loop_cost.rb itself
+UNTOUCHED per gem-no-regression), `tart_status`/`tart_in_space?`/
+`tart_newest_transcript`/`tart_session_header`/`tart_first_user_task`/
+`tart_task_line`, and the B-Law 4 adapter (`adapt_record`,
+`tart_message_records`, `tart_assistant_record`, `tart_tool_calls`,
+`tart_tool_starts`, `tart_stop_reason`, `tart_ts`) at drain level so the ONE
+`Renderer` keeps the display law, and `record_meta` (tart identity off the
+Transcript record, backscan fallback). Raw `Dir.children`/`Dir.glob` carry the
+house guard's `# paths:exempt` annotations (PathsGuardTest green).
+
+New pins in `test/looplog_test.rb` (6 new test methods; the six existing tests are
+UNMODIFIED — the diff is 320 insertions, 0 deletions; standalone 12 runs):
+1. `test_tart_run_records_newest_transcript_space_filter_and_skip_laws` — newest
+   `sessions/**/*.jsonl` is the unit; out-of-space/malformed/transcript-less runs
+   skip silently; dir-name id fallback; 70-col task cut.
+2. `test_tart_run_lane_worktree_cwd_resolves_the_lane_tag` —
+   `<space>/build/I95-loop-parity-looplog-records/wt` → tag `worker:95-looplog-records`
+   (the existing `tag_label` law via the status cwd).
+3. `test_tart_session_records_session_label_header_identity_and_skip_laws` —
+   `(session)` label, header id/cwd, first user line as task; empty/malformed/
+   headerless skip; `wt/` pruned; sibling slug dirs out of scope.
+4. `test_tart_roots_default_home_when_env_unset_and_overrides_steer_discovery` —
+   defaults add no rows for a space with no tart records; overrides steer discovery.
+5. `test_tart_transcript_renders_through_the_shared_renderer_from_the_real_corpus_fixture`
+   — replay/drain of the real-corpus fixture through the shared Renderer: thinking
+   dim, one-lined ⚒ from synthesized tool_starts, ← with line-count note, ✓ done
+   with usage/exchange arithmetic (132 out, 0 cache read, 11s), stamps local.
+6. `test_tart_adapter_finish_reason_and_usage_mapping` — tool_calls→toolUse (no done
+   line), stop→end_turn, length verbatim (✓), error verbatim (→ shared ✗ failed arm),
+   cache_write mapped / cache_read never / cost never, usage-less assistant closes
+   with zeros and no elapsed.
+
+## Fixture provenance (all byte-verbatim from the real corpus; no invented records)
+
+| fixture constant | source run id | source file |
+|------------------|---------------|-------------|
+| `TART_RUN_STATUS` | `01a1d7de-b210-70ba-9280-a3f81da81800` (agent `worker`, state completed, cwd the KB space 20261110-knowledge-builder) | `~/.tart/subagents/01a1d7de-b210-70ba-9280-a3f81da81800/status.json` |
+| `RUN_TRANSCRIPT_LINES` | same run; session `01a1d7de-b360-7aae-8593-1a1bd557a058` | `~/.tart/subagents/01a1d7de-b210-70ba-9280-a3f81da81800/sessions/--Users-eric-architect-spaces-20261110-knowledge-builder--/2026-11-14T02-24-18-784Z_01a1d7de-b360-7aae-8593-1a1bd557a058.jsonl` (6 lines, 3721 bytes — chosen because it exercises header, multi-line user, assistant with empty content + 2 tool_calls + thinking + `tool_calls` finish, two `role:"tool"` results, final assistant + `stop` + usage) |
+| `TART_SESSION_CHAT_LINES` | session `01a12772-5f21-751c-a450-295ee2d133b0` (the agent-less "(session)" kind — a "hi" chat in THIS space) | `~/.tart/sessions/--Users-eric-architect-spaces-20261009-pi-port--/2026-10-10T20-12-49-313Z_01a12772-5f21-751c-a450-295ee2d133b0.jsonl` (3 lines, 768 bytes) |
+| `MAPPING_TRANSCRIPT_LINES` | corpus-shaped synthetic (no real ids) | pins the finish_reason/usage mapping laws without touching real corpora bytes |
+
+Staged tests gsub the recorded KB paths onto their tmp trees; the fixture bytes are
+the corpus's.
+
+## Corpus measurements (the shapes the adapter codes against)
+
+Scanned ALL 40→43 run dirs / 40 child transcripts under `~/.tart/subagents/*/sessions/**/*.jsonl`:
+
+- entry `type`: `session` 41 (exactly one per file, line 1), `message` 1370,
+  `custom_message` 5; timestamps all ISO Strings; session headers exactly
+  `{type,version,id,timestamp,cwd}`.
+- message roles: user 41 (content String 41/41), assistant 599 (content String
+  597/597 — plus one `error_message`-shaped entry), tool 730 (content String 730/730).
+- **`tool_calls` is a Hash keyed by call id** (597/597 Hash containers); entry values
+  `{id, name: String, arguments: Hash}` (737 calls, arguments Hash 737/737, name
+  String 737/737). IDs observed in three provider shapes (`call_hex`,
+  `chatcmpl-tool-…`, bare uuids) — the adapter is shape-agnostic (keyed iteration).
+- assistant extras: `thinking` String (372/372 non-nil), `thinking_signature`,
+  `thinking_tokens`, `provider`, `model`; usage FLAT keys on the message
+  (`input_tokens`, `output_tokens`, `cache_write_tokens`, `cache_read_tokens`,
+  `thinking_tokens` — see disagreement 2).
+- `finish_reason` values: `tool_calls` 562, `stop` 31, `length` 3, `error` 1.
+- run-dir sessions layout: `<run>/sessions/<slug>/<ts>_<uuid>.jsonl`; the four
+  oldest devstral-docs runs carry a legacy `sessions/sessions/<slug>/…` double-nesting
+  — the recursive newest-glob handles both.
+- status.json: 40/40 parse; key sets vary (identity keys stable: id, agent, task,
+  taskChars, mode, state, pid, cwd, asyncDir, sessionRoot, startedAt, lastUpdate,
+  timeoutMs; optional: toolCallId, model, context, endedAt, timedOut, outputFile,
+  error); one real `"task":null` (disagreement 3).
+- slug identity re-verified: gem `session_slug` (`-"#{path.tr('/', '-')}"--`) output
+  equals tart `Agent::Session.dir_path` (`"--#{expand_path.sub(leading slash,
+  "").gsub([/\\:], "-")}--"`, repos/tart lib/tart/agent/session.rb:78-81) —
+  e.g. the real `~/.tart/sessions/--Users-eric-architect-spaces-20261009-pi-port--`
+  (41 session files). No `wt/` dirs exist in either tart root today; the prune is
+  kept defensively per B-Law 3.
+
+## Looplog record-law grounding (B-Law 6)
+
+**(1) The plan-time "I94 absent from --list" oddity — RESOLVED NOT-BROKEN, does not
+reproduce.** Exact commands and outputs, measured this session with the INSTALLED
+gem (`which architect` → `/Users/eric/.local/share/mise/installs/gem-space-architect/9.8.0/bin/architect`;
+`architect --version` → `9.9.1`; date `2026-11-13 23:58:33 -0700`), from the space
+root `/Users/eric/architect/spaces/20261009-pi-port` (also true from both dev
+checkouts per the spec-time measurement; the installed gem is independent of my lane
+worktree):
+
+```
+$ architect looplog --list
+● architect-builder:95-looplog-records 23:58     0m    1207K  df911fcb  Task: You are the architect-builder for lane `looplog-records` of iter
+● architect-builder:95-driver-mode 23:55     3m    2359K  75051bd8  Task: You are the architect-builder for lane `driver-mode` of iteratio
+· architect-spec 23:10    48m    1587K  e6ca32ab  Task: ## ENTRY 1 — iteration `loop-parity` (lanes: `driver-mode` repo 
+· architect-narrator 20:21   217m     111K  dab21c59  Task: Narrate PLAN-COMPLETE for plan `notes/plan-20261114T012359Z-tart
+· architect-judge 20:19   219m     606K  f977722e  Task: Judge iteration I94 `issue-fixes` (repo: tart, base cd13c83, lan
+· architect-builder:94-edit-integrity 19:59   239m    1050K  49d0b368  Task: You are the builder for lane `edit-integrity` of iteration I94 `
+· architect-builder:94-wake-wiring 19:57   241m    1349K  bcb84c79  Task: You are the builder for lane `wake-wiring` of iteration I94 `iss
+· architect-spec 19:23   275m    1422K  ce0f85b9  Task: Spec the next iteration of this space: `issue-fixes` (repo: tart
+· architect-narrator 23:59  4319m     218K  4b7a6249  Task: Narrate kind plan-complete for space 20261009-pi-port, iteration
+· architect-judge 23:57  4322m     516K  caa65804  Task: Judge iteration I93 tart-installer (space 20261009-pi-port) by i
+· architect-builder:93-core 23:42  4337m     757K  a83acd36  Task: You are the builder for lane `core` of iteration I93 tart-instal
+· architect-spec 23:11  4367m     871K  642cf1e2  Task: Spec iteration tart-installer — the next iteration of this space
+```
+(355 rows total.) The full I94 program lists newest-first — spec 19:23, builder ×2
+19:57/19:59, judge 20:19, narrator 20:21 (2026-11-13 local) — exactly the rows the
+spec-time resolution recorded, plus tonight's fresh rows: the in-flight I95 spec
+child (e6ca32ab) and BOTH live I95 lane builders (75051bd8, df911fcb — this very run,
+0 m old, active ●). The records exist at
+`~/.pi/agent/sessions/--Users-eric-architect-spaces-20261009-pi-port--/subagent-artifacts/`
+(44 entries; newest `df911fcb-1149-4434-b31d-bd06c1013714_architect-builder_transcript.jsonl`).
+**Mechanism:** pi-subagents writes
+`subagent-artifacts/<runid>_<agent>_transcript.jsonl` under the SPAWNING session's
+dir inside the space's slug tree, which is discovery root #1 — subagent-driven loops
+ARE tracked. The plan-time observation was most plausibly a follow-mode read outside
+the 900 s adoption window (follow adopts nothing stale without --all) or a transient.
+Lane B extends a working record law; it does not inherit a broken one.
+
+**(2) The record-law statement for both harnesses.** *pi* (existing law, unchanged):
+artifact transcripts `<slug-dir>/**/subagent-artifacts/<runid>_<agent>_transcript.jsonl`
+under the pi sessions root for the space slug plus the space's `build/` tree, any
+depth, `wt/` pruned; the transcript file IS the unit; identity rides the filename;
+cwd/task are backscanned from the records ("Task:" user line); rendering is
+runlog's display discipline with ✓/✗ per exchange. *tart* (this lane, B-Laws 1–4):
+run records are the subagents home's `<run-id>/status.json` dirs — in scope iff the
+recorded spawn cwd is the space or under it (lane worktrees keep the tag law), the
+transcript unit is the NEWEST `<run>/sessions/**/*.jsonl`, identity (id/agent/task)
+rides status.json (null-tolerant task, dir-name id fallback), malformed skips
+silently; session records are every `*.jsonl` under the tart sessions root's space
+slug dir under the gem's own `(session)` label (LoopCost::SESSION_AGENT), identity on
+the line-1 session header, task = first user line; both render through the ONE
+shared Renderer via the tart→pi record adapter (display law, stamps, tags, ✓/✗,
+900 s window, --replay/--all/follow semantics shared — no forked display code).
+
+**(3) Boundary note.** `architect cost`'s tart extension (cost accounting over tart
+records) is OUT of scope by owner ruling 4: `lib/space_architect/loop_cost.rb` is
+READ-ONLY grounding this lane (its `SESSION_AGENT` constant is adopted as the
+session label; the file itself is byte-untouched, gate-enforced by
+`gem-no-regression`), and the dispatch surface + its tests are byte-untouched.
+
+## Residual risks / notes for the verdict
+
+- The `(session)` arm breadth (Grounds OQ 3): historical "hi" chats DO list under the
+  slug dir (the fixture is one). The simple law was ratified as the contract's
+  default; a non-task-session filter would need a marker tart does not record.
+- `cache_read_tokens`/`thinking_tokens` are recorded but unmapped (disagreement 2) —
+  owner-ruling follow-up if the ✓ line should carry tart's real cache-read numbers.
+- The stamp law renders tart records local via the projected record's epoch-ms `ts`
+  (pi's Time.at arm) rather than via the raw ISO arm — same law, pi-identical display.
+- Supervisor contact for the fixture-location ruling timed out; the ruling taken
+  (heredoc fixtures) is the only location where all five frozen gates pass verbatim
+  from this never-committed worktree, and it is recorded here for adjudication.
+
+STATUS: COMPLETE
+
 ## Verdict
 
 <!-- ARCHITECT JUDGMENT, written in a LATER session than the dispatch.
