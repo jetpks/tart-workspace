@@ -1252,10 +1252,94 @@ changed path inside the frozen touch set.
 
 ## Builder Prompt
 
-<!-- The exact lane-prompt(s) dispatched, recorded as provenance. One ###
-subsection per lane. A copy is written to build/I95-loop-parity-<lane>/prompt.md
-for stdin dispatch. Record + commit:
-`architect section loop-parity prompt --append --lane <lane> --from build/I95-loop-parity-<lane>/prompt.md`. -->
+### driver-mode
+
+You are the builder for lane `driver-mode` of iteration I95 `loop-parity` (repo:
+tart, base 531f4f5983fad0df70c6f8a32611749d322ff7f0 = origin/main). Read
+`architecture/I95-loop-parity.md` — the Specification's lane `driver-mode` A-Laws
+1–12 and the Acceptance Criteria AC1–AC9 are your contract; this prompt orients you
+and adds mechanics, it does not replace them.
+
+## The task in one paragraph
+
+Port pi's architect-loop extension (`~/.pi/agent/git/github.com/jetpks/pi-extensions/
+architect-loop.ts`, 722 lines — READ IT FIRST, and `builder-guard.ts` beside it) into
+tart as a NATIVE module on the I47 Hooks seam: `Tart::ArchitectLoop` + the
+`architect_loop`/`architect_compact` tools + the `/loop` command, role-agent writing
+to `<space>/.tart/agents/` only, spawn-contract validation against tart's model
+catalog, the compaction customInstructions carry, the builder guard on the tool_call
+channel — gated by a default-off settings row, registered from the interactive boot
+only. Then prove the parity mechanics with a toy live-fire e2e and run the folded-in
+env audit.
+
+## Where things are (all read and verified at the base)
+
+- The seam: `lib/tart/hooks.rb` (register_tool / register_command / on /
+  on_tool_call / send_next_turn — I47 semantics frozen, consume never edit).
+- The boot pattern: `bin/tart` :442-461 — `Memory.register` (gated, default off),
+  `Herdr.register` (unconditional), `SessionSink.register`, `Subagents.register`
+  (:458, the I94 `Subagents.wake_bridge(session)` wiring — BYTE-FROZEN, the rail at
+  :576-583 carries sha 69fc1a57…). Your register call joins these lines, BEFORE
+  `build_tools`. Your module's require rides `lib/tart/agent/loop.rb` (a file you
+  already touch for the compaction seam — the I74 D1 precedent) or `bin/tart`.
+- Tool shape: `lib/tart/tools/memory.rb` — `Fast::Completions::Tool`, `pi_name`,
+  `description`, `parameters`, `execute`, `SafeExecute`.
+- The subagent spawn surface: `lib/tart/subagents/manager.rb` `spawn_run(agent:,
+  task:, async:, model:, timeout_ms:, …)`; profiles `lib/tart/subagents/profiles.rb`
+  (project tier `<cwd>/.tart/agents` wins same-name; frontmatter contract in
+  `lib/tart/schemas/subagents.rb`); validation seat `Subagents.resolve_model` (the
+  I78 laws: catalog nil = parse-only, empty registry never validates) and
+  `lib/tart/models.rb` (`Models.load(root:)`, `Config#resolve`, `model_entries`).
+- Compaction: `lib/tart/compaction.rb` `summarization_prompt` (:451) — pi's carry is
+  `compaction.ts:719-720` (`"\n\nAdditional focus: " + customInstructions`);
+  `lib/tart/agent/loop.rb` `#compact` (:391), `run_compaction` (:593), `summarize`
+  (:663), the post-run compaction point (:493-496 — where your pending-manual seam
+  drains).
+- The intercom reference for the live-fire harness:
+  `test/subagents_intercom_test.rb:462-543` (the round-trip: spawn → child asks →
+  surfaced ask in the parent's NEXT request with the byte-pinned strings → reply on
+  the LEAF request id → child completes) and `test/subagents_e2e_test.rb` (real
+  `bin/tart -p` children over MockLLMServer). Helpers are class-private — yours are
+  SELF-CONTAINED in `test/architect_loop_test.rb` (the I90 precedent).
+- Env: `lib/tart/child_env.rb` (I73 scrub), `lib/tart/tools/bash.rb`
+  `session_env_for_spawn` (:217) — both arms pass an explicit scrubbed copy with
+  unsetenv_others.
+
+## Frozen decisions you must not relitigate (itemize-and-defend in PHASE 0 instead)
+
+- Default-OFF settings gate, key `architect_loop`, env tier
+  `<IDENTITY>_ARCHITECT_LOOP` ("1"/"true"), interactive boot ONLY. Flipping
+  default-on or registering in the print boot is an owner ruling, not yours.
+- Role agents in `.tart/agents` ONLY — zero `.pi` reads/writes anywhere.
+- The compact scheduling: pending-request + post-run drain (NO turn abort) — the
+  sanctioned re-expression (Grounds OQ 1); the law TEXT stays pi's.
+- The module adds ZERO new skips to the suite and ZERO new `Thread.new` sites.
+- `architect dispatch` untouched; the gem repo is the OTHER lane — you never touch
+  `repos/space-architect`.
+
+## Mechanics
+
+- Work ONLY in your provisioned lane worktree (the driver provisioned it from
+  origin/main). NEVER commit, never run any git write command. Long commands get
+  explicit timeouts; nothing in the background.
+- Scratch: `build/I95-loop-parity-driver-mode/scratch/**` (in the SPACE, not the
+  repo); report to `build/I95-loop-parity-driver-mode/report.md`.
+- Report shape: raw results only — tables, numbers, verbatim command output, the
+  frozen-string audit table (every user-visible string: carried-verbatim with the
+  architect-loop.ts/builder-guard.ts line cite, or new-minted-tart with its pin),
+  the `## Environment audit` section (A-Law 10: hermetic pin evidence, the LIVE pty
+  measurement's raw output, the closed-env fact, the clean/broken verdict), and the
+  deviation table (every deliberate divergence from architect-loop.ts, itemized).
+  End with exactly one status line:
+  `STATUS: COMPLETE | COMPLETE_WITH_CONCERNS (list them) | BLOCKED (exact blocker + what you tried)`.
+- Gates you will be judged by (run them yourself first, from your worktree):
+  the `suite`, `module-units`, `live-fire`, `scope`, `seams-frozen` gates of the
+  frozen gates block in the arch file — `TERM=xterm-256color COLORTERM=truecolor
+  bundle exec rake` must read strictly > 1547 runs / 0F / 0E / exactly 5 skips.
+- The toy live-fire space: mktmpdir with space.yaml + architect.yaml (every role on
+  the mock provider) + a staged models.json catalog + a trivial one-entry plan +
+  the dirs the playbook names. The arc and its assertions are A-Law 11 (1)-(6);
+  name-filter the legs `/live/`.
 
 ## Builder Report
 
