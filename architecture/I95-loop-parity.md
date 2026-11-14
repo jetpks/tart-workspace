@@ -800,52 +800,455 @@ note: `architect cost` tart extension is OUT of scope by ruling 4.
 
 ## Acceptance Criteria
 
-<!-- PROOF. Write the prose conditions of correctness (AC1, AC2, …) that the
-architect judges against. Calibrate precision to the property (SKILL.md §4): a
-property criterion is bounded from the defect's side only — freeze a floor, not
-an equality; exactness is for criteria whose number is itself the deliverable.
-A presence-grep gate on prose is a tripwire, never the proof — its criterion
-should say which. Runnable checks live in the fenced ```gates block below
-(parsed at freeze time — absent or empty is allowed; malformed fails freeze).
-Pre-freeze check — snapshot: no count/name-set/byte-identity frozen at merely
-today's value; control: every baseline actually run this session; mechanism: no
-*how* where the *what* is the requirement; interface: every CLI surface the
-Specification names (verb, flag spelling, subcommand) executed once before it
-freezes; dry-run:
-`architect rehearse loop-parity` — RED (clean non-zero) discriminates; GREEN
-is a declared regression guard or a gate that measures nothing; BROKEN is
-advisory (a correct RED can look broken — confirm it); EMPTY is no gates or an
-untouched placeholder.
-`architect freeze loop-parity` needs a fresh rehearsal stamp — editing gates
-stales it; `--skip-rehearse REASON` records the skip. The stamp records that you
-looked, never that gates passed. Freeze commits this file and records its SHA as
-freeze_sha. Read-only afterward — any change to Grounds/Specification/Acceptance
-Criteria = automatic iteration FAIL. -->
+# I95 acceptance criteria — loop-parity
 
-> Gate-pass is necessary, not sufficient: the architect also reads the diff against the
-> cited **BRIEF §sections** intent and the §1 cardinal invariant before the verdict.
+Property-level, each AC independently judgeable. The frozen ```gates block
+below (10 bespoke gates, era prefix t95, mktemp-only scratch — no repo-local
+gate residue) is the runnable floor. Calibration: the base literals (tart suite
+**1547 runs / 0F / 0E / 5S** at `531f4f5`; gem suite **708 runs / 3591
+assertions / 0F / 0E / 0S** at `2cd5979`; the wake-rail region sha
+`69fc1a57…`; the wake_bridge sha `1f8c67a9…`) are exactness-frozen from THIS
+session's measurements at the space checkouts (both AT their bases).
 
-**AC1.** ...
+## AC preamble — declared states at the bases
+
+- Lane `driver-mode` base: `repos/tart` @ `531f4f5…` = `origin/main` (branch
+  `main`, the 0.2.1 release). Suite measured this session at the exact gate
+  command: **1547 runs / 0F / 0E / 5S**, wall 3m38s, ec=0. Assertions drift
+  across runs (the standing dynamic-counter band) — gates pin runs + F/E/S
+  only. Standing local residue at the checkout (the owner's, declared in the
+  plan): a MODIFIED tracked `Gemfile.lock` (2+/2−) and untracked `t90*/` dirs —
+  the scope gate tolerates both at non-lane branches; provision cuts clean
+  worktrees from `origin/main`.
+- Lane `looplog-records` base: `repos/space-architect` @ `2cd5979…` =
+  `origin/main` (branch `main`, tree clean). `bundle exec rake test`: **708
+  runs / 3591 assertions / 0F / 0E / 0S**, wall 1m45s, ec=0.
+- **Gate arm semantics (content-conditional, per repo — the lanes are in
+  DISJOINT REPOS):** every lane-specific gate runs its deliverable legs where
+  the deliverable is PRESENT (the lane test file / the looplog change) and its
+  absent arm elsewhere (the rehearsal checkout at base): the absent arm asserts
+  the disjointness sentinel and, where cheap, the base literal exactly.
+  **AC1–AC9 are judged at the `driver-mode` lane tree (cwd remapped to its
+  worktree); AC10–AC12 at the `looplog-records` lane tree; the suite gates re-
+  run at the integrated branches.**
+- **Declared-RED evidence at base (falsifiability, hand-verified this
+  session):** tart carries NO `/loop` command (`grep -c '"loop"' bin/tart
+  lib/tart/*.rb` → 0 register sites), NO architect tools (`ls lib/tart/tools/
+  | grep architect` → empty), NO customInstructions seam
+  (`grep -c custom_instructions lib/tart/compaction.rb lib/tart/agent/loop.rb`
+  → 0/0 — the commands.rb:223-225 recorded reduction), and the gem's looplog
+  knows no tart root (`grep -c TART_ lib/space_architect/looplog.rb` → 0). The
+  gates' absent arms transcribe these greps.
+- **NO declared flake classes at either base:** the I87/I88 cures, the I90
+  belt, and the I94 fixes are all in both bases — a TOCTOU-signature or
+  chat-interrupt red is REAL (I87/I88/I94 precedent), never note-and-pass.
+  NEVER run any gate or the suite under nohup (the I75/I88 SIGHUP taint
+  class).
+- The tart suite grows ZERO new skips (the module's live legs run in-suite
+  like the intercom/e2e references — real children, no env-keyed skips); the
+  "5 skips" literal is frozen for both arms.
+- Gates run with the repo cwd remapped to the lane worktree at judge time;
+  `/bin/sh`, no `set -e`; every gate ends in a sentinel echo + stdout_match;
+  scratch only under `/tmp/t95*` mktemp dirs; both repos' gates never reach
+  outside their repo tree (the I93 pr-body relative-path lesson — report
+  content is judged from the evidence transcript, not from gates).
+
+## AC1 — the module registers natively on the I47 seam, gated default-off (lane `driver-mode`)
+
+With the settings gate OFF (the default): zero settled bytes move — the full
+base suite green at the base literal (the suite gate's absent arm), no
+`/loop` command, no `architect_*` tool in any loadout, no tool_call handler
+(the registry stays unwrapped). With the gate ON (`architect_loop` settings
+row or `<IDENTITY>_ARCHITECT_LOOP=1`): `/loop` (args-taking) +
+`architect_loop` + `architect_compact` register through ONE code path on the
+ONE Hooks instance, from the INTERACTIVE boot only (the Memory/Herdr register
+pattern, before `build_tools`); no new threads; no new gem dependencies; the
+print boot never registers.
+
+## AC2 — config resolution and role agents (`.tart/agents` ONLY)
+
+Layered `architect.yaml` resolution (global base + space-local per-role
+override; space root = dir with BOTH space.yaml and architect.yaml, walked
+up); loud parse failures naming file + key + expected + got; unknown role
+keys tolerated, collected, informed ONCE per surface invocation with pi's
+carried message; every agent role routed or loud failure. The four role files
+`<space>/.tart/agents/architect-{spec,builder,judge,narrator}.md` render
+(frontmatter: name/description/tools/model/thinking?/context: fresh — the
+fields tart's profile contract consumes; body: the carried playbooks) and
+write write-if-changed, self-cleaning a stale `architect-coordinator.md`;
+byte-identical files untouched. Generation is space-scoped (a global-only
+config writes nothing). ZERO `.pi` reads or writes (a module-tree grep pins
+it). An I49-discovered project-tier spawn resolves the generated file (the
+profile tier's own law — pinned by spawning from the generated dir).
+
+## AC3 — driver mode installs mid-turn with the never-idle-first-spawn law
+
+Both surfaces (command + tool) install driver mode through one composer: the
+playbook text (every element of A-Law 6 (a)–(l), near-verbatim carried,
+mechanisms in tart terms — the element list is the audit checklist) is the
+`architect_loop` RESULT text, the `/loop` notice is pi's carried byte-exact
+string, the module state resets at every session_start (driver mode never
+inherited), and the plan line carries the two laws (file: read from disk at
+every wake; inline: embedded verbatim + rides every compaction). The
+never-idle-first-spawn sentence appears VERBATIM in the playbook pin:
+`Never end your turn before the first child of this session is in flight; an
+idle driver with no child in flight has no wake source, and the loop stalls.`
+
+## AC4 — spawn-contract validation is loud and pre-spawn
+
+Every generation pass validates every routed model against tart's catalog at
+the I78 seat: a `:level` suffix only counts in `Settings::THINKING_LEVELS`;
+malformed refs and registry misses reject LOUDLY (naming role, raw ref,
+parsed provider/id, and every valid catalog choice) BEFORE any file write or
+spawn; an EMPTY/error catalog never validates (the I78
+never-validate-empty law); the fallback composition (suffix beats thinking
+key) is pinned.
+
+## AC5 — the compaction carry (the recorded reduction removed)
+
+`Compaction.summarization_prompt(..., custom_instructions:)` appends EXACTLY
+`"\n\nAdditional focus: " + custom_instructions` when present and is
+byte-identical to today when nil (the base compaction pins green unchanged);
+`Agent::Loop#compact(custom_instructions: nil)` threads through
+`run_compaction` → `summarize`; `architect_compact` while driving schedules
+the pending compaction (single-slot ivar) with the playbook as custom
+instructions, performed at the EXISTING post-run compaction point on the
+reactor fiber (reason `:manual`, then cleared); outside driver mode it
+schedules a plain compaction; both of pi's result texts byte-carried; the
+stale commands.rb reduction comment is amended (the one declared comment
+line).
+
+## AC6 — the builder guard (the tool_call permission gate)
+
+With the module ON and the session cwd a lane worktree
+(`<space>/build/<id>-<lane>/wt`): a bash tool call whose command segments
+invoke a frozen git-write verb (the 20-verb set; `-C`/`-c` value-flags
+skipped; segments split at newline/`||`/`&&`/`;`/`|`; never substring-match)
+is BLOCKED with reason `architect builder guard: <pi's denial text ported
+verbatim>`; git READS pass; non-bash tools untouched; outside a lane
+worktree nothing blocks. With the module OFF, no handler exists (the
+registry unwrapped — today's bytes).
+
+## AC7 — the toy live-fire proves the parity mechanics
+
+The `/live/` pins (self-contained helpers, real `bin/tart -p` children, real
+Manager + SupervisorChannel + wake bridge over MockLLMServer): the full arc
+of A-Law 11 — playbook-as-result + role files on disk (no `.pi/`), a real
+spec child completing, the completion notify + wake landing the driver's
+next request, the builder→judge chain tended the same way, ONE staged
+escalation round-trip (child `contact_supervisor` need_decision → surfaced
+byte-pinned strings in the driver's request → reply via the subagent reply
+action on the LEAF request id → child completes), and the
+`architect_compact` carry observed in the captured summarization request
+(`\n\nAdditional focus: ` + playbook). Zero sleep-poll assertions where the
+reference idiom shows how; every child reaped; every run dir terminal.
+
+## AC8 — the env audit is measured and recorded
+
+The lane report carries `## Environment audit` with: the hermetic pin's
+evidence (staged SSH_AUTH_SOCK + mise-shaped PATH flow verbatim through the
+bash tool's composed child env post-scrub), the LIVE pty measurement's raw
+output (real interactively-launched tart 0.2.1, staged env, bash-tool child
+env captured), the subagent closed-env fact (no SSH_AUTH_SOCK in the I48
+pick list — cited, with the loop-need assessment), and the explicit
+clean/broken verdict. IF broken (parent had it, child did not): the cure
+lands in-lane at the child-env seam (`lib/tart/child_env.rb` /
+`lib/tart/tools/bash.rb` — the touch set's conditional arm) with its own
+pins. IF clean: one recorded paragraph closes it.
+
+## AC9 — the measured bar (lane `driver-mode`)
+
+Suite green at the lane tree with runs STRICTLY > 1547, 0F/0E, exactly 5
+skips, at the exact gate command; the new module pins standalone green
+(runs ≥ 15, 0F/0E) and the `/live/` family standalone green (runs ≥ 2,
+0F/0E); scope: every changed tracked path inside the frozen touch set (the
+conditional files allowed only under the AC8 cure arm); seams-frozen: the
+wake-rail region sha256 `69fc1a57f176ac57b9a75d17edb4731dcb53c2c3a0a22236b8171b6772fbf0d4`
+and wake_bridge.rb sha256 `1f8c67a9c239c77a0f2849cb436bd7f5cab67a622f958b115846b145930768fc`
+EXACT, and `git diff --name-only 531f4f5… -- <frozen list>` EMPTY (frozen
+list in the gate; hooks.rb, manager.rb, supervisor.rb, profiles.rb,
+subagents.rb, session.rb, session_sink.rb, subagent.rb, edit.rb, memory.rb,
+herdr.rb, render/, core/).
+
+## AC10 — looplog reads tart run records (lane `looplog-records`)
+
+`architect looplog` (follow + `--list`) discovers, from BOTH tart roots, with
+the existing pi roots byte-unchanged: run records (subagents home;
+status.json-parsed; space-cwd-filtered; transcript = newest
+`sessions/**/*.jsonl`; identity/task/clip per B-Law 2) and session records
+(tart sessions root, space slug dir; `"(session)"` label; header-cwd; first
+user line as task). Rendering is SHARED (the adapter of B-Law 4): the
+`--list` row format, active ●/stale · window, lane tags via `tag_label`,
+follow adoption/drain/stamps/replay — same laws for tart records as pi. The
+CLI live smoke renders both tart row kinds from staged roots via the
+`TART_SESSIONS_DIR`/`TART_SUBAGENTS_HOME` overrides. New pins ≥ 4 in
+`test/looplog_test.rb` (fixtures transcribed from REAL run-dir transcripts;
+the lane report names the source runs).
+
+## AC11 — no regression on pi-record behavior (lane `looplog-records`)
+
+The six existing looplog tests pass UNMODIFIED (byte-stable pi discovery
+path; the two pi fixtures byte-frozen — `git diff` empty on
+`test/fixtures/looplog/records.jsonl` + `render.expected`); with no tart
+roots present, `--list` output is byte-identical to today's for the same pi
+corpus; no new gem dependencies; `loop_cost.rb` and the dispatch surface
+UNTOUCHED (git-diff-empty vs base).
+
+## AC12 — the forensic grounding recorded + the measured bar (lane `looplog-records`)
+
+The lane report carries `## Looplog record-law grounding` (B-Law 6: the
+not-reproduced oddity with exact commands + head rows; the record-law
+statement for both harnesses; the cost-out-of-scope boundary note). Suite
+green at the lane tree: `bundle exec rake test`, runs STRICTLY > 708, 0F/0E,
+0 skips; `test/looplog_test.rb` standalone green (runs ≥ 8); scope: every
+changed path inside the frozen touch set.
 
 ```gates
-# Each gate backs one prose AC above. Remove the comment markers to activate.
-# `cmd` paths resolve against the REPO TREE; `cwd` is relative to the SPACE
-# ROOT. The judge-time remap is asymmetric: a `cwd` under repos/<repo> is
-# remapped into the lane worktree, one outside it passes through unchanged.
-# End a multi-step `cmd` with `echo SENTINEL` + `stdout_match`: /bin/sh (the
-# gate runner's shell) has no `set -e`, so an early branch can exit 0 — the
-# sentinel proves the command reached its end.
-# Draft, then run `architect rehearse loop-parity` — before the freeze, while
-# a bad gate still costs nothing.
-# - id: suite-green        # unique slug within the iteration (required)
-#   ac: AC1                # which prose AC this gate backs (required)
-#   cwd: repos/my-repo     # run dir, space-root-relative (optional)
-#   cmd: |-                # block style by default — a plain scalar breaks on `: `
-#     bundle exec rake test && echo SUITE_OK
-#   expect:                # at least one of: exit_code, stdout_match, threshold
-#     exit_code: 0
-#     stdout_match: SUITE_OK
+---
+# I95 gate battery — bespoke, 10 gates, era prefix t95 (mktemp-only scratch;
+# no repo-local gate residue). Base literals frozen from this session's
+# measurements at the space checkouts (both AT their bases). /bin/sh: no
+# set -e — every leg chains its own exit; every gate ends in a sentinel echo
+# + stdout_match. Judge-time remap: cwd repos/tart / repos/space-architect →
+# the lane worktree. Arm semantics per the preamble: content-conditional
+# deliverable legs vs absent arms; the sentinel carries the arm. NEVER nohup.
+- id: suite
+  ac: AC9
+  cwd: repos/tart
+  cmd: |-
+    # Base arm (no module test file): exactly 1547. Lane arm: strictly > 1547.
+    # 0F/0E and EXACTLY 5 skips in both arms (the module adds zero skips).
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec rake 2>&1); ec=$?
+    echo "$out" | tail -3
+    [ "$ec" -eq 0 ] || { echo "FAIL suite: rake ec=$ec"; exit 1; }
+    runs=$(echo "$out" | grep -o '[0-9]* runs, ' | head -1 | grep -o '^[0-9]*')
+    if [ -f test/architect_loop_test.rb ]; then
+      [ "$runs" -gt 1547 ] || { echo "FAIL suite: runs=$runs not > 1547 base"; exit 1; }
+    else
+      [ "$runs" -eq 1547 ] || { echo "FAIL suite: base runs=$runs want 1547"; exit 1; }
+    fi
+    echo "$out" | grep -q "0 failures, 0 errors, 5 skips" || { echo "FAIL suite: F/E/S drift"; exit 1; }
+    echo SUITE_OK
+  expect:
+    exit_code: 0
+    stdout_match: SUITE_OK
+- id: module-units
+  ac: AC9
+  cwd: repos/tart
+  cmd: |-
+    # Present arm: the module's public surface pinned standalone. Absent arm:
+    # the disjointness sentinel (the base greps of the declared-RED evidence).
+    if [ -f test/architect_loop_test.rb ]; then
+      out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest test/architect_loop_test.rb 2>&1); ec=$?
+      echo "$out" | tail -2
+      [ "$ec" -eq 0 ] || { echo "FAIL module-units: ec=$ec"; exit 1; }
+      runs=$(echo "$out" | grep -o '[0-9]* runs, ' | head -1 | grep -o '^[0-9]*')
+      [ "${runs:-0}" -ge 15 ] || { echo "FAIL module-units: runs=$runs < 15 (hollow guard)"; exit 1; }
+      echo MODULE_UNITS_OK
+    else
+      [ "$(grep -c 'register_command("loop"' bin/tart lib/tart/*.rb 2>/dev/null | awk -F: '{s+=$2} END {print s+0}')" -eq 0 ] || { echo "FAIL module-units absent-arm: /loop register site exists without the module"; exit 1; }
+      [ "$(ls lib/tart/tools/ | grep -c architect)" -eq 0 ] || { echo "FAIL module-units absent-arm: architect tool file exists"; exit 1; }
+      [ "$(grep -c custom_instructions lib/tart/compaction.rb lib/tart/agent/loop.rb | awk -F: '{s+=$2} END {print s+0}')" -eq 0 ] || { echo "FAIL module-units absent-arm: customInstructions seam exists"; exit 1; }
+      echo "MODULE_UNITS_OK arm=absent-disjoint"
+    fi
+  expect:
+    exit_code: 0
+    stdout_match: MODULE_UNITS_OK
+- id: live-fire
+  ac: AC7
+  cwd: repos/tart
+  cmd: |-
+    # Present arm: the /live/ family standalone. Absent arm: disjointness.
+    if [ -f test/architect_loop_test.rb ]; then
+      out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest test/architect_loop_test.rb --name "/live/" 2>&1); ec=$?
+      echo "$out" | tail -2
+      [ "$ec" -eq 0 ] || { echo "FAIL live-fire: ec=$ec"; exit 1; }
+      runs=$(echo "$out" | grep -o '[0-9]* runs, ' | head -1 | grep -o '^[0-9]*')
+      [ "${runs:-0}" -ge 2 ] || { echo "FAIL live-fire: runs=$runs < 2"; exit 1; }
+      echo LIVE_FIRE_OK
+    else
+      echo "LIVE_FIRE_OK arm=absent-disjoint"
+    fi
+  expect:
+    exit_code: 0
+    stdout_match: LIVE_FIRE_OK
+- id: scope
+  ac: AC9
+  cwd: repos/tart
+  cmd: |-
+    # Every changed tracked path inside the frozen touch set. Lane branches
+    # get the lane list; foreign/integration trees the union. The ^t[0-9]
+    # exemption is the standing gate-scratch idiom (I82/I90 carry-in); the
+    # Gemfile.lock exemption at NON-lane branches is the owner's standing
+    # local modification (declared in the plan; lane trees are clean).
+    branch=$(git rev-parse --abbrev-ref HEAD)
+    case "$branch" in
+      lane/*driver-mode)
+        allow='^(lib/tart/architect_loop\.rb|lib/tart/tools/architect_loop\.rb|lib/tart/tools/architect_compact\.rb|test/architect_loop_test\.rb|bin/tart|lib/tart/agent/loop\.rb|lib/tart/compaction\.rb|lib/tart/commands\.rb|lib/tart/child_env\.rb|lib/tart/tools/bash\.rb)$' ;;
+      *)
+        allow='^(lib/tart/architect_loop\.rb|lib/tart/tools/architect_loop\.rb|lib/tart/tools/architect_compact\.rb|test/architect_loop_test\.rb|bin/tart|lib/tart/agent/loop\.rb|lib/tart/compaction\.rb|lib/tart/commands\.rb|lib/tart/child_env\.rb|lib/tart/tools/bash\.rb|Gemfile\.lock)$' ;;
+    esac
+    bad=$(git status --porcelain | awk '{print $NF}' | grep -v '^t[0-9]' | while read -r p; do
+      [ -n "$p" ] || continue
+      case "$p" in
+        build/*) continue ;;
+      esac
+      case "$branch" in lane/*) ;; *) [ "$p" = "Gemfile.lock" ] && continue ;; esac
+      echo "$p" | grep -Eq "$allow" || echo "$p"
+    done)
+    [ -z "$bad" ] || { echo "FAIL scope: out-of-bounds: $bad"; exit 1; }
+    echo SCOPE_OK
+  expect:
+    exit_code: 0
+    stdout_match: SCOPE_OK
+- id: seams-frozen
+  ac: AC9
+  cwd: repos/tart
+  cmd: |-
+    # The I94 wake rail region + wake_bridge.rb byte-frozen (shas measured at
+    # 531f4f5 this session); the frozen-path diff empty vs base (hooks.rb,
+    # subagents core files, session/sink/edit/memory/herdr, render/, core/ —
+    # the do-not-change list, gate-enforced).
+    rail=$(sed -n '/# I48: the subagents completion wake arrives as a synthetic Proc/,/^        end$/p' bin/tart | shasum -a 256 | awk '{print $1}')
+    [ "$rail" = "69fc1a57f176ac57b9a75d17edb4731dcb53c2c3a0a22236b8171b6772fbf0d4" ] || { echo "FAIL seams-frozen: rail sha=$rail"; exit 1; }
+    wb=$(shasum -a 256 lib/tart/subagents/wake_bridge.rb | awk '{print $1}')
+    [ "$wb" = "1f8c67a9c239c77a0f2849cb436bd7f5cab67a622f958b115846b145930768fc" ] || { echo "FAIL seams-frozen: wake_bridge sha=$wb"; exit 1; }
+    moved=$(git diff --name-only 531f4f5983fad0df70c6f8a32611749d322ff7f0 -- lib/tart/hooks.rb lib/tart/subagents.rb lib/tart/subagents/manager.rb lib/tart/subagents/supervisor.rb lib/tart/subagents/profiles.rb lib/tart/subagents/wake_bridge.rb lib/tart/agent/session.rb lib/tart/session_sink.rb lib/tart/tools/subagent.rb lib/tart/tools/edit.rb lib/tart/memory.rb lib/tart/herdr.rb lib/tart/render lib/tart/core lib/tart/tools/registry.rb 2>/dev/null)
+    [ -z "$moved" ] || { echo "FAIL seams-frozen: moved frozen paths: $moved"; exit 1; }
+    echo SEAMS_FROZEN_OK
+  expect:
+    exit_code: 0
+    stdout_match: SEAMS_FROZEN_OK
+- id: gem-suite
+  ac: AC12
+  cwd: repos/space-architect
+  cmd: |-
+    # Base arm (looplog.rb untouched vs base): exactly 708. Lane arm: > 708.
+    out=$(bundle exec rake test 2>&1); ec=$?
+    echo "$out" | tail -3
+    [ "$ec" -eq 0 ] || { echo "FAIL gem-suite: rake ec=$ec"; exit 1; }
+    runs=$(echo "$out" | grep -o '[0-9]* runs, ' | head -1 | grep -o '^[0-9]*')
+    if git diff --quiet 2cd5979e45585a0ffd83ca5b0f090fa34f8f0cd9 -- lib/space_architect/looplog.rb; then
+      [ "$runs" -eq 708 ] || { echo "FAIL gem-suite: base runs=$runs want 708"; exit 1; }
+    else
+      [ "$runs" -gt 708 ] || { echo "FAIL gem-suite: runs=$runs not > 708 base"; exit 1; }
+    fi
+    echo "$out" | grep -q "0 failures, 0 errors, 0 skips" || { echo "FAIL gem-suite: F/E/S drift"; exit 1; }
+    echo GEM_SUITE_OK
+  expect:
+    exit_code: 0
+    stdout_match: GEM_SUITE_OK
+- id: looplog-units
+  ac: AC10
+  cwd: repos/space-architect
+  cmd: |-
+    # Present arm: looplog standalone green with new pins (>= 8 runs) and the
+    # pi fixtures byte-frozen. Absent arm: disjointness greps.
+    if git diff --quiet 2cd5979e45585a0ffd83ca5b0f090fa34f8f0cd9 -- lib/space_architect/looplog.rb; then
+      [ "$(grep -c 'TART_' lib/space_architect/looplog.rb)" -eq 0 ] || { echo "FAIL looplog-units absent-arm: TART_ root exists without the lane"; exit 1; }
+      echo "LOOPLOG_UNITS_OK arm=absent-disjoint"
+    else
+      out=$(bundle exec ruby -Itest test/looplog_test.rb 2>&1); ec=$?
+      echo "$out" | tail -2
+      [ "$ec" -eq 0 ] || { echo "FAIL looplog-units: ec=$ec"; exit 1; }
+      runs=$(echo "$out" | grep -o '[0-9]* runs, ' | head -1 | grep -o '^[0-9]*')
+      [ "${runs:-0}" -ge 8 ] || { echo "FAIL looplog-units: runs=$runs < 8"; exit 1; }
+      git diff --quiet 2cd5979e45585a0ffd83ca5b0f090fa34f8f0cd9 -- test/fixtures/looplog/records.jsonl test/fixtures/looplog/render.expected || { echo "FAIL looplog-units: pi fixtures moved"; exit 1; }
+      echo LOOPLOG_UNITS_OK
+    fi
+  expect:
+    exit_code: 0
+    stdout_match: LOOPLOG_UNITS_OK
+- id: looplog-cli
+  ac: AC10
+  cwd: repos/space-architect
+  cmd: |-
+    # Present arm: staged tart roots + a staged space; the list entry the CLI
+    # calls renders BOTH tart row kinds (module-level, StringIO — no TTY, no
+    # CLI arg plumbing: the property is the row law, not the wiring).
+    # Absent arm: disjointness.
+    if git diff --quiet 2cd5979e45585a0ffd83ca5b0f090fa34f8f0cd9 -- lib/space_architect/looplog.rb; then
+      echo "LOOPLOG_CLI_OK arm=absent-disjoint"
+    else
+      T=$(mktemp -d /tmp/t95cli.XXXXXX)
+      RID=aaaa1111-2222-3333-4444-555566667777
+      mkdir -p "$T/space" "$T/subs/$RID/sessions/slugx" "$T/sess/-$(printf '%s/space' "$T" | tr '/' '-')--"
+      : > "$T/space/space.yaml"
+      # a tart run record: status.json (cwd = the staged space) + a child transcript
+      printf '{"id":"%s","agent":"architect-spec","task":"Spec the toy iteration\\nline two","state":"completed","cwd":"%s/space"}\n' "$RID" "$T" > "$T/subs/$RID/status.json"
+      printf '{"type":"session","version":3,"id":"c1","timestamp":"2026-11-14T00:00:00.000Z","cwd":"%s/space"}\n' "$T" > "$T/subs/$RID/sessions/slugx/t.jsonl"
+      printf '{"type":"message","id":"m1","parentId":null,"timestamp":"2026-11-14T00:00:01.000Z","message":{"role":"user","content":"Spec the toy iteration"}}\n' >> "$T/subs/$RID/sessions/slugx/t.jsonl"
+      printf '{"type":"message","id":"m2","parentId":"m1","timestamp":"2026-11-14T00:00:02.000Z","message":{"role":"assistant","content":"done","output_tokens":7,"finish_reason":"stop"}}\n' >> "$T/subs/$RID/sessions/slugx/t.jsonl"
+      # a tart session record under the space slug
+      cp "$T/subs/$RID/sessions/slugx/t.jsonl" "$T/sess/-$(printf '%s/space' "$T" | tr '/' '-')--/s1.jsonl"
+      out=$(TART_SESSIONS_DIR="$T/sess" TART_SUBAGENTS_HOME="$T/subs" bundle exec ruby -Ilib -e 'require "space_architect/looplog"; require "stringio"; s=StringIO.new; Space::Architect::Looplog.list(space: ARGV[0], io: s, env: ENV); print s.string' "$T/space" 2>&1); ec=$?
+      echo "$out"
+      [ "$ec" -eq 0 ] || { echo "FAIL looplog-cli: ec=$ec"; exit 1; }
+      echo "$out" | grep -q "architect-spec" || { echo "FAIL looplog-cli: no run-record row"; exit 1; }
+      echo "$out" | grep -q "(session)" || { echo "FAIL looplog-cli: no session row"; exit 1; }
+      echo "$out" | grep -q "Spec the toy iteration" || { echo "FAIL looplog-cli: no task clip"; exit 1; }
+      rm -rf "$T"
+      echo LOOPLOG_CLI_OK
+    fi
+  expect:
+    exit_code: 0
+    stdout_match: LOOPLOG_CLI_OK
+- id: gem-scope
+  ac: AC12
+  cwd: repos/space-architect
+  cmd: |-
+    # Every changed tracked path inside the frozen lane B touch set.
+    branch=$(git rev-parse --abbrev-ref HEAD)
+    case "$branch" in
+      lane/*looplog-records)
+        allow='^(lib/space_architect/looplog\.rb|test/looplog_test\.rb|test/fixtures/looplog/)$' ;;
+      *)
+        allow='^(lib/space_architect/looplog\.rb|test/looplog_test\.rb|test/fixtures/looplog/|Gemfile\.lock)$' ;;
+    esac
+    bad=$(git status --porcelain | awk '{print $NF}' | grep -v '^t[0-9]' | while read -r p; do
+      [ -n "$p" ] || continue
+      case "$p" in
+        build/*) continue ;;
+      esac
+      case "$branch" in lane/*) ;; *) [ "$p" = "Gemfile.lock" ] && continue ;; esac
+      echo "$p" | grep -Eq "$allow" || echo "$p"
+    done)
+    [ -z "$bad" ] || { echo "FAIL gem-scope: out-of-bounds: $bad"; exit 1; }
+    echo GEM_SCOPE_OK
+  expect:
+    exit_code: 0
+    stdout_match: GEM_SCOPE_OK
+- id: gem-no-regression
+  ac: AC11
+  cwd: repos/space-architect
+  cmd: |-
+    # loop_cost.rb and the dispatch surface byte-untouched vs base; the pi
+    # fixtures byte-frozen (duplicated here so AC11 is independently judgeable
+    # without the units gate's present arm).
+    moved=$(git diff --name-only 2cd5979e45585a0ffd83ca5b0f090fa34f8f0cd9 -- lib/space_architect/loop_cost.rb lib/space_architect/pi lib/space_architect/dispatch* test/dispatch_detach_test.rb test/dispatch_liveness_test.rb test/fixtures/looplog/records.jsonl test/fixtures/looplog/render.expected 2>/dev/null)
+    [ -z "$moved" ] || { echo "FAIL gem-no-regression: moved: $moved"; exit 1; }
+    echo GEM_NO_REGRESSION_OK
+  expect:
+    exit_code: 0
+    stdout_match: GEM_NO_REGRESSION_OK
 ```
+
+## Judge guidance
+
+- AC1–AC9 at the `driver-mode` lane tree; AC10–AC12 at the `looplog-records`
+  lane tree; both suite gates re-run at the integrated branches (tart runs
+  strictly > 1547; gem strictly > 708; 0F/0E).
+- The frozen-string audit: the lane report's deviation table itemizes every
+  user-visible string the module emits, each marked carried-verbatim (with the
+  architect-loop.ts/builder-guard.ts line cite) or new-minted-tart (with its
+  pin).
+- Grounds OQ 1 (compact scheduling deviation), OQ 2 (BRIEF §6 cite-only),
+  OQ 3 (the `(session)` arm breadth), OQ 4 (the env-audit cure arm) are
+  judge rulings, recorded in the Verdict.
+- The one legitimate `Gemfile.lock` movement on a tart lane tree is the
+  standing bundler self-checksum heal class (I85/I86) — itemize-and-defend +
+  integrate under `--accept-bounds` with the reason recorded; never silent.
+  Any OTHER Gemfile.lock movement is a scope violation.
 
 ## Builder Prompt
 
