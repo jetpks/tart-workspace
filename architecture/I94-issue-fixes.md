@@ -1245,6 +1245,287 @@ Vector: **8 GREEN / 0 RED**. Full-suite assertion count sits in the standing dyn
 
 STATUS: COMPLETE
 
+### wake-wiring
+
+# I94 issue-fixes — lane `wake-wiring` — Builder Report
+
+## STATUS: COMPLETE_WITH_CONCERNS
+
+Concerns (non-blocking, declared in PHASE 0 below):
+1. W-pin 3's staging phrase ("a staged terminal async run (the box-test
+   staging idiom …)… The reaper's notify fires") conflicts with the code's
+   notify facts: the reaper legs never notify. Shipped through the real
+   owned-async settle path instead (details in PHASE 0 item 1). Every other
+   pin property, all four W-laws, the touch set, and the battery are met
+   verbatim.
+2. W5 reaches the private `surface` synchronously (`channel.send(:surface,
+   request)`) for a deterministic warn capture — a declared harness choice
+   (PHASE 0 item 2); the real scan→surface thread path is proven separately
+   by W4.
+
+## PHASE 0 declarations (made BEFORE building; checked, not silent)
+
+Checked before building: `bin/tart` :423/:458/:576-583 (session block param
+in scope at :458; rail region present), `lib/tart/subagents.rb`
+(KernelBridge already lives there — the seam composes it, not a duplicate),
+`lib/tart/subagents/supervisor.rb` :360-368 (surface, `private` at :268),
+`lib/tart/subagents/manager.rb` :1085-1097 (kick_wake + the parity string,
+byte-frozen reference), `lib/tart/tui.rb` :290 (`Session#push_event` →
+`RatatuiRuby::SyntheticEvents.push`, thread-safe), `lib/tart/core/loop.rb`
+(event-only `run`, `async` reactor-context-only, `drain_synthetic` each
+frame), `lib/tart/core/poller.rb` :62 (pushes `:wake` when synthetics
+pending), `lib/tart/agent/loop.rb` :245 (`wake` drains `pending_next_turn`
+as the opening turn, no-ops in-run), test idioms (`ScriptedSession` in
+test/test_helper.rb, `MockLLMServer`/`TestChat` in test/support/
+mock_llm_server.rb, the intercom round-trip parent-loop form, the box
+staging + Thread.new-grep idioms), base suite literal 1535/0F/0E/5S.
+
+1. **W-pin 3's "reaper's notify" does not exist in the code (declared,
+   resolved).** The reaper legs (`reap_run`/`adopt_terminal_disk`/
+   `reap_from_result`/`reap_dead_repair`, driven by `box_sweep`/`sweep_home`)
+   converge adopted runs DISK-ONLY and never notify — the frozen Law says
+   "the adopter never speaks for a run it did not spawn"
+   (manager.rb:729-731), and `notify_completion` fires only inside
+   `settle_run` under `record[:owned] && record[:async]` (manager.rb:717).
+   A purely box-test-staged (adopted) run therefore cannot produce the
+   pin's declared property — "the mock server captures a NEW request
+   carrying the `subagent-notify` content" — without violating the
+   no-mocks bar (e.g. `send(:notify_completion)` on a synthetic record).
+   RESOLUTION SHIPPED: the notify is driven through the REAL owned-async
+   settle path (the intercom round-trip real-child idiom: a real
+   `bin/tart -p` child against the MockLLMServer; the Manager's watcher
+   settles it → notify_completion → kick_wake). That run's disk lifecycle
+   IS literally "status.json running + a live pid + result.json" (the
+   spawn writes status.json running with the live child pid; the settle
+   writes result.json before the terminal flip — the exact sequence the
+   phrase describes). Every object in the pin stays REAL (Manager,
+   watcher, ferry, kernel, rail, parent loop); no sanctioned-double
+   boundary is crossed.
+2. **W5 drives `surface` synchronously via `channel.send(:surface,
+   request)` (declared).** On the real poll thread the warn fires
+   microseconds after the queue registration — an assert_output window
+   closed on `channel.pending.any?` is a timing bet, exactly the I88 class
+   this repo cured. The pin's unit is the rescue body itself; the
+   synchronous call is deterministic. The house already reaches privates
+   in wiring pins (`chat.send(:subagent_box_rows)`,
+   `manager.instance_variable_set(:@kernel, bridge)` — subagent_box_test).
+   The REAL scan→surface thread path is exercised by W4.
+3. **The rail's else arm in the W3/W4 harness records instead of calling a
+   surface (declared).** bin/tart's frozen rail routes non-wake events to
+   `surface.on_event`; no surface exists headless. The harness transcribes
+   the frozen Proc + :synthetic arm byte-shape and appends else-arm
+   arrivals to an asserted-empty array — which doubles as the
+   zero-native-events proof at the rail itself. The rail REGION in bin/tart
+   is untouched (sha proof below).
+4. **W1's frozen block in the contract is indented 2 spaces (markdown list
+   item); the shipped file is the de-indented content.** Mechanical check:
+   the spec's fenced block with the common 2-space prefix stripped ==
+   `lib/tart/subagents/wake_bridge.rb` byte-for-byte (518 bytes, true).
+5. No other disagreements. The touch set, the ONE require line, the warn
+   parity string, the 6 pin names, the 1535→1541 growth, W6's by-design
+   print mode, and every boundary were verified against the actual source
+   and honored exactly.
+
+## THE DIFF ITEMIZED (old bytes → new bytes per hunk, law cited)
+
+Four repo paths changed, one added file, one added test. `git diff --stat`:
+`bin/tart | 2 +-; lib/tart/subagents.rb | 1 +; lib/tart/subagents/supervisor.rb
+| 4 ++--; 3 files changed, 4 insertions(+), 3 deletions(-)` plus two
+untracked files. Work stays UNCOMMITTED (git status shows 3 modified + 2
+untracked; branch `lane/I94-issue-fixes-wake-wiring`).
+
+### Hunk 1 — bin/tart :458 (W2 — the boot wiring swap)
+
+```diff
+           subagents_manager = Subagents.register(hooks:,
+-            kernel: Subagents::KernelBridge.new(->(block) { TUI.push_event(block) }),
++            kernel: Subagents.wake_bridge(session),
+             agent: -> { surface.agent }, cwd: workdir, env: ENV, identity:)
+```
+
+ONE line. The `session` block param (bin/tart :423, `TUI.run … do |session|`)
+is in scope. NOTHING else in bin/tart moved: the `kernel.on_event` rail
+(:576-583) is byte-identical — region sha256
+`69fc1a57f176ac57b9a75d17edb4731dcb53d2c3a0a22236b8171b6772fbf0d4` measured
+post-change (matches the frozen pin). `TUI.push_event` appears NOWHERE in
+bin/tart or lib/ after the swap (`grep -rn "TUI\.push_event" bin/tart lib`
+→ 0 hits).
+
+### Hunk 2 — lib/tart/subagents.rb (W2 — EXACTLY ONE added line)
+
+```diff
+ require_relative "subagents/supervisor"
++require_relative "subagents/wake_bridge"
+ require_relative "subagents/workflows"
+```
+
+ONE line, inserted in the sorted require block between supervisor and
+workflows. No other byte in the file moved.
+
+### Hunk 3 — lib/tart/subagents/supervisor.rb :364-368 (W3 — warn parity)
+
+```diff
+         @kernel.async { loop_for_wake&.wake }
+-      rescue StandardError
+-        nil
++      rescue StandardError => e
++        warn "subagents: supervisor wake failed: #{e.message}"
+       end
+```
+
+The rescue body gains exactly the frozen warn string (parity with
+Manager#kick_wake's `"subagents: completion wake failed: #{e.message}"`,
+manager.rb :1093 — manager.rb itself byte-untouched, proven by the
+stays-intact gate). `send_next_turn` still queues the ask BEFORE the wake
+attempt; `return unless @kernel` is byte-untouched; NOTHING else in the
+file moves.
+
+### Hunk 4 — NEW lib/tart/subagents/wake_bridge.rb (W1 — the seam, frozen shape)
+
+Byte-exact per the contract's W1 block (de-indented; mechanical
+byte-comparison true). Full content:
+
+```ruby
+# frozen_string_literal: true
+
+module Tart
+  module Subagents
+    # The interactive wake ferry (I48 §2.6): Manager/Supervisor kicks
+    # cross onto the reactor through the TUI session's synthetic-event
+    # channel — the block rides as a synthetic Proc and the boot's
+    # kernel.on_event rail asyncs it. Session#push_event is
+    # thread-safe; the rail no-ops the kick when a run is in flight.
+    def self.wake_bridge(session)
+      KernelBridge.new(->(block) { session.push_event(block) })
+    end
+  end
+end
+```
+
+`KernelBridge` itself is pre-existing (lib/tart/subagents.rb) — the seam
+composes it; no duplication, no other change.
+
+### Hunk 5 — NEW test/subagents_wake_wiring_test.rb (W-pins 1–6)
+
+EXACTLY the 6 named pins, hermetic, self-contained helpers (ScriptedSession
++ MockLLMServer + TestChat; the intercom fake_run/stage_request/
+wait_terminal idioms; the box Thread.new-grep idiom; ZERO native events
+pushed in W3/W4). 339 lines. No 7th pin; nothing deleted or renamed
+anywhere (0 → the full suite confirms: 1535 base + 6 = 1541).
+
+## SEMANTICS AS SHIPPED — the zero-keypress wiring trace, end to end
+
+Completion notify (W3):
+
+1. `Subagents::Manager.new(…, kernel: Subagents.wake_bridge(session),
+   agent: -> { parent })` — the REAL ferry (a `KernelBridge` whose
+   `#async(&block)` calls `session.push_event(block)`; the ScriptedSession
+   double's `push_event` is the same seam `TUI::Session#push_event` is at
+   bin/tart time) — `spawn_run(agent: "worker", …, async: true)` boots a
+   REAL `bin/tart -p` child (status.json running + live pid).
+2. The child completes; the Manager's watcher thread (`watch_loop`) observes
+   the exit and calls `settle_run` → `notify_completion` (owned && async):
+   `hooks.send_next_turn(custom_type: "subagent-notify", …)` QUEUES the
+   notify, then `kick_wake` → `@kernel.async { loop_for_wake&.wake }`.
+3. The bridge pushes that block onto the session's synthetic queue
+   (`KernelBridge#async` → `session.push_event(block)` — the fix's exact
+   hop; at base this line raised NoMethodError on the never-existed
+   `TUI.push_event` class method and died in kick_wake's rescue).
+4. The REAL `Core::Loop` (event-only mode on a background thread) drains
+   the synthetic channel each frame (`frame_loop` →
+   `session.drain_synthetic { |event| process(event, :synthetic) }`).
+5. `process(event, :synthetic)` dispatches to the rail — the frozen
+   contract transcribed byte-shape from bin/tart :576-583:
+   `if event.is_a?(Proc) && source == :synthetic then kernel.async(&event)`.
+6. On the reactor, the block runs `parent.wake` — the REAL
+   `Agent::Loop#wake`: `pending_next_turn` (the notify) drains as the
+   turn's opening messages (`drain_next_turn_messages` — user-role wire
+   text), and the run POSTs to the mock server.
+7. The mock captures that NEW request: a user-role message carrying
+   "Background task completed: **worker**" + the child's output preview.
+   ZERO keypress: `session.events` (the NATIVE queue) stays empty and the
+   rail's else arm never fired — both asserted.
+
+Supervisor ask (W4): a staged request file (`<run>/control/
+supervisor-requests/<id>.json`) → the REAL SupervisorChannel's 0.25s scan →
+`surface(request)`: `hooks.send_next_turn(REQUEST_CUSTOM_TYPE, …)` queues
+the ask, then `@kernel.async { loop_for_wake&.wake }` → steps 3–7 with the
+ask content ("Subagent needs a supervisor decision." + the
+`reply_to` hint + the live-guidance tail) reaching the wire as user-role
+text; the ask stays registered in `channel.pending` for the reply path.
+Zero native events, else arm empty.
+
+## THE PINS (name, property, why deterministic)
+
+File: `test/subagents_wake_wiring_test.rb` — 6 runs, 144 assertions, 0F/0E
+(green 3 consecutive runs; measured ~2.0 s).
+
+| # | Pin | Property | Why deterministic |
+|---|-----|----------|-------------------|
+| W1 | `test_the_wake_ferry_lands_blocks_in_the_session_synthetic_queue` | `Subagents.wake_bridge(session)` returns the real `KernelBridge`; one `bridge.async { }` kick lands EXACTLY the kicked Proc (identity, `assert_same`) in the session's synthetic queue | No threads, no timing: the queue is a mutexed Queue, the drain is synchronous; `assert_same` proves verbatim carriage, no injected push |
+| W2 | `test_bin_tart_wires_the_session_ferry_not_the_missing_class_method` | bin/tart matches `/Subagents\.wake_bridge\(session\)/` and, tree-wide (bin/tart + every lib/**/*.rb), no file contains `TUI.push_event` | Pure file reads (the box test's Thread.new-grep idiom) — no runtime behavior involved |
+| W3 | `test_a_completion_notify_opens_a_parent_turn_with_zero_keypress` | Real owned async child → watcher settle → notify queued → kick_wake → REAL ferry → session synthetic queue → real `Core::Loop` drain → frozen rail arm → reactor `parent.wake` → NEW mock-server request whose user-role message carries `Background task completed: **worker**` + the child's output preview; native queue empty; rail else-arm empty | Causally ordered: the child's request strictly precedes the notify (the notify derives from the child's settle), so the blind script shift is safe; every await is a bounded deadline poll (5–40 s) on observable facts (terminal state, captured request); wake must be causally AFTER the drain, so the drained-queue assertion cannot race |
+| W4 | `test_a_supervisor_ask_opens_a_parent_turn_with_zero_keypress` | The same rail, driven by a STAGED supervisor request file through the real channel scan → surface; the wake turn carries the ask as user-role wire text (heading + `reply_to` hint + live-guidance tail, the intercom round-trip shape); the ask stays registered; zero native events | The channel poll (0.25 s) surfaces the staged file within bounded polls; the single scripted response serves the single causal request; all waits deadline-bounded on observables |
+| W5 | `test_surface_warns_on_wake_failure_and_keeps_the_ask` | The rescue warns exactly `subagents: supervisor wake failed: boom` (assert_output(nil, /…/) on stderr) and the ask — queued BEFORE the wake attempt — is on `pending_next_turn` afterwards (custom_type, display true, content) | Synchronous `channel.send(:surface, request)` with the sanctioned raising-kernel double: no threads, no timing; the warn and the queue state are both observed after the call returns |
+| W6 | `test_print_mode_nil_kernel_never_wakes_and_never_warns` | channel + manager with `kernel: nil` (print mode): surface/kick paths raise nothing, NOTHING on either stream (capture_io exact-empty), and the ask AND notify both ride `pending_next_turn` only | The notify is queued atomically with the terminal flip (the settle-mutex invariant), so after `wait_terminal` the queue provably holds it; the channel's ask surfaces within bounded polls; nothing in the nil-kernel arms can write to $stdout/$stderr by construction |
+
+## GATE EVIDENCE — the lane's own run of every gate in the battery
+
+All 8 gates run verbatim at the lane worktree (`wt`, branch
+`lane/I94-issue-fixes-wake-wiring`), `/bin/sh`, no `set -e`, foreground,
+NEVER nohup. Raw transcripts in scratch/gate-*.txt.
+
+| Gate | Arm | Measured one-liner |
+|------|-----|--------------------|
+| suite | deliverable (both conditions: edit pin absent, wake seam present → want 1535+6=1541) | `1541 runs, 10542 assertions, 0 failures, 0 errors, 5 skips` → SUITE_OK (a second standalone run measured 10547 assertions — inside the declared dynamic-counter band; the gate pins runs+F/E/S only) |
+| scope | lane branch | `SCOPE_OK branch=lane/I94-issue-fixes-wake-wiring` — every porcelain path inside the wake allowlist |
+| stays-intact | wake present, edit absent | `STAYS_INTACT_OK edit=no wake=yes` — shared frozen paths zero-diff vs `cd13c83`; rail region sha `69fc1a57…` exact; wake-side diff confined to the 4 named files; wake-touched-edit-files check clean |
+| edit-integrity-live | absent-disjoint | `EDIT_INTEGRITY_LIVE_OK arm=edit-absent-disjoint` — lib/tart/tools + test/fixtures byte-identical to base |
+| edit-pins | absent-disjoint | `EDIT_PINS_OK arm=edit-absent-disjoint` |
+| edit-regression | absent-disjoint | `EDIT_REGRESSION_OK arm=edit-absent-disjoint` |
+| wake-wiring-live | deliverable | seam grep OK; `TUI.push_event` sweep 0 hits; rail sha `69fc1a57…` exact; frozen warn string present; pins `6 runs, 144 assertions, 0 failures, 0 errors, 0 skips` → `WAKE_WIRING_LIVE_OK arm=wake-deliverable` |
+| wake-regression | deliverable | `test/subagents_intercom_test.rb` → `28 runs, 269 assertions, 0 failures, 0 errors, 0 skips`; `test/subagent_box_test.rb` → `30 runs, 128 assertions, 0 failures, 0 errors, 0 skips` → `WAKE_REGRESSION_OK arm=wake-deliverable` |
+
+RED-at-base evidence (hand-run at this tree BEFORE the source hunks,
+uncommitted-tree state = base bytes for bin/tart + lib):
+`bundle exec ruby -Itest test/subagents_wake_wiring_test.rb` →
+`6 runs, 14 assertions, 2 failures, 3 errors, 0 skips` — W1/W3/W4 error
+(`NoMethodError: undefined method 'wake_bridge' for module Tart::Subagents`),
+W2 fails (no seam match; the minitest dump shows bin/tart still carrying
+`TUI.push_event`), W5 fails (stderr empty — the bare rescue), W6 passes
+(the nil arms were never broken — by design). Transcript:
+scratch/base-red-wiring-pins.txt. Defect-class evidence at base (contract
+preamble): `Tart::TUI.respond_to?(:push_event)` → false — re-measured in
+scratch/wiring-evidence.txt beside `Tart::Subagents.respond_to?(:wake_bridge)`
+→ true post-fix.
+
+## ARTIFACT INDEX (scratch, one line each)
+
+- `scratch/base-red-wiring-pins.txt` — the 6 pins run at the UNPATCHED tree: 6 runs, 2F/3E/0S with the per-pin failure bodies (W2's dump shows base bin/tart carrying `TUI.push_event`).
+- `scratch/gate-suite.txt` — gate `suite` transcript: 1541 runs, 0F/0E/5S, SUITE_OK.
+- `scratch/gate-scope.txt` — gate `scope` transcript: SCOPE_OK branch=lane/I94-issue-fixes-wake-wiring.
+- `scratch/gate-stays-intact.txt` — gate `stays-intact` transcript: STAYS_INTACT_OK edit=no wake=yes.
+- `scratch/gate-wake-wiring-live.txt` — gate `wake-wiring-live` transcript (all 5 deliverable legs): WAKE_WIRING_LIVE_OK arm=wake-deliverable.
+- `scratch/gate-wake-regression.txt` — gate `wake-regression` transcript (intercom 28/269, box 30/128): WAKE_REGRESSION_OK arm=wake-deliverable.
+- `scratch/gate-edit-integrity-live.txt` — absent-disjoint arm transcript: EDIT_INTEGRITY_LIVE_OK arm=edit-absent-disjoint.
+- `scratch/gate-edit-pins.txt` — absent-disjoint arm transcript: EDIT_PINS_OK arm=edit-absent-disjoint.
+- `scratch/gate-edit-regression.txt` — absent-disjoint arm transcript: EDIT_REGRESSION_OK arm=edit-absent-disjoint.
+- `scratch/pins-and-regressions.txt` — 3 consecutive green pin runs (6/144 each) + the two regression batteries.
+- `scratch/wiring-evidence.txt` — respond_to? defect evidence (false → the new seam true), the 0-hit `TUI.push_event` sweep, the rail region sha, the final git status snapshot.
+- `scratch/run-gates.sh` — the battery runner (verbatim gate bodies, /bin/sh, no set -e, foreground).
+- `scratch/gate-suite.sh` — the suite gate leg verbatim.
+
+## Changed repo paths (the lane touch set — exactly these)
+
+- `bin/tart` (modified, 1 line)
+- `lib/tart/subagents.rb` (modified, 1 added line)
+- `lib/tart/subagents/supervisor.rb` (modified, 2 lines in one hunk)
+- `lib/tart/subagents/wake_bridge.rb` (NEW)
+- `test/subagents_wake_wiring_test.rb` (NEW)
+
+Nothing committed, staged, or pushed — the work sits uncommitted at the
+lane tree per the no-commit protocol.
+
 ## Verdict
 
 <!-- ARCHITECT JUDGMENT, written in a LATER session than the dispatch.
