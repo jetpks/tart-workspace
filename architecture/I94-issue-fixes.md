@@ -549,10 +549,12 @@ integrated).
 
 - Base: `repos/tart` @ `cd13c83` = `origin/main` (post PR #16;
   owner re-base ruling 2026-11-14). Suite measured this session:
-  **1535/10401/0F/0E/5S, wall ~214 s**, ec=0, at the exact gate
+  **1535 runs / 0F / 0E / 5S, wall ~214 s**, ec=0, at the exact gate
   command `TERM=xterm-256color COLORTERM=truecolor bundle exec rake`
-  (once in the spec-time rehearsal at the checkout, once standalone
-  in a detached worktree).
+  (twice: the spec-time rehearsal at the checkout + a standalone
+  detached-worktree run). Assertions drift 10400–10401 across runs
+  (the standing dynamic-counter band, I84/I87 precedent) — the gates
+  pin runs + F/E/S only, never the assertion count.
 - **Gate arm semantics (2 disjoint lanes, gates run per-lane-tree):**
   every lane-specific gate is content-conditional. On a tree where its
   lane's deliverable is PRESENT (the pin file / the seam file exists)
