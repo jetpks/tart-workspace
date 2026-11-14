@@ -125,7 +125,7 @@ This iteration removes that reduction.
   identity:)` at :458-461 (settings-gated, default ON since I70) — the register lines
   sit BEFORE `build_tools` (tools merge into the loadout). The wake rail at :576-583
   (the synthetic-Proc ferry) is BYTE-FROZEN: region sha256 at 531f4f5 =
-  `69fc1a57f176ac57b9a75d17edb4731dcb53c2c3a0a22236b8171b6772fbf0d4` (measured this
+  `69fc1a57f176ac57b9a75d17edb4731dcb53d2c3a0a22236b8171b6772fbf0d4` (measured this
   session; identical to the I94-frozen value — the rail survived the 0.2.1 release).
   `wake_bridge.rb` sha256 = `1f8c67a9c239c77a0f2849cb436bd7f5cab67a622f958b115846b145930768fc`.
 - **I48/I78 Manager** (`lib/tart/subagents/manager.rb`): `spawn_run(agent:, task:,
