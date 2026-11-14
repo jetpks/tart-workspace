@@ -417,51 +417,239 @@ ARTIFACT INDEX (every scratch file, one line each).
 
 ## Acceptance Criteria
 
-<!-- PROOF. Write the prose conditions of correctness (AC1, AC2, …) that the
-architect judges against. Calibrate precision to the property (SKILL.md §4): a
-property criterion is bounded from the defect's side only — freeze a floor, not
-an equality; exactness is for criteria whose number is itself the deliverable.
-A presence-grep gate on prose is a tripwire, never the proof — its criterion
-should say which. Runnable checks live in the fenced ```gates block below
-(parsed at freeze time — absent or empty is allowed; malformed fails freeze).
-Pre-freeze check — snapshot: no count/name-set/byte-identity frozen at merely
-today's value; control: every baseline actually run this session; mechanism: no
-*how* where the *what* is the requirement; interface: every CLI surface the
-Specification names (verb, flag spelling, subcommand) executed once before it
-freezes; dry-run:
-`architect rehearse tool-arg-crash` — RED (clean non-zero) discriminates; GREEN
-is a declared regression guard or a gate that measures nothing; BROKEN is
-advisory (a correct RED can look broken — confirm it); EMPTY is no gates or an
-untouched placeholder.
-`architect freeze tool-arg-crash` needs a fresh rehearsal stamp — editing gates
-stales it; `--skip-rehearse REASON` records the skip. The stamp records that you
-looked, never that gates passed. Freeze commits this file and records its SHA as
-freeze_sha. Read-only afterward — any change to Grounds/Specification/Acceptance
-Criteria = automatic iteration FAIL. -->
+# I96 acceptance criteria — tool-arg-crash (repo: tart; lane: core)
 
-> Gate-pass is necessary, not sufficient: the architect also reads the diff against the
-> cited **BRIEF §sections** intent and the §1 cardinal invariant before the verdict.
+Property-level, each AC independently judgeable. The frozen ```gates
+block below (5 bespoke gates, era prefix t96, mktemp-only scratch —
+no repo-local gate residue) is the mechanical bar; every AC names
+its carriers. Judge-time remap: `cwd: repos/tart` → the lane
+worktree.
 
-**AC1.** ...
+## AC preamble — declared states at base `a381e9e8785c9d7c17a170e35d4ce1245d989efa`
+
+- **The repro is RED at base by design** (hand-run this session at
+  `tmp/t96-spec/base-wt` @ a381e9e, transcribed in Grounds): all
+  EIGHT contract tools raise `ArgumentError: missing keyword…` on
+  no-arg `call`; `web_search` + `"bogus" => 1` raises
+  `unknown keyword: :bogus`. The `repro` and `pins` gates are
+  content-conditional: at a tree WITHOUT the deliverable (the
+  rehearsal checkout sits at base) they GREEN their absent arm —
+  an arm-switch PASS, not a deliverable PASS; the deliverable legs
+  are judged at the lane tree.
+- **Suite literals**: base **1573 runs / 11108 assertions / 0F / 0E
+  / 5S** (measured this session, wall 235 s); lane tree **1580**
+  (1573 + the exactly-7 declared pins). Assertions ride the standing
+  dynamic-counter band — gates pin runs + F/E/S only.
+- **No declared flake classes at this base** (the I94 re-base
+  ruling carried: a TOCTOU-signature or chat-interrupt red is
+  REAL).
+- **Owner residue at the space checkout** (tolerated OFF lane
+  branches only, measured this session): MODIFIED tracked
+  `Gemfile.lock` + untracked `t90*/` scratch families. Lane trees
+  cut clean from origin/main; on a lane branch the ONLY legitimate
+  Gemfile.lock movement is the I85/I86 bundler self-checksum heal
+  class — itemize-and-defend + `--accept-bounds`, never silent.
+
+## AC1 — a missing required argument returns the structured validation error (issue #19's headline)
+
+For every SafeExecute tool with required execute keywords (bash,
+edit, read, write, grep, find, web_fetch, web_search), a `call`
+omitting any required keyword returns a Hash `{error:}` whose
+message is the I43 validation vocabulary — `Validation failed for
+tool "<name>":` + one `- <key>: is missing` line per missing key +
+the received-arguments payload — and NEVER raises; partial omission
+names only the missing key(s). The web_search no-arg pin equals the
+issue's literal repro byte-for-byte. Carried by: pins 1–3, gates
+`repro` (deliverable arm), `pins`.
+
+## AC2 — the sibling unknown-keyword class is closed; the belt never raises
+
+A `call` carrying an unknown keyword returns `{error:}` in the SAME
+wrapper vocabulary with the ArgumentError's message as the failure
+line (minted string, D3); the mixed missing+unknown case returns the
+canonical `is missing` wrapper (S2 wins — Ruby's binding precedence,
+measured). For contract-less tool names (no Schemas::Tools entry)
+the KeyError is belted — the rescue returns a result and introduces
+no new raise path for ANY SafeExecute tool. Carried by: pins 5–6,
+gate `repro` (deliverable arm, leg 2).
+
+## AC3 — the valid and present-but-invalid paths are byte-unchanged
+
+`web_search.call("query" => 42)` returns today's exact bytes
+(wrapper + `must be a string` + the received-arguments payload WITH
+the bound defaults `"numResults": null`, `"includeText": false`);
+`validate_input` keeps running in-body on bound kwargs; pi's golden
+error strings (golden_parity) and every frozen validation-string
+expectation in the existing suite are untouched (the frozen test
+files are zero-diff, gate `stays-intact`); the full suite is green.
+Carried by: pin 4, gate `suite`, `stays-intact`.
+
+## AC4 — the session survives (the #19 observable, loop level)
+
+A scripted agent session whose model emits a tool call with EMPTY
+arguments (bash `{}`) over the hermetic MockLLMServer COMPLETES: the
+run finishes with the round-2 assistant message, and the second
+captured request carries the tool result for that call id whose
+content is the validation error — the model can self-correct next
+turn. No unhandled-exception path remains for this class.
+Carried by: pin 7, gate `pins`.
+
+## AC5 — frozen shape and scope discipline
+
+The production diff is exactly ONE file (`lib/tart/tools/
+safe_execute.rb`, additive rescue + belt per S1–S3) plus ONE new
+test file; the signature `def call(tool_call: nil, **arguments)` is
+byte-exact; the in-body rescue order (CancelledError first, the I94
+D4 carve-out) is intact; `lib/tart/schemas/tools.rb` (sha-pinned),
+every OTHER tool file, bin/tart (rail sha-pinned), wake_bridge
+(sha-pinned), the I95 driver-mode module + its gate, hooks seam,
+drain semantics, and Gemfile/Gemfile.lock/.ruby-version are
+byte-untouched; no new dependencies. Carried by: gates `scope`,
+`stays-intact`.
+
+## AC6 — the measured bar, judge-cold
+
+At the lane tree: every gate in the battery GREEN cold (absent arms
+where applicable); the suite at exactly **1580 runs / 0 failures /
+0 errors / 5 skips**; the standalone pin file at exactly 7 runs /
+0F / 0E / 0S; the freeze carries a FRESH rehearsal stamp (no
+`--skip-rehearse`). Carried by: gates `suite`, `pins`, `repro`,
+`scope`, `stays-intact` + the freeze record.
 
 ```gates
-# Each gate backs one prose AC above. Remove the comment markers to activate.
-# `cmd` paths resolve against the REPO TREE; `cwd` is relative to the SPACE
-# ROOT. The judge-time remap is asymmetric: a `cwd` under repos/<repo> is
-# remapped into the lane worktree, one outside it passes through unchanged.
-# End a multi-step `cmd` with `echo SENTINEL` + `stdout_match`: /bin/sh (the
-# gate runner's shell) has no `set -e`, so an early branch can exit 0 — the
-# sentinel proves the command reached its end.
-# Draft, then run `architect rehearse tool-arg-crash` — before the freeze, while
-# a bad gate still costs nothing.
-# - id: suite-green        # unique slug within the iteration (required)
-#   ac: AC1                # which prose AC this gate backs (required)
-#   cwd: repos/my-repo     # run dir, space-root-relative (optional)
-#   cmd: |-                # block style by default — a plain scalar breaks on `: `
-#     bundle exec rake test && echo SUITE_OK
-#   expect:                # at least one of: exit_code, stdout_match, threshold
-#     exit_code: 0
-#     stdout_match: SUITE_OK
+---
+# I96 gate battery — bespoke, 5 gates, era prefix t96 (mktemp-only
+# scratch /tmp/t96*; no repo-local gate residue). Base literals
+# frozen from this session's measurements at a detached worktree @
+# a381e9e; the lane suite literal is by construction (1573 + 7 when
+# the declared pin file is present). /bin/sh: no set -e — every leg
+# chains its own exit; every gate ends in a sentinel echo +
+# stdout_match; NO case inside $( ); shas diff-checked. NEVER nohup.
+- id: suite
+  ac: AC3, AC6
+  cwd: repos/tart
+  cmd: |-
+    # GREEN at the rehearsal tree (the checkout sits at base: 1573,
+    # pin file absent). Lane tree: ec=0, exactly 1573 + 7 when the
+    # declared pin file is present, 0F/0E/5S. No declared flake
+    # classes — a red is real.
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec rake 2>&1); ec=$?
+    echo "$out" | tail -3
+    [ "$ec" -eq 0 ] || { echo "FAIL suite: rake ec=$ec"; exit 1; }
+    want=1573
+    [ -f test/safe_execute_binding_test.rb ] && want=$((want + 7))
+    echo "$out" | grep -q "$want runs, " || { echo "FAIL suite: runs literal drift (want $want)"; exit 1; }
+    echo "$out" | grep -q "0 failures, 0 errors, 5 skips" || { echo "FAIL suite: F/E/S drift"; exit 1; }
+    echo SUITE_OK
+  expect:
+    exit_code: 0
+    stdout_match: SUITE_OK
+- id: pins
+  ac: AC1, AC2, AC4
+  cwd: repos/tart
+  cmd: |-
+    # Absent arm GREEN at rehearsal (pin file absent at base).
+    # Deliverable arm: the new file standalone — exactly 7 runs,
+    # 0F/0E, 0S (no live-keyed legs in this file).
+    if [ ! -f test/safe_execute_binding_test.rb ]; then echo "PINS_OK arm=absent"; exit 0; fi
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest test/safe_execute_binding_test.rb 2>&1); ec=$?
+    echo "$out" | tail -3
+    [ "$ec" -eq 0 ] || { echo "FAIL pins: standalone ec=$ec"; exit 1; }
+    echo "$out" | grep -q "7 runs, " || { echo "FAIL pins: runs literal drift (want 7)"; exit 1; }
+    echo "$out" | grep -q " 0 failures, 0 errors, 0 skips" || { echo "FAIL pins: F/E/S drift (want 0F/0E/0S)"; exit 1; }
+    echo "PINS_OK arm=delivered"
+  expect:
+    exit_code: 0
+    stdout_match: PINS_OK
+- id: repro
+  ac: AC1, AC2
+  cwd: repos/tart
+  cmd: |-
+    # Absent arm GREEN at rehearsal (deliverable absent at base;
+    # RED-at-base evidence hand-run and transcribed in the AC
+    # preamble). Deliverable arm: the issue's no-network repro —
+    # missing-key leg prints the canonical validation error for
+    # {error:}; unknown-key leg prints the belt wrapper. Any raise
+    # exits nonzero and fails the gate.
+    if [ ! -f test/safe_execute_binding_test.rb ]; then echo "REPRO_OK arm=absent"; exit 0; fi
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -e '
+      require "tart"
+      ws = Tart::Tools::WebSearch.new(cwd: Dir.pwd, env: {"EXA_API_KEY" => "gate-key"}, http: Object.new)
+      r1 = ws.call
+      puts "LEG1 #{r1[:error]}"
+      r2 = Tart::Tools::Bash.new(cwd: Dir.pwd, env: {}).call("command" => "echo hi", "zzz" => 1)
+      puts "LEG2 #{r2[:error]}"
+    ' 2>&1); ec=$?
+    echo "$out"
+    [ "$ec" -eq 0 ] || { echo "FAIL repro: a leg raised (ec=$ec)"; exit 1; }
+    echo "$out" | grep -q 'LEG1 Validation failed for tool "web_search":' || { echo "FAIL repro: leg1 not the canonical wrapper"; exit 1; }
+    echo "$out" | grep -q -- '- query: is missing' || { echo "FAIL repro: leg1 missing the is-missing line"; exit 1; }
+    echo "$out" | grep -q 'LEG2 Validation failed for tool "bash":' || { echo "FAIL repro: leg2 not the belt wrapper"; exit 1; }
+    echo "$out" | grep -q -- '- unknown keyword: :zzz' || { echo "FAIL repro: leg2 missing the unknown-keyword line"; exit 1; }
+    echo "REPRO_OK arm=delivered"
+  expect:
+    exit_code: 0
+    stdout_match: REPRO_OK
+- id: scope
+  ac: AC5
+  cwd: repos/tart
+  cmd: |-
+    # GREEN at rehearsal (branch main carries only the tolerated
+    # owner residue: Gemfile.lock + t90* gate scratch). Lane branch:
+    # every porcelain path inside the frozen touch set (the
+    # Gemfile.lock exemption is OFF lane branches; the only legitimate
+    # movement there is the I85/I86 bundler heal class, itemized in
+    # the report). The ^t[0-9] exemption is the standing gate-scratch
+    # idiom. case/esac as a STATEMENT only — never inside $( ).
+    branch=$(git rev-parse --abbrev-ref HEAD)
+    case "$branch" in
+      lane/*tool-arg-crash)
+        allow='^(lib/tart/tools/safe_execute\.rb|test/safe_execute_binding_test\.rb)$' ;;
+      *)
+        allow='^(lib/tart/tools/safe_execute\.rb|test/safe_execute_binding_test\.rb|Gemfile\.lock)$' ;;
+    esac
+    bad=$(git status --porcelain | sed 's/^...//' | grep -vE "$allow" | grep -vE '^t[0-9]' || true)
+    if [ -n "$bad" ]; then echo "FAIL scope: out-of-touch-set paths (branch $branch):"; echo "$bad"; exit 1; fi
+    echo "SCOPE_OK branch=$branch"
+  expect:
+    exit_code: 0
+    stdout_match: SCOPE_OK
+- id: stays-intact
+  ac: AC3, AC5
+  cwd: repos/tart
+  cmd: |-
+    # GREEN at rehearsal (tree == base; the checkout carries the
+    # owner's plan-declared Gemfile.lock residue — Gemfile.lock
+    # discipline lives in the scope gate, not here). The regression
+    # freeze: the I43 seam sha-pinned; the frozen neighbors zero-diff
+    # vs base (Gemfile/.ruby-version included, Gemfile.lock
+    # deliberately not); tools/ diff confined to safe_execute.rb; the
+    # structural pins on the deliverable file itself (signature
+    # byte-exact, rescue order intact) run only when the deliverable
+    # diff is present.
+    base=a381e9e8785c9d7c17a170e35d4ce1245d989efa
+    delivered=no
+    git diff --quiet "$base" -- lib/tart/tools/safe_execute.rb || delivered=yes
+    echo "943a645712401678d94761b788748eadfed9728fa4e63ba038b636126c07e4f5  lib/tart/schemas/tools.rb" | shasum -a 256 -c - >/dev/null || { echo "FAIL stays-intact: I43 seam (schemas/tools.rb) drifted"; exit 1; }
+    sha=$(sed -n '/# I48: the subagents completion wake arrives as a synthetic Proc/,/^        end$/p' bin/tart | shasum -a 256 | cut -d' ' -f1)
+    [ "$sha" = "69fc1a57f176ac57b9a75d17edb4731dcb53d2c3a0a22236b8171b6772fbf0d4" ] || { echo "FAIL stays-intact: on_event rail sha drift ($sha)"; exit 1; }
+    sha=$(shasum -a 256 lib/tart/subagents/wake_bridge.rb | cut -d' ' -f1)
+    [ "$sha" = "1f8c67a9c239c77a0f2849cb436bd7f5cab67a622f958b115846b145930768fc" ] || { echo "FAIL stays-intact: wake_bridge sha drift ($sha)"; exit 1; }
+    git diff --quiet "$base" -- Gemfile .ruby-version lib/tart/agent lib/tart/hooks.rb lib/tart/core lib/tart/architect_loop.rb lib/tart/tools/architect_loop.rb lib/tart/tools/architect_compact.rb bin/tart lib/tart/subagents.rb lib/tart/subagents || { echo "FAIL stays-intact: frozen neighbor drift:"; git diff --stat "$base" -- Gemfile .ruby-version lib/tart/agent lib/tart/hooks.rb lib/tart/core lib/tart/architect_loop.rb lib/tart/tools/architect_loop.rb lib/tart/tools/architect_compact.rb bin/tart lib/tart/subagents.rb lib/tart/subagents; exit 1; }
+    extra=$(git diff --name-only "$base" -- lib/tart/tools | grep -v '^lib/tart/tools/safe_execute\.rb$' || true)
+    [ -z "$extra" ] || { echo "FAIL stays-intact: tools/ diff beyond safe_execute.rb:"; echo "$extra"; exit 1; }
+    git diff --quiet "$base" -- test/golden_parity_test.rb test/schemas_test.rb test/tools_test.rb test/web_search_tool_test.rb test/bash_tool_test.rb test/agent_loop_test.rb test/fixtures || { echo "FAIL stays-intact: frozen test files drifted"; exit 1; }
+    if [ "$delivered" = yes ]; then
+      grep -q 'def call(tool_call: nil, \*\*arguments)' lib/tart/tools/safe_execute.rb || { echo "FAIL stays-intact: call signature not byte-exact"; exit 1; }
+      canc=$(grep -n 'rescue Fast::Completions::CancelledError' lib/tart/tools/safe_execute.rb | head -1 | cut -d: -f1)
+      std=$(grep -n 'rescue StandardError' lib/tart/tools/safe_execute.rb | head -1 | cut -d: -f1)
+      [ -n "$canc" ] && [ -n "$std" ] && [ "$canc" -lt "$std" ] || { echo "FAIL stays-intact: in-body rescue order changed (CancelledError must precede StandardError)"; exit 1; }
+      grep -q 'rescue ArgumentError' lib/tart/tools/safe_execute.rb || { echo "FAIL stays-intact: the boundary rescue is absent"; exit 1; }
+    fi
+    echo "STAYS_INTACT_OK delivered=$delivered"
+  expect:
+    exit_code: 0
+    stdout_match: STAYS_INTACT_OK
 ```
 
 ## Builder Prompt
