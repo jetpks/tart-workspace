@@ -1150,11 +1150,100 @@ battery with a measured one-liner each.
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I94-issue-fixes-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence issue-fixes --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### edit-integrity
+
+# I94 issue-fixes — Builder Report, lane `edit-integrity`
+
+Repo `tart`, lane worktree `build/I94-issue-fixes-edit-integrity/wt` @ `cd13c83ad43ac7805e763b6835ddef4e2350f298` = origin/main, branch `lane/I94-issue-fixes-edit-integrity`. Ruby 4.0.9, diff-lcs 1.6.2 (the Gemfile.lock pin, always under `bundle exec`). Work UNCOMMITTED (the no-commit protocol — integrator owns commits).
+
+## PHASE 0 declarations (before any build; none is a disagreement with the fix design)
+
+1. **No blocking disagreements with the frozen contract.** Every spec claim was verified against the tree before building: binwrite-before-metadata at edit.rb:229–232; the `Diff::LCS.diff`+`Diff::LCS::Hunk` recipe in `build_hunks` and `require "diff/lcs/hunk"` at edit_diff.rb:4; `{error: e.message}` at safe_execute.rb:69; `line_diff_parts` riding `Diff::LCS.sdiff`; the golden-parity boundary (all five pi error cases raised as ArgumentError inside the safe_execute block); the fixture SHAs matching the frozen pins byte-exact; the declared-RED evidence reproducing at base (verbatim outputs in scratch/research/evidence.md).
+2. **Obs-1 (grounds amplification, not contradiction):** the Grounds say the Hunk recipe crashes "for certain 4-disjoint-edit shapes". Measured at base: **every multi-change patch shape is broken** — any shape needing `Hunk#unshift` merging (change gap ≤ 2×context, e.g. l2+l10 in a 12-line file, gap 7) crashes with `undefined method '[]=' for nil` at diff-lcs-1.6.2 hunk.rb:197, and any gap > 2×context emits a **corrupt patch** (hunks concatenated without a newline: ` line6@@ -8,5 +8,5 @@`). Single-change shapes worked. The E3 cure therefore restores multi-hunk patches generally, not just the i15 shape.
+3. **Obs-2 (measured, anticipated by E3's "round-trips are the contract"):** the old recipe's adjacent-merge output **mispairs changed lines** (`-line3\n+LINE2` for an edit of line2) — `git apply --check` passes but the round-trip yields bytes DIFFERENT from the written file. Consequently the new `line_diff_parts`-derived hunks necessarily differ from the old bytes in body-line pairing exactly where the old bytes were wrong; the envelope FORM (`--- path` / `+++ path` / `@@ -o,oc +n,nc @@`, context 4, headers only, `""` for no changes) is preserved. Verified byte-equal for single-hunk shapes except one deliberate addition: every hunk now ends with `\n` (see Obs-4).
+4. **Obs-3 (environment):** bare `ruby -Ilib` loads a SYSTEM diff-lcs 2.0.0 (same crash signature at hunk.rb:192). All verification runs under `bundle exec` per the standing TERM-prefixed gate command — already the law; no deviation taken.
+5. **Obs-4 (git-apply anchoring, discovered while making the round-trips pass; declared, no spec change):** git 2.56.0 rejects a patch file whose final line lacks a trailing newline ("corrupt patch") AND anchors a last hunk with NO trailing context to the end of the file ("patch does not apply"; GNU patch(1) accepts the same bytes — bisect in scratch/research/evidence.md). The shipped hunks therefore each end with `\n`, which is also what real git diffs emit for trailing-newline content.
+
+## THE DIFF ITEMIZED (3 modified lib files + 1 new test file + 2 new fixtures; full patch snapshot: scratch/research/lane-diff.patch, sha256 d50ad24a…)
+
+### `lib/tart/tools/safe_execute.rb` — one hunk, law E5
+
+- Old: `rescue StandardError => e` → `{error: e.message}`.
+- New: `site = e.backtrace&.first`; `message = e.is_a?(ArgumentError) ? e.message : "#{e.class}: #{e.message}#{" (at #{site})" if site}"`; `{error: message}` — the spec's E5 frozen shape byte-verbatim. The `CancelledError` re-raise above is untouched. Why: pi's five golden error cases are deliberate ArgumentError contract raises and must stay byte-exact; every other StandardError is an internal defect and now carries class + first backtrace line.
+
+### `lib/tart/tools/edit.rb` — one hunk, laws E1/E2
+
+- Old (inside `FileMutationQueue.with`, after `check_cancelled`): `File.binwrite` FIRST, then `generate_diff_string` + `generate_unified_patch` + `@details = {…}` + success string.
+- New: `final_content` unchanged; then a `begin` block computing `diff_result` + `patch` + `metadata = {diff:, patch:, first_changed_line:}` BEFORE the write, guarded: `rescue Fast::Completions::CancelledError → raise`; `rescue StandardError => e → warn "edit: display metadata generation failed: #{e.class}: #{e.message}"` (metadata stays nil). Then the UNTOUCHED write path (`File.binwrite(absolute_path, final_content)` + `check_cancelled`), then `@details = metadata` and the byte-unchanged success string. Why: the reported result becomes structurally independent of metadata generation — a metadata crash can never flip a completed mutation (E1) and degrades to NO details, the pre-I57 header-only render (E2).
+
+### `lib/tart/tools/support/edit_diff.rb` — two hunks, laws E3/E4
+
+- Hunk 1 (require line): deleted `require "diff/lcs/hunk"`; `require "diff/lcs"` STAYS (E3 — `line_diff_parts` rides `Diff::LCS.sdiff`).
+- Hunk 2 (the recipe): deleted `build_hunks`'s entire `Diff::LCS.diff` + `Diff::LCS::Hunk` body (the ldiff recipe with `file_length_difference` bookkeeping and `Hunk#unshift` merging). New body in the same method name/signature (`build_hunks(old_content, new_content, context_lines)` → String), plus four private-module helpers:
+  - `patch_change_runs` — ONE walk of `line_diff_parts(old, new)` with per-file 1-based line cursors; each maximal change region (one removed run + its added run, the `merge_change_runs` jsdiff pairing) becomes a run `{old_start:, new_start:, pre:, removed:, added:, post:}` where `pre`/`post` are the full common runs around it; a common part closes the open run and stays available as the next run's `pre`.
+  - `run_old_end` — a run's last old line (`old_start - 1` for pure insertions); the grouper's merge-gap measure.
+  - `hunk_string` — one group's bytes: head = first run's `pre`.last(context), tail = last run's `post`.first(context), full gap as context between merged runs; ` `/`-`/`+` prefixes; header `@@ -old_first,old_count +new_first,new_count @@` with `old_first = first[:old_start] - head.length` (−1 when the range is empty — the unified-diff `-0,0`/`+0,0` convention); hunk ends with `\n`.
+  - `part_lines` — the `generate_diff_string` idiom (`split("\n", -1)`, pop the trailing `""`).
+- `generate_unified_patch`'s envelope line `"--- #{path}\n+++ #{path}\n#{hunks}"` and the `""`-for-no-changes path are untouched. `generate_diff_string` is untouched (E4 — pi goldens hold byte-exact).
+
+### `test/edit_integrity_test.rb` (NEW) — exactly the 6 declared E-Pins, no 7th, in the declared order; hermetic (mktmpdir setup/teardown, no network, no live LLM); the only injections are the two sanctioned metadata-crash/cancellation stubs via module-reopen with an `ensure`-restore (load-bearing: rake runs the suite in one process) and the declared `git apply` shells.
+
+### `test/fixtures/edit_i15_repro_orig.md` + `test/fixtures/edit_i15_repro_edits.json` (NEW) — byte-exact copies of the read-only kb-space bugreports; shasum verified `2bb6f07a8c4837721799f1910b8fcbc06471a69728238f39097f9c3cec256b9a` and `c3691f4bffa2516e77641f45b7da568243517a97e7d34bb547f6bdefa35f9b26` (the stays-intact gate re-verifies).
+
+Nothing deleted, nothing renamed; porcelain = exactly the lane's 6 touch-set paths (scope gate GREEN).
+
+## SEMANTICS AS SHIPPED
+
+**The guard order (E1/E2).** `execute` resets `@details = nil` (per-call reset, untouched); validates input; resolves the path; enters `FileMutationQueue.with`; cancellation checks and access checks unchanged; computes `final_content` unchanged. THEN: metadata first — `generate_diff_string` then `generate_unified_patch` inside one `begin`; `CancelledError` re-raises (cancellation always propagates, and it now propagates BEFORE the write, so the file is never written on a cancelled call); any other `StandardError` warns the frozen line to stderr and leaves `metadata = nil`. THEN: `File.binwrite` (the write path byte-untouched), the post-write `check_cancelled` (untouched position), `@details = metadata` (nil on degradation — the call carries no `details` and `Edit#call`'s `if tool_call && @details` arm never fires), and the pi-pinned success string returned regardless of the metadata outcome. A write failure still surfaces as an honest `{error:}` on an unmutated file via safe_execute.
+
+**The hunk grouper (E3).** One diff recipe: `line_diff_parts` (the jsdiff-style sdiff path that survives the #15 shape) is walked exactly once, carrying 1-based cursors in both files. Each maximal change region becomes a run holding its removed lines, its added lines, its cursor positions, and the full common runs before (`pre`) and after (`post`) it. Runs are grouped greedily left-to-right: a run joins the current group when the unchanged old-line gap between it and the group's last run (`run[:old_start] - run_old_end(prev) - 1`) is ≤ 2×context_lines — i.e. the two runs' context windows overlap or touch; otherwise it opens a new group. Each group emits one hunk: head context = up to `context_lines` common lines before the first run; between merged runs the ENTIRE gap shows as context (the merge condition caps it at 2×context); tail context = up to `context_lines` common lines after the last run. Header numbers: first old/new line = the run's cursor minus head length; when a range is empty (pure insertion / full deletion) the field is the line BEFORE the change (`-0,0` at BOF, `+0,0` for deleting everything) per the unified-diff convention git itself emits. Every hunk ends with `\n` and hunks concatenate (git apply rejects a final line without a newline on git 2.56.0, and anchors a context-less last hunk to EOF — both measured; with the tail context included, mid-file hunks search normally and EOF hunks anchor correctly).
+
+## THE PINS (test/edit_integrity_test.rb — 6 runs, 29 assertions, 0F/0E/0S; stable across seeds 42282/1/42/999)
+
+1. `test_the_i15_repro_reports_success_applies_all_four_edits_and_the_patch_round_trips` — Property: the recorded 4-edit i15 shape returns EXACTLY `"Successfully replaced 4 block(s) in ARCHITECT.md."`, lands all four edits (file bytes equal the orig with the four first-occurrence replacements applied in order), carries a non-empty `details[:patch]` beginning `--- ARCHITECT.md\n+++ ARCHITECT.md\n@@ `, and that patch `git apply`es onto the orig in a mktemp dir reproducing the written bytes byte-exact. Deterministic because: the fixture files are sha-pinned static bytes; every oldText is unique (the tool enforces it), so the first-occurrence replacement oracle equals the tool's exact-match path; git apply is byte-deterministic.
+2. `test_unified_patch_round_trips_adjacent_disjoint_and_single_line_insert_shapes` — Property: two edits inside one context window merge to ONE hunk, two edits 9 unchanged lines apart stay TWO hunks (gap ≤ 2×context merges, gap > stays split), a single-line insertion emits one hunk; each patch round-trips via `git apply` byte-exact. Deterministic: synthetic 12-line ASCII content, `EditDiff.generate_unified_patch` called directly (pure function of its two string arguments), hunk count = `@@ `-header occurrences.
+3. `test_a_metadata_crash_never_flips_a_completed_mutation` — Property: with `generate_unified_patch` stubbed to raise (the ONE sanctioned injection), the edit STILL returns the success string, the file IS written, and the call carries NO details (`tool.details` nil — no placeholder patch). Deterministic: the stub raise is the only failure source; file bytes asserted exactly.
+4. `test_a_metadata_crash_warns_with_class_and_message` — Property: same injection (RuntimeError so the class token is exact) warns exactly `edit: display metadata generation failed: RuntimeError: injected metadata crash` on stderr — asserted via `assert_output(nil, /edit: display metadata generation failed: RuntimeError: injected/)`. Deterministic: the warn is the only stderr write in the flow.
+5. `test_cancellation_propagates_through_the_metadata_guard` — Property: the stub raising `Fast::Completions::CancelledError` propagates out of `execute` (`assert_raises`) and the file is NOT written (the guard re-raises before `File.binwrite` — the E1 ordering made this structural). Deterministic: outside a reactor `Cancellation.check` is a no-op, so the stub is the only CancelledError source; the unwritten file is asserted byte-exact.
+6. `test_safe_execute_error_shapes` — Property: one tool double (a fresh class including `Tools::SafeExecute`; no class under test is mocked) exercising the rescue both ways — a `NoMethodError("boom")` yields `{error:}` matching `\ANoMethodError: boom \(at .+\)\z` and an `ArgumentError("pi contract message")` yields byte-exact `{error: "pi contract message"}`. Deterministic: the raise site is inside the test, so the backtrace-first token exists and matches the loose `.+`; the ArgumentError branch is a pure passthrough.
+
+## GATE EVIDENCE (the lane's own runs of the frozen 8-gate battery, cwd = lane worktree, 2026-11-14; gate bodies verbatim from architecture/I94-issue-fixes.md, transcripts in scratch/research/gate-evidence.txt)
+
+| gate | arm | measured result |
+|------|-----|-----------------|
+| suite | deliverable (edit pin file present) | SUITE_OK ec=0 — `1541 runs, 0 failures, 0 errors, 5 skips` (1535 + exactly 6); measured twice: 10437 assertions (first run) and 10442 (transcript run) — the standing dynamic band |
+| scope | lane/I94-issue-fixes-edit-integrity | SCOPE_OK — porcelain = exactly the 6 lane touch-set paths |
+| stays-intact | edit=yes wake=no | STAYS_INTACT_OK — fixture shas match, `diff/lcs/hunk` gone, tools/ diff = the 3 named files, golden machinery zero-diff, wake files zero-diff |
+| edit-integrity-live | edit-deliverable | EDIT_INTEGRITY_LIVE_OK — leg 1 prints `INVARIANT_HOLDS` + the exact warn line; leg 2 prints `REPRO_SUCCESS` / `result="Successfully replaced 4 block(s) in ARCHITECT.md."` / `all_edits_applied=true`, patch `git apply --check`-clean, round-trip byte-exact |
+| edit-pins | edit-deliverable | EDIT_PINS_OK — `6 runs, 29 assertions, 0 failures, 0 errors, 0 skips` |
+| edit-regression | edit-deliverable | EDIT_REGRESSION_OK — golden_parity 10/89, edit_details 7/25, edit_fold 13/29, all 0F/0E |
+| wake-wiring-live | wake-absent-disjoint | WAKE_WIRING_LIVE_OK arm=wake-absent-disjoint — bin/tart + subagents zero-diff |
+| wake-regression | wake-absent-disjoint | WAKE_REGRESSION_OK arm=wake-absent-disjoint |
+
+Vector: **8 GREEN / 0 RED**. Full-suite assertion count sits in the standing dynamic band (base 10400–10401 + the lane's own assertions; measured 10437 and 10442 across two runs). Cold re-run by the judge expected identical: no clocks, no network, no sleeps in the new pins.
+
+## ARTIFACT INDEX (build/I94-issue-fixes-edit-integrity/scratch/**)
+
+- `research/evidence.md` — raw RED-at-base + patched outputs: repro, injection, old-recipe crash/corruption/mispairing probes, the 13-shape round-trip matrix, git-apply anchoring bisect, patch byte shapes, i15 patch hunk headers + preimage check.
+- `research/lane-diff.patch` — the lane's complete `git diff` snapshot (sha256 d50ad24a35a8af8935a750a3dcad4720866864bd950e56ad25374409bf8c41b4, 236 lines).
+- `research/gate-evidence.txt` — the 8 gate runs verbatim.
+- `drivers/base-repro.rb` — the verbatim i15 repro (RED at base, GREEN patched).
+- `drivers/base-inject.rb` — the injected-metadata-crash harness (INVARIANT_BROKEN at base, INVARIANT_HOLDS patched).
+- `drivers/shape2.rb` / `shape3.rb` / `shape4.rb` / `new-shapes.rb` — the old recipe's crash/corrupt/mispair shape probes.
+- `drivers/roundtrip.rb` — the 13-shape grouper round-trip matrix (all CLEAN/BYTE-EXACT).
+- `drivers/diag.rb` / `bisect.rb` — git 2.56.0 apply anchoring + trailing-newline bisection.
+- `drivers/preimage-check.rb` — i15 patch preimage vs orig byte-equality proof.
+- `drivers/tool-rt.rb` / `patch-diff.rb` — tool-level patch dump + byte-shape captures.
+- `gates/*.sh` — the 8 gate bodies transcribed verbatim from the frozen battery.
+
+## Residual risks / notes for the judge
+
+- The shipped patch bytes are byte-different from the old recipe in exactly two measured-and-necessary ways: correct line pairing where the old recipe mispaired (the old bytes round-tripped WRONG), and a trailing `\n` per hunk (git 2.56.0 rejects a final line without one; the frozen gate legs write `details[:patch]` verbatim and must pass `git apply --check`). No test, golden, or session fixture pins patch bytes (grepped: only presence assertions in edit_details_test/chat_test).
+- `\ No newline at end of file` machinery is NOT built (per the spec's explicit exclusion); a patch for content whose last line lacks a newline would not round-trip — the same limitation the old recipe had. All frozen pins and gate legs use trailing-newline content.
+- The gate-scratch dirs (/tmp/t94edit.*, /tmp/t94repro.*, /tmp/t94apply.*) are mktemp-only under /tmp, per the battery's own design; no repo-local residue was created (scope gate confirms).
+- Builder scratch outside the deliverables: /tmp/t94-builder-base/** (drivers, materialized base tree for RED evidence, gate transcripts) — ephemeral, plus the copies under scratch/**.
+
+STATUS: COMPLETE
 
 ## Verdict
 
