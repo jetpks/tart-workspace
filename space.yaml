@@ -3449,7 +3449,33 @@ project:
   - name: loop-parity
     ordinal: 95
     file: architecture/I95-loop-parity.md
-    freeze_sha:
+    freeze_sha: bdacce466c033bde6115b1e051369b6bbe6f28b4
     verdict: pending
-    lanes: []
+    lanes:
+    - name: driver-mode
+      repo: tart
+      touch_set:
+      - lib/tart/architect_loop.rb
+      - lib/tart/tools/architect_loop.rb
+      - lib/tart/tools/architect_compact.rb
+      - test/architect_loop_test.rb
+      - bin/tart
+      - lib/tart/agent/loop.rb
+      - lib/tart/compaction.rb
+      - lib/tart/commands.rb
+      - lib/tart/child_env.rb
+      - lib/tart/tools/bash.rb
+      - build/I95-loop-parity-driver-mode/scratch/**
+      - build/I95-loop-parity-driver-mode/report.md
+    - name: looplog-records
+      repo: space-architect
+      touch_set:
+      - lib/space_architect/looplog.rb
+      - test/looplog_test.rb
+      - test/fixtures/looplog/**
+      - build/I95-loop-parity-looplog-records/scratch/**
+      - build/I95-loop-parity-looplog-records/report.md
+    rehearsal:
+      gates_digest: b5e0f5b503120f13595383bf2d5c4b51b2487786b41cac8863c6fdf20a93311a
+      at: '2026-11-13T23:02:22-07:00'
   integration_branch: project/issue-fixes
