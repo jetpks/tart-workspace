@@ -3403,7 +3403,31 @@ project:
   - name: issue-fixes
     ordinal: 94
     file: architecture/I94-issue-fixes.md
-    freeze_sha:
+    freeze_sha: b08ed78e43ad84b95fdc0e0eabf1ce941442559e
     verdict: pending
-    lanes: []
+    lanes:
+    - name: edit-integrity
+      repo: tart
+      touch_set:
+      - lib/tart/tools/edit.rb
+      - lib/tart/tools/support/edit_diff.rb
+      - lib/tart/tools/safe_execute.rb
+      - test/edit_integrity_test.rb
+      - test/fixtures/edit_i15_repro_orig.md
+      - test/fixtures/edit_i15_repro_edits.json
+      - build/I94-issue-fixes-edit-integrity/scratch/**
+      - build/I94-issue-fixes-edit-integrity/report.md
+    - name: wake-wiring
+      repo: tart
+      touch_set:
+      - bin/tart
+      - lib/tart/subagents.rb
+      - lib/tart/subagents/supervisor.rb
+      - lib/tart/subagents/wake_bridge.rb
+      - test/subagents_wake_wiring_test.rb
+      - build/I94-issue-fixes-wake-wiring/scratch/**
+      - build/I94-issue-fixes-wake-wiring/report.md
+    rehearsal:
+      gates_digest: c363e9f16032ebce9e5c340a1cc4137c5faea06555a4ba6a2a895b7173982f24
+      at: '2026-11-13T19:16:22-07:00'
   integration_branch: project/tart-installer
