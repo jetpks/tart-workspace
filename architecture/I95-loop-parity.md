@@ -760,19 +760,43 @@ note: `architect cost` tart extension is OUT of scope by ruling 4.
 
 ## Lane plan (the frozen source of truth)
 
-- Lane `driver-mode` (repo tart, base 531f4f5, integration `project/loop-parity`):
-  NEW `lib/tart/architect_loop.rb`, NEW `lib/tart/tools/architect_loop.rb`, NEW
-  `lib/tart/tools/architect_compact.rb`, NEW `test/architect_loop_test.rb`,
-  MODIFIED `bin/tart` (the register call + gate helper, interactive boot only),
-  MODIFIED `lib/tart/agent/loop.rb` (A-Law 7), MODIFIED `lib/tart/compaction.rb`
-  (A-Law 7), CONDITIONAL `lib/tart/child_env.rb` + `lib/tart/tools/bash.rb` (the
-  A-Law 10 cure arm ONLY — untouched when the audit measures clean), plus
-  `build/I95-loop-parity-driver-mode/{prompt.md,scratch/**,report.md}`.
-- Lane `looplog-records` (repo space-architect, base 2cd5979, integration
-  `project/loop-parity`): MODIFIED `lib/space_architect/looplog.rb`, MODIFIED
-  `test/looplog_test.rb`, NEW `test/fixtures/looplog/tart-*.jsonl` (fixture files
-  as needed — `test/fixtures/looplog/**` in the touch set), plus
-  `build/I95-loop-parity-looplog-records/{prompt.md,scratch/**,report.md}`.
+Effort at dispatch: **high** both lanes — A-Law 11's live-fire harness is
+intricate headless reactor + real-children work (the I94 W3/W4 class); B-Law 4's
+adapter is exactness work behind a frozen display law.
+
+```lanes
+- name: driver-mode
+  repo: tart
+  touch:
+    - lib/tart/architect_loop.rb
+    - lib/tart/tools/architect_loop.rb
+    - lib/tart/tools/architect_compact.rb
+    - test/architect_loop_test.rb
+    - bin/tart
+    - lib/tart/agent/loop.rb
+    - lib/tart/compaction.rb
+    - lib/tart/commands.rb
+    - lib/tart/child_env.rb
+    - lib/tart/tools/bash.rb
+    - build/I95-loop-parity-driver-mode/scratch/**
+    - build/I95-loop-parity-driver-mode/report.md
+- name: looplog-records
+  repo: space-architect
+  touch:
+    - lib/space_architect/looplog.rb
+    - test/looplog_test.rb
+    - test/fixtures/looplog/**
+    - build/I95-loop-parity-looplog-records/scratch/**
+    - build/I95-loop-parity-looplog-records/report.md
+```
+
+(Prose notes on the same lanes: `lib/tart/child_env.rb` + `lib/tart/tools/bash.rb`
+are the DECLARED CONDITIONAL arm — the A-Law 10 env-audit cure ONLY, untouched
+when the audit measures clean; `lib/tart/commands.rb` carries exactly one comment
+line — the recorded-reduction note A-Law 7 amends; `test/fixtures/looplog/**` is
+new tart fixtures ONLY — the two pi fixtures are byte-frozen. Every changed
+tracked path must sit inside this set; the conditional files may stay
+byte-identical.)
 - Both lanes: never commit/stage; no pushes; itemize-and-defend every hunk;
   `/bin/sh` no `set -e`; never nohup; explicit timeouts on long commands.
 
