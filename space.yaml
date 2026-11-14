@@ -3498,7 +3498,7 @@ project:
     ordinal: 96
     file: architecture/I96-tool-arg-crash.md
     freeze_sha: 3a6bad073fdf8095ed5f71974862b613d66cf54a
-    verdict: pending
+    verdict: continue
     lanes:
     - name: core
       repo: tart
@@ -3507,6 +3507,13 @@ project:
       - test/safe_execute_binding_test.rb
       - build/I96-tool-arg-crash-core/scratch/**
       - build/I96-tool-arg-crash-core/report.md
+      base_sha: 0e56007380527d9ccea487a890dbeb7891ef7fac
+      worktree: build/I96-tool-arg-crash-core/wt
+      integration_branch:
+      harness: pi
+      model: zai/glm-5.3-flash
+      variant: false
+      effort: high
     rehearsal:
       gates_digest: efc49e31da1b720df9e9f845766db1ca7aece4248fae888253f2b0c78e906ecb
       at: '2026-11-14T15:44:35-07:00'

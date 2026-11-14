@@ -1005,15 +1005,128 @@ All under `build/I96-tool-arg-crash-core/scratch/`:
 
 ## Verdict
 
-<!-- ARCHITECT JUDGMENT, written in a LATER session than the dispatch.
-Write + commit: `architect section tool-arg-crash verdict --from <file>`. -->
+# I96 verdict — tool-arg-crash (judge session, 2026-11-14)
 
-- **Disagreement rulings** — each PHASE 0 disagreement: ACCEPT / REJECT / MODIFY + why; cite the
-  BRIEF §section in tension beside file:line.
-- **Acceptance Criteria integrity** — frozen sections unchanged since freeze (`architect verify tool-arg-crash`)?
+## Mechanical post-flight (this session, cold)
+
+- `architect verify tool-arg-crash`: (a) frozen sections untouched PASS,
+  (b) no builder commits PASS, (c) scratch report exists PASS,
+  (d) in-bounds FAIL — the pre-adjudicated Gemfile.lock heal (adjudicated
+  below: sanctioned class, judge restores; recorded, never silent).
+- `git diff 3a6bad0 HEAD -- architecture/I96-tool-arg-crash.md` before the
+  evidence append: EMPTY — frozen regions untouched. The only post-freeze
+  arch-file writes are the CLI's evidence append (commit `2b37dac`) and
+  this verdict.
+- `git -C build/I96-tool-arg-crash-core/wt log 0e56007..` : EMPTY — the
+  lane committed nothing; branch `lane/I96-tool-arg-crash-core`, porcelain
+  confined to the two touch-set repo paths + the heal.
+- `architect gate tool-arg-crash core` run COLD by this judge at the lane
+  worktree (transcript
+  `build/gate/I96-tool-arg-crash-20261114T162509.863849.md`): **5/5 PASS,
+  every deliverable arm** — suite `1580 runs, 11197 assertions, 0 failures,
+  0 errors, 5 skips` → SUITE_OK (exactly the frozen 1573+7 literal);
+  pins `7 runs, 75 assertions, 0F/0E/0S` → PINS_OK arm=delivered; repro
+  LEG1 canonical `- query: is missing` + LEG2 belt
+  `- unknown keyword: :zzz` → REPRO_OK arm=delivered; scope SCOPE_OK;
+  stays-intact STAYS_INTACT_OK delivered=yes (I43 seam sha, on_event rail
+  sha, wake_bridge sha all exact; frozen neighbors + frozen test files
+  zero-diff; signature byte-exact; CancelledError < StandardError).
+
+## PHASE 0 rulings (the builder's 4 itemized records)
+
+The builder declared NO spec disagreement requiring a ruling; the four
+itemized records are ruled anyway:
+
+1. **Pin-3 edit edge satisfiable as written** (dry-schema does not
+   evaluate `rule(:edits)` on an absent key; probe-measured at base) —
+   **ACCEPT**: a base measurement, not a disagreement; the pin is
+   satisfied exactly as frozen.
+2. **Pin 6 as `Tools::Memory.new(cwd:).call("bogus" => 1)`** vs the spec's
+   shorthand `Tart::Tools::Memory.call(…)` — **ACCEPT**: notation
+   shorthand only; Memory defines no class-level `call`, the prompt's own
+   constructor list (`Memory(cwd:)`) prescribes instance construction, and
+   the property (contract-less KeyError belted, wrapper vocabulary, no
+   escape) is identical.
+3. **Belt payload input = the symbolized-minus-`:tool_call` hash** —
+   **ACCEPT**: D3 froze the rendering FUNCTION and delegated the input;
+   one hash feeds consult and render (single source of truth), and the
+   symbolized form is the truthful record of what the binding attempted
+   (byte-identical to string-keyed under pretty_generate, measured).
+4. **Grounds "13 SafeExecute tools" vs the 14-name list** — **ACCEPT**:
+   the list is authoritative over the count (ls included makes 14); the
+   seam is name-agnostic and coverage is unaffected. Recorded as a
+   Grounds erratum, not reopened.
+
+## The two flagged residuals, adjudicated per standing precedent
+
+1. **Gemfile.lock heal (I85/I86 class) — scope OK, judge restores.**
+   Independently reproduced: the diff is EXACTLY the two
+   `tart (0.2.0)` → `tart (0.2.1)` stamp lines (PATH specs + CHECKSUMS);
+   the base lock predates the 0.2.1 version.rb (measured by the builder
+   at a381e9e), so any `bundle exec` rewrites exactly these lines —
+   tooling-produced, never hand-edited, nothing else moved, no Gemfile/
+   .ruby-version movement, no new dependencies. ACCEPTED on its merits as
+   the sanctioned class (the ONLY legitimate lane-tree lock movement).
+   Judge action: Gemfile.lock restored to base bytes in the lane worktree
+   before integrate so the heal does NOT ride into the integration
+   branch; judge-time `bundle exec rake` re-heals it at any tart tree —
+   recorded here per "never silent".
+2. **Scope gate's `lane/*tool-arg-crash` glob vs branch
+   `lane/I96-tool-arg-crash-core` — outcome-neutral observation, recorded,
+   not reopened.** Mechanically confirmed by this judge: POSIX globs match
+   the whole string; the pattern's literal `tool-arg-crash` tail cannot
+   absorb the `-core` suffix, so the gate took the `*)` permissive arm
+   (Gemfile.lock allowed) at the lane tree. Outcome-neutral HERE: the
+   true discipline lives in stays-intact (strict, GREEN cold) and in this
+   judge's own porcelain inspection (confined to the two touch-set paths
+   + the sanctioned heal). The frozen gate is transcribed-verbatim law —
+   not edited. Recorded for future battery authoring: lane-glob shapes
+   must be suffix-tolerant (`lane/*tool-arg-crash*`) or name the exact
+   lane branch.
+
+## Grounds Open Questions (the four judge OQs)
+
+- **OQ 1 (D4)** — RATIFY the loud shape: extras return the
+  validation-shaped error, NOT pi's silent ignore. Ruby's splat binding is
+  fatal where JS destructuring ignores; silent slicing would mask
+  wire-schema↔execute-signature drift and change dispatch semantics for
+  every call. Loud self-correction serves BRIEF §4 (safety by
+  schema-gating). Itemized deviation stands.
+- **OQ 2 (D3)** — RATIFY the minted belt wording: wrapper vocabulary +
+  `e.message` as the single failure line + the seam's own pretty
+  rendering. Measured outputs (bash+zzz, memory+bogus) are coherent with
+  the I43 family.
+- **OQ 3** — RATIFY the name-agnostic belt: a future required-kwarg tool
+  without a registered contract gets the minted `missing keyword` line —
+  correct belt behavior (never crash); registering contracts is build-time
+  discipline, not the belt's job.
+- **OQ 4** — RATIFY the breadth: the seam-level fix covers all 8 contract
+  tools (the issue's 6-tool table under-lists grep/find, both
+  crash-identical at base) + the contract-less belt; measured superset of
+  the issue.
+
+## Acceptance Criteria integrity
+
+Frozen sections unchanged since freeze (verify (a) PASS; pre-evidence
+diff vs `3a6bad0` empty). Builder report transcribed verbatim via
+`architect evidence` (commit `2b37dac`).
 
 | AC# | Raw result | Brief § | Verdict |
 |-----|------------|---------|---------|
-|     |            |         | PASS/FAIL/INVALID |
+| AC1 | pins 1–3 green standalone + in-suite; repro LEG1 canonical wrapper byte-shape; all 8 contract tools covered, partial omission names only the missing key | §4, §7.2 | PASS |
+| AC2 | pin 5 belt wrapper (both keys in payload) + mixed case canonical; pin 6 KeyError belted; repro LEG2; no new raise path anywhere | §4 | PASS |
+| AC3 | pin 4 byte-equality vs file constant incl. bound defaults; suite 1580/0F/0E/5S; frozen test files + goldens zero-diff (stays-intact) | §4, §7.2 | PASS |
+| AC4 | pin 7 scripted session COMPLETES (roles user/assistant/tool/assistant; round-2 content; tool message carries the validation error) | §7.2 | PASS |
+| AC5 | production diff exactly ONE file (additive rescue per S1–S3) + ONE new test file; all three shas exact; Gemfile.lock = sanctioned heal class (restored, recorded); scope glob miss outcome-neutral (recorded) | §4, §5.1 | PASS |
+| AC6 | 5/5 gates GREEN cold at the lane tree, delivered arms; suite exactly 1580/0/0/5; standalone exactly 7/0/0/0; fresh rehearsal stamp 2026-11-14T15:44:35-07:00 (no --skip-rehearse) | §7.2 | PASS |
 
-- **Iteration** — KILL / CONTINUE + the single decisive reason (e.g. "diff vs BRIEF §1/§3.3 faithful — CONTINUE").
+## Iteration
+
+**CONTINUE** — the diff is the frozen shape, delivered exactly: the
+single boundary rescue closes the whole binding-failure family (missing,
+partial, unknown, contract-less) behind the I43 seam's own vocabulary
+while the green and present-invalid paths stay byte-unchanged (pin 4
+proves it by equality), every gate GREEN cold on its deliverable arm, and
+both flagged residuals are pre-adjudicated standing classes (heal
+restored + recorded; glob miss recorded, outcome-neutral). Fixes
+jetpks/tart#19.
