@@ -15,8 +15,14 @@
 
 Operator plan `notes/plan-20261114T012359Z-tart-issue-fixes.md` — ONE
 ENTRY, this iteration, TWO lanes (`edit-integrity`, `wake-wiring`).
-Cure the two live defects the owner filed against jetpks/tart main @
-`a8fd712` (tart 0.2.0):
+Cure the two live defects the owner filed against jetpks/tart main
+(then `a8fd712`, tart 0.2.0). **BASE RE-RULED this session (owner,
+2026-11-14):** PR #16 landed `project/pi-port` onto main mid-spec —
+`origin/main` is now `cd13c83ad43ac7805e763b6835ddef4e2350f298`, and
+the owner ruled the lanes re-base to it. Both defects are LIVE at
+cd13c83 (re-verified this session — every file in play is
+byte-identical a8fd712↔cd13c83; their only diff is the I90 belt,
+chat.rb +155 and its test, neither in play):
 
 - **Issue #15** (`gh issue view 15 --repo jetpks/tart`): the edit tool
   mutates the file, then fails in unified-patch generation — the model
@@ -33,16 +39,18 @@ Cure the two live defects the owner filed against jetpks/tart main @
   run's next drain" — the drain is the fallback, not the design).
 
 Both root causes were verified in the architect seat 2026-11-13 and
-re-verified THIS session against a detached worktree at the exact base
-(`tmp/t94-spec/base-wt` @ `a8fd7123101bbc5f7f60a03f57b78352deac47a6`).
+re-verified THIS session against a detached worktree at the exact
+base (`tmp/t94-spec/base-wt2` @
+`cd13c83ad43ac7805e763b6835ddef4e2350f298`).
 
 ## The settled context this entry carries (owner rulings, plan standing context)
 
-1. **Base ruling (owner 2026-11-14):** lanes cut with
+1. **Base ruling (owner 2026-11-14, re-ruled same day after PR #16
+   landed mid-spec):** lanes cut with
    `architect provision issue-fixes --base origin/main`
-   (`a8fd7123101bbc5f7f60a03f57b78352deac47a6`). `project/pi-port` is
-   DELIBERATELY DIVERGED (unlanded I89/I90) — never provisioned,
-   merged, or pushed in this plan. Integration target:
+   (`cd13c83ad43ac7805e763b6835ddef4e2350f298`). `project/pi-port` is
+   MERGED (PR #16) and stale-local — never cut lanes from it, never
+   provisioned, merged, or pushed in this plan. Integration target:
    `architect integrate --into project/issue-fixes` (a fresh branch
    off main; that branch is the PR source). No pushes — the owner
    pushes, lands, files the PR (bodies reference `fixes #14` /
@@ -63,7 +71,7 @@ re-verified THIS session against a detached worktree at the exact base
    `file: MUTATED …` / `BUG: reported failure, but the file was
    already written`).
 
-## Issue #15 — the three stacked defects (verified this session at a8fd712)
+## Issue #15 — the three stacked defects (verified this session at cd13c83)
 
 1. **Ordering/severity** — `lib/tart/tools/edit.rb` `execute`:
    `File.binwrite` (:229) runs BEFORE
@@ -101,7 +109,7 @@ web_fetch/web_search — are the tools' own constructed `{error:}`
 hashes, not the rescue; assert_includes pins survive a
 prefix+suffix).
 
-## Issue #14 — the one root cause (verified this session at a8fd712)
+## Issue #14 — the one root cause (verified this session at cd13c83)
 
 `bin/tart` :458 wires the wake ferry as
 `Subagents::KernelBridge.new(->(block) { TUI.push_event(block) })` —
@@ -134,13 +142,14 @@ real bin/tart closure has never executed under test.
 
 ## Spec-time measurements (this session, 2026-11-14)
 
-All at a detached worktree `tmp/t94-spec/base-wt` @
-`a8fd7123101bbc5f7f60a03f57b78352deac47a6` (= `origin/main`), ruby
+All at a detached worktree `tmp/t94-spec/base-wt2` @
+`cd13c83ad43ac7805e763b6835ddef4e2350f298` (= `origin/main`), ruby
 4.0.9, diff-lcs 1.6.2:
 
-- Suite cold at the gate command: **1529 runs, 10347 assertions, 0
-  failures, 0 errors, 5 skips**, wall **217.4 s**, ec=0
-  (`tmp/t94-spec/base-suite.log`).
+- Suite cold at the gate command: **1535 runs, 10401 assertions, 0
+  failures, 0 errors, 5 skips**, wall **~214 s**, ec=0 (once in the
+  spec-time rehearsal at `repos/tart` — the checkout sits at cd13c83
+  — and once standalone in the detached worktree).
 - The i15 repro run (verbatim script from the kb space): the BUG
   output above.
 - An inline injected-metadata-crash driver (monkeypatched
@@ -165,12 +174,13 @@ All at a detached worktree `tmp/t94-spec/base-wt` @
   `test/edit_details_test.rb` 7/25 (~0.4 s);
   `test/subagents_intercom_test.rb` 28/269 (~10 s);
   `test/subagent_box_test.rb` 30/128 (~33 s).
-- The files in play are byte-identical between `origin/main` and the
-  local `project/pi-port` tip (`git diff origin/main..HEAD --stat`
-  over both lanes' touch sets: EMPTY) — all base reads above apply
-  equally to either tree; the SUITE differs (pi-port 1507 vs main
-  1529 — diverged branches, see the rehearsal note in the AC
-  preamble).
+- The a8fd712→cd13c83 diff is EXACTLY the I90 belt
+  (`lib/tart/render/chat.rb` +155, `test/interrupt_delivery_belt_test.rb`
+  +354 — the +6 runs): every file in either lane's touch set is
+  byte-identical, and the I87/I88 test-side flake cures were ALREADY
+  in a8fd712 (the kb branch was cut from a pi-port descendant) — NO
+  carried flake classes at this base; a TOCTOU-signature or
+  chat-interrupt red is REAL (I87/I88 verdicts).
 - Gate runner facts: default per-gate timeout 900 s (space-architect
   9.9.1 `DEFAULT_GATE_TIMEOUT`); gates run per-lane at the lane
   worktree (judge remap: `cwd: repos/tart` → the lane worktree).
@@ -209,11 +219,12 @@ All at a detached worktree `tmp/t94-spec/base-wt` @
    disjointness PASS, not a deliverable PASS. AC1–AC4 are judged at
    the `edit-integrity` lane, AC5–AC6 at `wake-wiring`, AC7 at both.
 3. The spec-time rehearsal runs against the space checkout
-   `repos/tart` on the deliberately-diverged `project/pi-port`
-   (suite 1507 ≠ base 1529; two untracked `t90*` scratch dirs). The
-   `suite` gate is declared RED there on the runs literal; the lane
-   trees start at `a8fd712` where 1529/10347/0F/0E/5S was measured
-   this session in a detached worktree.
+   `repos/tart` sitting at the base itself (cd13c83, post-PR-#16) —
+   expected vector 8 GREEN / 0 RED, every deliverable gate GREEN on
+   its absent-disjoint arm. The deliverable legs' RED-at-base
+   evidence was hand-run at cd13c83 this session (the verbatim repro
+   BUG line, the injected-crash INVARIANT_BROKEN, the
+   `TUI.push_event` grep = 1, `respond_to?` = false).
 4. On a metadata crash the edit call carries NO details (the pre-I57
    header-only success render is the supported shape) — no degraded
    placeholder patch is invented. If the judge wants a placeholder
