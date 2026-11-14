@@ -947,8 +947,6 @@ fixtures match their frozen shas. Carried by: gates `suite`, `scope`,
 
 ### edit-integrity
 
-### edit-integrity
-
 # I94 issue-fixes — lane `edit-integrity` builder prompt
 
 You are the builder for lane **edit-integrity** of iteration
@@ -1050,105 +1048,6 @@ valid answer), the diff itemized per hunk with its law cited, the
 shipped guard order + hunk grouper algorithm in your shipped words,
 per-pin property + why-deterministic, and your own run of every gate
 in the battery with a measured one-liner each.
-
-### wake-wiring
-
-### wake-wiring
-
-# I94 issue-fixes — lane `wake-wiring` builder prompt
-
-You are the builder for lane **wake-wiring** of iteration
-**I94 issue-fixes** (space `20261009-pi-port`). Your contract is the
-FROZEN file `architecture/I94-issue-fixes.md` — Grounds, Specification
-(W-Laws W1–W4, pins W1–W6), Acceptance Criteria (AC5–AC7 + the 8-gate
-frozen battery). Read it first; it is self-contained. Anything not in
-the contract is not the task.
-
-## The task in one paragraph
-
-Since I48, every interactive subagent wake (completion notify,
-supervisor ask) has died in a rescue: `bin/tart` :458 ferries wake
-blocks through `TUI.push_event(block)` — a class method that DOES NOT
-EXIST (`Tart::TUI.respond_to?(:push_event)` → false; only
-`Session#push_event`). Detached async children time out on asks that
-never surface (issue #14). The landing rail downstream of the push is
-CORRECT and byte-frozen. You extract the ferry into the tested seam
-`Subagents.wake_bridge(session)` over the in-scope `session`, wire
-bin/tart to it, give `SupervisorChannel#surface`'s bare rescue the
-Manager's warn parity, and prove with wiring-level pins that a
-completion AND an ask each open a parent agent turn with ZERO
-keypress through the real objects.
-
-## What you deliver
-
-1. NEW `lib/tart/subagents/wake_bridge.rb` — W1's frozen shape,
-   byte-exact (`Subagents.wake_bridge(session)` →
-   `KernelBridge.new(->(block) { session.push_event(block) })`).
-2. `bin/tart` — :458 becomes `kernel: Subagents.wake_bridge(session),`.
-   NOTHING else: the `kernel.on_event` rail (:576-583) is byte-frozen
-   (the gate sha-pins the region) and `TUI.push_event` must appear
-   nowhere in `bin/tart` or `lib/` afterward.
-3. `lib/tart/subagents.rb` — EXACTLY ONE added line:
-   `require_relative "subagents/wake_bridge"`.
-4. `lib/tart/subagents/supervisor.rb` — W3: `surface`'s rescue body
-   gains exactly `warn "subagents: supervisor wake failed: #{e.message}"`
-   (kick_wake parity). The ask stays queued before the wake attempt;
-   the `return unless @kernel` arm is byte-untouched. NOTHING else in
-   the file moves.
-5. NEW `test/subagents_wake_wiring_test.rb` — EXACTLY the 6 named
-   pins (Specification W-Pins), hermetic, self-contained helpers in
-   the subagents_intercom/subagent_box idiom (ScriptedSession +
-   MockLLMServer + TestChat; the reaper staging idiom; ZERO native
-   events pushed in W3/W4). Suite grows 1535 → **1541 runs**,
-   0F/0E/5S. No 7th pin; nothing deleted or renamed anywhere.
-6. Your scratch + report: `build/I94-issue-fixes-wake-wiring/scratch/**`
-   and `build/I94-issue-fixes-wake-wiring/report.md` (sections per
-   the Specification's Builder Report block).
-
-## Boundaries (the scope/stays-intact gates enforce them)
-
-- NEVER touch: `lib/tart/subagents/manager.rb` (kick_wake is the
-  parity REFERENCE, byte-frozen), `lib/tart/core/**` (the Poller is
-  disproven-correct), `lib/tart/agent/loop.rb` (Loop#wake's contract
-  stands), `lib/tart/hooks.rb` (the I47 drain), `lib/tart/tools/**`,
-  `test/golden_parity_test.rb`, `test/edit_*`, `test/fixtures/**`,
-  `Gemfile`, `Gemfile.lock`, `.ruby-version`, the OTHER lane's files
-  (`test/edit_integrity_test.rb` must not appear), anything under
-  `project/pi-port`.
-- Print mode is by design (kernel nil → no wake attempt, notify rides
-  the final drain) — pin W6 proves it, do not "fix" it.
-- The only sanctioned double is W5's raising-kernel injection (the
-  rescue IS the unit under test). The ferry, the kernel, the rail,
-  and the parent loop in W1/W3/W4 are the REAL objects.
-- **Never commit, stage, or push anything.** Your work stays
-  uncommitted at the lane tree (the no-commit protocol; the
-  integrator owns commits). The git-write guard denying you is
-  expected behavior.
-
-## Verification (run all of it; the judge re-runs it cold)
-
-- `TERM=xterm-256color COLORTERM=truecolor bundle exec rake` →
-  **1541 runs, 0 failures, 0 errors, 5 skips** (NEVER bare rake —
-  the TERM prefix is the standing law).
-- `TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest test/subagents_wake_wiring_test.rb`
-  → 6 runs, 0F/0E.
-- Regression: `… ruby -Itest test/subagents_intercom_test.rb` (28
-  runs, ~10 s), `… ruby -Itest test/subagent_box_test.rb` (30 runs,
-  ~33 s) — all 0F/0E.
-- The `wake-wiring-live` gate's legs from the frozen battery — run
-  them: the seam grep, the `TUI.push_event` absence sweep, the rail
-  sha, the frozen warn string, the 6 pins.
-- NO declared flake classes at this base (I87/I88/I90 are all in
-  it) — a red is real. NEVER nohup any run.
-
-## Report
-
-The Builder Report sections are frozen in the Specification — PHASE 0
-declarations FIRST (disagree before you build, not after; "none" is a
-valid answer), the diff itemized per hunk with its law cited, the
-zero-keypress wiring trace end-to-end in your shipped words, per-pin
-property + why-deterministic, and your own run of every gate in the
-battery with a measured one-liner each.
 
 ## Builder Report
 
