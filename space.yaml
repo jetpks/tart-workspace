@@ -95,7 +95,7 @@ tickets: []
 tags: []
 project:
   status: active
-  current_iteration: issue-fixes
+  current_iteration: loop-parity
   iterations:
   - name: seam-spike
     ordinal: 1
@@ -3446,4 +3446,10 @@ project:
     rehearsal:
       gates_digest: c363e9f16032ebce9e5c340a1cc4137c5faea06555a4ba6a2a895b7173982f24
       at: '2026-11-13T19:16:22-07:00'
+  - name: loop-parity
+    ordinal: 95
+    file: architecture/I95-loop-parity.md
+    freeze_sha:
+    verdict: pending
+    lanes: []
   integration_branch: project/issue-fixes
