@@ -95,7 +95,7 @@ tickets: []
 tags: []
 project:
   status: active
-  current_iteration: orphan-result-persistence
+  current_iteration: subagent-session-ownership
   iterations:
   - name: seam-spike
     ordinal: 1
@@ -3580,4 +3580,10 @@ project:
     rehearsal:
       gates_digest: 616f11ca067fbc5d72e63b34d610476ced24898121a8eb6991ee45fd1e1fb5f1
       at: '2026-11-14T23:19:51-07:00'
+  - name: subagent-session-ownership
+    ordinal: 99
+    file: architecture/I99-subagent-session-ownership.md
+    freeze_sha:
+    verdict: pending
+    lanes: []
   integration_branch: project/schema-seam-parity
