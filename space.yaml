@@ -3570,12 +3570,13 @@ project:
       - build/I98-orphan-result-persistence-core/scratch/**
       - build/I98-orphan-result-persistence-core/report.md
       base_sha: 1e472e9ee61d9f2b5c5c7ef39e84bae299e87752
-      worktree: build/I98-orphan-result-persistence-core/wt
-      integration_branch:
+      worktree:
+      integration_branch: project/schema-seam-parity
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: f43ca965117f2d9c5a3e920d19f603ffd93d923a
     rehearsal:
       gates_digest: 616f11ca067fbc5d72e63b34d610476ced24898121a8eb6991ee45fd1e1fb5f1
       at: '2026-11-14T23:19:51-07:00'
