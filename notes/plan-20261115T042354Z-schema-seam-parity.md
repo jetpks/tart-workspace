@@ -51,9 +51,16 @@ Standing context the spec needs:
   []}` → PINNED_EDITS_MESSAGE), KeyError belt for contract-less names, and
   the pure unknown-keyword belt must all survive byte-identical.
 - **Post-landing follow-ups OUTSIDE this plan (deliberately excluded):**
-  the pi-side `transform-messages.js` synthetic "No result provided"
-  transcript defect (upstream earendil-works filing — the owner's, not
-  tart's); the tools-wide idiom/factoring cleanup (subagent.rb nesting,
+  the tool-result-persistence/orphan defect — per the owner's #21 comment
+  (2026-11-15): the "No result provided" placeholder is fabricated by
+  fast-completions 0.7.0 (`jetpks/fast-llm` codec.rb:96
+  `insert_orphan_synthetic_results`), NOT an upstream pi defect; the real
+  chain is executor/gate-layer failures before SafeExecute#call leaving no
+  persisted tool-result record, which the codec then papers over. The
+  tart-side fix (every execution outcome incl. pre-execute/gate rejections
+  lands as a persisted tool-result record — the executor-level sibling of
+  the I96/#19 rescue) will be filed as its OWN issue and is out of scope
+  here; the tools-wide idiom/factoring cleanup (subagent.rb nesting,
   iteration-archaeology comment blocks) — a separate program, explicitly
   NOT coupled to this fix; an oracle-diff golden pinning tart's schema
   literals against pi's TypeBox declarations (backlog candidate; this plan
