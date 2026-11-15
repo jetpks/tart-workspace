@@ -846,10 +846,141 @@ battery + the freeze record.
 
 ## Builder Prompt
 
-<!-- The exact lane-prompt(s) dispatched, recorded as provenance. One ###
-subsection per lane. A copy is written to build/I97-schema-seam-parity-<lane>/prompt.md
-for stdin dispatch. Record + commit:
-`architect section schema-seam-parity prompt --append --lane <lane> --from build/I97-schema-seam-parity-<lane>/prompt.md`. -->
+### core
+
+## The task in one paragraph
+
+Kill the tool-argument-surface drift class in tart (jetpks/tart#21 is
+today's instance): make each tool's declared `PARAMETERS_SCHEMA` the
+SINGLE hand-maintained declaration of its argument surface, and derive
+everything else from it mechanically — the camel→snake binding
+translation at the `SafeExecute#call` seam, the dry input contracts
+(the nine hand-written classes in `lib/tart/schemas/tools.rb` die,
+replaced by schema-derived wire-keyed contracts with only the three
+pinned rules hand-written), and a boot-time bijection proof at the
+`Tools::Registry.build` choke point that makes schema↔kwargs drift
+UNLOADABLE. Grep's advertised `ignoreCase` starts working end-to-end;
+web_search/web_fetch kwargs move to the snake idiom internally; the
+wire itself does not move a byte; every I96 pinned byte survives. The
+frozen contract is `architecture/I97-schema-seam-parity.md` (this
+iteration's arch file) — read it IN FULL before writing code; this
+prompt is a map, not a substitute.
+
+## Ground truth you read first
+
+1. `architecture/I97-schema-seam-parity.md` — Grounds (every measured
+   fact: the 14-tool survey, the bijection roster, both schema
+   top-level key spellings, the prototype results), Specification
+   (the S-Laws 1–7, the pins, the lane plan), ACs (the 8-gate
+   battery).
+2. `notes/spec-digest-20261114T224904Z-tool-arg-crash.md` — the I96
+   facts: the pinned-byte vocabulary (LEG1–LEG5, the belt, the
+   consult-first order), the gate idioms, the house conventions.
+3. `jetpks/tart#21` (`gh issue view 21 --repo jetpks/tart`) — the
+   defect and the owner's attribution-correction comment (the
+   orphan/persistence defect is OUT of scope, its own issue).
+4. At the lane tree: `lib/tart/tools/safe_execute.rb`,
+   `lib/tart/schemas/tools.rb`, `lib/tart/tools/registry.rb`, the
+   fourteen `lib/tart/tools/*.rb`, `test/safe_execute_binding_test.rb`
+   (BYTE-FROZEN — never edit), `test/schemas_test.rb`,
+   `test/web_search_tool_test.rb`, `test/web_fetch_tool_test.rb`.
+
+## What you deliver (the S-Laws, one-line each — the arch file is the authority)
+
+- **Law 1**: `SafeExecute::ClassMethods` gains the derived binding map
+  (`wire_to_kwargs`, `kwargs_to_wire`, both memoized; snake recipe
+  `gsub(/([A-Z])/) { "_" + $1.downcase }`; reads `properties` under
+  BOTH top-level key spellings).
+- **Law 2**: `verify_schema_binding!` — the bijection (snake(props)
+  collision-free and set-equal to execute's keywords minus
+  `:tool_call`), loud ArgumentError naming the tool and both sets;
+  `Registry.build` runs it over the whole assembled loadout (builtins
+  + MCP merge + hooks merge) BEFORE the ToolGate wrap, for every
+  SafeExecute tool; memoized per class.
+- **Law 3**: the seam translates — symbolize (wire spelling) → rename
+  ONLY schema-declared keys camel→snake → duck → bind. The rescue's
+  consult and belt payload use the PRE-translation wire-spelling hash
+  (`received`) — I96 bytes unchanged by construction. The call
+  signature stays byte-exact: `def call(tool_call: nil, **arguments)`.
+- **Law 4**: the nine contract classes and the literal CONTRACTS map
+  die; `Schemas::Tools.install_derived(pi_name, tool_class)` builds a
+  WIRE-KEYED dry contract (type map: string→`:string`, number→
+  `[:integer, :float]`, boolean→`:bool`; required from the schema's
+  `required`; presence-only for rule-owned props — exactly edit's
+  `edits`); the three pinned rules overlay via `rule(key, &body)`,
+  bodies VERBATIM from today's classes (bash timeout, edit edits with
+  the alias arrays, web_fetch url); a `schema_contract` class macro
+  (one line, after `parameters PARAMETERS_SCHEMA.dup`) in each of the
+  nine contracted tool files installs it. The five contract-less
+  names install nothing — KeyError belt preserved. ToolGate is NOT
+  edited.
+- **Law 5**: `validate_input` remaps bound kwargs → wire spelling
+  before the consult — the present-invalid wrapper keeps printing the
+  BOUND defaults under WIRE names (I96 pin 4's camel bytes EXACT).
+- **Law 6**: kwargs renames, internal only: web_search
+  `numResults:`→`num_results:`, `includeText:`→`include_text:`;
+  web_fetch `savePath:`→`save_path:`; bodies + `validate_input`
+  shorthands follow; the Exa HTTP body keys stay camel; no other
+  signature changes (grep's `ignore_case:` is UNCHANGED).
+- **Law 7**: ZERO byte changes to any schema literal / description /
+  parameters declaration — the canonical digest stays
+  `d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30`.
+- **Pins**: NEW `test/schema_seam_test.rb`, exactly the 9 enumerated
+  pins (arch file §Pins), hermetic, self-contained helpers, no
+  network, no sleeps, frozen_string_literal, terse minitest on public
+  interfaces.
+- **Declared re-pins** (exhaustive — nothing else in an existing test
+  changes): `test/schemas_test.rb` :257 (the grep wrong-typed-flag row
+  → wire spelling, input `ignoreCase: "yes"`, expectation
+  `"ignoreCase: must be boolean"`); the web tool test call sites →
+  snake kwargs. `test/tools_test.rb` needs NO edit.
+
+## Boundaries (the scope/stays-intact gates enforce them)
+
+- Touch set (frozen): the 12 production files + 4 test files + lane
+  scratch/report listed in the arch file's lanes block. NOTHING else —
+  no Gemfile/gemspec changes, no new dependencies.
+- `test/safe_execute_binding_test.rb` is BYTE-FROZEN (sha-pinned). If
+  any of its 7 pins cannot stay green, YOUR DESIGN IS WRONG — stop and
+  escalate (PHASE 0), never edit the pin.
+- PINNED_TEXTS messages, the wrapper shapes, the alias arrays, and
+  `validate`/`wrapper`/`format_path`/`pretty_arguments`/`message_text`
+  survive byte-exact (structural greps in the stays-intact gate).
+- No tools-wide refactoring, no comment rewrites beyond lines your
+  sanctioned edits touch, no "cleanup" of subagent.rb nesting or
+  archaeology comments (owner-decoupled program).
+- Edit's nested alias acceptance semantics unchanged (top-level seam
+  only); the five contract-less names behave identically for every
+  today-reachable input; MCP tools untouched (catch-all binding, I96
+  D5).
+- House conventions (the I88–I96 set, verbatim in the arch file):
+  /bin/sh no `set -e`; NO `case` inside `$( )`; NEVER nohup; builders
+  never commit/stage (the git-write guard denying lane-worktree
+  sessions is EXPECTED); itemize-and-defend every hunk; mktemp-only
+  gate scratch `/tmp/t97*`; 64-char shas diff-checked, never re-typed;
+  the Gemfile.lock exemption is OFF lane branches — if the bundler
+  self-checksum heal fires, itemize it in the report (the judge
+  restores + `--accept-bounds` path, I96 precedent).
+- The gate command everywhere: `TERM=xterm-256color COLORTERM=truecolor
+  bundle exec …`.
+
+## How you work
+
+- PHASE 0 first: read the arch file + the digest + the issue; declare
+  EVERY spec disagreement or ambiguity BEFORE building (none is a
+  valid answer); record them at the top of your report.
+- Build the laws in dependency order (Law 1 → 2 → 3 → 4 → 5 → 6; Law
+  7 is the invariant you never break). Run the suite after each law —
+  the base battery (`test/schemas_test.rb`,
+  `test/safe_execute_binding_test.rb`) is your fastest regression
+  signal.
+- Run the full gate battery cold before reporting (the arch file's
+  ```gates block — extract each cmd, run at the lane tree); an absent
+  gate entry in your report is REJECT-class.
+- Write `build/I97-schema-seam-parity-core/report.md` in the frozen
+  shape (STATUS / PHASE 0 / THE DIFF ITEMIZED / SEMANTICS AS SHIPPED /
+  THE PINS / GATE EVIDENCE / ARTIFACT INDEX); scratch under
+  `build/I97-schema-seam-parity-core/scratch/`.
 
 ## Builder Report
 
