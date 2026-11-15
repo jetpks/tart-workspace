@@ -387,10 +387,187 @@
 
 ## Builder Prompt
 
-<!-- The exact lane-prompt(s) dispatched, recorded as provenance. One ###
-subsection per lane. A copy is written to build/I100-supervisor-ask-delivery-<lane>/prompt.md
-for stdin dispatch. Record + commit:
-`architect section supervisor-ask-delivery prompt --append --lane <lane> --from build/I100-supervisor-ask-delivery-<lane>/prompt.md`. -->
+### core
+
+## The task in one paragraph
+
+Cure the foreground `contact_supervisor` ask hang: a foreground (sync
+tool-call) child's ask mid-run surfaces NOTHING today — the parent loop
+is blocked in the subagent tool call awaiting that very child,
+`Hooks#send_next_turn` is queue-only (lib/tart/hooks.rb:115), and
+`Loop#wake` no-ops while a run is in flight (I48), so the ask drains
+only after Escape + a new user message and the child otherwise rides
+the full 10-minute ask deadline (DEFAULT_ASK_TIMEOUT_MS = 600_000,
+supervisor.rb:57). Ship the owner-ruled scope (rulings 45e5ddf +
+a842fef): (1) the BLOCKED-PARENT VALVE — an owned expects_reply ask
+from a run the parent's tool call is blocked awaiting gets an immediate
+deterministic auto-reply (a tool error naming the blocker), never a
+silent hang; (2) FOREGROUND ATTENTION MARKS — the box surfaces the
+asking foreground child (attention + the asking tool visible) so a
+human sees the ask event even when the valve auto-answers it. Mid-call
+injection is PUNTED: no new machinery steers asks into blocking tool
+calls; the standing idle-parent wake + next-drain delivery is
+untouched. Oracle: pi-subagents 0.88.1 at
+`~/.pi/agent/npm/node_modules/pi-subagents/src/intercom/native-supervisor-channel.js`.
+
+## Where you work
+
+- Repo: repos/tart (a provisioned worktree at base `8a9d1e1` =
+  origin/main, PR #24 merged — provision the SHA, not a ref). Lane
+  branch `lane/I100-supervisor-ask-delivery-core`.
+- NEVER commit or stage — lane work stays uncommitted in the worktree.
+- Scratch + report under `build/I100-supervisor-ask-delivery-core/`
+  (scratch/**, report.md). Copy `/tmp/t100-probe.rb` into scratch as
+  your defect reference (it prints the absent-arm facts at base).
+
+## Read first (grounds, in order)
+
+1. `new_problems.md` § "sunday november 15, 2026 13:08 mst — foreground
+   subagent contact_supervisor asks hang invisibly until the turn is
+   forced over" — the verified defect chain with cites, and the two
+   owner rulings (13:12 + the 22:00 amendment that PUNTS mid-call
+   injection).
+2. The iteration file `architecture/I100-supervisor-ask-delivery.md`
+   Grounds + Specification — the probe facts measured at base, the
+   0.88.1 oracle cites (the valve :809-826; the child error law
+   :117-118; markForegroundSupervisorAttention :389-403 with the clear
+   :401-417 and its call sites :619/:839/:877; blockingWorkflowChildren
+   populate/clear subagent-executor.js :6322-6323/:6454-6455; the
+   widget vocabulary fleet-status.js :84-85), the tart seam anatomy,
+   the sha table, and decisions D1-D4 + laws L1-L6 (each binding, with
+   its reason).
+3. tart source: `lib/tart/subagents/supervisor.rb` (tick :292,
+   sweep_pending :297, scan_requests :305 + its CURRENT order
+   seen?→owned→mark_seen→parse→…, run_terminal? :358, surface :371,
+   owned_request_file? :399, discover_request :414, reply_payload :457),
+   `lib/tart/subagents/manager.rb` (spawn_run :164 — the async:false
+   arm blocks at wait_for_exit :632 after the record lands in @runs
+   :264; box_snapshot :1172-1186; session_owner_id :478),
+   `lib/tart/subagents.rb` (register :236-259 — the owner_id threading
+   precedent), `lib/tart/tools/contact_supervisor.rb` (wait_for_reply
+   :150, read_reply :166), `lib/tart/render/subagent_box.rb`
+   (job_activity :413, step_activity :429, stable_key :83),
+   `lib/tart/render/chat.rb` :1875-1947 (READ ONLY — verified
+   zero-change seam).
+4. Prior law: `architecture/I99-subagent-session-ownership.md` (the
+   owner_id nil-default D5 shape; the ownership guard PRECEDES every
+   new consumer), `architecture/I79-subagent-status-box.md` (the
+   attention fact, the frozen label bytes, the nil-tolerance row-fact
+   law), `architecture/I48-subagents-core.md` (the wake law),
+   `architecture/I94-issue-fixes.md` (SafeExecute's
+   ArgumentError-verbatim idiom).
+
+## The measured defect (RED at base — re-run it yourself)
+
+`TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest
+/tmp/t100-probe.rb` from the repo root (or your scratch copy): a real
+foreground child over the mock server asks; the probe prints
+`VALVE_REPLY_MS=none`, `PENDING_REGISTERED=true`, `QUEUED_SURFACED=true`,
+`CHILD_STILL_BLOCKED=true`, `TEARDOWN_CLEAN=true`. The delivered tree
+must print `VALVE_REPLY_MS=<n>` (n ≤ 2000) with the valve payload facts,
+`CHILD_REPORTS_BLOCKER=true`, `FINAL_STATE=completed`,
+`MARK_CLEARED_AFTER_SETTLE=true` — the valve-probe gate body embeds
+this exact probe; extract it from the acceptance fence and run it.
+
+## The laws (frozen — L1 through L6 of the Specification; the arch file
+is authoritative)
+
+- L1 the predicate: `SupervisorChannel.new` gains `foreground_awaited:
+  nil` (a callable, arity 1, run_id → bool); `Subagents.register`
+  threads `->(run_id) { manager.foreground_run_awaited?(run_id) }`;
+  public `Manager#foreground_run_awaited?` = @runs holds id == run_id
+  AND !async AND state :running (the awaited window — pi's
+  blockingWorkflowChildren); invoked OUTSIDE every lock; a raising
+  callable reads as false; nil default = NEVER valved (today's bytes —
+  direct construction only).
+- L2 the valve arm, in scan_requests, for an OWNED parsed
+  expects_reply lifecycle-pending request whose predicate is true —
+  BEFORE register/surface: write the reply atomically to reply_path
+  with the D1 payload `{type: REPLY_TYPE, requestId:, createdAt:,
+  message: "", error: BLOCKED_PARENT_ERROR}`; on write failure warn and
+  leave the path UNSEEN (retry next tick); on success mark_seen,
+  remove the request file, record the mark (L3), kick the box draw
+  (`@kernel&.async {}` rescue nil), and SKIP register+surface
+  entirely. The seen-mark moves after the valve decision for every arm
+  (single-threaded poll iteration — behavior-neutral).
+- L3 the marks: `@foreground_attention` = {run_id => {tool:
+  "contact_supervisor", since: request[:created_at]}} under @mutex,
+  set at valve time; public reader `foreground_attention` (dup); the
+  sweep drops an entry when its run is terminal on disk (the
+  run_terminal? disk read) or its run dir is gone; swept on the same
+  tick as sweep_pending.
+- L4 the facts: box_snapshot derives row[:attention] from (pending
+  run-ids ∪ marks keys) and adds row[:attention_tool] (the mark's tool
+  else nil — async asks' pending-derived attention keeps today's
+  bytes); both keys additive nil-tolerant; render/chat.rb untouched.
+- L5 the child's error law: after read_reply's existing shape checks,
+  a String "error" key RAISES ArgumentError with exactly those bytes
+  (SafeExecute keeps it verbatim in {error:}); the request-file unlink
+  happens on the reply path before the raise, as today; the no-error
+  path's bytes are UNCHANGED.
+- L6 frozen neighbors: the valve never fires for async runs, and never
+  without the predicate; I99's ownership guard still precedes the
+  valve (a foreign ask is never valved/marked, its file untouched);
+  the ask deadline constant, the I48 wake law, the closed child-env
+  pick list, pending_text, the reply/discover fallbacks are untouched;
+  no new threads; NO new status.json keys.
+
+## Deliverables
+
+1. Production diff in EXACTLY five files: `lib/tart/subagents/
+   supervisor.rb` (BLOCKED_PARENT_ERROR with the D1 bytes + the valve +
+   the marks + the scan/sweep wiring), `lib/tart/subagents/manager.rb`
+   (foreground_run_awaited? + the box_snapshot facts),
+   `lib/tart/subagents.rb` (register threads the predicate),
+   `lib/tart/tools/contact_supervisor.rb` (L5),
+   `lib/tart/render/subagent_box.rb` (the D3 leg ONLY: a running row
+   with BOTH attention and attention_tool renders `"tool
+   #{attention_tool} · #{<existing attention label>}"` in
+   job_activity/step_activity; absent fact → byte-identical output).
+2. NEW `test/supervisor_ask_delivery_test.rb` — EXACTLY the 10 pins
+   enumerated in the Specification (pins 1-9 hermetic staged/mocked;
+   pin 10 the foreground round trip over the mock server; no timing
+   bets — the established wait_until discipline).
+3. `build/I100-supervisor-ask-delivery-core/{scratch/**, report.md}` —
+   the report carries: the absent-arm probe facts at base, the
+   delivered-arm facts at the lane tree, the standalone literals, the
+   PHASE 0 record, and any itemized deviations.
+4. NO existing test file is edited. If you believe one must be, STOP
+   and declare it in PHASE 0 with evidence (the frozen sha table says
+   otherwise).
+
+## Constraints
+
+- MUST NOT TOUCH (byte-frozen, the stays-intact sha table):
+  lib/tart/tools/safe_execute.rb, lib/tart/schemas/tools.rb,
+  lib/tart/agent/chat.rb, lib/tart/agent/loop.rb, lib/tart/hooks.rb,
+  lib/tart/tools/subagent.rb, lib/tart/agent/session.rb,
+  lib/tart/render/chat.rb, bin/tart, and EVERY test file except the
+  new one (scope gate).
+- status.json: NO new keys at all this iteration.
+- Do NOT shorten or touch DEFAULT_ASK_TIMEOUT_MS; do NOT add mid-call
+  injection machinery; do NOT extend the child-env pick list; do NOT
+  port session succession (ENTRY 2); no new threads; no new env keys.
+- House bar: `TERM=xterm-256color COLORTERM=truecolor bundle exec
+  rake` — exactly 1611 runs / 0F / 0E / 5S at the lane tree.
+  Standalone: `TERM=xterm-256color COLORTERM=truecolor bundle exec
+  ruby -Itest test/supervisor_ask_delivery_test.rb` (10 runs / 0F / 0E
+  / 0S).
+- `BUNDLE_GEMFILE` may be exported in the driving shell — prefix
+  bundle runs with `env -u BUNDLE_GEMFILE` where it matters.
+- /bin/sh discipline in any gate/scratch script: no set -e, sentinel
+  echo, mktemp-only scratch (/tmp/t100*), never nohup.
+- Itemize-and-defend: ANY deviation from the frozen letters above is
+  declared in PHASE 0 with its reason BEFORE you build, or in the
+  report if discovered mid-build.
+
+## PHASE 0 (declare before you build)
+
+Read the decisions D1-D4 and the laws L1-L6. Declare any disagreement,
+ambiguity, or unreachable letter NOW (with file:line evidence) —
+especially: the scan-order repositioning of mark_seen (L2), the
+render-touch defense (D3), and the mark-clear law (D2). Zero
+declarations = you assert every letter is buildable as written.
 
 ## Builder Report
 
