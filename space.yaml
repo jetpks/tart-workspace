@@ -3596,9 +3596,9 @@ project:
       - test/subagents_health_test.rb
       - test/subagent_box_test.rb
       - test/subagents_test.rb
-      base_sha: 8952654ede2cd9f7a167457b5c491ca4a1600cb6
-      worktree:
-      integration_branch: project/schema-seam-parity
+      base_sha: bebb220badc575522629a6771888ec59339ade64
+      worktree: build/I99-subagent-session-ownership-core/wt
+      integration_branch:
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
