@@ -3521,7 +3521,31 @@ project:
   - name: schema-seam-parity
     ordinal: 97
     file: architecture/I97-schema-seam-parity.md
-    freeze_sha:
+    freeze_sha: 3aa575a83a945ba45d705820c49c9e3c355241d5
     verdict: pending
-    lanes: []
+    lanes:
+    - name: core
+      repo: tart
+      touch_set:
+      - lib/tart/schemas/tools.rb
+      - lib/tart/tools/safe_execute.rb
+      - lib/tart/tools/registry.rb
+      - lib/tart/tools/read.rb
+      - lib/tart/tools/bash.rb
+      - lib/tart/tools/edit.rb
+      - lib/tart/tools/write.rb
+      - lib/tart/tools/ls.rb
+      - lib/tart/tools/grep.rb
+      - lib/tart/tools/find.rb
+      - lib/tart/tools/web_search.rb
+      - lib/tart/tools/web_fetch.rb
+      - test/schema_seam_test.rb
+      - test/schemas_test.rb
+      - test/web_search_tool_test.rb
+      - test/web_fetch_tool_test.rb
+      - build/I97-schema-seam-parity-core/scratch/**
+      - build/I97-schema-seam-parity-core/report.md
+    rehearsal:
+      gates_digest: bfb993f0ac3d6a5181a79a561110dc99f7e6d38e7f374fea7f001013a1806239
+      at: '2026-11-14T21:59:25-07:00'
   integration_branch: project/tool-arg-crash
