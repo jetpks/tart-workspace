@@ -251,3 +251,11 @@ ALL THREE oracle legs — (1) busy-run delivery, (2) foreground attention
 marks, (3) the blocked-parent auto-reply valve — "in order to do it right."
 Leg 1's collision with tart's one-fiber loop + I48 wake law is the spec's
 central design problem to solve, not a license to drop the leg.
+
+**Owner ruling amendment (2026-11-15 22:00 MST):** the ask-hang fix PUNTS
+mid-call injection — "make the same concession as pi. it's clean, and it
+works." Scope = leg 3 (the blocked-parent auto-reply valve) + leg 2
+(foreground attention marks, so the human SEES why the child reported
+"supervisor unavailable"). Leg 1 (busy-run delivery into blocking calls) is
+explicitly out; the spec may still deliver asks at natural turn boundaries
+where the loop law already permits it, but no new mid-call machinery.
