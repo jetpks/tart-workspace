@@ -245,3 +245,9 @@ either; the valve is pi's real answer to this shape.
 async children are unaffected (the wake starts an idle-parent turn fine).
 No data loss: the ask survives on disk through the escape (owner confirmed
 it acted on the request after the forced drain).
+
+**Owner ruling (2026-11-15 13:12 MST):** when this is scheduled, implement
+ALL THREE oracle legs — (1) busy-run delivery, (2) foreground attention
+marks, (3) the blocked-parent auto-reply valve — "in order to do it right."
+Leg 1's collision with tart's one-fiber loop + I48 wake law is the spec's
+central design problem to solve, not a license to drop the leg.
