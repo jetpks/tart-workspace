@@ -3583,7 +3583,7 @@ project:
   - name: subagent-session-ownership
     ordinal: 99
     file: architecture/I99-subagent-session-ownership.md
-    freeze_sha: 7576904b5b822008ba4c40de86d00d762e55517f
+    freeze_sha: 7576904570aa3ef7351d62e2b2ded2747442c070
     verdict: pending
     lanes:
     - name: core
