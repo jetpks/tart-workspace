@@ -112,3 +112,60 @@ we still aren't correctly populating the model context window size on startup. w
 
 if you scroll up while an answer is generating, pi places a jump-to-bottom button at the bottom of the screen, we're missing that.
 
+
+## sunday november 15, 2026 12:58 mst
+
+### subagent status box leaks across sessions
+
+i have a tart session running in ~/architect/spaces/20261110-knowledge_builder with subagents
+going. i then switched to a new terminal, created a new space ~/architect/spaces/20261115-knowledge-graph-database,
+launched tart there, and IMMEDIATELY saw the subagent status box with the progress spinner from
+the other session. the status box should be isolated to just the launching session.
+
+**ROOT CAUSED (architect seat, 2026-11-15)** — parity gap in the I78/I78-box port: tart has no
+session-ownership law over the async runs root, so fleet discovery adopts and renders FOREIGN
+sessions' runs.
+
+the chain, all verified against the live tree:
+
+1. the runs root is global per user — `Subagents.home` → `<agent root>/subagents` =
+   `~/.tart/subagents` (subagents.rb:256). every tart session on the machine shares it.
+2. every interactive session arms `box_sweep_loop` at boot (chat.rb:1911), which calls
+   `Manager#box_sweep` at the ≤5s liveness cadence → `sweep_home` (manager.rb:848).
+3. `sweep_home` adopts ANY non-terminal run dir under the root via `disk_find` (owned: false) —
+   no session check, no cwd check. a live foreign run stays `running` in `@runs` (reap legs
+   leave a live pid byte-identical).
+4. `box_snapshot` (manager.rb:1111) renders ALL of `@runs` — no ownership filter — so the
+   foreign run renders in the widget with the spinner. live proof on disk right now:
+   `~/.tart/subagents/01a1e0c1-*/status.json` = `state: running, worker,
+   cwd: .../20261110-knowledge_builder` and **no session id key** — `base_status` (manager.rb)
+   never writes one; `sessionId` exists nowhere in tart's status vocabulary.
+
+the oracle (pi-subagents) scopes this everywhere, and the law predates the port's frozen 0.79.1:
+
+- every async run's status.json carries `sessionId: ctx.currentSessionId` at spawn
+  (async-execution.js:1437);
+- `ownerSessionIds(sessionId)` = the session + its in-process succession chain
+  (runs/shared/run-ownership.js);
+- fleet discovery filters foreign runs OUT before any reconcile — "session-scoped discovery
+  does not own foreign runs" (async-status.js:379, :429-435); targeted id lookups are
+  ownership-checked too (:136-138);
+- the widget tracker restores only this session's runs (async-job-tracker.js:912) and prunes
+  non-owned jobs (:751-753);
+- changelog (0.79.1 era): "A fresh start, `pi --continue`, or another Pi process inherits
+  nothing."
+
+blast radius beyond the cosmetic box: `subagent({action:"status"})` lists foreign runs;
+`stop(id:)`/`steer(id:)` act on foreign runs (`find_run!` consults adopted records — session B
+can kill or steer session A's workers); and the adopter's reaper can WRITE a foreign run's
+result.json/status.json flip (reap legs), so two concurrent sessions race to converge the same
+run dir. in pi none of this is reachable — foreign runs are skipped before reconcile.
+
+fix shape (pi's law, ported): stamp `sessionId` into status.json at spawn (the parent recorder
+id — `Manager#parent_session_id` already exists from I74; additive key like model/context) and
+scope `sweep_home` / fleet `status` / `box_snapshot` / targeted `stop`/`steer`/`result` to the
+owner set (v1: this session's recorder id only — tart has no session succession; unstamped
+legacy dirs are foreign-by-default and stay invisible, matching pi's treatment of unstamped
+runs). residual to note but NOT scope here: pi's interrupted-elsewhere/retention machinery
+eventually collects other sessions' cut-off runs; tart's "registry never deletes run dirs"
+plus invisible orphans = slow disk leak, separate entry if the owner wants it.
