@@ -84,51 +84,305 @@
 
 ## Acceptance Criteria
 
-<!-- PROOF. Write the prose conditions of correctness (AC1, AC2, …) that the
-architect judges against. Calibrate precision to the property (SKILL.md §4): a
-property criterion is bounded from the defect's side only — freeze a floor, not
-an equality; exactness is for criteria whose number is itself the deliverable.
-A presence-grep gate on prose is a tripwire, never the proof — its criterion
-should say which. Runnable checks live in the fenced ```gates block below
-(parsed at freeze time — absent or empty is allowed; malformed fails freeze).
-Pre-freeze check — snapshot: no count/name-set/byte-identity frozen at merely
-today's value; control: every baseline actually run this session; mechanism: no
-*how* where the *what* is the requirement; interface: every CLI surface the
-Specification names (verb, flag spelling, subcommand) executed once before it
-freezes; dry-run:
-`architect rehearse supervisor-ask-delivery` — RED (clean non-zero) discriminates; GREEN
-is a declared regression guard or a gate that measures nothing; BROKEN is
-advisory (a correct RED can look broken — confirm it); EMPTY is no gates or an
-untouched placeholder.
-`architect freeze supervisor-ask-delivery` needs a fresh rehearsal stamp — editing gates
-stales it; `--skip-rehearse REASON` records the skip. The stamp records that you
-looked, never that gates passed. Freeze commits this file and records its SHA as
-freeze_sha. Read-only afterward — any change to Grounds/Specification/Acceptance
-Criteria = automatic iteration FAIL. -->
+**AC1 — the blocked-parent valve (a foreground ask is NEVER a silent hang).** For an OWNED `expects_reply` ask whose run is foreground-awaited (the parent's tool call blocked awaiting it — the Manager's `async:false`+`:running` window), the channel writes the deterministic auto-reply at scan time, BEFORE any pending registration or surface: payload `{type: REPLY_TYPE, requestId:, createdAt:, message: "", error: BLOCKED_PARENT_ERROR}` with the D1 bytes; the request file is removed; nothing registers pending; nothing surfaces (no queue entry, no wake kick). The child receives the error as a TOOL ERROR and proceeds; the 10-minute deadline (unchanged constant) is unreachable for this shape. A write failure leaves the path unseen and retries next tick. The valve NEVER fires for: async runs, non-awaited runs, channels constructed without the predicate (nil = today's bytes), or foreign/unstamped asks (the I99 ownership guard precedes it). PROOF: the two-arm `valve-probe` gate — at base `VALVE_REPLY_MS=none` + `PENDING_REGISTERED=true` + `QUEUED_SURFACED=true` + `CHILD_STILL_BLOCKED=true` (the defect shape, bounded); at the lane tree the reply lands within the gate's 2000 ms measured bound, `CHILD_REPORTS_BLOCKER=true`, `CHILD_TIMEOUT_ERROR=false`, `FINAL_STATE=completed`, `REQUEST_FILE_GONE=true`; plus pins 1-5, 9 (the payload shape, the no-register/no-surface law, the predicate's negative arms, the nil default, the ownership precedence, the retry law).
 
-> Gate-pass is necessary, not sufficient: the architect also reads the diff against the
-> cited **BRIEF §sections** intent and the §1 cardinal invariant before the verdict.
+**AC2 — the child's error law (the valve is visible to the child as an error, not an empty reply).** A reply payload whose `"error"` is a String makes `contact_supervisor` return `{error: <those exact bytes>}` (the ArgumentError-verbatim idiom); the no-error reply path keeps today's `"**Reply from supervisor:**\n<message>"` bytes EXACTLY — the existing intercom pin holds unedited (sha-frozen in `stays-intact`). PROOF: pin 6 + the `intercom-family` gate.
 
-**AC1.** ...
+**AC3 — foreground attention marks (the human SEES the ask event, even valve-answered).** At valve time the asking run's box row carries `attention: true` AND `attention_tool: "contact_supervisor"`; the render composes the asking tool into the running row's activity detail as `tool contact_supervisor · <the existing attention label>`; when the tool fact is absent every existing byte is unchanged (the nil-tolerance additive law — the frozen box battery unedited); the mark clears within one poll of the run's terminal flip or dir vanish, and the pi pending-skip posture holds by construction (D2: the mark is run-scoped and clears only where no `expectsReply` of that run can still pend); mark set/clear kicks the box draw through the kernel bridge. Async asks' pending-derived attention keeps today's bytes (no tool, no prefix). PROOF: pins 2, 7, 8 + the delivered arm's `MARK_CLEARED_AFTER_SETTLE=true`.
+
+**AC4 — async asks and every standing delivery surface are unaffected.** The register+surface+wake path, the lifecycle sweep, the reply/discover fallbacks, `pending_text`, the I48 wake law, and the ask deadline are byte-frozen where untouched: `agent/loop.rb` + `hooks.rb` sha-pinned; the intercom (28/269), wake-wiring (6/147), session-ownership (8/113), e2e (12/246), box (30/128), subagents (39/323), health (11/104), architect_loop (26/455) families green standalone UNEDITED with their measured literals. PROOF: the `intercom-family` gate + `stays-intact`.
+
+**AC5 — seams, scope, and the floor.** The production touch set is EXACTLY the five declared files; tests add EXACTLY the one new pin file (10 pins, no existing test file edited); `render/chat.rb`, I96 `safe_execute.rb`, I97 `schemas/tools.rb`, I98 `agent/chat.rb` byte-intact (sha table); status.json gains NO new key; no new threads; the suite floor grows by exactly the declared pins: **1601 → 1611 runs / 0F / 0E / 5S** at the lane tree. PROOF: `scope` + `stays-intact` + `suite`.
+
+**AC6 — the hermetic two-arm proof.** The gate battery runs BOTH arms from one command each: the absent arm (base) RUNS the measured defect shape bounded (no valve, queue-only surface, the child blocked, bounded teardown); the delivered arm (lane tree) answers + marks + clears. All six gates PASS at the lane tree (`architect gate supervisor-ask-delivery`), and the rehearsal stamp records the absent-arm greens at base.
 
 ```gates
-# Each gate backs one prose AC above. Remove the comment markers to activate.
-# `cmd` paths resolve against the REPO TREE; `cwd` is relative to the SPACE
-# ROOT. The judge-time remap is asymmetric: a `cwd` under repos/<repo> is
-# remapped into the lane worktree, one outside it passes through unchanged.
-# End a multi-step `cmd` with `echo SENTINEL` + `stdout_match`: /bin/sh (the
-# gate runner's shell) has no `set -e`, so an early branch can exit 0 — the
-# sentinel proves the command reached its end.
-# Draft, then run `architect rehearse supervisor-ask-delivery` — before the freeze, while
-# a bad gate still costs nothing.
-# - id: suite-green        # unique slug within the iteration (required)
-#   ac: AC1                # which prose AC this gate backs (required)
-#   cwd: repos/my-repo     # run dir, space-root-relative (optional)
-#   cmd: |-                # block style by default — a plain scalar breaks on `: `
-#     bundle exec rake test && echo SUITE_OK
-#   expect:                # at least one of: exit_code, stdout_match, threshold
-#     exit_code: 0
-#     stdout_match: SUITE_OK
+---
+# I100 gate battery — bespoke, 6 gates, era prefix t100 (mktemp-only
+# scratch /tmp/t100*; no repo-local gate residue). Base literals frozen
+# from this session's measurements at repos/tart (the checkout sits at
+# bebb220, tree-identical to the declared base 8a9d1e1; tolerated owner
+# residue = the standing Gemfile.lock heal). The lane suite literal is
+# by construction (1601 + 10 when the declared pin file is present).
+# /bin/sh: no set -e — every leg chains its own exit; every gate ends
+# in a sentinel echo + stdout_match; NO case inside $( ); shas
+# diff-checked never re-typed; two-arm gates use "<ID>_OK arm=absent|
+# delivered"; grep literals match the embedded probe's print
+# vocabulary. NEVER nohup.
+- id: suite
+  ac: AC5, AC6
+  cwd: repos/tart
+  cmd: |-
+    # GREEN at the rehearsal tree (the checkout sits at base: 1601,
+    # pin file absent). Lane tree: ec=0, exactly 1601 + 10 when the
+    # declared pin file is present, 0F/0E/5S. No declared flake
+    # classes — a red is real.
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec rake 2>&1); ec=$?
+    echo "$out" | tail -3
+    [ "$ec" -eq 0 ] || { echo "FAIL suite: rake ec=$ec"; exit 1; }
+    want=1601
+    [ -f test/supervisor_ask_delivery_test.rb ] && want=$((want + 10))
+    echo "$out" | grep -q "$want runs, " || { echo "FAIL suite: runs literal drift (want $want)"; exit 1; }
+    echo "$out" | grep -q "0 failures, 0 errors, 5 skips" || { echo "FAIL suite: F/E/S drift"; exit 1; }
+    echo SUITE_OK
+  expect:
+    exit_code: 0
+    stdout_match: SUITE_OK
+- id: pins
+  ac: AC1, AC2, AC3
+  cwd: repos/tart
+  cmd: |-
+    # Absent arm GREEN at rehearsal (pin file absent at base).
+    # Deliverable arm: the new file standalone — exactly 10 runs,
+    # 0F/0E, 0S (no live-keyed legs; the round-trip pin rides the
+    # mock server, hermetic).
+    if [ ! -f test/supervisor_ask_delivery_test.rb ]; then echo "PINS_OK arm=absent"; exit 0; fi
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest test/supervisor_ask_delivery_test.rb 2>&1); ec=$?
+    echo "$out" | tail -3
+    [ "$ec" -eq 0 ] || { echo "FAIL pins: standalone ec=$ec"; exit 1; }
+    echo "$out" | grep -qE "^ *10 runs, " || { echo "FAIL pins: runs literal drift (want 10)"; exit 1; }
+    echo "$out" | grep -q "0 failures, 0 errors, 0 skips" || { echo "FAIL pins: F/E/S drift (want 0F/0E/0S)"; exit 1; }
+    echo "PINS_OK arm=delivered"
+  expect:
+    exit_code: 0
+    stdout_match: PINS_OK
+- id: valve-probe
+  ac: AC1, AC3, AC6
+  cwd: repos/tart
+  cmd: |-
+    # TWO ARM, both RUN the probe end-to-end through the PRODUCTION
+    # registration path (Subagents.register; a real bin/tart -p
+    # foreground child over the mock server; kernel/agent nil = the
+    # print-boot defect posture). ABSENT arm (base): the measured
+    # defect shape — no valve reply inside the 4s watch, the ask
+    # registers pending, the surface is queue-only, the child stays
+    # blocked, bounded teardown. DELIVERED arm (lane): the valve reply
+    # lands within 2000 ms of the request file's appearance, the
+    # child's tool result carries the blocker, no timeout error, the
+    # run completes, the mark clears after settle, the request file
+    # is gone. MARK_OBSERVED / MARK_TOOL_OBSERVED are printed
+    # best-effort evidence (the deterministic marks proof is pins
+    # 7/8) — NOT gated (the I87 no-timing-bet law).
+    arm=absent
+    [ -f test/supervisor_ask_delivery_test.rb ] && arm=delivered
+    cat > /tmp/t100-valve-gate.rb <<'RUBY'
+    require "test_helper"
+    require "support/mock_llm_server"
+    require "tmpdir"
+    require "fileutils"
+    require "json"
+    home = Dir.mktmpdir("t100-gate-home-")
+    cwd = Dir.mktmpdir("t100-gate-cwd-")
+    server = MockLLMServer.new.start
+    manager = nil
+    spawner = nil
+    mark_observed = false
+    tool_observed = false
+    reply_delta_ms = nil
+    reply_payload = nil
+    begin
+      server.script([
+        {type: :stream, tool_calls: [{id: "ask1", name: "contact_supervisor",
+                                      arguments: {reason: "need_decision", message: "T100-FOREGROUND-ASK"}}]},
+        {type: :stream, content: "CHILD DONE AFTER VALVE"}
+      ])
+      hooks = Tart::Hooks.new
+      manager = Tart::Subagents.register(
+        hooks: hooks, kernel: nil, agent: nil, cwd: cwd, home: File.join(home, "subagents"),
+        identity: "pi",
+        env: {"PATH" => ENV["PATH"], "HOME" => home,
+              "PI_API_KEY" => "gate-key", "PI_API_BASE" => server.url},
+        root: File.join(home, ".tart")
+      )
+      spawner = Thread.new do
+        Thread.current.report_on_exception = false
+        manager.spawn_run(agent: "worker", task: "ask the supervisor mid-run",
+                          async: false, timeout_ms: 0, tool_timeout_ms: 0)
+      end
+      request_path = nil
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 20
+      until request_path
+        Dir.glob(File.join(manager.home, "*", "control", "supervisor-requests", "*.json")).each do |path|
+          payload = JSON.parse(File.read(path)) rescue next
+          request_path = path if payload["message"] == "T100-FOREGROUND-ASK"
+        end
+        break if request_path || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+        sleep 0.05
+      end
+      abort "GATE_FAIL: the child never asked" unless request_path
+      run_id = File.basename(File.dirname(File.dirname(File.dirname(request_path))))
+      request_payload = JSON.parse(File.read(request_path))
+      seen_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      puts "REQUEST_SEEN run=#{run_id}"
+      reply_path = File.join(File.dirname(File.dirname(File.dirname(request_path))),
+                             "supervisor-replies", "#{request_payload["id"]}.json")
+      deadline = seen_at + 4.0
+      until reply_delta_ms || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+        if File.file?(reply_path)
+          reply_delta_ms = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - seen_at) * 1000).round
+          reply_payload = JSON.parse(File.read(reply_path))
+        else
+          sleep 0.05
+        end
+      end
+      if reply_delta_ms
+        puts "VALVE_REPLY_MS=#{reply_delta_ms}"
+        puts "VALVE_TYPE=#{reply_payload["type"].inspect}"
+        puts "VALVE_REQUEST_ID_MATCH=#{reply_payload["requestId"] == request_payload["id"]}"
+        puts "VALVE_MESSAGE_EMPTY=#{reply_payload["message"] == ""}"
+        puts "VALVE_ERROR=#{reply_payload["error"].to_s.lines.first.to_s.strip}"
+      else
+        puts "VALVE_REPLY_MS=none"
+      end
+      until !spawner.alive? || Process.clock_gettime(Process::CLOCK_MONOTONIC) > seen_at + 20
+        row = manager.box_snapshot[:rows].find { |r| r[:id] == run_id }
+        if row
+          mark_observed ||= row[:attention] == true
+          tool_observed ||= row[:attention_tool] == "contact_supervisor" if row.key?(:attention_tool)
+        end
+        break if reply_delta_ms.nil? && Process.clock_gettime(Process::CLOCK_MONOTONIC) > seen_at + 1.0
+        sleep 0.05
+      end
+      if reply_delta_ms
+        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 20
+        while spawner.alive? && Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
+          sleep 0.05
+        end
+        record = manager.runs.find { |r| r[:id] == run_id }
+        tool_messages = server.captured_requests.flat_map { |req| req["messages"] }
+        puts "CHILD_REPORTS_BLOCKER=#{tool_messages.any? { |m| m["role"] == "tool" && m["content"].to_s.include?("Supervisor unavailable") }}"
+        puts "CHILD_TIMEOUT_ERROR=#{tool_messages.any? { |m| m["role"] == "tool" && m["content"].to_s.include?("Timed out waiting for supervisor reply") }}"
+        puts "FINAL_STATE=#{record && record[:state]}"
+        puts "MARK_OBSERVED=#{mark_observed}"
+        puts "MARK_TOOL_OBSERVED=#{tool_observed}"
+        row = nil
+        clear_deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 3
+        begin
+          row = manager.box_snapshot[:rows].find { |r| r[:id] == run_id }
+          break if row && row[:attention] != true
+          sleep 0.1
+        end while Process.clock_gettime(Process::CLOCK_MONOTONIC) < clear_deadline
+        puts "MARK_CLEARED_AFTER_SETTLE=#{!row.nil? && row[:attention] != true}"
+        puts "REQUEST_FILE_GONE=#{!File.file?(request_path)}"
+      else
+        puts "PENDING_REGISTERED=#{manager.supervisor_channel.pending.any? { |r| r[:run_id] == run_id }}"
+        queued = hooks.pending_next_turn
+        puts "QUEUED_SURFACED=#{queued.any? { |q| q[:custom_type] == "subagent_supervisor_request" && q[:content].to_s.include?("T100-FOREGROUND-ASK") }}"
+        puts "CHILD_STILL_BLOCKED=#{spawner.alive?}"
+        tool_messages = server.captured_requests.flat_map { |req| req["messages"] }
+        puts "CHILD_TIMEOUT_ERROR=#{tool_messages.any? { |m| m["role"] == "tool" && m["content"].to_s.include?("Timed out") }}"
+        record = manager.runs.find { |r| r[:id] == run_id }
+        Process.kill("-KILL", record[:pgid]) if record && record[:pgid]
+        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
+        while spawner.alive? && Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
+          sleep 0.05
+        end
+        puts "TEARDOWN_CLEAN=#{!spawner.alive?}"
+      end
+    ensure
+      manager&.shutdown
+      server.stop
+      FileUtils.rm_rf(home)
+      FileUtils.rm_rf(cwd)
+    end
+    RUBY
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest /tmp/t100-valve-gate.rb 2>&1); ec=$?
+    echo "$out" | grep -E "REQUEST_SEEN|VALVE_|PENDING_|QUEUED_|CHILD_|FINAL_STATE|MARK_|TEARDOWN_|GATE_FAIL"
+    [ "$ec" -eq 0 ] || { echo "FAIL valve-probe: probe ec=$ec"; exit 1; }
+    echo "$out" | grep -q "^REQUEST_SEEN run=" || { echo "FAIL valve-probe: the child never asked"; exit 1; }
+    if [ "$arm" = absent ]; then
+      echo "$out" | grep -q "^VALVE_REPLY_MS=none$" || { echo "FAIL valve-probe: base answered the ask (defect shape gone?)"; exit 1; }
+      echo "$out" | grep -q "^PENDING_REGISTERED=true$" || { echo "FAIL valve-probe: base no longer registers the ask"; exit 1; }
+      echo "$out" | grep -q "^QUEUED_SURFACED=true$" || { echo "FAIL valve-probe: base surface no longer queue-only"; exit 1; }
+      echo "$out" | grep -q "^CHILD_STILL_BLOCKED=true$" || { echo "FAIL valve-probe: base child no longer blocks"; exit 1; }
+      echo "$out" | grep -q "^TEARDOWN_CLEAN=true$" || { echo "FAIL valve-probe: bounded teardown broken at base"; exit 1; }
+    else
+      ms=$(echo "$out" | sed -n 's/^VALVE_REPLY_MS=//p')
+      if [ -z "$ms" ] || [ "$ms" = none ]; then echo "FAIL valve-probe: no valve reply at the lane tree"; exit 1; fi
+      [ "$ms" -le 2000 ] || { echo "FAIL valve-probe: valve reply took ${ms}ms (> 2000ms bound)"; exit 1; }
+      echo "$out" | grep -q "^VALVE_REQUEST_ID_MATCH=true$" || { echo "FAIL valve-probe: reply requestId mismatch"; exit 1; }
+      echo "$out" | grep -q "^VALVE_MESSAGE_EMPTY=true$" || { echo "FAIL valve-probe: valve message not empty-string"; exit 1; }
+      echo "$out" | grep -q "^CHILD_REPORTS_BLOCKER=true$" || { echo "FAIL valve-probe: the child never reported the blocker"; exit 1; }
+      if echo "$out" | grep -q "^CHILD_TIMEOUT_ERROR=true$"; then echo "FAIL valve-probe: the child rode the timeout"; exit 1; fi
+      echo "$out" | grep -q "^FINAL_STATE=completed$" || { echo "FAIL valve-probe: the run did not complete"; exit 1; }
+      echo "$out" | grep -q "^MARK_CLEARED_AFTER_SETTLE=true$" || { echo "FAIL valve-probe: the mark never cleared after settle"; exit 1; }
+      echo "$out" | grep -q "^REQUEST_FILE_GONE=true$" || { echo "FAIL valve-probe: the request file survived"; exit 1; }
+    fi
+    echo "VALVE_PROBE_OK arm=$arm"
+  expect:
+    exit_code: 0
+    stdout_match: VALVE_PROBE_OK
+- id: intercom-family
+  ac: AC2, AC4, AC5
+  cwd: repos/tart
+  cmd: |-
+    # The eight standing families this iteration must NOT edit —
+    # standalone green with their measured literals at BOTH trees
+    # (direct-constructed channels + async children prove the nil
+    # default and the predicate's async exclusion kept every standing
+    # byte; the box battery proves the render's nil-tolerance leg).
+    for spec in "subagents_intercom_test.rb 28 269" "subagents_wake_wiring_test.rb 6 147" "subagents_session_ownership_test.rb 8 113" "subagents_e2e_test.rb 12 246" "subagent_box_test.rb 30 128" "subagents_test.rb 39 323" "subagents_health_test.rb 11 104" "architect_loop_test.rb 26 455"; do
+      set -- $spec
+      out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest "test/$1" 2>&1); ec=$?
+      echo "$1: $(echo "$out" | grep -E 'runs, ' | tail -1)"
+      [ "$ec" -eq 0 ] || { echo "FAIL intercom-family: $1 ec=$ec"; exit 1; }
+      echo "$out" | grep -qE "^ *$2 runs, $3 assertions, " || { echo "FAIL intercom-family: $1 literal drift (want $2/$3)"; exit 1; }
+      echo "$out" | grep -q "0 failures, 0 errors, 0 skips" || { echo "FAIL intercom-family: $1 F/E/S drift"; exit 1; }
+    done
+    echo INTERCOM_FAMILY_OK
+  expect:
+    exit_code: 0
+    stdout_match: INTERCOM_FAMILY_OK
+- id: scope
+  ac: AC5
+  cwd: repos/tart
+  cmd: |-
+    # GREEN at rehearsal (the base-sitting branch carries only the
+    # tolerated owner residue: the standing Gemfile.lock heal). Lane
+    # branch: every porcelain path inside the frozen touch set (the
+    # Gemfile.lock exemption is OFF lane branches; the only
+    # legitimate movement there is the I85/I86 bundler heal class,
+    # itemized in the report). The lane glob is SUFFIX-TOLERANT (the
+    # I96 verdict lesson). case/esac as a STATEMENT only — never
+    # inside $( ).
+    branch=$(git rev-parse --abbrev-ref HEAD)
+    case "$branch" in
+      lane/*supervisor-ask-delivery*)
+        allow='^(lib/tart/subagents/supervisor\.rb|lib/tart/subagents/manager\.rb|lib/tart/subagents\.rb|lib/tart/tools/contact_supervisor\.rb|lib/tart/render/subagent_box\.rb|test/supervisor_ask_delivery_test\.rb)$' ;;
+      *)
+        allow='^(Gemfile\.lock)$' ;;
+    esac
+    bad=$(git status --porcelain | sed 's/^...//' | grep -vE "$allow" | grep -vE '^t[0-9]' || true)
+    if [ -n "$bad" ]; then echo "FAIL scope: out-of-touch-set paths (branch $branch):"; echo "$bad"; exit 1; fi
+    echo "SCOPE_OK branch=$branch"
+  expect:
+    exit_code: 0
+    stdout_match: SCOPE_OK
+- id: stays-intact
+  ac: AC4, AC5
+  cwd: repos/tart
+  cmd: |-
+    # GREEN at rehearsal (the checkout tree is identical to the
+    # declared base 8a9d1e1). The regression freeze at the lane tree:
+    # the frozen sha table byte-exact (I96/I97/I98 surfaces, the wake
+    # law, the hooks seam, the render seam, EVERY existing test file
+    # this iteration declares unedited); the production diff confined
+    # to the five declared files; the tracked test diff confined to
+    # the ONE new pin file.
+    base=8a9d1e192caa37ec6c5f1c5bd3a85d321d530676
+    for pair in "lib/tart/tools/safe_execute.rb 433cd797c4cc91af5e3d2027870cf81c7587a13a4271697f16d16e4e55b839ec" "lib/tart/schemas/tools.rb 9102b439887a4271bbad96e46fc5173d8af085541ae46a6b4ce88169c314ad47" "lib/tart/agent/chat.rb b251f05da5c18ff704eedbbb6f1eb74ce3c7b7f295865f62a92e99690b06cd09" "lib/tart/agent/session.rb bb2c4b71a097d8bf4d29a80395f9e3787e019044a77fd46d254cb8f6b781b1e0" "lib/tart/agent/loop.rb 54bb06cdcbf6e1a101663529a3879e34640d677e0f9d7cbf6ca30d94df9cecec" "lib/tart/hooks.rb 6fbf8b54f534edfb90634572efdf8f2e564827754a0dbd8b4a798407f3f78553" "lib/tart/tools/subagent.rb a86953ffd69dceb356f39c5270e268d6e25f7eaf8ad68aad9a0bbf5db180670f" "lib/tart/render/chat.rb 92b442fd5683a5c489b62fae0bd952f7ec154531afb5da715e24e787faf690d9" "test/subagents_intercom_test.rb df7761f9bd631e851f4b185a46615ac27e66e0421e97b3907c13c7276367a3b0" "test/subagent_box_test.rb 43179d906db375695052836f806cbdeb663b762d434f8c2e813080cda8f1c56d" "test/subagents_test.rb 6b1cca79f11f05f7b5df5fd843b8cb82988a4b3b5f277f8388dd4cc4d7c63b62" "test/subagents_health_test.rb 1d8d344a970d99150a1ace3d295ff511afaf398d269543552cce48012a0859ba" "test/subagents_session_ownership_test.rb 30a0c0cba148abf58ba8a3277ee8ad25d808aca46ad3bc4ef84b673bc101a6b6" "test/subagents_wake_wiring_test.rb c603fda9525efcf969adbd2251b9b54a493136b486e05f824dc262d7cbe337ed" "test/subagents_e2e_test.rb 729b2a91940c456bb283618c266e3f911d2448d6b1c386f2efb8cfc806117130" "test/architect_loop_test.rb e87b512e24796335df8e89db388d156b83394a62ae6d26e56a829904b9aadb0d" "test/safe_execute_binding_test.rb 0db664506a462830ae95a7be8d06a173d98f9c8fcd8a32eb83aee7d8a0f27357" "test/schema_seam_test.rb 9b610fc06e4c36032e51b6241d79f4fa48e86eb402680e5d45b9d8b3575b9383" "test/tool_result_persistence_test.rb 0ea6ec5af4be5a0247650ab86e0168f7cedcd5c11bbf7e6c07c7f692a32ee6f8"; do
+      set -- $pair
+      sha=$(shasum -a 256 "$1" | cut -d" " -f1)
+      [ "$sha" = "$2" ] || { echo "FAIL stays-intact: $1 drifted ($sha)"; exit 1; }
+    done
+    extra=$(git diff --name-only "$base" -- lib bin | grep -vE '^(lib/tart/subagents/supervisor\.rb|lib/tart/subagents/manager\.rb|lib/tart/subagents\.rb|lib/tart/tools/contact_supervisor\.rb|lib/tart/render/subagent_box\.rb)$' || true)
+    [ -z "$extra" ] || { echo "FAIL stays-intact: production diff beyond the five declared files:"; echo "$extra"; exit 1; }
+    tdiff=$(git diff --name-only "$base" -- test | grep -vE '^test/supervisor_ask_delivery_test\.rb$' || true)
+    [ -z "$tdiff" ] || { echo "FAIL stays-intact: tracked test diff beyond the one new pin file:"; echo "$tdiff"; exit 1; }
+    echo STAYS_INTACT_OK
+  expect:
+    exit_code: 0
+    stdout_match: STAYS_INTACT_OK
 ```
 
 ## Builder Prompt
