@@ -523,51 +523,325 @@ scratch file, one line each).
 
 ## Acceptance Criteria
 
-<!-- PROOF. Write the prose conditions of correctness (AC1, AC2, …) that the
-architect judges against. Calibrate precision to the property (SKILL.md §4): a
-property criterion is bounded from the defect's side only — freeze a floor, not
-an equality; exactness is for criteria whose number is itself the deliverable.
-A presence-grep gate on prose is a tripwire, never the proof — its criterion
-should say which. Runnable checks live in the fenced ```gates block below
-(parsed at freeze time — absent or empty is allowed; malformed fails freeze).
-Pre-freeze check — snapshot: no count/name-set/byte-identity frozen at merely
-today's value; control: every baseline actually run this session; mechanism: no
-*how* where the *what* is the requirement; interface: every CLI surface the
-Specification names (verb, flag spelling, subcommand) executed once before it
-freezes; dry-run:
-`architect rehearse schema-seam-parity` — RED (clean non-zero) discriminates; GREEN
-is a declared regression guard or a gate that measures nothing; BROKEN is
-advisory (a correct RED can look broken — confirm it); EMPTY is no gates or an
-untouched placeholder.
-`architect freeze schema-seam-parity` needs a fresh rehearsal stamp — editing gates
-stales it; `--skip-rehearse REASON` records the skip. The stamp records that you
-looked, never that gates passed. Freeze commits this file and records its SHA as
-freeze_sha. Read-only afterward — any change to Grounds/Specification/Acceptance
-Criteria = automatic iteration FAIL. -->
+# I97 acceptance criteria — schema-seam-parity (repo: tart; lane: core)
 
-> Gate-pass is necessary, not sufficient: the architect also reads the diff against the
-> cited **BRIEF §sections** intent and the §1 cardinal invariant before the verdict.
+## AC preamble — declared states at base `52566e6f3637900eff155607227170fe27adfe69`
 
-**AC1.** ...
+- Suite cold at the gate command: 1580 runs / 11197 assertions / 0F /
+  0E / 5S (measured this session, wall 237.7 s). Assertions ride the
+  standing dynamic-counter band; gates pin runs + F/E/S only.
+- RED-at-base evidence (hand-run this session, transcribed): the #21
+  repro — `Grep.new(cwd:).call("pattern" => "hello", "path" => …,
+  "ignoreCase" => true)` returns
+  `{error: "Validation failed for tool \"grep\":\n  - unknown keyword:
+  :ignoreCase\n\nReceived arguments:\n{\n  \"pattern\": \"hello\",\n
+  \"path\": \"case.txt\",\n  \"ignoreCase\": true\n}"}` while the
+  UNADVERTISED snake spelling finds `case.txt:1: Hello World`. The
+  bijection failures for web_search/web_fetch are static facts at base
+  (camel kwargs vs camel props — the kwargs idiom outlier; measured by
+  signature read + the spec-time probe).
+- The I96 battery at base: `test/safe_execute_binding_test.rb` 7 runs
+  / 75 assertions / 0F/0E/0S standalone; the file is BYTE-FROZEN this
+  iteration (sha `0db664506a462830ae95a7be8d06a173d98f9c8fcd8a32eb83ae
+  e7d8a0f27357`).
+- Wire-declaration digest at base (canonical blob, Law 7):
+  `d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30`.
+- No declared flake classes fire in this battery's surface; a red is
+  real (the suite is deterministic in the seam/schema neighborhood).
+
+## AC1 — drift is unexpressible at boot (the registry choke point)
+
+The class-level proof (`verify_schema_binding!`) refuses, with a loud
+ArgumentError naming the tool and BOTH direction sets: a declared
+schema property whose snake name is not an execute keyword (the #21
+shape), an execute keyword no schema property advertises (the reverse),
+and two properties colliding on one keyword. `Registry.build` runs the
+proof over the entire assembled loadout (builtins + MCP merge + the
+hooks-registered merge — memory/subagent/architect tools flow through
+it) before the ToolGate wrap, for every SafeExecute tool; a drifted
+tool is unloadable at every loadout entry point. All 14 real classes
+pass post-change. Boundary declared: a SafeExecute tool with no
+declared schema must take zero keywords. Carried by: pins 1–3, the
+`cure`/`suite` gates, and the judge's code read.
+
+## AC2 — the seam translation (ONE place, schema-derived; #21 cured)
+
+Incoming wire keys bind via the schema-derived camel→snake mapping in
+`SafeExecute#call` alone; ONLY schema-declared keys are renamed,
+everything else passes through untouched. `ignoreCase` works end-to-end
+on grep (byte-equal to the snake spelling; the schema literal
+unchanged; case-discrimination proven). The rescue's consult and belt
+payload use the pre-translation wire spelling: every I96 pin stays
+green byte-identically (LEG1–LEG5, the belt, the mixed-case
+precedence). Carried by: pins 4–6, the `cure` gate, the `i96pins`
+gate.
+
+## AC3 — wire immobility
+
+Every tool's declared parameters JSON is byte-identical pre/post: the
+canonical digest equals the frozen constant at the lane tree, pinned
+in-suite (pin 9) and gate-checked (`digest` — an invariant, green at
+both trees); zero diff on any schema literal in the lane diff. Carried
+by: pin 9, the `digest` gate, the judge's diff read.
+
+## AC4 — contracts derived, vocabulary byte-preserved
+
+No hand-written key/type declarations remain in `Schemas::Tools`: the
+nine contract classes and the literal CONTRACTS map are gone, replaced
+by `install_derived` + the `schema_contract` macro (nine one-liners,
+one per contracted tool file); the three pinned rules are the only
+hand-written residue, bodies verbatim; PINNED_TEXTS byte-exact; the
+alias arrays survive; `validate`/`wrapper`/`format_path`/
+`pretty_arguments`/`message_text` unchanged. The derived contracts
+reproduce today's validation outputs byte-identically for every
+reachable input class — the full `test/schemas_test.rb` battery (pinned
+strings incl. precedence, sum-type prose, dotted edit paths, alias
+acceptance, validate_keys tolerance) stays green with exactly ONE
+declared re-pin (:257, the wire-spelling move); the five contract-less
+names keep the KeyError belt (pin 8; I96 pin 6 green); the ToolGate
+consult is unedited and identical. The present-invalid wrapper keeps
+printing the BOUND defaults under WIRE spellings (pin 4 exact; pin 6's
+in-file constant). Carried by: pins 6–8, the `schemas` gate, the
+`suite` gate, the judge's code read.
+
+## AC5 — kwargs idiom (internal only; wire unchanged)
+
+web_search/web_fetch kwargs snake-renamed (`numResults`→`num_results`,
+`includeText`→`include_text`, `savePath`→`save_path`); the tools'
+bodies and `validate_input` shorthands follow; the test call sites
+follow (the enumerated re-pins); the Exa HTTP body keys stay camel;
+`validate_input` paths/payloads speak the wire spelling (pin 7). No
+other tool's signature changes; grep's `ignore_case` kwarg is
+UNCHANGED (it already matches the derived map). Carried by: pin 7, the
+`schemas` gate, the judge's diff read.
+
+## AC6 — the measured bar, judge-cold
+
+At the lane tree: every gate in the battery GREEN cold (absent arms
+where applicable); the suite at exactly **1589 runs / 0 failures / 0
+errors / 5 skips** (base 1580 + exactly the 9 declared pins); the
+standalone pin file at exactly 9 runs / 0F / 0E / 0S; the I96 battery
+standalone at exactly 7 / 0F / 0E / 0S; the re-pinned trio at exactly
+17 / 11 / 13 runs, 0F/0E/0S each; the freeze carries a FRESH
+rehearsal stamp (no `--skip-rehearse`). Carried by: the full gate
+battery + the freeze record.
 
 ```gates
-# Each gate backs one prose AC above. Remove the comment markers to activate.
-# `cmd` paths resolve against the REPO TREE; `cwd` is relative to the SPACE
-# ROOT. The judge-time remap is asymmetric: a `cwd` under repos/<repo> is
-# remapped into the lane worktree, one outside it passes through unchanged.
-# End a multi-step `cmd` with `echo SENTINEL` + `stdout_match`: /bin/sh (the
-# gate runner's shell) has no `set -e`, so an early branch can exit 0 — the
-# sentinel proves the command reached its end.
-# Draft, then run `architect rehearse schema-seam-parity` — before the freeze, while
-# a bad gate still costs nothing.
-# - id: suite-green        # unique slug within the iteration (required)
-#   ac: AC1                # which prose AC this gate backs (required)
-#   cwd: repos/my-repo     # run dir, space-root-relative (optional)
-#   cmd: |-                # block style by default — a plain scalar breaks on `: `
-#     bundle exec rake test && echo SUITE_OK
-#   expect:                # at least one of: exit_code, stdout_match, threshold
-#     exit_code: 0
-#     stdout_match: SUITE_OK
+---
+# I97 gate battery — bespoke, 8 gates, era prefix t97 (mktemp-only
+# scratch /tmp/t97*; no repo-local gate residue). Base literals frozen
+# from this session's measurements at repos/tart @ 52566e6 (the
+# checkout SITS at base; its tolerated owner residue = Gemfile.lock +
+# t90* scratch). The lane suite literal is by construction (1580 + 9
+# when the declared pin file is present). /bin/sh: no set -e — every
+# leg chains its own exit; every gate ends in a sentinel echo +
+# stdout_match; NO case inside $( ); shas diff-checked; two-arm gates
+# use "<ID>_OK arm=absent|delivered". NEVER nohup.
+- id: suite
+  ac: AC1, AC4, AC6
+  cwd: repos/tart
+  cmd: |-
+    # GREEN at the rehearsal tree (the checkout sits at base: 1580,
+    # pin file absent). Lane tree: ec=0, exactly 1580 + 9 when the
+    # declared pin file is present, 0F/0E/5S. No declared flake
+    # classes — a red is real.
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec rake 2>&1); ec=$?
+    echo "$out" | tail -3
+    [ "$ec" -eq 0 ] || { echo "FAIL suite: rake ec=$ec"; exit 1; }
+    want=1580
+    [ -f test/schema_seam_test.rb ] && want=$((want + 9))
+    echo "$out" | grep -q "$want runs, " || { echo "FAIL suite: runs literal drift (want $want)"; exit 1; }
+    echo "$out" | grep -q "0 failures, 0 errors, 5 skips" || { echo "FAIL suite: F/E/S drift"; exit 1; }
+    echo SUITE_OK
+  expect:
+    exit_code: 0
+    stdout_match: SUITE_OK
+- id: pins
+  ac: AC1, AC2, AC3, AC4, AC5
+  cwd: repos/tart
+  cmd: |-
+    # Absent arm GREEN at rehearsal (pin file absent at base).
+    # Deliverable arm: the new file standalone — exactly 9 runs,
+    # 0F/0E, 0S (no live-keyed legs in this file).
+    if [ ! -f test/schema_seam_test.rb ]; then echo "PINS_OK arm=absent"; exit 0; fi
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest test/schema_seam_test.rb 2>&1); ec=$?
+    echo "$out" | tail -3
+    [ "$ec" -eq 0 ] || { echo "FAIL pins: standalone ec=$ec"; exit 1; }
+    echo "$out" | grep -q "9 runs, " || { echo "FAIL pins: runs literal drift (want 9)"; exit 1; }
+    echo "$out" | grep -q " 0 failures, 0 errors, 0 skips" || { echo "FAIL pins: F/E/S drift (want 0F/0E/0S)"; exit 1; }
+    echo "PINS_OK arm=delivered"
+  expect:
+    exit_code: 0
+    stdout_match: PINS_OK
+- id: i96pins
+  ac: AC2, AC6
+  cwd: repos/tart
+  cmd: |-
+    # The I96 battery exists AT BASE — unconditional run, both trees:
+    # exactly 7 runs / 0F / 0E / 0S (the file is byte-frozen this
+    # iteration; any drift here means the design is wrong).
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest test/safe_execute_binding_test.rb 2>&1); ec=$?
+    echo "$out" | tail -3
+    [ "$ec" -eq 0 ] || { echo "FAIL i96pins: standalone ec=$ec"; exit 1; }
+    echo "$out" | grep -q "7 runs, " || { echo "FAIL i96pins: runs literal drift (want 7)"; exit 1; }
+    echo "$out" | grep -q " 0 failures, 0 errors, 0 skips" || { echo "FAIL i96pins: F/E/S drift (want 0F/0E/0S)"; exit 1; }
+    echo I96PINS_OK
+  expect:
+    exit_code: 0
+    stdout_match: I96PINS_OK
+- id: schemas
+  ac: AC4, AC5
+  cwd: repos/tart
+  cmd: |-
+    # The re-pinned trio, standalone, BOTH trees (the re-pins edit
+    # rows, never counts): schemas 17, web_search 11, web_fetch 13 —
+    # 0F/0E/0S each. At the lane tree these files carry the declared
+    # re-pins; at rehearsal they are the base bytes (already green).
+    for spec in "test/schemas_test.rb 17" "test/web_search_tool_test.rb 11" "test/web_fetch_tool_test.rb 13"; do
+      set -- $spec
+      out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest "$1" 2>&1); ec=$?
+      echo "$out" | tail -2
+      [ "$ec" -eq 0 ] || { echo "FAIL schemas: $1 ec=$ec"; exit 1; }
+      echo "$out" | grep -q "$2 runs, " || { echo "FAIL schemas: $1 runs literal drift (want $2)"; exit 1; }
+      echo "$out" | grep -q " 0 failures, 0 errors, 0 skips" || { echo "FAIL schemas: $1 F/E/S drift"; exit 1; }
+    done
+    echo SCHEMAS_OK
+  expect:
+    exit_code: 0
+    stdout_match: SCHEMAS_OK
+- id: digest
+  ac: AC3
+  cwd: repos/tart
+  cmd: |-
+    # An INVARIANT, green at BOTH trees: the canonical wire blob over
+    # the 14 declared schemas. Any byte movement in any PARAMETERS_
+    # SCHEMA literal (or the parameters declaration) reds here.
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -e '
+      require "tart"
+      require "digest"
+      require "json"
+      m = {"read"=>Tart::Tools::Read,"edit"=>Tart::Tools::Edit,"write"=>Tart::Tools::Write,
+           "bash"=>Tart::Tools::Bash,"find"=>Tart::Tools::Find,"grep"=>Tart::Tools::Grep,
+           "ls"=>Tart::Tools::Ls,"web_search"=>Tart::Tools::WebSearch,"web_fetch"=>Tart::Tools::WebFetch,
+           "memory"=>Tart::Tools::Memory,"subagent"=>Tart::Tools::Subagent,
+           "contact_supervisor"=>Tart::Tools::ContactSupervisor,
+           "architect_loop"=>Tart::Tools::ArchitectLoop,"architect_compact"=>Tart::Tools::ArchitectCompact}
+      blob = m.keys.sort.map { |n| "#{n}:#{JSON.generate(m[n].parameters)}" }.join("\n")
+      puts "DIGEST=#{Digest::SHA256.hexdigest(blob)}"
+    ' 2>&1); ec=$?
+    echo "$out" | tail -1
+    [ "$ec" -eq 0 ] || { echo "FAIL digest: probe ec=$ec"; exit 1; }
+    echo "$out" | grep -q "DIGEST=d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30" || {
+      sha=$(echo "$out" | grep -o "DIGEST=[0-9a-f]*" | cut -d= -f2)
+      echo "FAIL digest: wire declaration moved (got $sha)"; exit 1; }
+    echo WIRE_IMMUTABLE_OK
+  expect:
+    exit_code: 0
+    stdout_match: WIRE_IMMUTABLE_OK
+- id: cure
+  ac: AC1, AC2
+  cwd: repos/tart
+  cmd: |-
+    # Absent arm GREEN at rehearsal (deliverable absent at base;
+    # RED-at-base evidence hand-run and transcribed in the AC
+    # preamble: the belt error for ignoreCase at base). Deliverable
+    # arm: the #21 repro, no network — the advertised spelling finds
+    # the case-mismatched text, the unadvertised spelling agrees
+    # byte-for-byte, and the default stays case-sensitive.
+    if [ ! -f test/schema_seam_test.rb ]; then echo "CURE_OK arm=absent"; exit 0; fi
+    scratch=$(mktemp -d /tmp/t97cure.XXXXXX)
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -e '
+      require "tart"
+      d = ARGV[0]
+      File.write(File.join(d, "case.txt"), "Hello World\n")
+      g = Tart::Tools::Grep.new(cwd: d)
+      camel = g.call("pattern" => "hello", "path" => "case.txt", "ignoreCase" => true)
+      snake = g.call("pattern" => "hello", "path" => "case.txt", "ignore_case" => true)
+      plain = g.call("pattern" => "hello", "path" => "case.txt")
+      puts "CAMEL=#{camel.inspect}"
+      puts "PARITY=#{camel == snake}"
+      puts "PLAIN=#{plain.inspect}"
+    ' "$scratch" 2>&1); ec=$?
+    rm -rf "$scratch"
+    echo "$out"
+    [ "$ec" -eq 0 ] || { echo "FAIL cure: repro raised (ec=$ec)"; exit 1; }
+    echo "$out" | grep -q 'CAMEL="case.txt:1: Hello World' || { echo "FAIL cure: the advertised spelling does not work"; exit 1; }
+    echo "$out" | grep -q "PARITY=true" || { echo "FAIL cure: camel/snake divergence"; exit 1; }
+    echo "$out" | grep -q 'PLAIN="No matches found"' || { echo "FAIL cure: default is not case-sensitive"; exit 1; }
+    echo "CURE_OK arm=delivered"
+  expect:
+    exit_code: 0
+    stdout_match: CURE_OK
+- id: scope
+  ac: AC6
+  cwd: repos/tart
+  cmd: |-
+    # GREEN at rehearsal (branch main carries only the tolerated
+    # owner residue: Gemfile.lock + t90* gate scratch). Lane branch:
+    # every porcelain path inside the frozen touch set (the
+    # Gemfile.lock exemption is OFF lane branches; the only legitimate
+    # movement there is the I85/I86 bundler heal class, itemized in
+    # the report). The lane glob is SUFFIX-TOLERANT (the I96 verdict
+    # lesson: lane/*name cannot match lane/I97-name-core). case/esac
+    # as a STATEMENT only — never inside $( ).
+    branch=$(git rev-parse --abbrev-ref HEAD)
+    case "$branch" in
+      lane/*schema-seam-parity*)
+        allow='^(lib/tart/(schemas/tools|tools/safe_execute|tools/registry|tools/read|tools/bash|tools/edit|tools/write|tools/ls|tools/grep|tools/find|tools/web_search|tools/web_fetch)\.rb|test/(schema_seam_test|schemas_test|web_search_tool_test|web_fetch_tool_test)\.rb)$' ;;
+      *)
+        allow='^(lib/tart/(schemas/tools|tools/safe_execute|tools/registry|tools/read|tools/bash|tools/edit|tools/write|tools/ls|tools/grep|tools/find|tools/web_search|tools/web_fetch)\.rb|test/(schema_seam_test|schemas_test|web_search_tool_test|web_fetch_tool_test)\.rb|Gemfile\.lock)$' ;;
+    esac
+    bad=$(git status --porcelain | sed 's/^...//' | grep -vE "$allow" | grep -vE '^t[0-9]' || true)
+    if [ -n "$bad" ]; then echo "FAIL scope: out-of-touch-set paths (branch $branch):"; echo "$bad"; exit 1; fi
+    echo "SCOPE_OK branch=$branch"
+  expect:
+    exit_code: 0
+    stdout_match: SCOPE_OK
+- id: stays-intact
+  ac: AC2, AC3, AC6
+  cwd: repos/tart
+  cmd: |-
+    # GREEN at rehearsal (tree == base; the checkout carries the
+    # owner's Gemfile.lock residue — Gemfile.lock discipline lives in
+    # the scope gate, not here). The regression freeze: the I96 pin
+    # file byte-frozen; the frozen neighbors zero-diff vs base; the
+    # tools/ + schemas/ diffs confined to the touch set; the
+    # structural pins on the two heaviest deliverables (PINNED_TEXTS
+    # bytes, the alias arrays, the wrapper helpers; the seam's call
+    # signature) run UNCONDITIONALLY — the bytes they pin exist at
+    # base and must survive the lane edit verbatim.
+    base=52566e6f3637900eff155607227170fe27adfe69
+    sha=$(shasum -a 256 test/safe_execute_binding_test.rb | cut -d' ' -f1)
+    [ "$sha" = "0db664506a462830ae95a7be8d06a173d98f9c8fcd8a32eb83aee7d8a0f27357" ] || { echo "FAIL stays-intact: I96 pin file drifted ($sha)"; exit 1; }
+    sha=$(shasum -a 256 lib/tart/subagents/wake_bridge.rb | cut -d' ' -f1)
+    [ "$sha" = "1f8c67a9c239c77a0f2849cb436bd7f5cab67a622f958b115846b145930768fc" ] || { echo "FAIL stays-intact: wake_bridge sha drift ($sha)"; exit 1; }
+    sha=$(shasum -a 256 lib/tart/mcp/tool.rb | cut -d' ' -f1)
+    [ "$sha" = "2b8513d0722421318efdc8ed89b685e9fb3b5b5a1cb341c1e9633d8ae85bd2c9" ] || { echo "FAIL stays-intact: mcp/tool.rb sha drift ($sha)"; exit 1; }
+    sha=$(shasum -a 256 lib/tart/schemas.rb | cut -d' ' -f1)
+    [ "$sha" = "ae7f04e05035e2737b9568ea30080bb03ea495750197f49e401c454459c44e51" ] || { echo "FAIL stays-intact: schemas.rb sha drift ($sha)"; exit 1; }
+    sha=$(shasum -a 256 lib/tart/tools/support/edit_diff.rb | cut -d' ' -f1)
+    [ "$sha" = "10d4f899227f052136df41db085e010ed5918504fef0b7789c8956f701051916" ] || { echo "FAIL stays-intact: edit_diff sha drift ($sha)"; exit 1; }
+    sha=$(shasum -a 256 lib/tart/tools/support/truncate.rb | cut -d' ' -f1)
+    [ "$sha" = "bf2405210c6eb5d5b080914ac89a487030d63e883c08a87bc8230f4b77debbac" ] || { echo "FAIL stays-intact: truncate sha drift ($sha)"; exit 1; }
+    git diff --quiet "$base" -- Gemfile .ruby-version lib/tart/agent lib/tart/hooks.rb lib/tart/core bin/tart lib/tart/subagents.rb lib/tart/subagents lib/tart/architect_loop.rb lib/tart/memory.rb lib/tart/tools/architect_loop.rb lib/tart/tools/architect_compact.rb lib/tart/tools/memory.rb lib/tart/tools/subagent.rb lib/tart/tools/contact_supervisor.rb lib/tart/mcp lib/tart/tools/support lib/tart/compaction.rb || {
+      echo "FAIL stays-intact: frozen neighbor drift:"; git diff --stat "$base" -- Gemfile .ruby-version lib/tart/agent lib/tart/hooks.rb lib/tart/core bin/tart lib/tart/subagents.rb lib/tart/subagents lib/tart/architect_loop.rb lib/tart/memory.rb lib/tart/tools/architect_loop.rb lib/tart/tools/architect_compact.rb lib/tart/tools/memory.rb lib/tart/tools/subagent.rb lib/tart/tools/contact_supervisor.rb lib/tart/mcp lib/tart/tools/support lib/tart/compaction.rb; exit 1; }
+    extra=$(git diff --name-only "$base" -- lib/tart/tools lib/tart/schemas | grep -vE '^lib/tart/(schemas/tools|tools/safe_execute|tools/registry|tools/read|tools/bash|tools/edit|tools/write|tools/ls|tools/grep|tools/find|tools/web_search|tools/web_fetch)\.rb$' || true)
+    [ -z "$extra" ] || { echo "FAIL stays-intact: tools/schemas diff beyond the touch set:"; echo "$extra"; exit 1; }
+    git diff --quiet "$base" -- test/golden_parity_test.rb test/tools_test.rb test/bash_tool_test.rb test/agent_loop_test.rb test/hooks_test.rb test/memory_test.rb test/compaction_test.rb test/fixtures || { echo "FAIL stays-intact: frozen test files drifted"; exit 1; }
+    grep -q 'PINNED_URL_MESSAGE = "Invalid URL: must be an http(s) URL"' lib/tart/schemas/tools.rb || { echo "FAIL stays-intact: PINNED_URL_MESSAGE bytes moved"; exit 1; }
+    grep -q 'PINNED_TIMEOUT_MESSAGE = "Invalid timeout: must be a finite number of seconds"' lib/tart/schemas/tools.rb || { echo "FAIL stays-intact: PINNED_TIMEOUT_MESSAGE bytes moved"; exit 1; }
+    grep -q 'PINNED_EDITS_MESSAGE = "Edit tool input is invalid. edits must contain at least one replacement."' lib/tart/schemas/tools.rb || { echo "FAIL stays-intact: PINNED_EDITS_MESSAGE bytes moved"; exit 1; }
+    grep -q 'OLD_TEXT_KEYS = \[:old_text, :oldText, "oldText"\].freeze' lib/tart/schemas/tools.rb || { echo "FAIL stays-intact: OLD_TEXT_KEYS moved"; exit 1; }
+    grep -q 'NEW_TEXT_KEYS = \[:new_text, :newText, "newText"\].freeze' lib/tart/schemas/tools.rb || { echo "FAIL stays-intact: NEW_TEXT_KEYS moved"; exit 1; }
+    for fn in 'def wrapper' 'def format_path' 'def pretty_arguments' 'def message_text' 'def validate'; do
+      grep -q "$fn" lib/tart/schemas/tools.rb || { echo "FAIL stays-intact: $fn absent from Schemas::Tools"; exit 1; }
+    done
+    grep -q 'def call(tool_call: nil, \*\*arguments)' lib/tart/tools/safe_execute.rb || { echo "FAIL stays-intact: call signature not byte-exact"; exit 1; }
+    grep -q 'rescue ArgumentError' lib/tart/tools/safe_execute.rb || { echo "FAIL stays-intact: the boundary rescue is absent"; exit 1; }
+    echo STAYS_INTACT_OK
+  expect:
+    exit_code: 0
+    stdout_match: STAYS_INTACT_OK
 ```
 
 ## Builder Prompt
