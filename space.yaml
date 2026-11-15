@@ -95,7 +95,7 @@ tickets: []
 tags: []
 project:
   status: active
-  current_iteration: subagent-session-ownership
+  current_iteration: supervisor-ask-delivery
   iterations:
   - name: seam-spike
     ordinal: 1
@@ -3607,4 +3607,10 @@ project:
     rehearsal:
       gates_digest: 22049a3a6ccb7d620839b69c0d274ba1142853dba0d958e0cad0e49b55d077dc
       at: '2026-11-15T13:27:23-07:00'
+  - name: supervisor-ask-delivery
+    ordinal: 100
+    file: architecture/I100-supervisor-ask-delivery.md
+    freeze_sha:
+    verdict: pending
+    lanes: []
   integration_branch: project/schema-seam-parity
