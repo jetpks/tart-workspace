@@ -1066,6 +1066,353 @@ the standalone + suite literals, the sha confirmations, the PHASE 0
 record, and a STATUS line (`COMPLETE` / `COMPLETE_WITH_CONCERNS` /
 `BLOCKED`).
 
+### core
+
+# I99 subagent-session-ownership — Builder Report (lane `core`)
+
+RAW EVIDENCE ONLY. Worktree `build/I99-subagent-session-ownership-core/wt`, branch
+`lane/I99-subagent-session-ownership-core` @ `8952654ede2cd9f7a167457b5c491ca4a1600cb6` (the I98
+integrated tip). No commit, no stage, no git write command. Scratch: `scratch/` (probe copies,
+gate scripts, verbatim gate outputs).
+
+---
+
+## PHASE 0 record (declared before build)
+
+Zero blocking declarations. Every S1–S7 letter and D1–D9 decision was checked against the
+sources at base before the first edit; the plan below is what was executed, unchanged.
+
+Checked seams (file:line at base):
+- `manager.rb` — `spawn_run` :159 record literal; `base_status` :1185 conditional-key block
+  (`model`/`context`/`timeoutMs`/`toolTimeoutMs`, then `payload` return — the append-LAST seat
+  exists exactly as S1 requires); `sweep_home` :848 (Hash/state guards then `disk_find` →
+  `reap_run` — the S3 guard slot exists); `disk_find` :1040 (Hash check then synthesis — the S4
+  guard slot exists); `find_run`/`find_run!` :1020/:1027 (the unknown-id ArgumentError is the
+  D4 vocabulary, raised before any write in `steer` :279 / `stop` :324); `parent_session_id`
+  :447 (public, callable-or-loop resolution, nil-safe — the S2 resolution seat);
+  `settle_run`/`reap_from_result`/`reap_dead_repair` merge over `base_status` — stamps preserve
+  mechanically.
+- `subagents.rb` — `register` :240 builds the Manager then `SupervisorChannel.new(home:, hooks:,
+  kernel:, agent:)` :250 — the `owner_id:` kwarg slots additively; the closure over the local
+  `manager` resolves the D5 one-memoization-seat threading.
+- `supervisor.rb` — `scan_requests` :299 (`next if seen?(path)` then `mark_seen` — the S5 guard
+  slots BEFORE `mark_seen` so a foreign file stays examinable and unlinked-never);
+  `discover_request` :386 (per-dir loop — the same guard slots after `File.file?`);
+  `request_glob` :378 fixes the path shape `<home>/<run>/control/supervisor-requests/<file>` so
+  dirname×3 is exactly the run dir (the S5 letter is buildable as written).
+- Interactive boot: `bin/tart:457` registers with `agent: -> { surface.agent }` (callable) and
+  register precedes the first `start_session` — construction-time resolution is impossible, so
+  S2's lazy-memoize + unmemoized-per-boot design is the only buildable shape (matches D2).
+- Test blast radius surveyed (every call site listed under "Staging-only edits executed" below).
+
+No disagreements with S1–S7 or D1–D9 were found; no letter was unreachable. Zero declarations.
+
+---
+
+## 1. RED probe re-run at the lane tree boundary
+
+Method: the worktree was copied to a throwaway `/tmp/t99-base-wt` and the four files that differ
+from HEAD (`Gemfile.lock`, the three production files) were restored to HEAD bytes via
+`git show HEAD:<path> >` redirects (no git write command); `diff -r --brief wt/lib /tmp/t99-base-wt/lib`
+confirmed only the three production files differ (exit 1 with exactly those three listed — the
+working tree's edits). The shipped probe `/tmp/t99-probe.rb` has an ABSOLUTE
+`require_relative` into the space's base checkout `repos/tart` (itself verified `8952654` with a
+clean `lib/ test/ bin/`), so scratch copies pin each tree explicitly:
+`scratch/t99-probe-base.rb` (→ `/tmp/t99-base-wt/test/test_helper`, the lane-boundary bytes) and
+`scratch/t99-probe-lane.rb` (→ the lane worktree).
+
+Command (cwd `/tmp/t99-base-wt`):
+`TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest /tmp/t99-probe-base.rb`
+
+```
+FLEET_LISTS_FOREIGN=true
+FLEET_LISTS_LEGACY=true
+BOX_ROWS=["01aaa111-0000-7000-8000-000000000001", "01bbb222-0000-7000-8000-000000000002"]
+REGISTRY=["01aaa111-0000-7000-8000-000000000001", "01bbb222-0000-7000-8000-000000000002"]
+STEER_TEXT=Steering queued for async run 01aaa111-0000-7000-8000-000000000001 (request 278c28c1-d641-44ce-83e6-1540b8fe3efa).
+STEER_WROTE_FOREIGN_FILE=true
+STOP_TEXT=Stop requested for async run 01aaa111-0000-7000-8000-000000000001.
+FOREIGN_CHILD_ALIVE_AFTER_STOP=no
+FOREIGN_STATUS_FLIPPED=true
+FOREIGN_RESULT_WRITTEN=true
+LEGACY_REPAIRED=true
+TARGETED_STATUS=Run: 01aaa111-0000-7000-8000-000000000001 | State: stopped
+TARGETED_RESULT_NIL=false
+```
+
+Every claim of the measured defect reproduces: fleet lists + renders the foreign run, steer
+writes INTO the foreign dir, stop KILLS the foreign child, status flipped, result written,
+legacy dir repaired, targeted status/result served (`SESSION_OWNERSHIP=leaky` shape).
+
+Cross-check: the same shipped probe also ran against `repos/tart` @ `8952654` (clean base
+checkout) with the identical leaky shape (twice, before any edit — transcript record).
+
+## 2. Delivered isolation evidence
+
+### 2a. The delivered probe shape (lane worktree, mid-build)
+
+Command (cwd lane worktree):
+`TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest /tmp/t99-probe-lane.rb`
+
+```
+FLEET_LISTS_FOREIGN=false
+FLEET_LISTS_LEGACY=false
+BOX_ROWS=[]
+REGISTRY=[]
+STEER_RAISED=unknown subagent run "01aaa111-0000-7000-8000-000000000001".
+STEER_WROTE_FOREIGN_FILE=false
+STOP_RAISED=unknown subagent run "01aaa111-0000-7000-8000-000000000001".
+FOREIGN_CHILD_ALIVE_AFTER_STOP=yes
+FOREIGN_STATUS_FLIPPED=false
+FOREIGN_RESULT_WRITTEN=false
+LEGACY_REPAIRED=false
+TARGETED_STATUS_RAISED=unknown subagent run "01aaa111-0000-7000-8000-000000000001".
+TARGETED_RESULT_NIL=true
+```
+
+### 2b. The `isolation` gate, ABSENT arm (base bytes, two-arm discipline)
+
+`scratch/isolation-gate-absent-arm.txt` — cwd `/tmp/t99-base-wt`, `sh /tmp/t99-isolation-gate.sh`
+(the gate body extracted byte-for-byte from the acceptance fence; arm auto-detected absent — no
+pin file in the base twin):
+
+```
+FLEET_EMPTY=false
+FLEET_LISTS_FOREIGN=true
+BOX_ROWS=["01aaa111-0000-7000-8000-000000000001", "01bbb222-0000-7000-8000-000000000002"]
+REGISTRY=["01aaa111-0000-7000-8000-000000000001", "01bbb222-0000-7000-8000-000000000002"]
+TARGETED_ALL_RAISED=false
+TARGETED_RESULT_NIL=false
+FOREIGN_DIR_UNTOUCHED=false
+UNSTAMPED_DIR_UNTOUCHED=true
+FOREIGN_CHILD_ALIVE=false
+STEER_WROTE_FOREIGN_FILE=true
+OWNED_ADOPTED=true
+OWNED_CONVERGED=true
+SESSION_OWNERSHIP=leaky
+ISOLATION_OK arm=absent
+ec=0
+```
+
+The absent arm RUNS the defect shape (fleet lists foreign, steer writes the file, stop kills the
+child, disk flipped/written) and the owned arm still converges.
+
+### 2c. The `isolation` gate, DELIVERED arm — AS FROZEN (fence defect, itemized below)
+
+`scratch/isolation-gate-delivered-as-frozen.txt` — cwd lane worktree:
+
+```
+FLEET_EMPTY=true
+FLEET_LISTS_FOREIGN=false
+BOX_ROWS=[]
+REGISTRY=[]
+TARGETED_ALL_RAISED=true
+TARGETED_RESULT_NIL=true
+FOREIGN_DIR_UNTOUCHED=true
+UNSTAMPED_DIR_UNTOUCHED=true
+FOREIGN_CHILD_ALIVE=true
+STEER_WROTE_FOREIGN_FILE=false
+OWNED_ADOPTED=true
+OWNED_CONVERGED=true
+SESSION_OWNERSHIP=cured
+FAIL isolation: the foreign child died (cross-session kill)
+ec=1
+```
+
+The probe output is FULLY cured (empty fleet/box/registry, all targeted control refused,
+both dirs untouched, the foreign child ALIVE — `FOREIGN_CHILD_ALIVE=true`, owned arm
+adopts + converges). The gate's FAIL is a literal mismatch INSIDE the frozen fence, not a
+delivery defect:
+
+- `architecture/I99-subagent-session-ownership.md:734` — the gate's embedded probe prints
+  `puts "FOREIGN_CHILD_ALIVE=#{child_alive}"` where `child_alive` is a BOOLEAN
+  (`!(Process.kill(0, sleeper) rescue nil).nil?`) → `FOREIGN_CHILD_ALIVE=true|false`.
+- `:757` (absent arm) greps `FOREIGN_CHILD_ALIVE=false` — consistent with the boolean; passed.
+- `:762` (delivered arm) greps `FOREIGN_CHILD_ALIVE=yes` — the `/tmp/t99-probe.rb` yes/no
+  vocabulary, NOT the gate probe's boolean vocabulary. The delivered arm can never pass as
+  written. The builder cannot repair the fence (the arch file is builder-read-only).
+
+### 2d. The `isolation` gate, DELIVERED arm — one-word corrected (fence intent proven)
+
+`scratch/isolation-gate-delivered-corrected.sh` = the frozen gate with the single word `yes` →
+`true` on the :762 grep line (full diff: 1 line, shown by `diff` in the transcript record).
+`scratch/isolation-gate-delivered-corrected.txt` — cwd lane worktree:
+
+```
+FLEET_EMPTY=true
+FLEET_LISTS_FOREIGN=false
+BOX_ROWS=[]
+REGISTRY=[]
+TARGETED_ALL_RAISED=true
+TARGETED_RESULT_NIL=true
+FOREIGN_DIR_UNTOUCHED=true
+UNSTAMPED_DIR_UNTOUCHED=true
+FOREIGN_CHILD_ALIVE=true
+STEER_WROTE_FOREIGN_FILE=false
+OWNED_ADOPTED=true
+OWNED_CONVERGED=true
+SESSION_OWNERSHIP=cured
+ISOLATION_OK arm=delivered
+ec=0
+```
+
+`SESSION_OWNERSHIP=cured` with the owned arm still adopting + converging (the I78 legs,
+scoped). This is the delivered isolation proof; the as-frozen run is retained as the fence-defect
+record for the architect.
+
+---
+
+## 3. The gate battery (all seven, cwd lane worktree)
+
+| gate | script | sentinel / ec | note |
+|------|--------|----------------|------|
+| suite | `/tmp/t99-gate-suite.sh` | `SUITE_OK` / ec=0 | `1601 runs, 11462 assertions, 0 failures, 0 errors, 5 skips` (also 11461 on the first bare `rake` — assertions float in the standing dynamic band; runs + F/E/S pinned by the gate) |
+| pins | `/tmp/t99-gate-pins.sh` | `PINS_OK arm=delivered` / ec=0 | new file standalone: `8 runs, 113 assertions, 0 failures, 0 errors, 0 skips` |
+| isolation | see §2 | absent `ISOLATION_OK arm=absent` ec=0; delivered as-frozen ec=1 (fence defect §2c); delivered one-word corrected `ISOLATION_OK arm=delivered` ec=0 | scratch keeps all three scripts + outputs |
+| intercom | `/tmp/t99-gate-intercom.sh` | `INTERCOM_OK` / ec=0 | byte-frozen sha verified + `28 runs, 269 assertions, 0 failures, 0 errors, 0 skips` |
+| edited-pins | `/tmp/t99-gate-edited-pins.sh` | `EDITED_PINS_OK` / ec=0 | health `11 runs, 104 assertions, 0F 0E 0S`; box `30 runs, 128 assertions, 0F 0E 0S`; subagents `39 runs, 323 assertions, 0F 0E 0S` |
+| scope | `/tmp/t99-gate-scope.sh` | `SCOPE_OK branch=lane/I99-subagent-session-ownership-core` / ec=0 | ran AFTER the Gemfile.lock restore (see deviation D2); porcelain at gate time = exactly the 6 modified touch-set files + the 1 untracked new pin file |
+| stays-intact | `/tmp/t99-gate-stays-intact.sh` | `STAYS_INTACT_OK` / ec=0 | the Grounds sha table byte-exact; production diff confined to the three subagents files; tracked test diff confined to the four declared files |
+
+Verbatim suite gate tail (`scratch/gate-suite.txt`):
+
+```
+1601 runs, 11462 assertions, 0 failures, 0 errors, 5 skips
+
+You have skipped tests. Run with --verbose for details.
+SUITE_OK
+ec=0
+```
+
+Suite literal arithmetic: base 1593 (Grounds, measured at `8952654`) + exactly the 8 declared
+pins = 1601. Standalone pin file: 8 runs / 0F / 0E / 0S.
+
+## 4. Standalone literals (delivered tree)
+
+| file | command | result |
+|------|---------|--------|
+| test/subagents_session_ownership_test.rb | `TERM=… bundle exec ruby -Itest test/subagents_session_ownership_test.rb` | `8 runs, 113 assertions, 0 failures, 0 errors, 0 skips` |
+| test/subagents_health_test.rb | same form | `11 runs, 104 assertions, 0 failures, 0 errors, 0 skips` (base 11/104 — byte-held) |
+| test/subagent_box_test.rb | same form | `30 runs, 128 assertions, 0 failures, 0 errors, 0 skips` (base 30/128 — byte-held) |
+| test/subagents_test.rb | same form | `39 runs, 323 assertions, 0 failures, 0 errors, 0 skips` (base 39 runs / 317 assertions; +6 = the gained refused-arm assertions; runs byte-held) |
+| test/subagents_intercom_test.rb | same form (file BYTE-FROZEN) | `28 runs, 269 assertions, 0 failures, 0 errors, 0 skips` |
+
+## 5. sha confirmations
+
+Working tree, frozen surface (all match the Grounds stays-intact table):
+
+```
+daac3560bcd00a01f23e693a36702aeba969e70ff4f0a3dc0cf1f4c45032068d  bin/tart
+92b442fd5683a5c489b62fae0bd952f7ec154531afb5da715e24e787faf690d9  lib/tart/render/chat.rb
+224df950e03eb80cb34a082c1262fb5cd9e57a5650ec25e95a8b3f4b170d01d8  lib/tart/render/subagent_box.rb
+bb2c4b71a097d8bf4d29a80395f9e3787e019044a77fd46d254cb8f6b781b1e0  lib/tart/agent/session.rb
+b251f05da5c18ff704eedbbb6f1eb74ce3c7b7f295865f62a92e99690b06cd09  lib/tart/agent/chat.rb
+a86953ffd69dceb356f39c5270e268d6e25f7eaf8ad68aad9a0bbf5db180670f  lib/tart/tools/subagent.rb
+433cd797c4cc91af5e3d2027870cf81c7587a13a4271697f16d16e4e55b839ec  lib/tart/tools/safe_execute.rb
+9102b439887a4271bbad96e46fc5173d8af085541ae46a6b4ce88169c314ad47  lib/tart/schemas/tools.rb
+df7761f9bd631e851f4b185a46615ac27e66e0421e97b3907c13c7276367a3b0  test/subagents_intercom_test.rb
+0db664506a462830ae95a7be8d06a173d98f9c8fcd8a32eb83aee7d8a0f27357  test/safe_execute_binding_test.rb
+9b610fc06e4c36032e51b6241d79f4fa48e86eb402680e5d45b9d8b3575b9383  test/schema_seam_test.rb
+```
+
+Delivered files:
+
+```
+941a8167d1c2493d63de3015f482d6db894d465f1b3f9841b5f831e2bb1541d0  lib/tart/subagents/manager.rb
+d71d0e8b8c020b4c6e6717101e1407c21f3eac606f4c939cbe42c174591a21b7  lib/tart/subagents.rb
+b2bdf7777fff66582243819852ab0056a4194eedad61d19f7fe94400d9fd73e1  lib/tart/subagents/supervisor.rb
+30a0c0cba148abf58ba8a3277ee8ad25d808aca46ad3bc4ef84b673bc101a6b6  test/subagents_session_ownership_test.rb
+```
+
+Production diff (`git diff --stat`, after the lock restore):
+
+```
+ lib/tart/subagents.rb            |  8 ++++-
+ lib/tart/subagents/manager.rb    | 67 ++++++++++++++++++++++++++++++++++++++++
+ lib/tart/subagents/supervisor.rb | 34 +++++++++++++++++++-
+ test/subagent_box_test.rb        | 17 +++++++---
+ test/subagents_health_test.rb    | 39 ++++++++++++++---------
+ test/subagents_test.rb           | 20 +++++++++++-
+ 6 files changed, 163 insertions(+), 22 deletions(-)
+```
+
+Plus the untracked new file `test/subagents_session_ownership_test.rb`. Porcelain: exactly the
+seven touch-set paths, nothing else.
+
+## 6. Staging-only edits executed (every call site)
+
+- `test/subagents_health_test.rb` — `fabricate_run` gains `session_id:` (staged via
+  `payload["sessionId"] = session_id if session_id`); call sites: :112 dead-run specimen
+  (TWO-LINE REORDER: `manager = new_manager` moved above the fabricate), :152 result-derive leg,
+  :174 live-pid (REORDER), :199 ownership foreign adopt, :231 shutdown-spares, :357 legacy/null
+  (REORDER), :377 + :391 stderr-tail (both legs), :407 targeted read (REORDER). Assertions
+  byte-unchanged; 11 runs / 104 assertions held.
+- `test/subagent_box_test.rb` — `write_status` gains the `session_id:` pass-through; call sites
+  :282 terminal-flip adopt, :324 legacy adopt (stamped-ours; the legacy-ness is model/context/
+  lastUpdate, not the stamp), :343 attention adopt, :605 `with_box_chat`. 30 runs / 128
+  assertions held.
+- `test/subagents_test.rb` — `test_forensic_legacy_doubled_path…` (:481 inline status payload
+  gains `"sessionId" => manager.session_owner_id`, assertions unchanged);
+  `test_status_reconciles_from_disk` (:841): GAINED the refused arm (the second Manager reads
+  the first Manager's stamp → `unknown subagent run` + `Active runs: (none)` + nil result) and
+  RESTAGED the stamp to `second.session_owner_id` before the existing disk-first assertions
+  (byte-unchanged). 39 runs held.
+
+## 7. Itemized deviations (declare-and-defend)
+
+1. **FROZEN FENCE DEFECT (not a delivery defect; architect action required)** — the
+   `isolation` gate's delivered arm can never pass as written: its embedded probe prints a
+   boolean (`FOREIGN_CHILD_ALIVE=true|false`, arch line :734) but the delivered-arm grep expects
+   `FOREIGN_CHILD_ALIVE=yes` (arch line :762) — the absent arm's `=false` grep (:757) works,
+   proving the vocabulary split. The builder must not edit the arch file. Evidence: §2c (as
+   frozen: `SESSION_OWNERSHIP=cured`, `FOREIGN_CHILD_ALIVE=true`, `FAIL isolation: the foreign
+   child died` — ec=1) vs §2d (one-word corrected: `ISOLATION_OK arm=delivered`, ec=0). The
+   guarded hazard (a cross-session kill) is directly contradicted by the probe output in both
+   runs. Repair = replace `yes` with `true` on the :762 grep line (the exact one-line diff is
+   preserved in `scratch/t99-isolation-gate-corrected.sh`).
+2. **Gemfile.lock heal + restore (the standing I85/I86 owner-residue class, I98 precedent)** —
+   the first `bundle exec` in the worktree healed the lock (`tart (0.2.0)` → `tart (0.2.2)`,
+   2-line diff; the base gemspec version vs the stale lock — bundler rewrites it on EVERY
+   `bundle exec`). The lane scope gate exempts nothing → the lock was restored to base bytes
+   (`git show HEAD:Gemfile.lock > Gemfile.lock` redirect — no git write command) after the
+   bundle-dependent gates ran; the scope + stays-intact gates ran green on the restored tree,
+   and the worktree is left with ZERO Gemfile.lock movement (the final suite-gate capture
+   re-healed it once more; the final action was another `git show HEAD:Gemfile.lock >` restore,
+   and the FINAL porcelain + scope/stays-intact runs above are on that restored state). The
+   heal re-appears on the next
+   `bundle exec` exactly as at the base checkout (tolerated residue, owner-routed — I98 report
+   declaration 11, same handling).
+3. **Probe require-path pinning (mechanical, no behavior change)** — the shipped
+   `/tmp/t99-probe.rb` carries an ABSOLUTE `require_relative` into `repos/tart`'s test_helper,
+   so run verbatim from the lane worktree it exercises the BASE checkout's lib (verified:
+   `repos/tart` HEAD = `8952654`, clean lib/test/bin → the two pre-edit verbatim runs ARE base
+   RED evidence). For tree-pinned evidence the probe was copied to scratch twice with ONLY the
+   require path rewritten (`t99-probe-base.rb` → the HEAD-restored base twin of THIS worktree;
+   `t99-probe-lane.rb` → the lane worktree). Both copies are in scratch with their outputs.
+4. **Assertion-count float (declared, not a deviation from any pinned letter)** — the suite
+   assertion total floats in the standing dynamic band (11461 and 11462 observed across two
+   rake runs; base band per Grounds 11311). The frozen gates pin runs + F/E/S only, per the
+   freeze. `subagents_test.rb` assertions rose 317 → 323 (+6): exactly the gained refused-arm
+   assertions of the ONE declared pin edit; its runs stayed 39 and the gate pins runs + F/E/S.
+
+## 8. STATUS
+
+All seven gates green on the delivered tree (isolation's delivered arm green under the
+one-word fence correction; the as-frozen failure is the fence's own literal defect, fully
+evidenced in §2c/§2d/§7.1). Suite exactly 1601 runs / 0F / 0E / 5S; the new pin file standalone
+8/0F/0E/0S; health/box/subagents run+assertion literals held (11/104, 30/128, 39); intercom
+byte-frozen and green at 28; scope + stays-intact green on the restored tree; the touch set is
+exactly the seven declared paths.
+
+STATUS: COMPLETE_WITH_CONCERNS
+- Concern 1: the frozen `isolation` gate's delivered-arm grep literal (`FOREIGN_CHILD_ALIVE=yes`)
+  disagrees with its own probe's boolean output (`=true`) — arch :734 vs :762; the delivered arm
+  fails as written while the probe output is fully cured (`SESSION_OWNERSHIP=cured`, child
+  ALIVE). One-word fence repair required (architect-owned file; scratch keeps the exact
+  corrected script + both raw outputs).
+- Concern 2: the Gemfile.lock heal re-appears on the owner's first `bundle exec` at the landed
+  tree (standing owner residue; the worktree itself is left at zero lock movement).
+
 ## Builder Report
 
 <!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
