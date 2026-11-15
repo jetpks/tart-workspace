@@ -759,7 +759,7 @@ probe, both run cold): a fresh Manager over a foreign running dir —
     else
       echo "$out" | grep -q "SESSION_OWNERSHIP=cured" || { echo "FAIL isolation: still leaky"; exit 1; }
       if echo "$out" | grep -q "FLEET_LISTS_FOREIGN=true"; then echo "FAIL isolation: foreign run listed"; exit 1; fi
-      echo "$out" | grep -q "FOREIGN_CHILD_ALIVE=yes" || { echo "FAIL isolation: the foreign child died (cross-session kill)"; exit 1; }
+      echo "$out" | grep -q "FOREIGN_CHILD_ALIVE=true" || { echo "FAIL isolation: the foreign child died (cross-session kill)"; exit 1; }
       echo "$out" | grep -q "OWNED_ADOPTED=true" || { echo "FAIL isolation: owned dir no longer adopts"; exit 1; }
       echo "$out" | grep -q "OWNED_CONVERGED=true" || { echo "FAIL isolation: owned dir no longer converges"; exit 1; }
     fi
