@@ -225,35 +225,120 @@ no pyyaml on this box (hand-rolled extraction).
 
 ## Specification
 
-<!-- WHAT / HOW — the full, self-contained delegation contract.
-Write + commit: `architect section orphan-result-persistence specification --from <file>`. -->
+ONE lane `core`, repo **tart**, base `1e472e9` (the I97 integrated
+tip — see Grounds). The fast-llm repo is READ-ONLY this iteration (the
+no-change verdict is a deliverable, not a diff). Provision
+`--base 1e472e9` (pin the SHA; if the owner has landed I97 to main by
+dispatch time, the tree is the same — do not re-derive).
 
-- **Objective** — what to build and why; cite **BRIEF §N** for durable context (e.g. `(BRIEF §3.1)`).
-- **Output format** — raw tables, numbers, commit SHAs, test output paths.
-- **Tool guidance** — exact verification commands for the target repo; the
-  APIs/formats/versions to verify against live dependencies before writing code.
-- **Boundaries** — may-touch / must-not-touch / out-of-scope; no placeholders;
-  no refactors beyond the task. (Frozen stack: cite `BRIEF §2`.)
-- **Lane plan** — 1–4 lanes, each declaring: target repo `repos/<repo>`,
-  file-touch set (overlap-checked), objective, output format, boundaries. The
-  machine-readable declaration lives in the fenced ```lanes block below — the single
-  frozen source of truth `architect freeze` records and `architect provision`
-  materializes.
-- **Effort** — per lane, set at dispatch: `architect dispatch --effort <level>`,
-  translated + clamped to the lane's harness, with one line of why (the
-  escalation keywords `think hard` … `ultrathink` still work in-prompt).
+### The deliverable (production: ONE file)
 
-```lanes
-# One entry per lane (1–4). The frozen out-of-bounds contract: `architect freeze`
-# writes each into space.yaml (name, repo, touch_set); `architect provision orphan-result-persistence`
-# materializes the worktrees + lane branches. Remove the comment markers to activate.
-# - name: lane-a            # lane name (required)
-#   repo: my-repo           # target repo under repos/ (required)
-#   touch:                  # every file this lane may write, enumerated — no globs (required, non-empty)
-#     - lib/my_repo/foo.rb
-#     - lib/my_repo/bar.rb
-#     - test/my_repo_test.rb
-```
+`lib/tart/agent/chat.rb` — the executor belt. Everything else in the
+census already persists (Grounds table). The belt restructures
+`execute_tool_call` to pi's never-rejects law:
+
+- **S1 — the StandardError belt.** Every `StandardError` raised
+  between the executor's entry and the `Message.tool` return —
+  `@before_tool_call_hooks` invocation, the `tool.call` dispatch
+  (including a TypeError from the `**` splat on a malformed arguments
+  object, and any raise escaping the gate/seams that is
+  StandardError-shaped) — becomes the call's RESULT, never a re-raise:
+  the child RETURNS a `Message.tool` so `run_tool_batch`'s join
+  completes normally, `step` appends via `append_tool_result` in call
+  order, the run CONTINUES to the next round with the real error in
+  context (pi agent-loop.ts:806-809 — the model self-corrects in-turn;
+  the I60 error-assistant arms stay for STREAM failures only).
+  `Fast::Completions::Cancellation.check` stays FIRST and UNTOUCHED —
+  cancellation is not caught by the belt (S6).
+- **S2 — true-error vocabulary.** The belted record's content is
+  `JSON.generate({error: text})` where `text` follows the I94
+  safe_execute idiom VERBATIM: `"#{e.class}: #{e.message} (at
+  #{e.backtrace&.first})"` with the site clause omitted when the
+  backtrace is nil — the model sees WHAT broke and WHERE, consistent
+  with the in-tool belt (safe_execute.rb:175-182). The format is
+  re-implemented inline in chat.rb (three lines): `safe_execute.rb`
+  is byte-frozen and cannot grow a shared helper — declared cost.
+- **S3 — the event law (not-found included).** Every dispatched call
+  fires BOTH `@before_tool_call_hooks` (`:tool_execution_start`) and
+  `@after_tool_result_hooks` (`:tool_execution_end`) — pi emits start
+  BEFORE prepare (agent-loop.ts:541-548) and end for immediate error
+  outcomes too (:568-573). The not-found arm therefore fires both
+  hooks (duration 0.0) around its existing result; its message bytes
+  stay EXACTLY `JSON.generate({error: "Tool not found: #{name}"})`
+  (probe-2 measured shape — no rewording). The `@after_tool_result`
+  invocation fires with the belted error result on failure arms, so
+  the TUI's pending block finalizes through the EXISTING machinery
+  (render/chat.rb `:tool_execution_end` → `finalize_tool_block`; the
+  session sink's `tool_execution_end` record with `isError` lands via
+  the same event — no render/sink edits).
+- **S4 — the green path is untouched.** Rows 4-8 of the census keep
+  today's bytes and flow: no wrapper adds to the happy path's result
+  content, duration, hook order, or message shape. A call that
+  succeeds is byte-indistinguishable from base.
+- **S5 — byte-frozen neighbors.** The Grounds sha table is the
+  regression freeze: `safe_execute.rb`, `schemas/tools.rb`,
+  `registry.rb`, `loop.rb`, `session.rb`, `message.rb`,
+  `session_sink.rb`, `render/chat.rb`, both frozen test files — all
+  byte-exact at the lane tree. No edits outside
+  `lib/tart/agent/chat.rb` in production. Wire schemas untouched (the
+  digest invariant gate).
+- **S6 — cancellation boundary.** `Fast::Completions::CancelledError`
+  and `Async::Cancel` keep today's semantics: propagate, no record
+  (Grounds "Scope boundary"). The belt must NOT swallow them: rescue
+  StandardError only, with the CancelledError re-raise arm FIRST if
+  the implementation ever wraps a region where the gem raises it (the
+  safe_execute idiom, safe_execute.rb:172-174). Exception-level raises
+  (non-StandardError, non-cancellation) stay un-belted — Ruby signals
+  must reach the ladder; declared boundary.
+
+### The deliverable (tests: ONE new file)
+
+`test/tool_result_persistence_test.rb` — self-contained, terse
+minitest on public interfaces, EXACTLY 4 pins (suite literal
+1589 + 4 = 1593), no sleeps, no network, no skips:
+
+1. **raise-persists** — the probe-1 shape: a scripted session whose
+   model issues a call to a raising custom tool COMPLETES
+   (`%i[user assistant tool assistant]`, `last_error` nil), the tool
+   message content decodes to `{"error": …}` starting
+   `"RuntimeError: the REAL failure…"` with the `(at …)` site clause,
+   and the SECOND captured request's wire tool message carries that
+   REAL error and does NOT contain `"No result provided"`.
+2. **hook-raise-persists** — a `before_tool_call` hook registered on
+   the chat raises StandardError: the call still lands a persisted
+   record carrying the hook error's class+message, the batch
+   completes, the second round replies.
+3. **not-found-events** — the probe-2 shape: a call to a missing tool
+   fires BOTH `:tool_execution_start` and `:tool_execution_end`
+   (today 0/0 — RED at base), the persisted bytes stay
+   `{"error":"Tool not found: <name>"}` EXACT, the wire message
+   unchanged.
+4. **mixed-batch** — one round with TWO calls (one raising, one
+   succeeding): BOTH records land in CALL order, the batch completes,
+   the next request carries both real contents (the join never dies —
+   row 12 subsumed).
+
+### The deliverable (fast-llm: read-only verdict)
+
+`build/I98-orphan-result-persistence-core/scratch/fast-llm-verdict.md`
+— the no-change verdict with the Grounds evidence transcribed (codec
+sha identical v0.5.0→v0.8.0 measured at the lane tree; pi
+transform-messages.ts:143-201 parity; pi's never-rejects executor law
+making orphans unreachable from pi sessions; `Message.tool_result`
+signature stable; the openai wire never carries `is_error`; the
+0.5.0-pinned / 0.7.0-ran skew note). ZERO commits, ZERO diffs in
+repos/fast-llm — the owner's pin-bump/release decisions stay owner
+routed (none required by this fix).
+
+### Constraints
+
+- House style: idiomatic Ruby, frozen_string_literal, terse minitest
+  on public interfaces (test_helper), no new dependencies.
+- Builders never commit, never stage; NO pushes — the owner lands.
+- No refactors, no comment rewrites, no cleanup beyond the belt (the
+  owner-decoupled idiom-cleanup program stays separate).
+- PHASE 0 itemize-and-defend on any deviation from S1-S6, any pin
+  count drift, or any frozen-byte movement.
 
 ## Acceptance Criteria
 
