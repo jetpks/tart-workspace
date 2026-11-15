@@ -3559,7 +3559,10 @@ project:
   - name: orphan-result-persistence
     ordinal: 98
     file: architecture/I98-orphan-result-persistence.md
-    freeze_sha:
+    freeze_sha: 57894b12d3d2abcc3aa42b50237f47e53c9eb0a4
     verdict: pending
     lanes: []
+    rehearsal:
+      gates_digest: 616f11ca067fbc5d72e63b34d610476ced24898121a8eb6991ee45fd1e1fb5f1
+      at: '2026-11-14T23:19:51-07:00'
   integration_branch: project/schema-seam-parity
