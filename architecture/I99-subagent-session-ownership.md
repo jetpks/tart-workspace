@@ -1423,15 +1423,111 @@ disagreements and its STATUS line. -->
 
 ## Verdict
 
-<!-- ARCHITECT JUDGMENT, written in a LATER session than the dispatch.
-Write + commit: `architect section subagent-session-ownership verdict --from <file>`. -->
+- **Disagreement rulings** — the builder's PHASE 0 record carried ZERO
+  blocking declarations (every S1–S7 letter and D1–D9 decision verified
+  buildable against base before the first edit); the four itemized
+  deviations and the two STATUS concerns are ruled:
 
-- **Disagreement rulings** — each PHASE 0 disagreement: ACCEPT / REJECT / MODIFY + why; cite the
-  BRIEF §section in tension beside file:line.
-- **Acceptance Criteria integrity** — frozen sections unchanged since freeze (`architect verify subagent-session-ownership`)?
+  1. FROZEN FENCE DEFECT (isolation delivered-arm grep literal) —
+     **ACCEPT, repaired architect-side this session (I41 precedent)**:
+     judge reproduced the defect first-hand (`architect gate … core` as
+     frozen: probe prints `FOREIGN_CHILD_ALIVE=true` +
+     `SESSION_OWNERSHIP=cured`, yet the gate FAILs "the foreign child
+     died" — the :762 grep's `=yes` is the standalone
+     `/tmp/t99-probe.rb`'s yes/no vocabulary, contradicting the fence's
+     own boolean probe print at :734 and its own absent-arm `=false`
+     grep at :757). One-word repair (`yes`→`true`) committed 7576904
+     with the freeze re-pin 4c24d6a→7576904 (f20942d; a follow-up
+     commit corrected a mistyped hash tail in the re-pin itself) so
+     `architect gate` reads the corrected fence as executable truth —
+     exactly the I41 mechanic, nothing weakened: the guarded hazard
+     (cross-session kill) stays guarded, the absent arm byte-untouched.
+     Post-repair, judge ran the full battery cold at the lane worktree:
+     ISOLATION_OK arm=delivered ec=0, and the absent arm at the
+     rehearsal tree: ISOLATION_OK arm=absent ec=0 (defect shape RUNS).
+     Gate-idiom digest entry: a gate's grep literals must match the
+     VOCABULARY of the probe it embeds (boolean `true|false` vs
+     yes/no) — the freeze-time transcription slip class I41 already
+     catalogued.
+  2. Gemfile.lock heal + restore — **ACCEPT** (standing I85/I86
+     residue, I98 declaration-11 precedent): judge reproduced the exact
+     sequence this session (battery → 2-line heal `tart (0.2.0→0.2.2)`
+     → scope FAIL → `git show HEAD:Gemfile.lock >` restore → SCOPE_OK
+     ec=0; worktree left at ZERO lock movement, porcelain = exactly the
+     7 touch-set paths). Residual (owner-routed, unchanged): the first
+     `bundle exec` at ANY tree on this branch re-heals the lock.
+  3. Probe require-path pinning — **ACCEPT** (mechanical,
+     evidence-preserving): the shipped `/tmp/t99-probe.rb`'s ABSOLUTE
+     require_relative pins `repos/tart`'s test_helper; the scratch
+     copies pin each tree explicitly and BOTH raw outputs are kept.
+     Gate-idiom digest entry: spec-time probes must pin their tree
+     (relative require or an explicit -I), never an absolute path into
+     the space checkout.
+  4. Suite assertion-count float (11452–11462 observed across judge
+     runs; base band 11311+) — **ACCEPT**: the freeze pins runs +
+     F/E/S only; the suite gate green 3× cold this session at
+     1601/0F/0E/5S exactly.
+
+- **Open-question rulings (the D1–D9 ratifications)** — oracle cites
+  re-verified cold this session against pi-subagents 0.88.1
+  (run-ownership.js, session-identity.js:1-5, async-status.js
+  :134-138/:445-456, async-execution.js :1437, async-stop-action.js
+  :160-166, CHANGELOG :402):
+
+  - **OQ1 ACCEPT (D2 — one memoized id per Manager life).**
+    Construction-time resolution is dead code (register precedes
+    surface.agent) and per-spawn re-resolution orphans a session's own
+    runs across /new; the first-resolution-wins memo is the minimal
+    faithful collapse of pi's in-process-succession posture, and the
+    unmemoized pre-loop boot id can match nothing on disk by
+    construction. Pin 2 pins all three windows.
+  - **OQ2 ACCEPT (D4 — refusal rides the existing unknown-id
+    ArgumentError).** pi's targeted ownership-reject takes the SAME
+    not-found flow as an unknown id (async-status.js :134-138); tart's
+    one unknown-id vocabulary is the byte-pinned equivalent — one
+    vocabulary, `tools/subagent.rb` byte-untouched (BRIEF §8: parity
+    of observable behavior, and the refusal IS observably
+    not-found).
+  - **OQ3 ACCEPT (D5 — channel `owner_id: nil` default = unscoped).**
+    One memoization seat (the Manager) prevents channel/Manager
+    divergence after /new; the nil default keeps every
+    directly-constructed-channel consumer (tests, architect_loop's
+    live harness) byte-compatible while production register ALWAYS
+    threads the resolver — the registered shape is what pin 7 + the
+    isolation gate gate.
+  - **OQ4 ACCEPT (D6/D7 — unstamped legacy + resumed-parent runs are
+    foreign).** pi's ownsRun(current, undefined) is false and "`pi
+    --continue` … inherits nothing" is the changelog law; the upgrade
+    consequence (pre-I99 dirs invisible to every session) is declared,
+    not defended. Owner-facing residuals recorded below (one-time
+    `~/.tart/subagents` cleanup candidate; the invisible-orphans disk
+    leak is the plan's declared owner-routed follow-up).
+  - **OQ5 ACCEPT (D8 — I78 legs stay, scoped).** The reap legs
+    (result-derive, dead-pid repair, terminal-disk adoption) are
+    byte-intact and now fire only for owned/stamped-ours dirs — pin 6
+    pins the repair message byte-exact through the owned arm; retiring
+    the cross-session convergence arm is pi's own posture (foreign
+    orphans untouched).
+
+- **Acceptance Criteria integrity** — frozen sections unchanged since
+  the re-pinned freeze (`architect verify subagent-session-ownership`:
+  (a) frozen untouched PASS, (b) no builder commits PASS, (c) report
+  exists PASS, (d) in-bounds PASS; lane worktree `git log 8952654..`
+  empty). The frozen region's ONLY post-4c24d6a delta is the ruled
+  one-word gate-literal repair (7576904) + its re-pin — nothing else.
 
 | AC# | Raw result | Brief § | Verdict |
 |-----|------------|---------|---------|
-|     |            |         | PASS/FAIL/INVALID |
+| AC1 | pin 1: stamp == session_owner_id, sessionId appended LAST over the base key set (keys array pinned), preserved through the async flip AND the foreground settle; pin 2: memo-on-first-recorder + stable per-boot uuidv7 | §8/§6 | PASS |
+| AC2 | pin 3 + isolation delivered arm (judge-run, repaired fence): foreign+unstamped dirs skipped pre-disk_find/reap_run — FLEET_EMPTY=true, rows [], registry [], both dirs byte-identical, no control files, no result.json | §8 | PASS |
+| AC3 | FLEET_EMPTY_LINE byte-exact, box rows [], registry []; render/chat.rb + render/subagent_box.rb + tools/subagent.rb sha-frozen byte-identical (stays-intact PASS ×2 trees) | §8 | PASS |
+| AC4 | pin 4/5/7 + isolation delivered: targeted status/result/steer/stop on foreign AND unstamped ids raise the pinned unknown-id ArgumentError (byte-equal, "(none)") before any write/signal; live foreign child SURVIVES (`Process.kill(0)`); channel surfaces/replies/unlinks only owned asks, foreign file left on disk | §8 | PASS |
+| AC5 | suite 1601/0F/0E/5S (3× cold); health 11/104, box 30/128, subagents 39 runs held (the ONE declared pin edit's +6 assertions itemized); intercom byte-frozen 28/269 green; stays-intact sha table byte-exact ×2 trees; the I78 repair legs pinned through the owned arm (pin 6) | §8 | PASS |
+| AC6 | two-arm proof judge-run BOTH arms cold: absent (rehearsal tree) RUNS the defect shape (leaky: foreign listed, steer writes, child killed, disk flipped/written); delivered (lane worktree) fully cured + owned arm adopts/converges; gate mechanically green post-repair (ISOLATION_OK arm=delivered ec=0; the as-frozen FAIL is ruled the fence's own literal defect, deviation 1) | §8 | PASS |
 
-- **Iteration** — KILL / CONTINUE + the single decisive reason (e.g. "diff vs BRIEF §1/§3.3 faithful — CONTINUE").
+- **Iteration** — **CONTINUE** — the diff is the Specification
+  faithfully landed: admission control at exactly the declared seams
+  (S1–S5 letter-for-letter in three production files, +109/-0
+  production lines, zero render/tool/agent bytes moved), the
+  two-session cure proven mechanically in both directions, and every
+  frozen neighbor byte-intact; integrate lane `core`.
