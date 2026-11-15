@@ -1119,15 +1119,120 @@ STATUS: COMPLETE
 
 ## Verdict
 
-<!-- ARCHITECT JUDGMENT, written in a LATER session than the dispatch.
-Write + commit: `architect section orphan-result-persistence verdict --from <file>`. -->
+- **Disagreement rulings** — all 12 PHASE 0 declarations reviewed against
+  the frozen S1-S6 and the pi oracle (citations spot-checked at
+  repos/pi agent-loop.ts). Rulings:
 
-- **Disagreement rulings** — each PHASE 0 disagreement: ACCEPT / REJECT / MODIFY + why; cite the
-  BRIEF §section in tension beside file:line.
-- **Acceptance Criteria integrity** — frozen sections unchanged since freeze (`architect verify orphan-result-persistence`)?
+  1. Symbol-keyed `{error:}` end-hook payload (sink `isError` stays
+     false on belt arms) — **ACCEPT**: identical to every live in-tool
+     failure today (safe_execute.rb:181 returns symbol-keyed; the
+     sink's string-key rule at session_sink.rb:288 never fires live —
+     pre-existing seam, byte-frozen out-of-touch-set); a string-keyed
+     payload would render as a SUCCESS block through the frozen
+     `result[:error]` reads (panel.rb:83, tool_block.rb:21) — the
+     render-correct shape; residual #2 stays owner-routed. BRIEF §8
+     (measured parity) supports: pi's isError-on-event rides an event
+     schema tart's sink derives differently; the family value is kept.
+  2. Belt durations elapsed-at-rescue, not-found pinned `0.0` —
+     **ACCEPT**: pi :845-856 carries `durationMs: elapsed()` in the
+     catch; S3 pins 0.0 for the not-found arm only (as frozen).
+  3. `ended` guard (after-hook raise does not re-fire end hooks) —
+     **ACCEPT**: re-firing double-emits for succeeded hooks and a raise
+     inside a rescue body escapes the belt (Ruby semantics — a real
+     dangle would be CREATED); pi :898-901 replaces the result without
+     re-running the hook. S1's record-still-returns law holds.
+  4. Emit-raise boundary un-belted — **ACCEPT**: pi's
+     emitToolExecutionEnd sits outside every catch (:617/:624); a
+     broken emitter channel is un-beltable without swallowing; no
+     reachable census row dangles (row 11's record still returns).
+  5. Not-found + raising end hook: row-11 law precedence — **ACCEPT**:
+     unspecified compound corner; the record lands either way and the
+     arm's own outcome stays byte-pinned (pin 3).
+  6. No ArgumentError special case in the belt vocabulary — **ACCEPT**:
+     S2's quoted format string excludes it; in-tool binding
+     ArgumentErrors convert inside the tool (I96/I97 seam — i96pins
+     7/75 green cold confirms they never reach the belt).
+  7. `@tools.find` moved after the before-hooks — **ACCEPT**: S3/pi
+     :541-548 (start before prepare) REQUIRES it for the not-found
+     start event; find is pure and the green path's observables are
+     pinned unchanged by the frozen suite (chat_test/flow_test green
+     in the 1593).
+  8. Green `Message.tool` inside the belted span — **ACCEPT**: S1's
+     span is "entry → Message.tool return"; construction practically
+     infallible; no observable change.
+  9. End hooks re-fire only when `ended == false` — **ACCEPT**: the
+     S3 delivery mechanism itself (repro ENDEVENTS=1 pins it).
+  10. Verdict-gate cwd quirk — **ACCEPT**: the frozen gate's
+      `../build/…` relative target resolves only from a parent-of-build
+      cwd; the gate inspects only the verdict file — judge re-ran the
+      delivered arm at `<space>/repos`: VERDICT_OK arm=delivered.
+      Frozen-gate defect (absent arm fires in the worktree), evidence
+      unaffected; recorded for the gate-idiom digest, no lane impact.
+  11. Gemfile.lock heal restored to base bytes — **ACCEPT**: the
+      standing I85/I86 residue class (2-line tart 0.2.0→0.2.2, base
+      gemspec vs stale lock, re-fires on every bundle exec); judge
+      reproduced the exact sequence (battery → heal → restore →
+      SCOPE_OK); zero lock movement left in the worktree.
+  12. Suite literal by construction, assertion float in band —
+      **ACCEPT**: the freeze pins runs + F/E/S only; 1593/0F/0E/5S
+      observed cold (11317/11327 assertions — inside the standing
+      dynamic band).
+
+- **Acceptance Criteria integrity** — frozen sections unchanged since
+  freeze: `architect verify` 4/4 PASS; the one post-freeze arch-file
+  change (commit 3872c8e1, re-frozen `--force`) is verified APPEND-ONLY
+  against the original freeze region (+17 lines: the `lanes` fence;
+  the only removed lines are the Builder-Prompt placeholder HTML
+  comment — a post-freeze-appendable section); lane committed nothing
+  (`git log 1e472e9..` empty, nothing staged). Gate battery run COLD
+  by the judge at the lane worktree: suite/pins/i96pins/seam/digest/
+  repro/verdict/stays-intact PASS; scope initially FAIL on the healed
+  Gemfile.lock only (the declared I85/I86 class) → base bytes
+  restored → SCOPE_OK re-verified green, stays-intact re-verified at
+  the restored tree. RED-at-base independently re-run by the judge at
+  the base checkout (1e472e9): PERSISTED=0, LASTERR=RuntimeError,
+  ENDEVENTS=0, SYNTHETIC=true — the frozen RED evidence is genuine.
+  fast-llm re-measured by the judge: clean tree, codec.rb sha256
+  identical at v0.5.0/v0.6.0/v0.7.0/v0.8.0 + working tree
+  (`06036501…7a0bc`). S6 boundary re-run by the judge at the lane
+  tree: CancelledError → run raised / interrupted / 0 records / 0 end
+  events — identical to base, the belt does not swallow cancellation.
 
 | AC# | Raw result | Brief § | Verdict |
 |-----|------------|---------|---------|
-|     |            |         | PASS/FAIL/INVALID |
+| AC1 | repro gate cold: PERSISTED=1, ROLES=[:user,:assistant,:tool,:assistant], join survives; pins 1/2/4 green incl. mixed-batch call order; hook-raise pinned; splat-TypeError belt by construction (dispatch inside the begin); RED-at-base re-confirmed by judge | §8 | PASS |
+| AC2 | pin 1: record decodes {"error"=>"RuntimeError: the REAL failure: kaboom (at …)"}; repro cold: SYNTHETIC=false, REAL=true; S2's quoted format implemented verbatim incl. nil-backtrace site omission | §8 | PASS |
+| AC3 | pin 3: start 1 / end 1 (0/0 at base), duration 0.0, bytes `{"error":"Tool not found: missing_tool"}` EXACT, wire identical; end record lands through the event with today's family value (PHASE 0 #1 ACCEPTED — sink seam owner-routed, no render/sink edits per the AC's own constraint) | §8 | PASS |
+| AC4 | fast-llm-verdict.md complete (codec identity, transform-messages.ts:143-201, never-rejects :806-809, tool_result signature, is_error-never-on-wire, skew note); judge re-measured: zero diffs/commits at ff11267 | §8 | PASS |
+| AC5 | stays-intact cold: 10/10 frozen shas byte-exact, production diff confined to chat.rb, tracked tests zero-diff, digest d4cc39c6…7b30 green, green path carried verbatim (frozen chat/flow/golden suites green in the 1593) | §8 | PASS |
+| AC6 | suite 1593 runs / 0F / 0E / 5S cold (1589+4); pins standalone 4/0F/0E/0S; i96pins 7/75; seam 9 — all green | §8 | PASS |
 
-- **Iteration** — KILL / CONTINUE + the single decisive reason (e.g. "diff vs BRIEF §1/§3.3 faithful — CONTINUE").
+- **Open questions ratified** — OQ 1 RATIFIED (cancellation stays out:
+  pi's per-call abort records ride a cooperative signal architecture
+  tart lacks; Async::Cancel < Exception escapes every StandardError
+  belt by design — the D10/I50 ladder owns it; the S6 boundary was
+  re-verified preserved, and full parity needs an owner ruling on the
+  frozen I50 join interaction — follow-up candidate, not half-fixed
+  here). OQ 2 RATIFIED (not-found eventing is pi's own order
+  :541-548/:568-573/:718-723 and fixes the TUI-invisible arm; bytes
+  exact). OQ 3 RATIFIED (continue-the-turn IS the never-rejects law
+  :806-809 — the observable change #21 demands; the I60 arms stay for
+  stream failures). OQ 4 RATIFIED (3-line inline vocabulary: the
+  byte-frozen safe_execute.rb cannot grow a helper — declared cost).
+  OQ 5 RATIFIED (no-change arm: judge-re-measured codec identity
+  across the tag range, stable tool_result signature, is_error never
+  on the openai wire; 0.5.0-pin/0.7.0-ran skew is a no-op for this
+  fix; owner-routed posture correct).
+
+- **Iteration** — **CONTINUE** — the diff is a faithful, fully-gated
+  implementation of the frozen S1-S6 against the #21 defect chain:
+  every reachable executor-layer StandardError now lands a persisted
+  `{"error": "Class: msg (at site)"}` record through the existing
+  append/event machinery, both events fire for every dispatched call
+  (not-found included, bytes exact), the run continues in-turn, the
+  synthetic is demoted back to a last-resort net, and every frozen
+  surface (I96/I97 pins, I50 join, I60 arms, wire digest, green path)
+  is byte-untouched — verified cold by the judge, not trusted from
+  the report. Residuals are declared, pre-existing, and owner-routed
+  (sink isError seam, after-hook-emit corner, Gemfile.lock heal
+  class, cancellation family). Closes jetpks/tart#22 ENTRY 2.
