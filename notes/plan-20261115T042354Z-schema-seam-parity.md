@@ -157,10 +157,10 @@ tool-result record: the executor-level sibling of the I96/#19 rescue.
 - The #21 owner comment (2026-11-15) — the mechanism above, and the
   attribution: fast-completions 0.7.0 (`jetpks/fast-llm`) `codec.rb:96
   insert_orphan_synthetic_results`.
-- `repos/fast-llm` — checked out IN THIS SPACE but stale at
-  `v0.5.0-2-ga842d9b`; origin/main carries v0.6.0–v0.8.0 and the live
-  session that exhibited the defect ran 0.7.0 (tart's Gemfile pins
-  0.5.0). SYNC FIRST, then inspect 0.7.0/0.8.0's
+- `repos/fast-llm` — checked out IN THIS SPACE on branch `project/pi-port`,
+  synced 2026-11-15 to origin/main `ff11267` = **v0.8.0** (had been stale
+  at v0.5.0-2; the live session that exhibited the defect ran 0.7.0, and
+  tart's Gemfile pins 0.5.0). Inspect 0.7.0/0.8.0's
   `insert_orphan_synthetic_results`: the local 0.5.0-era code is a cited
   parity port of pi's `transform-messages.ts:143-201` (the synthetic
   pass is upstream-pi behavior too — a last-resort net). Decide with
