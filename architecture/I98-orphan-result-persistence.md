@@ -340,6 +340,23 @@ routed (none required by this fix).
 - PHASE 0 itemize-and-defend on any deviation from S1-S6, any pin
   count drift, or any frozen-byte movement.
 
+### Lane plan (the frozen source of truth)
+
+Effort at dispatch: **high** — the production diff is ONE file but the
+byte-exactness obligations are dense (the I94 vocabulary verbatim, the
+not-found message bytes, the frozen-neighbor sha table, the I50 join
+and I60 arms untouched), and the 4 pins ride the full loopback harness.
+
+```lanes
+- name: core
+  repo: tart
+  touch:
+    - lib/tart/agent/chat.rb
+    - test/tool_result_persistence_test.rb
+    - build/I98-orphan-result-persistence-core/scratch/**
+    - build/I98-orphan-result-persistence-core/report.md
+```
+
 ## Acceptance Criteria
 
 Frozen at spec time. RED-at-base evidence (hand-run this session at
