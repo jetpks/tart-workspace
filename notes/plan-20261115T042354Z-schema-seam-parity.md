@@ -1,7 +1,9 @@
 # Plan — schema-seam-parity (drift-unexpressible tool argument surfaces)
 
 Operator plan 2026-11-15. Repo in scope: **tart** (repos/tart, lane base
-`origin/main` @ `52566e6` = 0.2.2). One entry, one lane.
+`origin/main` @ `52566e6` = 0.2.2). Two entries, one lane each — ENTRY 2
+added 2026-11-15 after the #21 owner comment (owner ruling: jetpks/
+fast-llm defects are fixed in this space, not punted).
 
 Standing context the spec needs:
 
@@ -59,8 +61,8 @@ Standing context the spec needs:
   persisted tool-result record, which the codec then papers over. The
   tart-side fix (every execution outcome incl. pre-execute/gate rejections
   lands as a persisted tool-result record — the executor-level sibling of
-  the I96/#19 rescue) will be filed as its OWN issue and is out of scope
-  here; the tools-wide idiom/factoring cleanup (subagent.rb nesting,
+  the I96/#19 rescue) is OUT of ENTRY 1's scope and IS **ENTRY 2** of this
+  plan; the tools-wide idiom/factoring cleanup (subagent.rb nesting,
   iteration-archaeology comment blocks) — a separate program, explicitly
   NOT coupled to this fix; an oracle-diff golden pinning tart's schema
   literals against pi's TypeBox declarations (backlog candidate; this plan
@@ -137,3 +139,74 @@ observable byte moves (BRIEF §8); the wire itself does not change at all.
   (test_helper), frozen_string_literal, no new dependencies.
 - Builders never commit; NO pushes — owner lands and files the PR
   (`fixes #21`).
+
+## ENTRY 2 — iteration `orphan-result-persistence` (repos: tart +
+fast-llm, 1 lane) — runs AFTER ENTRY 1 lands
+
+**Objective.** Kill the error-swallowing chain documented in the #21 owner
+comment (2026-11-15): a tool call that fails in the executor/gate layer
+BEFORE SafeExecute#call leaves NO persisted tool-result record (dangling
+tool_calls in the session file, nothing user-visible in the TUI); the
+fast-completions request-build codec then papers over each orphan with a
+synthetic `{"No result provided", is_error: true}` tool result — the model
+sees a generic error, the real one is dropped. Every tool execution
+outcome, including pre-execute/gate rejections, must land as a persisted
+tool-result record: the executor-level sibling of the I96/#19 rescue.
+
+**Grounds to read.**
+- The #21 owner comment (2026-11-15) — the mechanism above, and the
+  attribution: fast-completions 0.7.0 (`jetpks/fast-llm`) `codec.rb:96
+  insert_orphan_synthetic_results`.
+- `repos/fast-llm` — checked out IN THIS SPACE but stale at
+  `v0.5.0-2-ga842d9b`; origin/main carries v0.6.0–v0.8.0 and the live
+  session that exhibited the defect ran 0.7.0 (tart's Gemfile pins
+  0.5.0). SYNC FIRST, then inspect 0.7.0/0.8.0's
+  `insert_orphan_synthetic_results`: the local 0.5.0-era code is a cited
+  parity port of pi's `transform-messages.ts:143-201` (the synthetic
+  pass is upstream-pi behavior too — a last-resort net). Decide with
+  evidence: fast-llm-side defect (fix in-space, here) vs parity-correct
+  (fix is purely tart-side persistence). Jetpks/fast-llm work is NOT
+  punted out of this space.
+- `repos/tart/lib/tart/agent/chat.rb:257 execute_tool_call` — the dispatch
+  seam; map EVERY path from tool_call to outcome: SafeExecute#call
+  (I96-covered), and every pre-execute/gate rejection that today returns
+  or raises WITHOUT persisting a tool-result record (the defect class).
+  Pair with `repos/tart/lib/tart/agent/session.rb` (where/how tool results
+  persist) and the TUI render path for tool results.
+- `notes/spec-digest-20261114T224904Z-tool-arg-crash.md` — the I96 rescue
+  pattern this iteration siblings at the executor level.
+- pi oracle (`repos/pi/packages/coding-agent/src`): how upstream handles
+  pre-execute/gate failures — does pi persist a result record for them?
+  (parity evidence either way; cite file:line).
+
+**Acceptance direction (spec refines into frozen AC).**
+1. **Persistence invariant:** for every reachable tool-execution failure
+   path (pre-execute rejection, gate refusal, SafeExecute binding failure,
+   tool raise, timeout), a tool-result record lands in the session
+   transcript; no reachable input leaves a dangling tool_call.
+2. **Real error surfaces:** the persisted record carries the true failure
+   class/message (never a placeholder); the codec's synthetic "No result
+   provided" becomes unreachable FROM TART SESSIONS (it stays in fast-llm
+   as the last-resort net for foreign transcripts).
+3. **TUI visibility:** the failure is user-visible (today nothing shows).
+4. **fast-llm verdict recorded:** either no-change with evidence
+   (parity-correct; fix is tart-side), or an in-space fast-llm fix with an
+   explicit release/pin plan (owner lands the gem release; tart's
+   fast-completions pin bump follows — note the running-live vs pinned
+   version skew: 0.7.0 ran, 0.5.0 pinned).
+5. **No collateral byte moves:** SafeExecute pinned bytes and ENTRY 1's
+   derivation outputs stay byte-exact; wire schemas untouched.
+6. **Suite green** at `bundle exec rake` in repos/tart (and fast-llm's own
+   gate if one exists — check); new pins additive: a gate-rejection path
+   that previously produced a dangling call now produces a persisted
+   error record.
+
+**Constraints.**
+- Runs AFTER ENTRY 1 lands; base re-derived at spec time (whatever main
+  is then).
+- Repos tart + fast-llm, ONE lane touching both (small blast radius in
+  each; one lane avoids cross-repo sequencing).
+- If inspection shows fast-llm 0.7.0+ already changed part of the chain,
+  record it and shrink scope accordingly.
+- Owner lands: fast-llm release (if any), tart pin bump, PR; builders
+  never commit, never push.
