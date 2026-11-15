@@ -3559,9 +3559,16 @@ project:
   - name: orphan-result-persistence
     ordinal: 98
     file: architecture/I98-orphan-result-persistence.md
-    freeze_sha: 57894b12d3d2abcc3aa42b50237f47e53c9eb0a4
+    freeze_sha: 3872c8e1ef27dd655eb6fd1bb62ea183ea47b807
     verdict: pending
-    lanes: []
+    lanes:
+    - name: core
+      repo: tart
+      touch_set:
+      - lib/tart/agent/chat.rb
+      - test/tool_result_persistence_test.rb
+      - build/I98-orphan-result-persistence-core/scratch/**
+      - build/I98-orphan-result-persistence-core/report.md
     rehearsal:
       gates_digest: 616f11ca067fbc5d72e63b34d610476ced24898121a8eb6991ee45fd1e1fb5f1
       at: '2026-11-14T23:19:51-07:00'
