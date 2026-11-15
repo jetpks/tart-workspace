@@ -95,7 +95,7 @@ tickets: []
 tags: []
 project:
   status: active
-  current_iteration: tool-arg-crash
+  current_iteration: schema-seam-parity
   iterations:
   - name: seam-spike
     ordinal: 1
@@ -3518,4 +3518,10 @@ project:
     rehearsal:
       gates_digest: efc49e31da1b720df9e9f845766db1ca7aece4248fae888253f2b0c78e906ecb
       at: '2026-11-14T15:44:35-07:00'
+  - name: schema-seam-parity
+    ordinal: 97
+    file: architecture/I97-schema-seam-parity.md
+    freeze_sha:
+    verdict: pending
+    lanes: []
   integration_branch: project/tool-arg-crash
