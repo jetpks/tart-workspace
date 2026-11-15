@@ -95,7 +95,7 @@ tickets: []
 tags: []
 project:
   status: active
-  current_iteration: schema-seam-parity
+  current_iteration: orphan-result-persistence
   iterations:
   - name: seam-spike
     ordinal: 1
@@ -3556,4 +3556,10 @@ project:
     rehearsal:
       gates_digest: bfb993f0ac3d6a5181a79a561110dc99f7e6d38e7f374fea7f001013a1806239
       at: '2026-11-14T21:59:25-07:00'
+  - name: orphan-result-persistence
+    ordinal: 98
+    file: architecture/I98-orphan-result-persistence.md
+    freeze_sha:
+    verdict: pending
+    lanes: []
   integration_branch: project/schema-seam-parity
