@@ -3597,12 +3597,13 @@ project:
       - test/subagent_box_test.rb
       - test/subagents_test.rb
       base_sha: 8952654ede2cd9f7a167457b5c491ca4a1600cb6
-      worktree: build/I99-subagent-session-ownership-core/wt
-      integration_branch:
+      worktree:
+      integration_branch: project/schema-seam-parity
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: 4ab15df519eddbc7bf36e33b99e4fcc8e0c98c20
     rehearsal:
       gates_digest: 22049a3a6ccb7d620839b69c0d274ba1142853dba0d958e0cad0e49b55d077dc
       at: '2026-11-15T13:27:23-07:00'
