@@ -673,10 +673,144 @@ Frozen at spec time. RED-at-base evidence (hand-run this session at
 
 ## Builder Prompt
 
-<!-- The exact lane-prompt(s) dispatched, recorded as provenance. One ###
-subsection per lane. A copy is written to build/I98-orphan-result-persistence-<lane>/prompt.md
-for stdin dispatch. Record + commit:
-`architect section orphan-result-persistence prompt --append --lane <lane> --from build/I98-orphan-result-persistence-<lane>/prompt.md`. -->
+### core
+
+## The task in one paragraph
+
+Kill the error-swallowing chain documented in the jetpks/tart#21 owner
+comment (2026-11-15): in tart today, a tool call that fails in the
+executor layer — a hook raise, a raise escaping the gate/dispatch —
+leaves NO persisted tool-result record (dangling tool_calls, nothing
+user-visible in the TUI), and fast-completions' request-build codec
+then papers over the orphan with a synthetic `{"No result provided"}`
+tool result, dropping the real error. Make every tool-execution
+outcome land as a persisted tool-result record carrying the true
+failure — the executor-level sibling of the I96/#19 SafeExecute
+rescue — by belting `Chat#execute_tool_call` to pi's never-rejects law.
+The fast-llm side is MEASURED parity-correct (no change; verdict
+evidence is a deliverable).
+
+## Where you work
+
+- Repo **tart**, lane branch provisioned from base `1e472e9` (the I97
+  `schema-seam-parity` integrated tip — ENTRY 1's derivation outputs
+  and SafeExecute pinned bytes exist only there and stay byte-exact).
+- `repos/fast-llm` is READ-ONLY (v0.8.0 @ `ff11267`): inspect, never
+  edit, never commit.
+- Scratch + report: `build/I98-orphan-result-persistence-core/scratch/`
+  and `build/I98-orphan-result-persistence-core/report.md` (the space
+  build dir, NOT inside either repo).
+- Builders never commit, never stage, never push. The owner lands.
+
+## Read first (grounds, in order)
+
+1. The #21 owner comment (2026-11-15) — the mechanism, transcribed in
+   the Grounds.
+2. `lib/tart/agent/chat.rb` — `step` (:200-247), `run_tool_batch`
+   (:249-255, the FROZEN I50 join), `execute_tool_call` (:257-271),
+   `append_tool_result`, `error_tool_result`, `result_content`.
+3. `lib/tart/tools/registry.rb` — `ToolGate#call` (:146-189): which
+   gate outcomes RETURN results (validation failure, handler
+   StandardError, block arm) vs re-raise (CancelledError).
+4. `lib/tart/tools/safe_execute.rb` — the I96/I97 seam (byte-frozen)
+   and the `safe_execute` block's error idiom (:172-182) your belt's
+   vocabulary copies.
+5. `lib/tart/agent/loop.rb` — `install_chat_callbacks` (:965-987: the
+   hooks ARE the event emitters), `handle_item` (:989-1022),
+   `step_on_reactor`/`record_terminal_error`/`synthesize_failure_
+   message` (:725-805, the I60 arms — they stay, for stream failures).
+6. pi oracle: `repos/pi/packages/agent/src/agent-loop.ts` — :806-809
+   never-rejects, :718-723 not-found, :770-775 prepare catch, :845-851
+   execute catch, :898-901 afterToolCall catch, :470-501 truncated;
+   `repos/pi/packages/ai/src/api/transform-messages.ts:143-201` — the
+   synthetic pass (upstream pi behavior; fast-llm's is the port).
+7. `notes/spec-digest-20261115T050417Z-schema-seam-parity.md` and
+   `notes/spec-digest-20261114T224904Z-tool-arg-crash.md` — the I97/I96
+   facts, gate idioms, pinned bytes.
+8. `test/safe_execute_binding_test.rb` pin 7 — the loop-harness idiom
+   your pins reuse (MockLLMServer + TestChat + Core::Loop +
+   ScriptedSession); `test/support/mock_llm_server.rb`
+   (`captured_requests`, `script`, the `BoomTool < Fast::
+   Completions::Tool` shape from the Grounds probes).
+
+## The measured defect (RED at base — re-run it yourself)
+
+The Grounds transcribe two probes (at `/tmp/t98-probe.rb`,
+`/tmp/t98-probe2.rb` — copy them into your scratch, they are NOT in
+the repo): a raising tool call → 0 persisted tool messages, 0
+`:tool_execution_end` events, the run dies on `last_error`, and the
+NEXT request's wire tool message is the codec synthetic `"No result
+provided"`; a not-found call → record persisted but 0/0 events.
+The `repro` gate runs this end-to-end in both arms — study its
+expected output before you design.
+
+## The laws (frozen — S1 through S6 of the Specification)
+
+- **S1** every StandardError raised between the executor's entry and
+  the `Message.tool` return (before_tool_call hooks, the
+  `tool.call(**tool_call.arguments, tool_call:)` dispatch incl. a
+  TypeError from a malformed arguments object, after_tool_result
+  hooks) becomes the call's RESULT — the child RETURNS a
+  `Message.tool`, the join completes, `step` appends via
+  `append_tool_result`, the run CONTINUES to the next round (pi
+  agent-loop.ts:806-809). `Fast::Completions::Cancellation.check`
+  stays FIRST and untouched.
+- **S2** the belted record's content: `JSON.generate({error: text})`,
+  `text` = the I94 idiom `"#{e.class}: #{e.message} (at #{site})"`
+  with the site clause omitted when `e.backtrace` is nil
+  (safe_execute.rb:175-182 — copy the format inline; the file is
+  byte-frozen).
+- **S3** every dispatched call fires BOTH `@before_tool_call_hooks`
+  and `@after_tool_result_hooks` — including the not-found arm
+  (duration 0.0), whose message bytes stay EXACTLY
+  `JSON.generate({error: "Tool not found: #{tool_call.name}"})`.
+  pi order: start BEFORE prepare (agent-loop.ts:541-548).
+- **S4** the green path is byte-indistinguishable from base: result
+  content, duration, hook order, message shape all unchanged.
+- **S5** byte-frozen neighbors (the Grounds sha table):
+  safe_execute.rb, schemas/tools.rb, registry.rb, loop.rb, session.rb,
+  message.rb, session_sink.rb, render/chat.rb, both frozen test
+  files. Production diff confined to `lib/tart/agent/chat.rb`. Wire
+  schemas untouched (digest invariant `d4cc39c6…7b30`).
+- **S6** cancellation is NOT caught: `Fast::Completions::
+  CancelledError` and `Async::Cancel` keep today's propagate-and-tear-
+  down semantics; Exception-level raises stay un-belted. If your
+  implementation wraps a region where the gem can raise
+  CancelledError, the explicit re-raise arm comes FIRST
+  (safe_execute.rb:172-174 idiom).
+
+## Deliverables
+
+1. `lib/tart/agent/chat.rb` — the belt (S1-S6).
+2. `test/tool_result_persistence_test.rb` — NEW, self-contained,
+   EXACTLY 4 pins (see the Specification's census: raise-persists,
+   hook-raise-persists, not-found-events, mixed-batch), terse minitest
+   on public interfaces, no sleeps, no network, no skips. Suite
+   literal by construction: 1589 + 4 = 1593.
+3. `build/I98-orphan-result-persistence-core/scratch/
+   fast-llm-verdict.md` — the no-change verdict with the evidence
+   (re-measure the codec shas at the lane tree; the Grounds' facts are
+   the floor, not a ceiling).
+4. `build/I98-orphan-result-persistence-core/report.md` — the
+   itemized diff, gate evidence (verbatim sentinel lines), PHASE 0
+   declarations.
+
+## Constraints
+
+- House style: idiomatic Ruby, frozen_string_literal, terse minitest,
+  no new dependencies.
+- No refactors, no comment rewrites, no cleanup beyond the belt.
+- The I50 join contract (re-raise immediately) and the I60 arms are
+  FROZEN — if your design needs them moved, STOP and declare the
+  disagreement (PHASE 0) instead.
+- If any frozen pin (i96pins, schema_seam, the suite's existing
+  literals) cannot stay green, the design is wrong, not the pin.
+
+## PHASE 0 (declare before you build)
+
+Itemize-and-defend every deviation from S1-S6, every pin-count drift,
+every frozen-byte movement, every judgment call the spec leaves open.
+Zero surprises at review.
 
 ## Builder Report
 
