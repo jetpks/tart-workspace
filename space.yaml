@@ -3546,13 +3546,14 @@ project:
       - build/I97-schema-seam-parity-core/scratch/**
       - build/I97-schema-seam-parity-core/report.md
       base_sha: 52566e6f3637900eff155607227170fe27adfe69
-      worktree: build/I97-schema-seam-parity-core/wt
-      integration_branch:
+      worktree:
+      integration_branch: project/schema-seam-parity
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: f95b6829468b0bd43035d8843d66bb9c74696753
     rehearsal:
       gates_digest: bfb993f0ac3d6a5181a79a561110dc99f7e6d38e7f374fea7f001013a1806239
       at: '2026-11-14T21:59:25-07:00'
-  integration_branch: project/tool-arg-crash
+  integration_branch: project/schema-seam-parity
