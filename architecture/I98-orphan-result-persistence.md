@@ -342,52 +342,334 @@ routed (none required by this fix).
 
 ## Acceptance Criteria
 
-<!-- PROOF. Write the prose conditions of correctness (AC1, AC2, …) that the
-architect judges against. Calibrate precision to the property (SKILL.md §4): a
-property criterion is bounded from the defect's side only — freeze a floor, not
-an equality; exactness is for criteria whose number is itself the deliverable.
-A presence-grep gate on prose is a tripwire, never the proof — its criterion
-should say which. Runnable checks live in the fenced ```gates block below
-(parsed at freeze time — absent or empty is allowed; malformed fails freeze).
-Pre-freeze check — snapshot: no count/name-set/byte-identity frozen at merely
-today's value; control: every baseline actually run this session; mechanism: no
-*how* where the *what* is the requirement; interface: every CLI surface the
-Specification names (verb, flag spelling, subcommand) executed once before it
-freezes; dry-run:
-`architect rehearse orphan-result-persistence` — RED (clean non-zero) discriminates; GREEN
-is a declared regression guard or a gate that measures nothing; BROKEN is
-advisory (a correct RED can look broken — confirm it); EMPTY is no gates or an
-untouched placeholder.
-`architect freeze orphan-result-persistence` needs a fresh rehearsal stamp — editing gates
-stales it; `--skip-rehearse REASON` records the skip. The stamp records that you
-looked, never that gates passed. Freeze commits this file and records its SHA as
-freeze_sha. Read-only afterward — any change to Grounds/Specification/Acceptance
-Criteria = automatic iteration FAIL. -->
+Frozen at spec time. RED-at-base evidence (hand-run this session at
+`1e472e9`, probes `/tmp/t98-probe.rb` + `/tmp/t98-probe2.rb`):
 
-> Gate-pass is necessary, not sufficient: the architect also reads the diff against the
-> cited **BRIEF §sections** intent and the §1 cardinal invariant before the verdict.
+- A raising tool call mid-batch → `persisted tool messages: 0`,
+  `tool_execution_end fired: 0`, `last_error: RuntimeError: the REAL
+  failure: kaboom`, run ends `[:user, :assistant]`; the NEXT request's
+  wire tool message is `{"role"=>"tool", "content"=>"No result
+  provided", "tool_call_id"=>"call_1"}` — the codec synthetic papers
+  over the orphan.
+- A not-found tool call → record persisted
+  (`{"error":"Tool not found: missing_tool"}`) but
+  `tool_execution_start fired: 0 / end: 0`.
 
-**AC1.** ...
+- **AC1 — Persistence invariant.** For every reachable
+  tool-execution StandardError failure path — pre-execute rejection
+  (hook raise), gate/dispatch escape (raise-shaped), tool raise
+  escaping the in-tool belts, malformed-dispatch TypeError — a
+  tool-result record (role `:tool`, the call's `tool_call_id`) lands
+  in the chat transcript via `append_tool_result` (after_message →
+  record → session sink). No reachable StandardError input leaves a
+  dangling tool_call; the batch join never dies on a tool failure
+  (mixed batches persist ALL calls' records in call order). Declared
+  boundaries (not ACs): cancellation shapes and Exception-level
+  raises (S6, Grounds boundary, OQ 1).
+- **AC2 — Real error surfaces.** The persisted record's content is
+  the `{"error": …}` JSON with the I94 vocabulary — `"Class: message
+  (at first-backtrace-line)"`, site clause omitted only when the
+  backtrace is nil — never a placeholder. On the wire, the next
+  request carries that real error; `"No result provided"` is absent
+  from every tart-built request for a StandardError failure (the gem's
+  synthetic stays as the last-resort net for foreign/interrupted
+  transcripts — untouched in fast-llm).
+- **AC3 — TUI visibility.** Every dispatched call — including the
+  not-found arm — fires BOTH `:tool_execution_start` and
+  `:tool_execution_end` (the pending block finalizes through the
+  existing render machinery; the session sink's `tool_execution_end`
+  record with `isError` lands through the same event). The not-found
+  message bytes stay `{"error":"Tool not found: <name>"}` exactly.
+- **AC4 — fast-llm verdict recorded, no change.**
+  `build/I98-orphan-result-persistence-core/scratch/fast-llm-verdict.md`
+  exists and carries: the codec byte-identity across v0.5.0-v0.8.0
+  (sha re-measured at the lane tree), the pi transform-messages.ts:
+  143-201 parity citation, pi's never-rejects executor law
+  (agent-loop.ts:806-809), the stable `Message.tool_result` signature,
+  the `is_error`-never-on-the-openai-wire fact, and the 0.5.0-pinned/
+  0.7.0-ran skew note. repos/fast-llm has ZERO diffs (the verdict is
+  evidence, not a patch); no pin bump, no release (owner-routed
+  follow-ups, none required).
+- **AC5 — No collateral byte moves.** The Grounds sha table
+  (safe_execute.rb, schemas/tools.rb, registry.rb, loop.rb,
+  session.rb, message.rb, session_sink.rb, render/chat.rb, both
+  frozen test files) byte-exact at the lane tree; production diff
+  confined to `lib/tart/agent/chat.rb`; the wire digest invariant
+  `d4cc39c6…7b30` holds; the green path is byte-indistinguishable
+  from base (S4).
+- **AC6 — Suite green, pins additive.** `bundle exec rake` at the
+  lane tree: exactly 1589 + 4 = **1593 runs / 0F / 0E / 5S** (the 4
+  declared pins in the ONE new file
+  `test/tool_result_persistence_test.rb`; no other test file moves);
+  the new file standalone: **4 runs / 0F / 0E / 0S**; i96 battery
+  7/75/0F/0E/0S and schema_seam 9/0F/0E/0S green (frozen bytes).
 
 ```gates
-# Each gate backs one prose AC above. Remove the comment markers to activate.
-# `cmd` paths resolve against the REPO TREE; `cwd` is relative to the SPACE
-# ROOT. The judge-time remap is asymmetric: a `cwd` under repos/<repo> is
-# remapped into the lane worktree, one outside it passes through unchanged.
-# End a multi-step `cmd` with `echo SENTINEL` + `stdout_match`: /bin/sh (the
-# gate runner's shell) has no `set -e`, so an early branch can exit 0 — the
-# sentinel proves the command reached its end.
-# Draft, then run `architect rehearse orphan-result-persistence` — before the freeze, while
-# a bad gate still costs nothing.
-# - id: suite-green        # unique slug within the iteration (required)
-#   ac: AC1                # which prose AC this gate backs (required)
-#   cwd: repos/my-repo     # run dir, space-root-relative (optional)
-#   cmd: |-                # block style by default — a plain scalar breaks on `: `
-#     bundle exec rake test && echo SUITE_OK
-#   expect:                # at least one of: exit_code, stdout_match, threshold
-#     exit_code: 0
-#     stdout_match: SUITE_OK
+---
+# I98 gate battery — bespoke, 9 gates, era prefix t98 (mktemp-only
+# scratch /tmp/t98*; no repo-local gate residue). Base literals frozen
+# from this session's measurements at repos/tart @ 1e472e9 (the
+# checkout SITS at base on project/schema-seam-parity; its tolerated
+# owner residue = Gemfile.lock heal + t90* scratch). The lane suite
+# literal is by construction (1589 + 4 when the declared pin file is
+# present). /bin/sh: no set -e — every leg chains its own exit; every
+# gate ends in a sentinel echo + stdout_match; NO case inside $( );
+# shas diff-checked; two-arm gates use "<ID>_OK arm=absent|delivered".
+# NEVER nohup.
+- id: suite
+  ac: AC1, AC4, AC6
+  cwd: repos/tart
+  cmd: |-
+    # GREEN at the rehearsal tree (the checkout sits at base: 1589,
+    # pin file absent). Lane tree: ec=0, exactly 1589 + 4 when the
+    # declared pin file is present, 0F/0E/5S. No declared flake
+    # classes — a red is real.
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec rake 2>&1); ec=$?
+    echo "$out" | tail -3
+    [ "$ec" -eq 0 ] || { echo "FAIL suite: rake ec=$ec"; exit 1; }
+    want=1589
+    [ -f test/tool_result_persistence_test.rb ] && want=$((want + 4))
+    echo "$out" | grep -q "$want runs, " || { echo "FAIL suite: runs literal drift (want $want)"; exit 1; }
+    echo "$out" | grep -q "0 failures, 0 errors, 5 skips" || { echo "FAIL suite: F/E/S drift"; exit 1; }
+    echo SUITE_OK
+  expect:
+    exit_code: 0
+    stdout_match: SUITE_OK
+- id: pins
+  ac: AC1, AC2, AC3
+  cwd: repos/tart
+  cmd: |-
+    # Absent arm GREEN at rehearsal (pin file absent at base).
+    # Deliverable arm: the new file standalone — exactly 4 runs,
+    # 0F/0E, 0S (no live-keyed legs in this file).
+    if [ ! -f test/tool_result_persistence_test.rb ]; then echo "PINS_OK arm=absent"; exit 0; fi
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest test/tool_result_persistence_test.rb 2>&1); ec=$?
+    echo "$out" | tail -3
+    [ "$ec" -eq 0 ] || { echo "FAIL pins: standalone ec=$ec"; exit 1; }
+    echo "$out" | grep -q "4 runs, " || { echo "FAIL pins: runs literal drift (want 4)"; exit 1; }
+    echo "$out" | grep -q " 0 failures, 0 errors, 0 skips" || { echo "FAIL pins: F/E/S drift (want 0F/0E/0S)"; exit 1; }
+    echo "PINS_OK arm=delivered"
+  expect:
+    exit_code: 0
+    stdout_match: PINS_OK
+- id: i96pins
+  ac: AC5, AC6
+  cwd: repos/tart
+  cmd: |-
+    # The I96 battery exists AT BASE — unconditional run, both trees:
+    # exactly 7 runs / 75 assertions / 0F / 0E / 0S (the file is
+    # byte-frozen this iteration; any drift here means the design is
+    # wrong).
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest test/safe_execute_binding_test.rb 2>&1); ec=$?
+    echo "$out" | tail -3
+    [ "$ec" -eq 0 ] || { echo "FAIL i96pins: standalone ec=$ec"; exit 1; }
+    echo "$out" | grep -q "7 runs, " || { echo "FAIL i96pins: runs literal drift (want 7)"; exit 1; }
+    echo "$out" | grep -q " 0 failures, 0 errors, 0 skips" || { echo "FAIL i96pins: F/E/S drift (want 0F/0E/0S)"; exit 1; }
+    echo I96PINS_OK
+  expect:
+    exit_code: 0
+    stdout_match: I96PINS_OK
+- id: seam
+  ac: AC5, AC6
+  cwd: repos/tart
+  cmd: |-
+    # The I97 derivation pins, standalone, BOTH trees (the file is
+    # byte-frozen this iteration): exactly 9 runs, 0F/0E/0S.
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest test/schema_seam_test.rb 2>&1); ec=$?
+    echo "$out" | tail -3
+    [ "$ec" -eq 0 ] || { echo "FAIL seam: standalone ec=$ec"; exit 1; }
+    echo "$out" | grep -q "9 runs, " || { echo "FAIL seam: runs literal drift (want 9)"; exit 1; }
+    echo "$out" | grep -q " 0 failures, 0 errors, 0 skips" || { echo "FAIL seam: F/E/S drift (want 0F/0E/0S)"; exit 1; }
+    echo SEAM_OK
+  expect:
+    exit_code: 0
+    stdout_match: SEAM_OK
+- id: digest
+  ac: AC5
+  cwd: repos/tart
+  cmd: |-
+    # An INVARIANT, green at BOTH trees: the canonical wire blob over
+    # the 14 declared schemas (the I97 gate, byte-for-byte). Any byte
+    # movement in any PARAMETERS_SCHEMA literal reds here.
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -e '
+      require "tart"
+      require "digest"
+      require "json"
+      m = {"read"=>Tart::Tools::Read,"edit"=>Tart::Tools::Edit,"write"=>Tart::Tools::Write,
+           "bash"=>Tart::Tools::Bash,"find"=>Tart::Tools::Find,"grep"=>Tart::Tools::Grep,
+           "ls"=>Tart::Tools::Ls,"web_search"=>Tart::Tools::WebSearch,"web_fetch"=>Tart::Tools::WebFetch,
+           "memory"=>Tart::Tools::Memory,"subagent"=>Tart::Tools::Subagent,
+           "contact_supervisor"=>Tart::Tools::ContactSupervisor,
+           "architect_loop"=>Tart::Tools::ArchitectLoop,"architect_compact"=>Tart::Tools::ArchitectCompact}
+      blob = m.keys.sort.map { |n| "#{n}:#{JSON.generate(m[n].parameters)}" }.join("\n")
+      puts "DIGEST=#{Digest::SHA256.hexdigest(blob)}"
+    ' 2>&1); ec=$?
+    echo "$out" | tail -1
+    [ "$ec" -eq 0 ] || { echo "FAIL digest: probe ec=$ec"; exit 1; }
+    echo "$out" | grep -q "DIGEST=d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30" || {
+      sha=$(echo "$out" | grep -o "DIGEST=[0-9a-f]*" | cut -d= -f2)
+      echo "FAIL digest: wire declaration moved (got $sha)"; exit 1; }
+    echo WIRE_IMMUTABLE_OK
+  expect:
+    exit_code: 0
+    stdout_match: WIRE_IMMUTABLE_OK
+- id: repro
+  ac: AC1, AC2
+  cwd: repos/tart
+  cmd: |-
+    # TWO ARM, both RUN the defect probe end-to-end (no network, no
+    # sleeps): a scripted session whose model issues a call to a
+    # RAISING custom tool, then a follow-up turn. ABSENT arm (base):
+    # the defect shape measured this session — 0 persisted records,
+    # the synthetic on the next wire request. DELIVERED arm (lane):
+    # the cure — 1 persisted record with the REAL error, 1 end event,
+    # the run completes, NO synthetic on the wire.
+    arm=absent
+    [ -f test/tool_result_persistence_test.rb ] && arm=delivered
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest -e '
+      require "test_helper"
+      require "support/mock_llm_server"
+      class BoomTool < Fast::Completions::Tool
+        description "Raises a RuntimeError from call"
+        parameters({"type" => "object",
+                    "properties" => {"label" => {"type" => "string"}},
+                    "required" => ["label"]})
+        def name = "boom"
+        def call(tool_call: nil, **_arguments)
+          raise RuntimeError, "the REAL failure: kaboom"
+        end
+      end
+      server = MockLLMServer.new.start
+      events = []
+      chat = Tart::Test::TestChat.build(server, tools: [BoomTool.new], system_prompt: "probe")
+      agent = Tart::Agent::Loop.new(chat:, tools: {"boom" => BoomTool.new},
+        on_event: ->(event) { events << event[:type] })
+      server.script([
+        {type: :stream, content: "", tool_calls: [{id: "call_1", name: "boom", arguments: {"label" => "x"}}]},
+        {type: :message, content: "second-round reply"},
+      ])
+      run1 = nil
+      Tart::Core::Loop.new(session: Tart::Test::ScriptedSession.new).run { run1 = agent.run("go") }
+      tool_msgs = chat.messages.select { |m| m.role == :tool }
+      puts "PERSISTED=#{tool_msgs.size}"
+      puts "ROLES=#{run1.map(&:role).inspect}"
+      puts "LASTERR=#{agent.last_error&.class}"
+      puts "ENDEVENTS=#{events.count(:tool_execution_end)}"
+      server.script([{type: :message, content: "third reply"}])
+      Tart::Core::Loop.new(session: Tart::Test::ScriptedSession.new).run { agent.run("continue") }
+      wire = server.captured_requests.last["messages"].find { |m| m["role"] == "tool" }
+      content = wire ? wire["content"].to_s : ""
+      puts "SYNTHETIC=#{content.include?("No result provided")}"
+      err = begin; JSON.parse(content)["error"]; rescue StandardError; nil; end
+      puts "REAL=#{err.is_a?(String) && err.start_with?("RuntimeError: the REAL failure")}"
+      server.stop
+    ' 2>&1); ec=$?
+    echo "$out" | grep -E "^(PERSISTED|ROLES|LASTERR|ENDEVENTS|SYNTHETIC|REAL)="
+    [ "$ec" -eq 0 ] || { echo "FAIL repro: probe ec=$ec"; exit 1; }
+    if [ "$arm" = "absent" ]; then
+      echo "$out" | grep -q "^PERSISTED=0$" || { echo "FAIL repro absent: base must show 0 persisted (defect)"; exit 1; }
+      echo "$out" | grep -q "^SYNTHETIC=true$" || { echo "FAIL repro absent: base must carry the synthetic"; exit 1; }
+      echo "REPRO_OK arm=absent"
+      exit 0
+    fi
+    echo "$out" | grep -q "^PERSISTED=1$" || { echo "FAIL repro delivered: record did not persist"; exit 1; }
+    echo "$out" | grep -q "^ROLES=\[:user, :assistant, :tool, :assistant\]$" || { echo "FAIL repro delivered: session must complete"; exit 1; }
+    echo "$out" | grep -q "^LASTERR=$" || { echo "FAIL repro delivered: last_error must be nil"; exit 1; }
+    echo "$out" | grep -q "^ENDEVENTS=1$" || { echo "FAIL repro delivered: end event must fire"; exit 1; }
+    echo "$out" | grep -q "^SYNTHETIC=false$" || { echo "FAIL repro delivered: synthetic leaked to the wire"; exit 1; }
+    echo "$out" | grep -q "^REAL=true$" || { echo "FAIL repro delivered: real error absent from the wire"; exit 1; }
+    echo "REPRO_OK arm=delivered"
+  expect:
+    exit_code: 0
+    stdout_match: REPRO_OK
+- id: verdict
+  ac: AC4
+  cwd: repos/tart
+  cmd: |-
+    # Absent arm GREEN at rehearsal (the verdict file is a lane
+    # deliverable in the SPACE build dir, not the repo). Deliverable
+    # arm: the no-change verdict carries the required evidence.
+    f="../build/I98-orphan-result-persistence-core/scratch/fast-llm-verdict.md"
+    if [ ! -f "$f" ]; then echo "VERDICT_OK arm=absent"; exit 0; fi
+    grep -q "0603650172d00272" "$f" || { echo "FAIL verdict: codec sha evidence absent"; exit 1; }
+    grep -q "transform-messages" "$f" || { echo "FAIL verdict: pi parity citation absent"; exit 1; }
+    grep -q "806-809\|never-rejects\|Never rejects" "$f" || { echo "FAIL verdict: never-rejects law citation absent"; exit 1; }
+    grep -qi "no.change\|no change" "$f" || { echo "FAIL verdict: the no-change ruling absent"; exit 1; }
+    echo "VERDICT_OK arm=delivered"
+  expect:
+    exit_code: 0
+    stdout_match: VERDICT_OK
+- id: scope
+  ac: AC6
+  cwd: repos/tart
+  cmd: |-
+    # GREEN at rehearsal (the base-sitting branch carries only the
+    # tolerated owner residue: Gemfile.lock + t90* gate scratch).
+    # Lane branch: every porcelain path inside the frozen touch set
+    # (the Gemfile.lock exemption is OFF lane branches; the only
+    # legitimate movement there is the I85/I86 bundler heal class,
+    # itemized in the report). The lane glob is SUFFIX-TOLERANT (the
+    # I96 verdict lesson). case/esac as a STATEMENT only — never
+    # inside $( ).
+    branch=$(git rev-parse --abbrev-ref HEAD)
+    case "$branch" in
+      lane/*orphan-result-persistence*)
+        allow='^(lib/tart/agent/chat\.rb|test/tool_result_persistence_test\.rb)$' ;;
+      *)
+        allow='^(lib/tart/agent/chat\.rb|test/tool_result_persistence_test\.rb|Gemfile\.lock)$' ;;
+    esac
+    bad=$(git status --porcelain | sed 's/^...//' | grep -vE "$allow" | grep -vE '^t[0-9]' || true)
+    if [ -n "$bad" ]; then echo "FAIL scope: out-of-touch-set paths (branch $branch):"; echo "$bad"; exit 1; fi
+    echo "SCOPE_OK branch=$branch"
+  expect:
+    exit_code: 0
+    stdout_match: SCOPE_OK
+- id: stays-intact
+  ac: AC5, AC6
+  cwd: repos/tart
+  cmd: |-
+    # GREEN at rehearsal (tree == base; Gemfile.lock discipline lives
+    # in the scope gate, not here). The regression freeze at the lane
+    # tree: the Grounds sha table byte-exact; the production diff
+    # confined to lib/tart/agent/chat.rb; tracked test files
+    # zero-diff vs base.
+    base=1e472e9ee61d9f2b5c5c7ef39e84bae299e87752
+    for pair in "lib/tart/tools/safe_execute.rb 433cd797c4cc91af5e3d2027870cf81c7587a13a4271697f16d16e4e55b839ec" "lib/tart/schemas/tools.rb 9102b439887a4271bbad96e46fc5173d8af085541ae46a6b4ce88169c314ad47" "lib/tart/tools/registry.rb 68e8f4fcd1f593f81cd560f90a93aa937fc20dd5c49684a67f94c17a84a191f8" "lib/tart/agent/loop.rb 54bb06cdcbf6e1a101663529a3879e34640d677e0f9d7cbf6ca30d94df9cecec" "lib/tart/agent/session.rb bb2c4b71a097d8bf4d29a80395f9e3787e019044a77fd46d254cb8f6b781b1e0" "lib/tart/agent/message.rb fcd96933ea3eb1fd35fe1c94d0d3feb6977437703875a7c6789812cddf71b1ed" "lib/tart/session_sink.rb c01db66edfa83f43f721f9da0940f1d4d5a85bb5f9faf044b40712e028bd4bd1" "lib/tart/render/chat.rb 92b442fd5683a5c489b62fae0bd952f7ec154531afb5da715e24e787faf690d9" "test/safe_execute_binding_test.rb 0db664506a462830ae95a7be8d06a173d98f9c8fcd8a32eb83aee7d8a0f27357" "test/schema_seam_test.rb 9b610fc06e4c36032e51b6241d79f4fa48e86eb402680e5d45b9d8b3575b9383"; do
+      set -- $pair
+      sha=$(shasum -a 256 "$1" | cut -d" " -f1)
+      [ "$sha" = "$2" ] || { echo "FAIL stays-intact: $1 drifted ($sha)"; exit 1; }
+    done
+    extra=$(git diff --name-only "$base" -- lib bin | grep -v "^lib/tart/agent/chat.rb$" || true)
+    [ -z "$extra" ] || { echo "FAIL stays-intact: production diff beyond chat.rb:"; echo "$extra"; exit 1; }
+    git diff --quiet "$base" -- test || { echo "FAIL stays-intact: tracked test files drifted"; git diff --stat "$base" -- test; exit 1; }
+    echo STAYS_INTACT_OK
+  expect:
+    exit_code: 0
+    stdout_match: STAYS_INTACT_OK
 ```
+
+### Open questions for the judge
+
+1. **OQ 1 — the cancellation boundary.** Ratify that interrupt-family
+   dangles (Async::Cancel unwind, the CancelledError checkpoint, the
+   frozen I50 immediate-re-raise join) stay OUT of this iteration's
+   census (S6), or rule the per-call abort-record arm in scope with
+   the I50 interaction adjudicated (pi's "Operation aborted" records
+   at agent-loop.ts:623/741/760 are the parity target).
+2. **OQ 2 — the not-found eventing addition.** Ratify S3's addition
+   (both events fire for the not-found arm — pi's order) as in-scope
+   alongside the persistence fix, given its message bytes stay exact.
+3. **OQ 3 — the continue-the-turn semantics.** Ratify that a belted
+   tool failure lets the run CONTINUE to the next round (pi's
+   never-rejects law; the model self-corrects in-turn) rather than
+   ending the turn with an error assistant (today's I60 with-assistant
+   arm) — the observable loop-level change of this iteration.
+4. **OQ 4 — the vocabulary duplication.** Ratify the 3-line inline
+   re-implementation of the I94 error format in chat.rb (the frozen
+   safe_execute.rb cannot grow a shared helper).
+5. **OQ 5 — the fast-llm no-change verdict.** Ratify AC4's no-change
+   arm (evidence-recorded) and the owner-routed posture for the
+   0.5.0-pin vs 0.7.0-ran skew (no bump required by this fix).
 
 ## Builder Prompt
 
