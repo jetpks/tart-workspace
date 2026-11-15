@@ -143,8 +143,12 @@ observable byte moves (BRIEF §8); the wire itself does not change at all.
 ## ENTRY 2 — iteration `orphan-result-persistence` (repos: tart +
 fast-llm, 1 lane) — runs AFTER ENTRY 1 lands
 
-**Objective.** Kill the error-swallowing chain documented in the #21 owner
-comment (2026-11-15): a tool call that fails in the executor/gate layer
+**Objective.** Kill the error-swallowing chain — now formally filed as
+**jetpks/tart#22** (2026-11-15T06:18Z, after this plan's write; same
+mechanism, richer evidence — a live session JSONL with dangling
+tool_calls at lines 291-294 and the model's next-turn thinking quoting
+the placeholder). ENTRY 2 CLOSES #22. A tool call that fails in the
+executor/gate layer
 BEFORE SafeExecute#call leaves NO persisted tool-result record (dangling
 tool_calls in the session file, nothing user-visible in the TUI); the
 fast-completions request-build codec then papers over each orphan with a
@@ -154,9 +158,14 @@ outcome, including pre-execute/gate rejections, must land as a persisted
 tool-result record: the executor-level sibling of the I96/#19 rescue.
 
 **Grounds to read.**
-- The #21 owner comment (2026-11-15) — the mechanism above, and the
-  attribution: fast-completions 0.7.0 (`jetpks/fast-llm`) `codec.rb:96
-  insert_orphan_synthetic_results`.
+- **jetpks/tart#22** (the formal issue — read it live:
+  `gh issue view 22 --repo jetpks/tart`): the full chain with session-file
+evidence, the "What I'd want to be true" guarantee, and the fix shape
+(executor failure path writes `Message.tool_result(is_error: true, real
+error)` — the I96 rescue generalized one layer up). The #21 owner comment
+(2026-11-15, `issuecomment-6889176330`) is the original mechanism write-up
+and the attribution history (the placeholder is fast-llm's codec,
+initially misattributed to upstream pi).
 - `repos/fast-llm` — checked out IN THIS SPACE on branch `project/pi-port`,
   synced 2026-11-15 to origin/main `ff11267` = **v0.8.0** (had been stale
   at v0.5.0-2; the live session that exhibited the defect ran 0.7.0, and
