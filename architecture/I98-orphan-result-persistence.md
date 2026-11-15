@@ -831,11 +831,291 @@ Zero surprises at review.
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I98-orphan-result-persistence-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence orphan-result-persistence --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### core
+
+# Builder report — I98 orphan-result-persistence, lane `core` (repo tart)
+
+Builder: architect-builder subagent. Worktree:
+`build/I98-orphan-result-persistence-core/wt`, branch
+`lane/I98-orphan-result-persistence-core`, HEAD = base =
+`1e472e9ee61d9f2b5c5c7ef39e84bae299e87752` (the I97 integrated tip —
+verified `git rev-parse HEAD` at session start). NOTHING committed,
+staged, or pushed; repos/fast-llm untouched (zero diffs, zero git writes).
+
+## PHASE 0 declarations (itemize-and-defend — zero deviations from S1-S6, zero pin drift, zero frozen-byte movement)
+
+1. **Hook payload on failure arms = symbol-keyed `{error: text}` Hash**
+   (not string-keyed). Defense: matches the sibling producer shape
+   (`safe_execute.rb:181` returns `{error: message}`), the frozen
+   end-event golden (`flow_test.rb:231` —
+   `'{error: "Could not edit file: …"}'.inspect`), and the render family's
+   error detection, which reads `result[:error]` (`panel.rb:83`,
+   `tool_block.rb:21`, `edit_block.rb:83`, `file_blocks.rb:38,58`) — a
+   string-keyed payload would render as a SUCCESS-styled block with empty
+   text. Consequence, declared: the session sink's `error_result?` reads
+   `result["error"]` (session_sink.rb:288) and lands `isError: false` on
+   these arms — identical to every live in-tool failure today (producers
+   are symbol-keyed; the sink rule's string-key shape never fires live).
+   Fixing that pre-existing seam needs a session_sink.rb edit (byte-frozen,
+   out of the touch set); S3's "record with isError lands via the same
+   event" holds (the key is present, today's family value).
+2. **Belt durations**: not-found = `0.0` exactly (S3-pinned); other belted
+   arms = elapsed CLOCK_MONOTONIC seconds at rescue time (pi's
+   execute-catch shape, agent-loop.ts:848-856 `durationMs: elapsed()`).
+   pi's immediate outcomes carry no duration; S3 pins 0.0 for the
+   not-found arm only.
+3. **After-hook-raise arm (census row 11) does NOT re-fire the end
+   hooks** — an `ended` local guards the belt's end-fire. Defense: the
+   hooks ARE the end-event emitters (loop.rb:971-975); a raise from one
+   means the emitter chain already ran. Re-firing would double-emit for
+   hooks that succeeded (render falls back to append → duplicate block;
+   sink writes a duplicate record) and re-raise through the raiser (an
+   exception raised inside a rescue body escapes the belt entirely — the
+   ruby-rescue-body-semantics lesson). pi parity: the afterToolCall catch
+   (:898-901) replaces the result without re-running the hook. S1's demand
+   holds: the child still RETURNS the error `Message.tool` (record lands,
+   join completes, no dangle).
+4. **Emit-raise boundary**: a raise from the belt-arm's own end-hook
+   delivery (inside the rescue body) escapes un-belted. Defense: pi-exact
+   — pi's `await emitToolExecutionEnd(finalized, emit)` sits OUTSIDE every
+   catch in executeToolCallsSequential (agent-loop.ts:617/:624); a broken
+   emitter channel is un-beltable without swallowing. Declared beside S6's
+   boundary; no reachable census row dangles on it (row 11's record still
+   returns — only the end event can be missed when the emitter itself
+   raises).
+5. **Not-found arm + raising end hook**: the arm's message becomes the
+   hook error (S1's row-11 law takes precedence on that compound corner);
+   the not-found bytes-exact law (S3) governs the arm's own outcome
+   (probe-2 shape, verified byte-exact).
+6. **Belt vocabulary has NO ArgumentError special case** (unlike
+   safe_execute.rb:181's `e.is_a?(ArgumentError) ? e.message : …`).
+   Defense: S2's verbatim format string is
+   `"#{e.class}: #{e.message} (at #{site})"` with the site clause omitted
+   only on nil backtrace; in-tool binding ArgumentErrors never reach the
+   belt (the I96/I97 seam converts them INSIDE the tool — i96pins stays
+   7/75 green, byte-frozen).
+7. **The `@tools.find` moved after the before-hooks** (pi start-before-
+   prepare order, agent-loop.ts:541-548; S3 requires it so the not-found
+   arm fires start). Green-path observables unchanged: find is pure, hook
+   order/duration/result/message shape identical (S4) — pinned by the
+   existing suite (chat_test, flow_test frozen byte-pins, golden parity).
+8. **The green `Message.tool` construction sits inside the belted span**
+   (S1's span ends at "the Message.tool return"). Struct construction is
+   practically infallible; the belt covers it for law-completeness.
+9. **The belt's rescue re-fires the end hooks ONLY when no after hook had
+   run** (`ended == false`): dispatch/prepare-stage failures deliver the
+   end event with the belted error result (repro gate: ENDEVENTS=1).
+10. **Verdict-gate cwd**: the gate's `../build/…` target resolves to the
+    space build dir only from a cwd whose parent IS the space root. From
+    `repos/tart` it resolves to `repos/build/…` (nonexistent — the
+    rehearsal only ever exercised that gate's ABSENT arm). Delivered-arm
+    run recorded at `cwd = <space>/repos` (the path's only valid
+    resolution); the absent-arm run at `repos/tart` reproduced the
+    rehearsal shape. The gate inspects only the verdict file — tree-independent.
+11. **Gemfile.lock heal (the standing I85/I86 owner-residue class)**: the
+    first `bundle exec` in the worktree healed the lock
+    (`tart (0.2.0)` → `tart (0.2.2)`, 2-line diff — the base gemspec
+    version vs the stale lock; bundler rewrites it on EVERY `bundle exec`,
+    re-verified). The lane branch scope gate exempts nothing → the lock
+    was restored to base bytes (`git show HEAD:Gemfile.lock >`
+    redirect — no git write command used) after the bundle-dependent
+    gates ran, and the scope gate ran green on the restored tree. The
+    worktree is left with ZERO Gemfile.lock movement; the heal re-appears
+    on the owner's next `bundle exec` exactly as it does at the base
+    checkout (tolerated residue, owner-routed).
+12. **Suite literal by construction**: 1589 + exactly the 4 declared pins
+    = 1593; new file standalone = 4 runs / 0F / 0E / 0S. Assertion counts
+    float in the standing dynamic band (11276-11281 at base; 11317/11327
+    observed at the lane tree = base band + the 32 new assertions ± the
+    dynamic counters) — gates pin runs + F/E/S only, per the freeze.
+
+## The deliverable diff (production: ONE file)
+
+`lib/tart/agent/chat.rb` — `execute_tool_call` (base :257-273) restructured
+into the never-rejects belt. 55 insertions, 11 deletions, one hunk;
+NO other production file touched. Post lane sha256
+`b251f05da5c18ff704eedbbb6f1eb74ce3c7b7f295865f62a92e99690b06cd09`.
+
+Mechanics (verbatim from the diff):
+
+- `Fast::Completions::Cancellation.check` stays FIRST and untouched (S6).
+- `started_at` taken, then the `begin` block: before-hooks → find →
+  dispatch `tool.call(**tool_call.arguments, tool_call: tool_call)` →
+  duration → after-hooks → `Message.tool(...)` (green path lines carried
+  verbatim; only the find moved above the hooks — declaration 7).
+- Not-found arm inside the belt: fires after-hooks with
+  `{error: "Tool not found: #{tool_call.name}"}` at `duration: 0.0`,
+  returns `error_tool_result(...)` — message bytes stay EXACTLY
+  `JSON.generate({error: "Tool not found: …"})` (S3).
+- `rescue Fast::Completions::CancelledError → raise` FIRST (safe_execute
+  idiom, S6).
+- `rescue StandardError => e`: the I94 vocabulary inline —
+  `site = e.backtrace&.first; message = "#{e.class}: #{e.message}#{" (at
+  #{site})" if site}"` — end-hooks fire with `{error: message}` + elapsed
+  duration when `ended == false` (declaration 9), then
+  `error_tool_result(tool_call, message)` → persisted
+  `JSON.generate({error: "Class: msg (at site)"})` bytes (S2).
+
+`test/tool_result_persistence_test.rb` — NEW, 185 lines, EXACTLY 4 pins,
+self-contained (nested BoomTool/EchoTool `< Fast::Completions::Tool` with
+the probe-proven `parameters` DSL), I96 pin-7 loopback harness
+(MockLLMServer + TestChat + Agent::Loop + Core::Loop/ScriptedSession), no
+sleeps, no network, no skips. sha256
+`0ea6ec5af4be5a0247650ab86e0168f7cedcd5c11bbf7e6c07c7f692a32ee6f8`.
+
+1. raise-persists — probe-1 shape cured: roles `[:user, :assistant, :tool,
+   :assistant]`, last_error nil, record content decodes
+   `{"error" => "RuntimeError: the REAL failure: kaboom (at …)"}`, wire
+   carries the REAL error, `"No result provided"` absent.
+2. hook-raise-persists — a `before_tool_call` hook raise (registered after
+   loop construction: the loop's own start emitter fires first) lands the
+   record `RuntimeError: hook pre-flight detonation (at …)`; batch
+   completes; second round replies.
+3. not-found-events — probe-2 shape cured: start+end fire 1/1 (0/0 at
+   base), end duration `0.0`, end result `{error: "Tool not found:
+   missing_tool"}`, persisted bytes EXACT
+   `{"error":"Tool not found: missing_tool"}`, wire identical.
+4. mixed-batch — boom+echo in ONE round: records land in CALL order
+   (`call_1`, `call_2`), the frozen join never dies, next request carries
+   both real contents, no synthetic anywhere.
+
+Scratch deliverables (space build dir):
+- `scratch/fast-llm-verdict.md` (AC4 — below)
+- `scratch/t98-probe.rb`, `scratch/t98-probe2.rb` (copies of the
+  spec-time probes per the prompt)
+- `scratch/t98-boundary-probe.rb`, `scratch/t98-typeerror-probe.rb`
+  (this session's boundary probes)
+
+## RED-at-base re-verification (this session, `git archive 1e472e9` → /tmp/t98-base, probes as dispatched)
+
+Probe 1 (raising tool) at BASE:
+```
+RUN1 new_messages roles: [:user, :assistant]
+RUN1 last_error: RuntimeError: the REAL failure: kaboom
+RUN1 tool_execution_end fired: 0
+RUN1 persisted tool messages: 0 (content: [])
+RUN2 roles: [:user, :assistant]
+RUN2 wire tool message: {"role" => "tool", "content" => "No result provided", "tool_call_id" => "call_1"}
+VERDICT synthetic-on-wire: true
+```
+
+Probe 2 (not-found) at BASE:
+```
+roles: [:user, :assistant, :tool, :assistant]
+persisted tool messages: ["{\"error\":\"Tool not found: missing_tool\"}"]
+tool_execution_start fired: 0 / end: 0
+wire tool: {"role" => "tool", "content" => "{\"error\":\"Tool not found: missing_tool\"}", "tool_call_id" => "call_9"}
+```
+
+Same probes at the LANE tree (cured):
+```
+RUN1 new_messages roles: [:user, :assistant, :tool, :assistant]
+RUN1 last_error: NilClass:            # nil — &.class of nil
+RUN1 tool_execution_end fired: 1
+RUN1 persisted tool messages: 1 (content: ["{\"error\":\"RuntimeError: the REAL failure: kaboom (at /tmp/t98-probe.rb:21:in 'BoomTool#call')\"}"])
+RUN2 roles: [:user, :assistant]
+RUN2 wire tool message: {"role" => "tool", "content" => "{\"error\":\"RuntimeError: the REAL failure: kaboom (at /tmp/t98-probe.rb:21:in 'BoomTool#call')\"}", "tool_call_id" => "call_1"}
+VERDICT synthetic-on-wire: false
+```
+```
+persisted tool messages: ["{\"error\":\"Tool not found: missing_tool\"}"]
+tool_execution_start fired: 1 / end: 1
+wire tool: {"role" => "tool", "content" => "{\"error\":\"Tool not found: missing_tool\"}", "tool_call_id" => "call_9"}
+```
+
+## Boundary probes (declared S6 / census covers)
+
+S6 cancellation (tool body raises `Fast::Completions::CancelledError`) —
+BASE vs LANE identical (semantics preserved; belt re-raises through the
+first arm):
+```
+S6 roles: run raised            # (both trees)
+S6 interrupted: true            # (both trees)
+S6 persisted tool messages: 0   # (both trees — cancellation stays unrecorded)
+S6 end events: 0                # (both trees)
+```
+
+Malformed-arguments probe: the gem coerces unparseable streaming
+arguments to `{}` at the protocol seam (`protocol.rb:222-229
+parse_streaming_json` rescues JSON::ParserError → `{}`), so a malformed
+arguments STRING never reaches the `**` splat from the wire path; the
+belt nevertheless wraps the whole dispatch expression, so any
+StandardError-shaped escape there (TypeError included) belts into the
+record (ruby -e verified: `def m(tool_call: nil, **kw)` accepts
+string-keyed splats; `m(**"garbage")` raises `TypeError: no implicit
+conversion of String into Hash` — a StandardError, belted).
+
+## fast-llm verdict (AC4) — scratch/fast-llm-verdict.md
+
+- `repos/fast-llm` @ `ff11267cc6da7459808d76372df58bdb96eb8fdf` =
+  `project/pi-port`, v0.8.0, `git status --porcelain` = 0 lines. ZERO
+  diffs, ZERO commits this iteration.
+- codec.rb sha256 IDENTICAL at HEAD and at v0.5.0/v0.6.0/v0.7.0/v0.8.0
+  (re-measured at the lane tree):
+  `0603650172d00272691cbdcb3fd04be13c821bd956b6fba0a98ae692ac17a0bc`.
+- `Message.tool_result(tool_call_id:, content:, tool_name: nil, is_error:
+  false)` — types.rb:208, same signature at v0.5.0.
+- openai wire tool message `{role, content, tool_call_id}` — `is_error`
+  never rides the wire (codec.rb wire_tool_result).
+- The orphan pass (`insert_orphan_synthetic_results`, codec.rb:83-130,
+  `"No result provided"` mint at :96) is the cited port of pi
+  transform-messages.ts:143-201 (verified in repos/pi); pi's own executor
+  never produces orphans (agent-loop.ts:806-809 "Never rejects for tool
+  failures … come back as `isError: true`").
+- Skew note: tart pins 0.5.0 (Gemfile:11), the live session ran 0.7.0 —
+  codec byte-identical across both; no bump required by this fix.
+
+## Gate battery (all 9, frozen bodies extracted from the arch file's ```gates fence, `sh -n` clean, run at the lane worktree unless noted)
+
+```
+SUITE_OK                        # suite: 1593 runs, 11317 assertions, 0 failures, 0 errors, 5 skips
+PINS_OK arm=delivered           # pins: 4 runs, 32 assertions, 0 failures, 0 errors, 0 skips
+I96PINS_OK                      # i96pins: 7 runs, 75 assertions, 0 failures, 0 errors, 0 skips
+SEAM_OK                         # seam: 9 runs, 72 assertions, 0 failures, 0 errors, 0 skips
+WIRE_IMMUTABLE_OK               # digest: DIGEST=d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30
+REPRO_OK arm=delivered          # repro: PERSISTED=1 ROLES=[:user, :assistant, :tool, :assistant] LASTERR= ENDEVENTS=1 SYNTHETIC=false REAL=true
+VERDICT_OK arm=delivered        # verdict (cwd=<space>/repos — see declaration 10); absent-arm at repos/tart: VERDICT_OK arm=absent
+SCOPE_OK branch=lane/I98-orphan-result-persistence-core
+STAYS_INTACT_OK                 # stays-intact: all 10 frozen shas byte-exact; diff confined to chat.rb; tracked tests zero-diff
+```
+
+Gate notes:
+- Full suite also run directly pre-gates: `1593 runs, 11327 assertions,
+  0 failures, 0 errors, 5 skips` (assertion float inside the declared band).
+- FINAL re-run after the last bundle-executing probe (the S6/TypeError
+  probes re-healed the lock post-restore): lock restored to base bytes,
+  then scope / stays-intact / verdict re-run at the FINAL tree — all
+  green (`SCOPE_OK branch=lane/I98-orphan-result-persistence-core`,
+  `STAYS_INTACT_OK`, `VERDICT_OK arm=delivered`); final porcelain =
+  exactly ` M lib/tart/agent/chat.rb` +
+  `?? test/tool_result_persistence_test.rb`; `git log 1e472e9..HEAD` =
+  0 commits; `git diff --cached` empty.
+- repro gate at the lane tree ran the DELIVERED arm; the ABSENT arm shape
+  (PERSISTED=0 / SYNTHETIC=true) re-verified independently at
+  /tmp/t98-base via the probes above.
+- scope gate ran after the Gemfile.lock restore (declaration 11); final
+  porcelain = exactly ` M lib/tart/agent/chat.rb` +
+  `?? test/tool_result_persistence_test.rb`.
+- stays-intact: the 10-entry Grounds sha table byte-exact at the lane
+  tree; `git diff --name-only 1e472e9 -- lib bin` = `lib/tart/agent/chat.rb`
+  only; `git diff --quiet 1e472e9 -- test` clean (the new test file is
+  untracked).
+
+## Residual risks / owner notes
+
+1. After-hook raises (row 11) return the record but can leave the end
+   event unfired when the raising hook IS the emitter (declaration 3/4) —
+   pi-parity boundary; the TUI pending block then finalizes at the next
+   reset/run end, not in place.
+2. The session sink's `isError` stays `false` for belt/not-found arms
+   (symbol-keyed producers, frozen sink rule) — pre-existing live-shape,
+   unchanged by this lane; a sink-side fix is owner-routed.
+3. Gemfile.lock re-heals on the owner's first `bundle exec` at the landed
+   branch (2-line tart-version heal — the standing residue class).
+4. The interrupt family (cancellation dangles, I50 join, per-call abort
+   records) stays OUT per S6/OQ 1 — untouched, follow-up candidate.
+
+STATUS: COMPLETE
 
 ## Verdict
 
