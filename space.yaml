@@ -3583,7 +3583,20 @@ project:
   - name: subagent-session-ownership
     ordinal: 99
     file: architecture/I99-subagent-session-ownership.md
-    freeze_sha:
+    freeze_sha: 4c24d6a0d4036db096b61ae95cd106886b2361dd
     verdict: pending
-    lanes: []
+    lanes:
+    - name: core
+      repo: tart
+      touch_set:
+      - lib/tart/subagents/manager.rb
+      - lib/tart/subagents.rb
+      - lib/tart/subagents/supervisor.rb
+      - test/subagents_session_ownership_test.rb
+      - test/subagents_health_test.rb
+      - test/subagent_box_test.rb
+      - test/subagents_test.rb
+    rehearsal:
+      gates_digest: 22049a3a6ccb7d620839b69c0d274ba1142853dba0d958e0cad0e49b55d077dc
+      at: '2026-11-15T13:27:23-07:00'
   integration_branch: project/schema-seam-parity
