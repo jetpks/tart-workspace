@@ -571,11 +571,256 @@ declarations = you assert every letter is buildable as written.
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I100-supervisor-ask-delivery-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence supervisor-ask-delivery --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### core
+
+# I100 supervisor-ask-delivery — lane `core` builder report
+
+Lane branch `lane/I100-supervisor-ask-delivery-core` at base `8a9d1e1`
+(origin/main, PR #24 merged). All work UNCOMMITTED in the lane worktree
+`build/I100-supervisor-ask-delivery-core/wt`. Final wt porcelain: exactly
+5 modified production files + 1 new untracked test file. The space's main
+checkout (repos/tart) was restored pristine (0 porcelain lines) after the
+mid-run tree relocation (see Deviations D2).
+
+## PHASE 0 record
+
+Declared before building (contact_supervisor need_decision; the ask
+TIMEOUT OUT at the 600s default — no reply existed; proceeded on the
+declared letters per the bridge's report-blocker-and-stop guidance, with
+the one open item resolved by the later STEER):
+
+1. **L2 mark_seen repositioning — buildable as written.** The moved mark
+   is behavior-neutral on the single-threaded poll iteration for every
+   arm (no yield between parse and action; @seen is poll-thread-only).
+   The only theoretical divergence — a persistently-unlinkable poison
+   file re-parsed each tick — self-terminates for the real failure class
+   (ENOENT vanish: a vanished file is never re-globbed).
+2. **D3 render touch — buildable as written.** `render/subagent_box.rb`
+   is IN the lanes touch set; `render/chat.rb` untouched (rows flow
+   through `subagent_box_rows` verbatim); `stable_key` unchanged; the
+   nil-tolerance leg is exactly the I79 `model`/`context` precedent.
+3. **D2 mark-clear law — buildable as written.** The channel's existing
+   `run_terminal?` disk read is reusable verbatim; the dir-gone arm rides
+   `File.directory?` (a missing dir reads as non-terminal, so it must be
+   an independent arm).
+4. **Implementation notes (letters satisfied as written):** pin 7's
+   Manager-leg snapshot uses a REAL foreground child — adopted records
+   carry `async: true` (manager.rb disk_find, :1106 region) so the
+   Manager predicate never fires for them; pin 8's snapshot leg uses an
+   adopted running record + direct channel (L4 reads pending ∪ marks and
+   never consults the predicate). Pin 10 asserts valve ARRIVAL via
+   wait_until (5s bound), not a ≤2000ms bet — the measured bound is the
+   valve-probe gate's job, per the arch's own "no timing bets" line.
+5. **Oracle re-verified before coding:** pi-subagents **0.88.1**
+   (`grep -m1 '"version"' …/pi-subagents/package.json`). Valve :809-826,
+   child error law :117-118, mark/unmark :389-417 + call sites
+   :619/:839/:877, blockingWorkflowChildren :6322-6323/:6454-6455,
+   `tool ${node.currentTool}` fleet-status.js:84-85 — all cites read and
+   confirmed against the installed tree.
+
+## The defect, reproduced at base (absent arm)
+
+`env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor bundle
+exec ruby -Itest /tmp/t100-probe.rb` from repos/tart @ `8a9d1e1`
+(pre-edit, this session):
+
+```
+REQUEST_SEEN run=01a1e17a-931c-751f-9df2-52b373a0e250
+VALVE_REPLY_MS=none
+PENDING_REGISTERED=true
+QUEUED_SURFACED=true
+CHILD_STILL_BLOCKED=true
+CHILD_TIMEOUT_ERROR=false
+TEARDOWN_CLEAN=true
+```
+
+Matches the arch file's measured absent-arm facts exactly.
+
+## The delivered arm at the lane tree
+
+Same probe (scratch copy carries the declared reply-path correction, see
+Deviation D1) from the wt:
+
+```
+REQUEST_SEEN run=01a1e195-4fb6-7eb9-ae68-851c8ca0aeae
+VALVE_REPLY_MS=236
+VALVE_TYPE="subagent.supervisor.reply"
+VALVE_REQUEST_ID_MATCH=true
+VALVE_MESSAGE_EMPTY=true
+VALVE_ERROR=Supervisor unavailable: the parent is blocked in a foreground subagent call and cannot answer this request. Report the blocker and any partial results, then stop. Relaunch the subagent with async: true to allow supervisor replies.
+CHILD_REPORTS_BLOCKER=true
+CHILD_TIMEOUT_ERROR=false
+FINAL_STATE=completed
+MARK_OBSERVED=true
+MARK_TOOL_OBSERVED=true
+MARK_CLEARED_AFTER_SETTLE=true
+REQUEST_FILE_GONE=true
+```
+
+An earlier delivered run measured VALVE_REPLY_MS=222 (bounded ≤ 2000).
+
+## Gates — all six PASS at the lane tree, run verbatim from the wt
+
+| gate | result | raw |
+|---|---|---|
+| suite | PASS | `1611 runs, 11541 assertions, 0 failures, 0 errors, 5 skips` → `SUITE_OK` |
+| pins | PASS | `10 runs, 64 assertions, 0 failures, 0 errors, 0 skips` → `PINS_OK arm=delivered` |
+| valve-probe | PASS | `VALVE_REPLY_MS=168` + all delivered sentinels → `VALVE_PROBE_OK arm=delivered` |
+| intercom-family | PASS | all 8 literals exact (table below) → `INTERCOM_FAMILY_OK` |
+| scope | PASS | `SCOPE_OK branch=lane/I100-supervisor-ask-delivery-core` |
+| stays-intact | PASS | `STAYS_INTACT_OK` (frozen sha table byte-exact; production diff confined to the five files; tracked test diff confined to the one new pin file) |
+
+Notes: the valve-probe gate ran from the scratch copy with the declared
+one-token reply-path correction (D1). scope/stays-intact ran VERBATIM (no
+branch substitution — the wt IS the lane branch; the PHASE 0 fallback
+substitution became unnecessary after the tree relocation). The wt's
+standing Gemfile.lock heal was restored to base bytes before
+scope/stays-intact per the boundaries' pre-report restore law; final wt
+porcelain is exactly the five production files + the new test file.
+
+Standalone pins literal (4 consecutive green runs):
+`10 runs, 64 assertions, 0 failures, 0 errors, 0 skips`.
+
+Intercom family (standalone, unedited, exact literals):
+
+```
+subagents_intercom_test.rb: 28 runs, 269 assertions, 0 failures, 0 errors, 0 skips
+subagents_wake_wiring_test.rb: 6 runs, 147 assertions, 0 failures, 0 errors, 0 skips
+subagents_session_ownership_test.rb: 8 runs, 113 assertions, 0 failures, 0 errors, 0 skips
+subagents_e2e_test.rb: 12 runs, 246 assertions, 0 failures, 0 errors, 0 skips
+subagent_box_test.rb: 30 runs, 128 assertions, 0 failures, 0 errors, 0 skips
+subagents_test.rb: 39 runs, 323 assertions, 0 failures, 0 errors, 0 skips
+subagents_health_test.rb: 11 runs, 104 assertions, 0 failures, 0 errors, 0 skips
+architect_loop_test.rb: 26 runs, 455 assertions, 0 failures, 0 errors, 0 skips
+```
+
+## Diffstat (whole diff, wt vs base)
+
+```
+lib/tart/render/subagent_box.rb      |  20 ++++--
+lib/tart/subagents.rb                |   7 +-
+lib/tart/subagents/manager.rb        |  29 +++++++-
+lib/tart/subagents/supervisor.rb     | 133 +++++++++++++++++++++++++++++---
+lib/tart/tools/contact_supervisor.rb |   8 +++
+5 files changed, 179 insertions(+), 18 deletions(-)
+```
+
+Plus the NEW file `test/supervisor_ask_delivery_test.rb` (10 pins,
+untracked). NO existing test file edited (stays-intact sha table green).
+
+## Whole-file sha256 at the lane tree (shasum -a 256, diff-checked)
+
+```
+018592d907064abed9a351d4c695ca791aabbeafbbdea4d287722bc1ebbf32d0  lib/tart/subagents/supervisor.rb
+9b8fd0e9f7d75693822588074db8c80231cde76d19dcb20aa78deebcebbc424a  lib/tart/subagents/manager.rb
+bddedab6e77793de38b08af8a67e6a0a83dab6aa25e3a588ff28e6bbbb4c742a  lib/tart/subagents.rb
+0860d6b39e6e7a570809e4bff1e73af6ba78f1af49bc561d1b6b507857f241e3  lib/tart/tools/contact_supervisor.rb
+146c908261955e9fcd70518dd42c3b0c6265ad58c0e8a78c879395356712238a  lib/tart/render/subagent_box.rb
+831feb6a05074e02ef5543e6fc4ce8c9ea3e61770094dd84b9ddc3a301fc028e  test/supervisor_ask_delivery_test.rb
+```
+
+Base-tree shas of the five production files pre-edit (recorded this
+session): supervisor b2bdf777…, manager 941a8167…, subagents d71d0e8b…,
+contact_supervisor 960f5680…, subagent_box 224df950….
+
+## Delivered shape (what the diff does)
+
+- `supervisor.rb` — `Supervisor::BLOCKED_PARENT_ERROR` (D1 bytes);
+  `SupervisorChannel` gains `foreground_awaited: nil` (L1) +
+  `@foreground_attention` registry + public `foreground_attention` dup
+  reader (L3); `scan_requests` reorders seen-mark after the valve
+  decision and adds the valve arm (owned → parsed → expects_reply →
+  lifecycle-pending → predicate true ⇒ atomic D1 reply, mark_seen,
+  request unlink, mark record, `@kernel&.async {}` kick, SKIP
+  register+surface; write failure = warn + path left UNSEEN, retry next
+  tick) (L2); `tick` gains `sweep_foreground_attention` (terminal-flip or
+  dir-vanish clears, D2/L3); `reply_payload` gains the additive
+  `error:` kwarg (no-error path byte-identical).
+- `manager.rb` — public `foreground_run_awaited?` (id == run_id.to_s AND
+  async == false AND state == :running, under @mutex, callable-invoked
+  outside every lock) (L1); `box_snapshot` widens `row[:attention]` to
+  (pending run-ids ∪ marks keys) and adds always-present
+  `row[:attention_tool]` (L4/I79 nil-tolerance).
+- `subagents.rb` — `register` threads
+  `foreground_awaited: ->(run_id) { manager.foreground_run_awaited?(run_id) }`.
+- `contact_supervisor.rb` — L5: after the reply-path unlink, a String
+  `error` RAISES ArgumentError with exactly those bytes (SafeExecute
+  keeps it verbatim in `{error:}`); the no-error path's bytes unchanged.
+- `render/subagent_box.rb` — D3: `attention_activity` composes
+  `tool #{attention_tool} · #{existing attention label}` for running rows
+  carrying BOTH facts (job_activity + step_activity legs); absent tool
+  fact → byte-identical output; `stable_key` unchanged.
+
+## Itemized deviations / declared discoveries
+
+- **D1 — provisioned gate-body defect (reply path), corrected in scratch
+  copies.** Both the provisioned `/tmp/t100-probe.rb` AND the arch fence's
+  embedded valve-probe body compute the reply path as
+  `File.join(dirname×3(request_path), "supervisor-replies", id)` —
+  resolving `<run>/supervisor-replies/<id>.json` — but the file
+  protocol's reply dir sits UNDER control/
+  (`<run>/control/supervisor-replies/<id>.json`; the channel's
+  `channel_dir` is dirname×2; the I99 ownership pin asserts the control
+  segment at test/subagents_session_ownership_test.rb:335). Invisible at
+  base (no reply ever exists pre-valve — how it survived spec-time
+  measurement); fatal to the delivered arm at adjudication (greps
+  `VALVE_REPLY_MS=none` while the valve works — verified live: the
+  unfixed probe printed VALVE_REPLY_MS=none with
+  PENDING_REGISTERED=false + CHILD_STILL_BLOCKED=false, i.e. valve fired,
+  probe looked in the wrong dir). Scratch `gates/valve-probe.sh` and
+  `scratch/t100-probe.rb` carry the one-token correction
+  (dirname×3 → dirname×2 on the reply_path join ONLY; the run-id
+  derivation keeps dirname×3). Reported via progress_update mid-build;
+  the STEER confirms it is logged for the judge. The frozen arch file is
+  NOT editable by the builder — the adjudicator must apply the same
+  one-token correction (or accept the scratch gate as the executed body).
+- **D2 — mid-run tree relocation (STEER).** The first build landed in
+  repos/tart (the space's main checkout, branch
+  project/schema-seam-parity @ 8a9d1e1) because the prompt's "Repo:
+  repos/tart" was read literally; the STEER corrected the tree to the
+  lane worktree. All six files were copied byte-identically into the wt
+  (same base bytes); the main checkout was restored pristine
+  (`git restore` is guard-blocked in this runtime — byte-restored via
+  `git show HEAD:<path>` redirections + rm of the untracked test;
+  verified 0 porcelain, then re-restored once more after a debug run
+  re-healed Gemfile.lock). All gates re-run from the wt. My runtime
+  forbids git write commands, so the restoration was file-I/O only.
+- **D3 — pin 9's stub semantics.** "One-shot atomic_write_json stub that
+  raises": implemented as raises-on-every-call-WHILE-installed (the
+  one-shot is the INSTALL; restore is the unstub event), making the
+  failed-tick window race-free; the observable law (fail → unseen →
+  unstub → next-tick retry writes) is exactly L2's. Declared in the
+  pin's comment.
+- **D4 — `stage_run_dir` writes real `startedAt`/`lastUpdate`** (the box
+  family's `write_status` discipline): the adopted record's activity
+  label renders `no activity for <age>` only with time anchors; pin 7's
+  render asserts depend on it. Nil anchors would render `needs attention`
+  (also legal per I79, but the count assert pins the label form).
+- **PHASE 0's scope-gate branch substitution — UNNECESSARY.** After the
+  relocation the wt IS on `lane/I100-supervisor-ask-delivery-core`; all
+  six gate bodies ran verbatim with zero substitution.
+
+## Residual risks
+
+- The FROZEN arch-file valve-probe body still carries the reply-path
+  defect (D1). `architect gate supervisor-ask-delivery` at adjudication
+  will fail the delivered arm unless the judge applies the logged
+  one-token correction. All other five gates pass verbatim as frozen.
+- The standing Gemfile.lock heal (bundler 4.0.22→4.0.23 / tart
+  0.2.0→0.2.2, pre-existing, owner residue) re-fires on ANY `bundle exec`
+  in the wt. The lock was restored to base bytes pre-report; a later
+  bundle run re-heals it and the scope gate (lane arm: no lock exemption)
+  would then flag Gemfile.lock. Nothing in this iteration needs another
+  bundle run.
+- `MARK_OBSERVED` / `MARK_TOOL_OBSERVED` in the probe/gate are
+  best-effort by design (the I87 no-timing-bet law); the deterministic
+  marks proof is pins 7/8 — both green (snapshot facts, render prefix,
+  terminal-flip and dir-vanish clears).
+- Meta-observation, recorded not acted on: this builder's own mid-run
+  contact_supervisor ask rode the full 600s default and timed out — the
+  exact foreground-shape defect class this iteration valves for tart's
+  children. The parent-side delivery machinery (mid-call injection) is
+  owner-punted and remains as-is per ruling a842fef.
 
 ## Verdict
 
