@@ -903,10 +903,168 @@ probe, both run cold): a fresh Manager over a foreign running dir —
 
 ## Builder Prompt
 
-<!-- The exact lane-prompt(s) dispatched, recorded as provenance. One ###
-subsection per lane. A copy is written to build/I99-subagent-session-ownership-<lane>/prompt.md
-for stdin dispatch. Record + commit:
-`architect section subagent-session-ownership prompt --append --lane <lane> --from build/I99-subagent-session-ownership-<lane>/prompt.md`. -->
+### core
+
+## The task in one paragraph
+
+Port pi-subagents' session-ownership law into tart so async subagent runs
+are visible to and controllable from ONLY the session that spawned them:
+stamp the spawning session's identity into every run's status.json, and
+gate every path that adopts, lists, renders, or controls a run from disk
+on that stamp — a fresh tart session anywhere on the machine boots to an
+empty fleet/box even while other tart sessions run subagents, cross-session
+stop/steer/result/status are unreachable, and no session ever writes
+another session's run dir. This is the live defect the owner hit
+(new_problems.md § "subagent status box leaks across sessions") and a
+safety fix (today a fresh session can KILL another session's subagent and
+writes its result.json/status.json). Oracle: pi-subagents 0.88.1 at
+`~/.pi/agent/npm/node_modules/pi-subagents/src/`.
+
+## Where you work
+
+- Repo: repos/tart (a provisioned worktree at base `8952654` — the I98
+  integrated tip on project/schema-seam-parity; provision the SHA, not a
+  ref). Lane branch `lane/I99-subagent-session-ownership-core`.
+- NEVER commit or stage — lane work stays uncommitted in the worktree.
+- Scratch + report under `build/I99-subagent-session-ownership-core/`
+  (scratch/**, report.md). Copy `/tmp/t99-probe.rb` into scratch as your
+  defect reference.
+
+## Read first (grounds, in order)
+
+1. `new_problems.md` § "subagent status box leaks across sessions" — the
+   root-cause chain with file:line cites.
+2. The iteration file `architecture/I99-subagent-session-ownership.md`
+   Grounds — the measured RED-at-base probe output, the 0.88.1 oracle
+   cites (async-execution.js :1437; run-ownership.js; async-status.js
+   :379/:445-456/:134-138; async-stop-action.js :160-166;
+   async-steering-action.js :55-61; async-job-tracker.js :751-753/:912;
+   session-identity.js :1-5; CHANGELOG :402), the tart seam anatomy, the
+   sha table, and decisions D1–D9 (each binding, with its reason).
+3. tart source: `lib/tart/subagents/manager.rb` (spawn_run :157, steer
+   :276, stop :321, status :339, result :353, outstanding? :368,
+   current_session_path :437, parent_session_id :447, reconcile_run :730,
+   sweep_home :848, reap_run :875, find_run/:! :1020/:1027, disk_find
+   :1040, box_snapshot :1111, base_status :1185),
+   `lib/tart/subagents.rb` (register :240, home :256),
+   `lib/tart/subagents/supervisor.rb` (scan_requests :299,
+   run_terminal? :347, request_glob :378, discover_request :386),
+   `lib/tart/agent/session.rb` (Recorder :402, uuidv7 :56 — READ ONLY).
+4. Prior law: `architecture/I78-subagent-runner-health.md` (the `owned`
+   flag + the reap legs — PRESERVED, now owned-only),
+   `architecture/I48-subagents-core.md` §2.2 (the status.json contract —
+   additive keys only), `architecture/I79-subagent-status-box.md` (the
+   box laws; its Grounds' pi session-ownership facts).
+
+## The measured defect (RED at base — re-run it yourself)
+
+`TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest
+/tmp/t99-probe.rb` from the repo root: a fresh Manager over a staged
+foreign running dir lists + renders it, writes a steer file into the
+foreign dir, KILLS the foreign child via stop, flips its status.json,
+writes its result.json, repairs an unstamped legacy dir, and serves
+targeted status/result for the foreign id (`SESSION_OWNERSHIP=leaky`).
+The delivered tree must print `SESSION_OWNERSHIP=cured` from the gate
+probe with the owned arm still converging — verify with the isolation
+gate body (extract it from the acceptance fence, or re-run the probe
+shape with your stamp in place).
+
+## The laws (frozen — S1 through S7 of the Specification; the arch file
+is authoritative)
+
+- S1 the stamp: status.json gains `"sessionId"` (pi's key name) = the
+  Manager's session owner id — additive, appended LAST via
+  `base_status`'s conditional-key block; the record literal gains an
+  internal `:session_id`; `disk_find`'s synthesis reads it from disk;
+  the settle/reap flips preserve it; legacy dirs without it are never
+  rewritten.
+- S2 the identity: public `Manager#session_owner_id` — resolve
+  `parent_session_id`; memoize the FIRST non-nil resolution under
+  @mutex for the Manager's life; until then (and forever with no agent
+  threaded) return a per-boot `Agent::Session.uuidv7` minted in
+  initialize, WITHOUT memoizing (the pre-loop window matches nothing on
+  disk — this process has spawned nothing).
+- S3 scoped discovery: `sweep_home` skips foreign + unstamped dirs
+  AFTER the existing Hash/state guards and BEFORE `disk_find`/`reap_run`
+  — no record, no write, ever.
+- S4 scoped admission + control: `disk_find` returns nil unless the
+  on-disk `"sessionId"` equals the session owner id — targeted
+  status/result/steer/stop on a foreign id take the EXISTING unknown-id
+  ArgumentError path (bytes pinned in the arch file), before any write
+  or signal; `tools/subagent.rb` stays byte-identical.
+- S5 scoped channel: `SupervisorChannel.new` gains `owner_id: nil` (a
+  callable); `Subagents.register` threads
+  `owner_id: -> { manager.session_owner_id }`; when set, scan_requests
+  and discover_request skip request files whose run dir (derived from
+  the request PATH — dirname×3, never the payload runId) is not owned;
+  nil default = today's unscoped bytes (tests keep passing unchanged).
+- S6 owned behavior unchanged: `@runs` becomes owned-only by
+  construction — box_snapshot, the fleet list, the watcher, outstanding?,
+  drain, shutdown, and the I78 legs need ZERO changes beyond S3/S4;
+  render/chat.rb, render/subagent_box.rb byte-frozen.
+- S7 no new surface: no new env keys, no new threads, no new
+  row/wire/tool keys; `:session_id` never rides box_snapshot rows.
+
+## Deliverables
+
+1. Production diff in EXACTLY three files: `lib/tart/subagents/manager.rb`,
+   `lib/tart/subagents.rb`, `lib/tart/subagents/supervisor.rb`.
+2. NEW `test/subagents_session_ownership_test.rb` — EXACTLY the 8 pins
+   enumerated in the Specification (mock-server + staged-dir discipline
+   of the existing families; hermetic; no sleeps beyond the established
+   wait_until discipline).
+3. STAGING-ONLY edits to `test/subagents_health_test.rb` (fabricate_run
+   gains session_id:, call sites pass manager.session_owner_id, two-line
+   reorders where the fabricate precedes new_manager; assertions
+   byte-unchanged; 11 runs / 104 assertions stay) and
+   `test/subagent_box_test.rb` (write_status gains the stamp pass-through;
+   30 runs / 128 assertions stay). The ONE declared pin EDIT in
+   `test/subagents_test.rb`: `test_status_reconciles_from_disk` restages
+   the run's stamp to the second Manager's id for its disk-first arm and
+   GAINS the refused-arm assertions; `test_forensic_legacy_doubled_path…`
+   restages stamped-ours; 39 runs stay.
+4. `build/I99-subagent-session-ownership-core/{scratch/**, report.md}` —
+   the report carries: the RED probe re-run at the lane tree boundary,
+   the delivered isolation probe output, the standalone literals, the
+   PHASE 0 record, and any itemized deviations.
+
+## Constraints
+
+- MUST NOT TOUCH (byte-frozen, the stays-intact sha table): bin/tart,
+  lib/tart/render/chat.rb, lib/tart/render/subagent_box.rb,
+  lib/tart/agent/**, lib/tart/tools/**, lib/tart/schemas/**,
+  test/subagents_intercom_test.rb, test/safe_execute_binding_test.rb,
+  test/schema_seam_test.rb — and every other tracked path (scope gate).
+- status.json: additive key(s) only; existing keys + order byte-intact.
+- Do NOT move the runs root; do NOT add retention/deletion; do NOT port
+  session succession; do NOT touch `architect looplog`; do NOT thread
+  bin/tart's print-boot recorder.
+- House bar: `TERM=xterm-256color COLORTERM=truecolor bundle exec rake`
+  — exactly 1601 runs / 0F / 0E / 5S at the lane tree. Standalone:
+  `TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest
+  test/<file>.rb` (the new file: 8 runs / 0F / 0E / 0S).
+- /bin/sh discipline in any gate/scratch script: no set -e, sentinel
+  echo, mktemp-only scratch, never nohup.
+- Itemize-and-defend: ANY deviation from the frozen letters above
+  (including the pin-edit boundaries) is declared in PHASE 0 with its
+  reason BEFORE you build, or in the report if discovered mid-build.
+
+## PHASE 0 (declare before you build)
+
+Read the Grounds decisions D1–D9 and the laws S1–S7. Declare any
+disagreement, ambiguity, or unreachable letter NOW (with file:line
+evidence), plus your plan for the staging-only edits (list every call
+site you will touch). Zero declarations = you assert every letter is
+buildable as written.
+
+## Builder Report
+
+Write `build/I99-subagent-session-ownership-core/report.md` as RAW
+EVIDENCE: tables/numbers/command output only — the RED re-run, the
+delivered isolation output (SESSION_OWNERSHIP=cured + the owned arm),
+the standalone + suite literals, the sha confirmations, the PHASE 0
+record, and a STATUS line (`COMPLETE` / `COMPLETE_WITH_CONCERNS` /
+`BLOCKED`).
 
 ## Builder Report
 
