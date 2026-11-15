@@ -984,11 +984,317 @@ prompt is a map, not a substitute.
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I97-schema-seam-parity-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence schema-seam-parity --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### core
+
+# I97 schema-seam-parity — builder report, lane `core` (repo: tart)
+
+PHASE 0 was performed before any code: the arch file
+`architecture/I97-schema-seam-parity.md` read in full (Grounds, Specification
+S-Laws 1–8, Pins, Lane plan, ACs, the 8-gate battery), the I96 digest
+(`notes/spec-digest-20261114T224904Z-tool-arg-crash.md`) read in full, the
+worktree verified at base (`git rev-parse HEAD` →
+`52566e6f3637900eff155607227170fe27adfe69`, branch
+`lane/I97-schema-seam-parity-core`, clean at session start), all 14 tool files,
+`safe_execute.rb`, `schemas/tools.rb`, `registry.rb`, and the four test files
+read before editing. The `jetpks/tart#21` issue was NOT fetched live (gh not
+exercised this session) — the arch Grounds transcribe the defect and the
+owner's 2026-11-15 attribution-correction comment; the orphan/persistence
+defect stays OUT of scope per the plan ruling, verbatim honored. Pre-build
+live probes (mktemp-only `/tmp/t97-probe/*`, zero repo writes): (a) the
+programmatic derived-contract builder vs TODAY's nine hand-written classes on
+a 21-input A/B battery — 20/21 byte-identical outputs including multi-error
+ordering; the single delta is grep's wrong-typed camel `ignoreCase` (legacy
+tolerated it as an unknown key; the derived wire-keyed contract rejects it) —
+exactly the declared design move behind the :257 re-pin; (b) the 14-tool
+schema survey — top-level keys string-spelled for read/edit/write/bash/
+web_search/web_fetch, symbol-spelled for the other eight, property keys
+String in all fourteen, required lists single-word lowercase (spelling-
+invariant) — matches the Grounds verbatim.
+
+## PHASE 0 — declarations (none blocking; all resolved inside the frozen spec)
+
+1. **Measurement erratum (I96 "13 vs 14" class):** the declared web_search
+   re-pin "≈6 call sites" measures EXACTLY **7**:
+   `test/web_search_tool_test.rb` lines 95, 102, 117, 123, 130, 146, 192 (the
+   `execute(query:, numResults:/includeText:)` kwargs only). The Exa
+   HTTP-body-key asserts (`fetch("numResults")`, lines 105/111/118/119/125)
+   and the wire-schema asserts (lines 202–203) stay camel — untouched, per
+   Law 6. web_fetch measures exactly 3 (`savePath:` at 103/115/133) as
+   declared. All re-pins preserve the gate literals (11 and 13 runs).
+2. **Law 2 boundary (OQ 2) — implementation note:** the gem's `parameters`
+   reader cannot distinguish a declared schema from its default
+   (`{"type" => "object", "properties" => {}}`). The "no schema ⇒ zero
+   keywords" boundary is enforced as the natural set-equality consequence:
+   snake(P) == [] must equal K, so any execute keyword on a schema-less tool
+   raises. architect_compact (declared empty schema, `execute` with no
+   keywords) passes; measured, pin 3 green.
+3. **Law 4 — implementation note:** the three pinned rule bodies are carried
+   VERBATIM as lambdas overlaid via `rule(key, &body)`; `next` semantics are
+   identical to the do-blocks they replace (verified by the A/B battery and
+   the schemas/edit-fold/tools batteries, all green at base counts).
+4. **Law 1 — implementation note:** `kwargs_to_wire` is snake-Symbol →
+   wire-Symbol (both ends symbols) so Law 5's remap feeds the wire-keyed
+   contracts and `pretty_arguments` renders the camel bytes; `wire_to_kwargs`
+   stays property-String → snake-Symbol per the law's letter.
+5. **Law 4/OQ 5 — implementation note:** `CONTRACTS` is an unfrozen,
+   load-populated Hash. The `schema_contract` macro's assert on `parameters`
+   is vacuously true (the gem reader never returns nil) — kept as a
+   truthiness check per the letter of the law; the load-bearing arm is the
+   `pi_name` assert.
+6. **Gate-extraction refinement:** the arch's "LAST ```gates fence" rule
+   (rfind) traps on the Builder Prompt's INLINE mention of ```gates (it
+   occurs later in the file than the real fence). Extraction used the last
+   LINE-ANCHORED fence open; result diff-checked BYTE-IDENTICAL to the spec
+   session's pre-verified bodies (`diff -r /tmp/t97-gates
+   /tmp/t97-gates-mine` → empty, 8/8).
+
+## THE DIFF ITEMIZED
+
+Full diff: `build/I97-schema-seam-parity-core/scratch/full.diff`. 15 modified
++ 1 new file; every path inside the frozen touch set. Base
+`52566e6f3637900eff155607227170fe27adfe69`; nothing committed, nothing staged.
+
+- **`lib/tart/schemas/tools.rb`** (Law 4; 246 lines changed):
+  - Header doc: "one input contract per built-in tool, **mirroring** each
+    tool's JSON-Schema declaration shapes" → "**DERIVED** from each tool's
+    JSON-Schema declaration (I97 Law 4 …)". The NO-COERCION sentence and the
+    error-vocabulary paragraphs: byte-unchanged.
+  - The nine contract classes (Read, Bash, Edit, Write, Ls, Grep, Find,
+    WebSearch, WebFetch) DELETED. Their three rule bodies carried VERBATIM
+    (as lambdas) into `PINNED_RULES` — bash `timeout` (finite+positive or
+    `PINNED_TIMEOUT_MESSAGE`), edit `edits` (array+non-empty or
+    `PINNED_EDITS_MESSAGE`; per-item hash; per-item text string-WHEN-PRESENT
+    across `OLD_TEXT_KEYS`/`NEW_TEXT_KEYS`; dotted `edits.<i>.<field>` paths),
+    web_fetch `url` (http(s) scheme or `PINNED_URL_MESSAGE`) — provenance
+    comments preserved ("replaced bash resolve_timeout's raise…",
+    "the pinned scheme rule (the tool's own voice)…", "Each item's texts must
+    be a string WHEN PRESENT…").
+  - NEW `PRESENCE_ONLY_PROPS = {"edit" => %w[edits]}.freeze` (the old inline
+    "Presence only… a schema type error would skip the rule" comment, now the
+    law), NEW `PROPERTY_TYPES` (string→`:string`, number→`[:integer, :float]`
+    — the house numeric precedent, boolean→`:bool`).
+  - `CONTRACTS = {}` — the nine-entry literal + `.freeze` die; populated at
+    load; instances immutable; the ToolGate consult reads keys only.
+  - NEW `install_derived(pi_name, tool_class)` (module_function): reads
+    `properties`/`required` under BOTH top-level spellings; one predicate per
+    declared property (required per schema, else optional; presence-only per
+    `PRESENCE_ONLY_PROPS`); `config.validate_keys = false`; unknown type
+    raises a loud ArgumentError naming tool/property/type; then
+    `rules.each { |rule_key, body| rule(rule_key, &body) }`; registers
+    `CONTRACTS[pi_name] = contract.new`.
+  - `PINNED_TEXTS`, `OLD_TEXT_KEYS`, `NEW_TEXT_KEYS`, `validate`, `wrapper`,
+    `format_path`, `pretty_arguments`, `message_text`: byte-unchanged
+    (stays-intact structural greps green).
+- **`lib/tart/tools/safe_execute.rb`** (Laws 1, 2, 3, 5 + the macro; 98 lines):
+  - `ClassMethods` gains: `declared_properties` (both-spelling `properties`
+    read), `wire_to_kwargs` (memoized per class; property String → snake
+    Symbol; recipe `gsub(/([A-Z])/) { "_" + $1.downcase }`), `kwargs_to_wire`
+    (memoized inverse, snake Symbol → wire Symbol), `verify_schema_binding!`
+    (K = `:key`/`:keyreq` of `instance_method(:execute).parameters` minus
+    `:tool_call`; collision check via `snakes.tally`; both-direction set
+    equality; loud ArgumentError naming `pi_name` and both direction sets;
+    memoized verdict), `schema_contract` (asserts `pi_name && parameters`,
+    calls `Schemas::Tools.install_derived(pi_name, self)`).
+  - `call` (Law 3): signature byte-exact
+    (`def call(tool_call: nil, **arguments)` — stays-intact grep green);
+    `normalized[:tool_call] = …; execute(**normalized)` →
+    `bound = normalized.transform_keys { |key| self.class.wire_to_kwargs[key.to_s] || key }`
+    (ONLY schema-declared keys rename; off-schema keys pass through) →
+    `bound[:tool_call] = tool_call if tool_call && execute_accepts_tool_call?`
+    → `execute(**bound)`. The rescue block: BYTE-UNCHANGED — consults and
+    renders `received = normalized.reject { |key, _value| key == :tool_call }`,
+    the PRE-translation wire spelling (I96 bytes unchanged by construction).
+  - `validate_input` (Law 5): remaps bound kwargs through
+    `kwargs_to_wire.fetch(key, key)` before the consult — the present-invalid
+    wrapper prints BOUND defaults under WIRE names (I96 pin 4 camel bytes
+    exact; grep's payload now `"ignoreCase": null`, the declared delta).
+  - `safe_execute`, `execute_accepts_tool_call?`, `parameters_schema`: byte-
+    unchanged.
+- **`lib/tart/tools/registry.rb`** (Law 2; 21 lines): `build` — the no-hooks
+  exit now runs `verify_schema_bindings(loadout)` before returning; the hooks
+  exit runs it AFTER the registered-tools merge and BEFORE the
+  `tool_call_handlers?` return / ToolGate wrap. NEW `verify_schema_bindings`
+  helper: `loadout.each_value { |tool| tool.class.verify_schema_binding! if
+  tool.class.include?(SafeExecute) }` (MCP tools skip the predicate — I96 D5).
+  `ToolGate` NOT edited; the `Schemas::Tools::CONTRACTS.key?(name)` consult
+  untouched.
+- **`lib/tart/tools/{read,bash,edit,write,ls,grep,find}.rb`** (Law 4; 2 lines
+  each): one `schema_contract` line, immediately after
+  `parameters PARAMETERS_SCHEMA.dup`. NOTHING else moves (Law 7: schema
+  literals, descriptions, `constrained_sampling` declarations byte-unchanged).
+- **`lib/tart/tools/web_search.rb`** (Laws 4, 6; 10 lines): the
+  `schema_contract` line; `execute(query:, numResults: nil, includeText:
+  false)` → `execute(query:, num_results: nil, include_text: false)`;
+  `validate_input(query:, num_results:, include_text:)`;
+  `requested = num_results || DEFAULT_NUM_RESULTS`; `… if include_text`. The
+  Exa request body keys (`"numResults" => count`) and `PARAMETERS_SCHEMA`/
+  `DESCRIPTION`: byte-unchanged.
+- **`lib/tart/tools/web_fetch.rb`** (Laws 4, 6; 8 lines): the
+  `schema_contract` line; `execute(url:, save: false, save_path: nil)`;
+  `validate_input(url:, save:, save_path:)`; `persist(url, text, save_path)`.
+  `PARAMETERS_SCHEMA`/`DESCRIPTION` (which advertise the WIRE name `savePath`):
+  byte-unchanged.
+- **`test/schema_seam_test.rb`** (NEW, 249 lines): exactly the 9 pins, in
+  order; self-contained helpers; frozen_string_literal; minitest on public
+  interfaces; no network (rg from PATH is the suite's standing grep-tool
+  idiom), no sleeps, no skips.
+- **`test/schemas_test.rb`** (Law 8.1; exactly 1 row): the grep wrong-typed-
+  flag row moves to the wire spelling — input `{pattern: "p", ignoreCase:
+  "yes"}`, expectation `"ignoreCase: must be boolean"`. The snake row :255
+  (`ignore_case: true, literal: false, context: 2, limit: 10`) stays and
+  stays nil-green (unknown keys tolerated). 17 runs preserved.
+- **`test/web_search_tool_test.rb`** (Law 8.2; 7 call sites): `numResults:` →
+  `num_results:`, `includeText:` → `include_text:` at the execute call sites
+  only. 11 runs preserved.
+- **`test/web_fetch_tool_test.rb`** (Law 8.3; 3 call sites): `savePath:` →
+  `save_path:`. 13 runs preserved.
+- **`test/tools_test.rb`: NOT edited** (verified green: its
+  `assert_wrapper_error` is spelling-agnostic; grep's `ignore_case:` kwarg is
+  unchanged per Law 6). **`test/safe_execute_binding_test.rb`: NOT edited**
+  (sha diff-checked against the frozen constant; 7/75 green unedited).
+
+## SEMANTICS AS SHIPPED
+
+- **The seam decision order (Law 3), in the shipped words:** incoming keys
+  symbolize at the WIRE spelling (`transform_keys(&:to_sym)`) → rename ONLY
+  keys present in `self.class.wire_to_kwargs` (camel→snake; every other key
+  passes through untouched, so off-schema keys bind-or-raise exactly as
+  today) → set the `:tool_call` duck when `execute` declares it →
+  `execute(**bound)`.
+- **The rescue order (I96, unchanged):** `rescue ArgumentError` → consult
+  `Schemas::Tools.validate(pi_name, received)` on the PRE-translation wire-
+  spelling hash (a failure IS the result; KeyError → nil, the contract-less
+  belt) → otherwise ONE minted wrapper with `e.message` as the single failure
+  line + `pretty_arguments(received)`. Never re-raises; the green path and
+  the present-invalid path (in-body validation on BOUND kwargs, remapped to
+  WIRE names by Law 5) are byte-unchanged.
+- **The derivation (Law 4):** wire-keyed contract per contracted tool from
+  its declared schema — string→`value(:string)`/`maybe(:string)`,
+  number→`maybe([:integer, :float])`, boolean→`maybe(:bool)`; required per
+  the schema's `required` list, all else optional; a rule-owned prop declares
+  PRESENCE ONLY (edit's `edits`) so a schema type error can never skip the
+  rule and steal the pinned string; the three pinned rules overlay via
+  `rule(key, &body)`, bodies verbatim. Pinned-rule failures win over schema
+  prose via the unchanged `validate` scan. Contract-less names install
+  nothing — `validate` raises KeyError exactly as before (I96 pin 6 green).
+- **The boot proof (Law 2):** snake(P) collision-free and set-equal to K;
+  loud ArgumentError naming the tool and both direction sets; run at
+  `Registry.build` over the entire assembled loadout (builtins + MCP merge +
+  hooks merge) at BOTH exits, before the ToolGate wrap, memoized per class.
+- **Kwargs idiom (Law 6):** web_search/web_fetch speak snake internally;
+  `validate_input` remaps to wire so paths/payloads stay camel; the Exa HTTP
+  body keys stay camel; grep's `ignore_case:` kwarg UNCHANGED; a model
+  sending the off-schema snake spelling still binds (Law 3 passthrough); the
+  OLD camel kwargs raise `unknown keyword` at the direct-`execute` boundary.
+
+## THE PINS (`test/schema_seam_test.rb`, 9 runs / 72 assertions / 0F / 0E / 0S)
+
+1. `test_schema_drift_is_unloadable_at_the_binding_proof` — four in-file
+   fixtures (prop-without-keyword, keyword-without-prop, `aB`/`a_b`
+   collision, matching control); `verify_schema_binding!` raises
+   ArgumentError naming the tool and the offending names; the control passes.
+   Deterministic: class-level proof, no constructors, no I/O.
+2. `test_schema_drift_is_unloadable_through_the_registry_choke_point` — a
+   real `Tart::Hooks` with the drifted fixture `register_tool`ed;
+   `Registry.build(selected: %w[read], cwd:, hooks:)` RAISES; the same build
+   without the fixture boots and returns `read`. Deterministic: the proof
+   fires at build time before any execution.
+3. `test_the_fourteen_wire_tools_pass_the_binding_proof` —
+   `verify_schema_binding!` green on all 14 real classes (class-level) AND
+   `Tools::Registry.build(selected: TOOL_CLASSES.keys, cwd:)` boots with
+   exactly the selected keys. Deterministic: pure construction.
+4. `test_grep_honors_the_advertised_ignore_case_end_to_end` — THE #21 cure:
+   staged mixed-case `case.txt`; camel `ignoreCase` finds
+   `case.txt:1: Hello World`, byte-equal to the snake spelling (`assert_equal
+   snake, camel`); without the flag → `"No matches found"`. Deterministic:
+   rg from PATH (the suite's standing idiom), staged tmpdir.
+5. `test_the_unknown_keyword_belt_keeps_the_wire_spelling` — grep
+   `call("pattern" => "x", "bogus" => 1)` → the I96 belt bytes
+   (`- unknown keyword: :bogus` + wire payload); the mixed missing+unknown
+   case reports MISSING (`- pattern: is missing`), never "unknown keyword".
+   Deterministic: fails at binding before any runtime work.
+6. `test_wire_spelled_arguments_validate_with_wire_paths` — grep
+   `ignoreCase: "yes"` → `- ignoreCase: must be boolean` with the
+   `"ignoreCase": "yes"` payload (through the seam AND at
+   `Schemas::Tools.validate`); web_search `call("query" => 42)` → the EXACT
+   I96 pin-4 camel bytes (in-file constant `PRESENT_INVALID_BYTES`); web_fetch
+   `call("url" => 42)` → `- url: must be a string` + `"savePath": null`
+   payload; web_fetch `ftp://` → `PINNED_URL_MESSAGE` byte-exact.
+   Deterministic: validation fails before any transport (the http seam is a
+   bare Object that would NoMethodError loudly if ever reached).
+7. `test_renamed_kwargs_speak_the_wire_spelling_in_validation` — direct snake
+   execute on the renamed tools: `WebSearch#execute(query:, num_results:
+   "5")` → `- numResults: must be an integer or must be a float` (camel path
+   from a snake call — the Law-5 remap proof) with the camel payload;
+   `WebFetch#execute(url: "ftp://…", save_path: "p")` → the pinned URL
+   string. Deterministic: same never-reached-transport shape.
+8. `test_the_contract_registry_covers_exactly_the_nine_names` —
+   `Schemas::Tools::CONTRACTS.keys.sort` == the nine sorted;
+   `validate("memory", {})` raises KeyError with the registered-belt message.
+   Deterministic: pure registry reads.
+9. `test_the_wire_declarations_are_byte_immobile` — the canonical digest over
+   the 14 declared schemas equals the frozen Law-7 constant
+   (`d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30`,
+   diff-checked against the arch file). Deterministic: JSON.generate over
+   class-level declarations; the in-suite drift tripwire.
+
+## GATE EVIDENCE
+
+All 8 gates run cold at the lane tree; verbatim output in
+`scratch/gates-evidence.md`. Gate bodies extracted from the last line-anchored
+```gates fence, byte-identical to the spec session's pre-verified bodies
+(`diff -r` empty), `sh -n` clean each.
+
+| gate | sentinel | measured |
+|------|----------|----------|
+| suite | SUITE_OK (ec=0) | 1589 runs / 11277 assertions / 0F / 0E / 5S |
+| pins | PINS_OK arm=delivered (ec=0) | 9 runs / 72 assertions / 0F / 0E / 0S |
+| i96pins | I96PINS_OK (ec=0) | 7 runs / 75 assertions / 0F / 0E / 0S |
+| schemas | SCHEMAS_OK (ec=0) | schemas 17, web_search 11, web_fetch 13 — 0F/0E/0S each |
+| digest | WIRE_IMMUTABLE_OK (ec=0) | DIGEST=d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30 |
+| cure | CURE_OK arm=delivered (ec=0) | CAMEL="case.txt:1: Hello World", PARITY=true, PLAIN="No matches found" |
+| scope | SCOPE_OK branch=lane/I97-schema-seam-parity-core (ec=0) | GREEN on the restored tree; first arm RED on the Gemfile.lock heal — itemized below |
+| stays-intact | STAYS_INTACT_OK (ec=0) | 6 frozen-file shas match the arch constants; frozen neighbors zero-diff; structural greps green |
+
+**The Gemfile.lock heal, itemized (I85/I86 class, anticipated by the arch):**
+base's committed `Gemfile.lock` carries `tart (0.2.0)` in its PATH and
+CHECKSUMS sections while the gemspec at base is 0.2.2, so ANY `bundle exec`
+rewrites exactly those two self-referential lines (0.2.0 → 0.2.2; verified
+`git diff Gemfile.lock` shows only that hunk). The heal fired here during the
+battery's bundle-exec legs and the scope gate's strict lane arm RED'd on it
+(`FAIL scope: out-of-touch-set paths… Gemfile.lock`). The lock was restored to
+the exact base bytes (read-only `git show 52566e6:Gemfile.lock > Gemfile.lock`
+— no git write command) and scope re-run GREEN. It re-fires on any future
+`bundle exec` in any tree whose lock still says 0.2.0 — the owner's standing
+residue at base; the judge's restore + `--accept-bounds` path applies (I96
+precedent). No other out-of-touch-set path ever appeared.
+
+**Gemfile.lock final state:** base bytes restored; `git status --porcelain`
+at report time shows exactly the 16 touch-set paths (15 M + 1 new test file).
+
+## ARTIFACT INDEX
+
+- `build/I97-schema-seam-parity-core/report.md` — this report.
+- `build/I97-schema-seam-parity-core/scratch/full.diff` — the complete lane
+  diff (15 modified + the new file is untracked, listed in the report above;
+  `test/schema_seam_test.rb` bytes are in the worktree).
+- `build/I97-schema-seam-parity-core/scratch/gates-evidence.md` — verbatim
+  gate outputs, the shas table, the heal itemization, the post-scope
+  porcelain listing.
+- `build/I97-schema-seam-parity-core/scratch/derive.rb` — pre-build probe:
+  programmatic derived contracts, 31 pinned-vocabulary checks (30/31; the
+  delta was the probe's own invented multi-error expectation).
+- `build/I97-schema-seam-parity-core/scratch/ab.rb` — pre-build A/B battery:
+  derived vs today's nine classes on 21 multi-error inputs — 20 byte-identical,
+  the single delta the declared grep `ignoreCase` move.
+- `build/I97-schema-seam-parity-core/scratch/smoke.rb` — post-build smoke:
+  bijection×14, CONTRACTS=9, digest, the cure, pin-4 bytes, belt, wire paths,
+  renames, KeyError belt, registry boot — all green.
+- `build/I97-schema-seam-parity-core/scratch/gates-extracted/` — the 8 gate
+  bodies as extracted (byte-identical to the spec session's
+  `/tmp/t97-gates`).
+
+STATUS: COMPLETE_WITH_CONCERNS
 
 ## Verdict
 
