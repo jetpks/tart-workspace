@@ -522,52 +522,384 @@ never re-typed.)
 
 ## Acceptance Criteria
 
-<!-- PROOF. Write the prose conditions of correctness (AC1, AC2, …) that the
-architect judges against. Calibrate precision to the property (SKILL.md §4): a
-property criterion is bounded from the defect's side only — freeze a floor, not
-an equality; exactness is for criteria whose number is itself the deliverable.
-A presence-grep gate on prose is a tripwire, never the proof — its criterion
-should say which. Runnable checks live in the fenced ```gates block below
-(parsed at freeze time — absent or empty is allowed; malformed fails freeze).
-Pre-freeze check — snapshot: no count/name-set/byte-identity frozen at merely
-today's value; control: every baseline actually run this session; mechanism: no
-*how* where the *what* is the requirement; interface: every CLI surface the
-Specification names (verb, flag spelling, subcommand) executed once before it
-freezes; dry-run:
-`architect rehearse subagent-session-ownership` — RED (clean non-zero) discriminates; GREEN
-is a declared regression guard or a gate that measures nothing; BROKEN is
-advisory (a correct RED can look broken — confirm it); EMPTY is no gates or an
-untouched placeholder.
-`architect freeze subagent-session-ownership` needs a fresh rehearsal stamp — editing gates
-stales it; `--skip-rehearse REASON` records the skip. The stamp records that you
-looked, never that gates passed. Freeze commits this file and records its SHA as
-freeze_sha. Read-only afterward — any change to Grounds/Specification/Acceptance
-Criteria = automatic iteration FAIL. -->
+Frozen at spec time. RED-at-base evidence (hermetic probe this session at
+repos/tart @ `8952654`, `/tmp/t99-probe.rb` + the gate-embedded isolation
+probe, both run cold): a fresh Manager over a foreign running dir —
+`FLEET_LISTS_FOREIGN=true`, `BOX_ROWS=[foreign, legacy]`,
+`STEER_WROTE_FOREIGN_FILE=true`, `FOREIGN_CHILD_ALIVE_AFTER_STOP=no`
+(the cross-session KILL), `FOREIGN_STATUS_FLIPPED=true`,
+`FOREIGN_RESULT_WRITTEN=true`, `LEGACY_REPAIRED=true`,
+`TARGETED_RESULT_NIL=false`, `SESSION_OWNERSHIP=leaky`.
 
-> Gate-pass is necessary, not sufficient: the architect also reads the diff against the
-> cited **BRIEF §sections** intent and the §1 cardinal invariant before the verdict.
-
-**AC1.** ...
+- **AC1 — The stamp.** Every spawned run's status.json carries
+  `"sessionId"` (pi's key name) = the spawning Manager's session owner
+  id — the boot recorder's id (memoized on first resolution; a /new
+  replacement keeps the process id) when a live loop resolves, else a
+  per-boot generated uuidv7 (print boots, bare Managers). The key is
+  additive and appends LAST: every existing key, their order, and every
+  legacy/nil-tolerant shape stay byte-unchanged; the settle/reap flips
+  preserve it; a foreground run's terminal status.json still carries it;
+  legacy dirs without it are never rewritten.
+- **AC2 — Scoped discovery.** `sweep_home` adopts ONLY non-terminal dirs
+  whose status.json `"sessionId"` equals the session owner id; foreign
+  and unstamped dirs are skipped BEFORE `disk_find`/`reap_run` — no
+  in-memory record (`runs` stays `[]`), no disk write (status bytes
+  byte-identical, no steer/stop/request files, no result.json), ever.
+  The never-fatal rescue, the dir sorting, and the terminal-not-adopted
+  law are unchanged.
+- **AC3 — Scoped box + fleet.** A fresh Manager over a runs root holding
+  other sessions' non-terminal runs: `status(id: nil)` returns
+  `FLEET_EMPTY_LINE` byte-exact, `box_snapshot` rows `[]`, the registry
+  empty — the empty-state everywhere, box absent. The filter lives
+  entirely at the Manager admission seams: `lib/tart/render/chat.rb` +
+  `lib/tart/render/subagent_box.rb` + `lib/tart/tools/subagent.rb` are
+  byte-identical to base (sha-frozen).
+- **AC4 — Scoped control.** Targeted `status`/`result`/`steer`/`stop` on
+  a foreign or unstamped id behave exactly as on an unknown id: the
+  pinned ArgumentError `"unknown subagent run … Active runs: …"` (via
+  SafeExecute on the tool surface) BEFORE any disk write or signal;
+  `result` nil; a live foreign child SURVIVES the stop attempt. The
+  supervisor channel (the registered construction) surfaces, replies to,
+  and unlinks ONLY owned asks — a foreign request file is left on disk,
+  never registered, never surfaced.
+- **AC5 — Owned behavior unchanged.** This session's own runs — spawn,
+  box render, fleet, steer/stop/result, watcher notifications, drain,
+  shutdown, and the I78 crash-recovery legs (result-derive, dead-pid
+  repair, terminal-disk adoption, now owned/stamped-ours only) —
+  byte-identical to base (the existing pins stand: health/box/subagents
+  assertions byte-unchanged with staging-only stamp edits, run counts
+  11/30/39; the ONE declared pin edit is
+  `test_status_reconciles_from_disk`'s restage + gained refused-arm
+  assertions). The I96/I97/I98 frozen surfaces byte-intact (the sha
+  table); the intercom file byte-frozen and green at 28 runs.
+- **AC6 — Hermetic two-session proof + suite.** The `isolation` gate
+  mechanically proves both directions: staged foreign run dir (stamped
+  foreign, state running, live child) + unstamped legacy dir + a booted
+  Manager — the absent arm RUNS the defect shape (fleet lists foreign,
+  steer writes the file, stop kills the child, disk flipped/written);
+  the delivered arm proves the cure (empty fleet/box/registry, refused
+  control, byte-identical dirs, child alive) AND the complementary
+  owned-dir arm still adopts + converges. Suite: exactly 1593 + 8 =
+  **1601 runs / 0F / 0E / 5S** at the lane tree; the new pin file
+  standalone **8 runs / 0F / 0E / 0S**; the three edited files keep
+  their base run counts (11 / 30 / 39) with health+box assertion counts
+  unchanged (104 / 128); zero F/E regressions.
 
 ```gates
-# Each gate backs one prose AC above. Remove the comment markers to activate.
-# `cmd` paths resolve against the REPO TREE; `cwd` is relative to the SPACE
-# ROOT. The judge-time remap is asymmetric: a `cwd` under repos/<repo> is
-# remapped into the lane worktree, one outside it passes through unchanged.
-# End a multi-step `cmd` with `echo SENTINEL` + `stdout_match`: /bin/sh (the
-# gate runner's shell) has no `set -e`, so an early branch can exit 0 — the
-# sentinel proves the command reached its end.
-# Draft, then run `architect rehearse subagent-session-ownership` — before the freeze, while
-# a bad gate still costs nothing.
-# - id: suite-green        # unique slug within the iteration (required)
-#   ac: AC1                # which prose AC this gate backs (required)
-#   cwd: repos/my-repo     # run dir, space-root-relative (optional)
-#   cmd: |-                # block style by default — a plain scalar breaks on `: `
-#     bundle exec rake test && echo SUITE_OK
-#   expect:                # at least one of: exit_code, stdout_match, threshold
-#     exit_code: 0
-#     stdout_match: SUITE_OK
+---
+# I99 gate battery — bespoke, 7 gates, era prefix t99 (mktemp-only
+# scratch /tmp/t99*; no repo-local gate residue). Base literals frozen
+# from this session's measurements at repos/tart @ 8952654 (the
+# checkout SITS at base on project/schema-seam-parity; tolerated owner
+# residue = Gemfile.lock heal + t90* scratch). The lane suite literal is
+# by construction (1593 + 8 when the declared pin file is present).
+# /bin/sh: no set -e — every leg chains its own exit; every gate ends
+# in a sentinel echo + stdout_match; NO case inside $( ); shas
+# diff-checked; two-arm gates use "<ID>_OK arm=absent|delivered". NEVER
+# nohup.
+- id: suite
+  ac: AC6
+  cwd: repos/tart
+  cmd: |-
+    # GREEN at the rehearsal tree (the checkout sits at base: 1593,
+    # pin file absent). Lane tree: ec=0, exactly 1593 + 8 when the
+    # declared pin file is present, 0F/0E/5S. No declared flake
+    # classes — a red is real.
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec rake 2>&1); ec=$?
+    echo "$out" | tail -3
+    [ "$ec" -eq 0 ] || { echo "FAIL suite: rake ec=$ec"; exit 1; }
+    want=1593
+    [ -f test/subagents_session_ownership_test.rb ] && want=$((want + 8))
+    echo "$out" | grep -q "$want runs, " || { echo "FAIL suite: runs literal drift (want $want)"; exit 1; }
+    echo "$out" | grep -q "0 failures, 0 errors, 5 skips" || { echo "FAIL suite: F/E/S drift"; exit 1; }
+    echo SUITE_OK
+  expect:
+    exit_code: 0
+    stdout_match: SUITE_OK
+- id: pins
+  ac: AC1, AC2, AC3, AC4
+  cwd: repos/tart
+  cmd: |-
+    # Absent arm GREEN at rehearsal (pin file absent at base).
+    # Deliverable arm: the new file standalone — exactly 8 runs,
+    # 0F/0E, 0S (no live-keyed legs in this file).
+    if [ ! -f test/subagents_session_ownership_test.rb ]; then echo "PINS_OK arm=absent"; exit 0; fi
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest test/subagents_session_ownership_test.rb 2>&1); ec=$?
+    echo "$out" | tail -3
+    [ "$ec" -eq 0 ] || { echo "FAIL pins: standalone ec=$ec"; exit 1; }
+    echo "$out" | grep -qE "^ *8 runs, " || { echo "FAIL pins: runs literal drift (want 8)"; exit 1; }
+    echo "$out" | grep -q "0 failures, 0 errors, 0 skips" || { echo "FAIL pins: F/E/S drift (want 0F/0E/0S)"; exit 1; }
+    echo "PINS_OK arm=delivered"
+  expect:
+    exit_code: 0
+    stdout_match: PINS_OK
+- id: isolation
+  ac: AC2, AC3, AC4, AC6
+  cwd: repos/tart
+  cmd: |-
+    # TWO ARM, both RUN the probe end-to-end (hermetic: staged home, a
+    # probe-owned live sleeper as the foreign child, a dead pid for the
+    # owned arm; no network, no bundle beyond the runner). ABSENT arm
+    # (base): the defect shape measured at spec time — the foreign run
+    # is listed + rendered, steer WRITES into the foreign dir, stop
+    # KILLS the foreign child, the owned arm still converges. DELIVERED
+    # arm (lane): full isolation + refused control + byte-identical
+    # dirs + the child ALIVE, and the complementary owned arm still
+    # adopts + converges (the I78 legs, scoped).
+    arm=absent
+    [ -f test/subagents_session_ownership_test.rb ] && arm=delivered
+    cat > /tmp/t99-iso-gate.rb <<'RUBY'
+    require "test_helper"
+    require "json"
+    require "fileutils"
+    require "tmpdir"
+    home = Dir.mktmpdir("t99-iso-")
+    cwd = Dir.mktmpdir("t99-cwd-")
+    hooks = Tart::Hooks.new
+    env = {"PATH" => ENV["PATH"], "HOME" => home, "PI_API_KEY" => "k",
+           "PI_API_BASE" => "http://127.0.0.1:9/v1"}
+    sleeper = Process.spawn("sleep", "300", pgroup: true)
+    Process.detach(sleeper)
+    dead = Process.spawn("sleep", "0.05")
+    Process.detach(dead)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+    begin
+      loop do
+        Process.kill(0, dead)
+        sleep 0.05
+        raise "dead pid never died" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+      end
+    rescue Errno::ESRCH
+      nil
+    end
+    sleep 0.05
+    mk = lambda do |id, pid, extra = {}|
+      dir = File.join(home, "subagents", id)
+      FileUtils.mkdir_p([dir, File.join(dir, "control", "steer-requests"),
+                         File.join(dir, "control", "stop-requests"),
+                         File.join(dir, "control", "supervisor-requests")])
+      payload = {"id" => id, "agent" => "worker", "task" => nil, "taskChars" => nil,
+                 "mode" => "single", "state" => "running", "pid" => pid, "cwd" => cwd,
+                 "asyncDir" => dir, "sessionRoot" => File.join(dir, "sessions"),
+                 "startedAt" => nil, "lastUpdate" => nil, "toolCallId" => nil}.merge(extra)
+      File.write(File.join(dir, "status.json"), JSON.generate(payload))
+      dir
+    end
+    FOREIGN = "01aaa111-0000-7000-8000-000000000001"
+    UNSTAMPED = "01bbb222-0000-7000-8000-000000000002"
+    OWNED = "01ccc333-0000-7000-8000-000000000003"
+    fdir = mk.call(FOREIGN, sleeper, "sessionId" => "01fff000-0000-7000-8000-00000000000f")
+    fbytes = File.read(File.join(fdir, "status.json"))
+    udir = mk.call(UNSTAMPED, sleeper)
+    ubytes = File.read(File.join(udir, "status.json"))
+    manager = Tart::Subagents::Manager.new(cwd: cwd, home: File.join(home, "subagents"),
+                                           env: env, identity: "pi", hooks: hooks,
+                                           arm_deadline_supervisor: false, root: File.join(home, ".tart"))
+    fleet = manager.status(id: nil)
+    fleet_empty = fleet == Tart::Subagents::Manager::FLEET_EMPTY_LINE
+    rows = manager.box_snapshot.fetch(:rows).map { |r| r[:id] }
+    registry = manager.runs.map { |r| r[:id] }
+    status_raised = steer_raised = stop_raised = false
+    begin
+      manager.status(id: FOREIGN)
+    rescue ArgumentError
+      status_raised = true
+    end
+    begin
+      manager.steer(id: FOREIGN, message: "foreign steer", ack_timeout_ms: 200)
+    rescue ArgumentError
+      steer_raised = true
+    end
+    begin
+      manager.stop(id: FOREIGN)
+    rescue ArgumentError
+      stop_raised = true
+    end
+    result_nil = manager.result(id: FOREIGN).nil?
+    fdir_untouched = File.read(File.join(fdir, "status.json")) == fbytes &&
+                     Dir.children(File.join(fdir, "control", "steer-requests")).empty? &&
+                     !File.file?(File.join(fdir, "result.json"))
+    udir_untouched = File.read(File.join(udir, "status.json")) == ubytes &&
+                     !File.file?(File.join(udir, "result.json"))
+    child_alive = !(Process.kill(0, sleeper) rescue nil).nil?
+    steer_wrote = !Dir.children(File.join(fdir, "control", "steer-requests")).empty?
+    puts "FLEET_EMPTY=#{fleet_empty}"
+    puts "FLEET_LISTS_FOREIGN=#{fleet.include?(FOREIGN)}"
+    puts "BOX_ROWS=#{rows.inspect}"
+    puts "REGISTRY=#{registry.inspect}"
+    puts "TARGETED_ALL_RAISED=#{status_raised && steer_raised && stop_raised}"
+    puts "TARGETED_RESULT_NIL=#{result_nil}"
+    puts "FOREIGN_DIR_UNTOUCHED=#{fdir_untouched}"
+    puts "UNSTAMPED_DIR_UNTOUCHED=#{udir_untouched}"
+    puts "FOREIGN_CHILD_ALIVE=#{child_alive}"
+    puts "STEER_WROTE_FOREIGN_FILE=#{steer_wrote}"
+    sid = manager.respond_to?(:session_owner_id) ? manager.session_owner_id : nil
+    odir = mk.call(OWNED, dead, sid ? {"sessionId" => sid} : {})
+    ofleet = manager.status(id: nil)
+    o = JSON.parse(File.read(File.join(odir, "status.json")))
+    puts "OWNED_ADOPTED=#{ofleet.include?(OWNED)}"
+    puts "OWNED_CONVERGED=#{o["state"] == "failed" && File.file?(File.join(odir, "result.json"))}"
+    isolated = fleet_empty && rows.empty? && registry.empty? &&
+               status_raised && steer_raised && stop_raised && result_nil &&
+               fdir_untouched && udir_untouched && child_alive
+    puts isolated ? "SESSION_OWNERSHIP=cured" : "SESSION_OWNERSHIP=leaky"
+    Process.kill("KILL", -sleeper) rescue nil
+    FileUtils.rm_rf(home)
+    FileUtils.rm_rf(cwd)
+    RUBY
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest /tmp/t99-iso-gate.rb 2>&1); ec=$?
+    echo "$out" | grep -E "FLEET_|BOX_ROWS|REGISTRY|TARGETED|FOREIGN|UNSTAMPED|STEER|OWNED|SESSION_OWNERSHIP"
+    [ "$ec" -eq 0 ] || { echo "FAIL isolation: probe ec=$ec"; exit 1; }
+    if [ "$arm" = absent ]; then
+      echo "$out" | grep -q "SESSION_OWNERSHIP=leaky" || { echo "FAIL isolation: base no longer leaks (defect shape gone?)"; exit 1; }
+      echo "$out" | grep -q "FLEET_LISTS_FOREIGN=true" || { echo "FAIL isolation: base fleet no longer lists foreign"; exit 1; }
+      echo "$out" | grep -q "STEER_WROTE_FOREIGN_FILE=true" || { echo "FAIL isolation: base steer no longer writes the foreign dir"; exit 1; }
+      echo "$out" | grep -q "FOREIGN_CHILD_ALIVE=false" || { echo "FAIL isolation: base stop no longer kills the foreign child"; exit 1; }
+      echo "$out" | grep -q "OWNED_CONVERGED=true" || { echo "FAIL isolation: owned arm broken at base"; exit 1; }
+    else
+      echo "$out" | grep -q "SESSION_OWNERSHIP=cured" || { echo "FAIL isolation: still leaky"; exit 1; }
+      if echo "$out" | grep -q "FLEET_LISTS_FOREIGN=true"; then echo "FAIL isolation: foreign run listed"; exit 1; fi
+      echo "$out" | grep -q "FOREIGN_CHILD_ALIVE=yes" || { echo "FAIL isolation: the foreign child died (cross-session kill)"; exit 1; }
+      echo "$out" | grep -q "OWNED_ADOPTED=true" || { echo "FAIL isolation: owned dir no longer adopts"; exit 1; }
+      echo "$out" | grep -q "OWNED_CONVERGED=true" || { echo "FAIL isolation: owned dir no longer converges"; exit 1; }
+    fi
+    echo "ISOLATION_OK arm=$arm"
+  expect:
+    exit_code: 0
+    stdout_match: ISOLATION_OK
+- id: intercom
+  ac: AC5
+  cwd: repos/tart
+  cmd: |-
+    # The I88/I49 intercom family is NOT edited this iteration — the
+    # byte-frozen sha + its standalone green (both trees) prove the
+    # channel's nil-default kept every directly-constructed-channel
+    # pin byte-compatible (D5).
+    sha=$(shasum -a 256 test/subagents_intercom_test.rb | cut -d" " -f1)
+    [ "$sha" = "df7761f9bd631e851f4b185a46615ac27e66e0421e97b3907c13c7276367a3b0" ] || {
+      echo "FAIL intercom: file edited (sha $sha)"; exit 1; }
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest test/subagents_intercom_test.rb 2>&1); ec=$?
+    echo "$out" | tail -2
+    [ "$ec" -eq 0 ] || { echo "FAIL intercom: standalone ec=$ec"; exit 1; }
+    echo "$out" | grep -qE "^ *28 runs, " || { echo "FAIL intercom: runs literal drift (want 28)"; exit 1; }
+    echo "$out" | grep -q "0 failures, 0 errors, 0 skips" || { echo "FAIL intercom: F/E/S drift"; exit 1; }
+    echo INTERCOM_OK
+  expect:
+    exit_code: 0
+    stdout_match: INTERCOM_OK
+- id: edited-pins
+  ac: AC5, AC6
+  cwd: repos/tart
+  cmd: |-
+    # The three edited test files, standalone, BOTH trees: staging-only
+    # edits keep run AND assertion counts for health/box; subagents
+    # keeps its run count (the ONE declared pin edit adds assertions
+    # only — runs stay 39).
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest test/subagents_health_test.rb 2>&1); ec=$?
+    echo "$out" | tail -2
+    [ "$ec" -eq 0 ] || { echo "FAIL edited-pins: health ec=$ec"; exit 1; }
+    echo "$out" | grep -qE "^ *11 runs, 104 assertions, " || { echo "FAIL edited-pins: health literal drift (want 11/104)"; exit 1; }
+    echo "$out" | grep -q "0 failures, 0 errors, 0 skips" || { echo "FAIL edited-pins: health F/E/S drift"; exit 1; }
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest test/subagent_box_test.rb 2>&1); ec=$?
+    echo "$out" | tail -2
+    [ "$ec" -eq 0 ] || { echo "FAIL edited-pins: box ec=$ec"; exit 1; }
+    echo "$out" | grep -qE "^ *30 runs, 128 assertions, " || { echo "FAIL edited-pins: box literal drift (want 30/128)"; exit 1; }
+    echo "$out" | grep -q "0 failures, 0 errors, 0 skips" || { echo "FAIL edited-pins: box F/E/S drift"; exit 1; }
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest test/subagents_test.rb 2>&1); ec=$?
+    echo "$out" | tail -2
+    [ "$ec" -eq 0 ] || { echo "FAIL edited-pins: subagents ec=$ec"; exit 1; }
+    echo "$out" | grep -qE "^ *39 runs, " || { echo "FAIL edited-pins: subagents runs drift (want 39)"; exit 1; }
+    echo "$out" | grep -q "0 failures, 0 errors, 0 skips" || { echo "FAIL edited-pins: subagents F/E/S drift"; exit 1; }
+    echo EDITED_PINS_OK
+  expect:
+    exit_code: 0
+    stdout_match: EDITED_PINS_OK
+- id: scope
+  ac: AC5, AC6
+  cwd: repos/tart
+  cmd: |-
+    # GREEN at rehearsal (the base-sitting branch carries only the
+    # tolerated owner residue: Gemfile.lock + t90* gate scratch).
+    # Lane branch: every porcelain path inside the frozen touch set
+    # (the Gemfile.lock exemption is OFF lane branches; the only
+    # legitimate movement there is the I85/I86 bundler heal class,
+    # itemized in the report). The lane glob is SUFFIX-TOLERANT (the
+    # I96 verdict lesson). case/esac as a STATEMENT only — never
+    # inside $( ).
+    branch=$(git rev-parse --abbrev-ref HEAD)
+    case "$branch" in
+      lane/*subagent-session-ownership*)
+        allow='^(lib/tart/subagents/manager\.rb|lib/tart/subagents\.rb|lib/tart/subagents/supervisor\.rb|test/subagents_session_ownership_test\.rb|test/subagents_health_test\.rb|test/subagent_box_test\.rb|test/subagents_test\.rb)$' ;;
+      *)
+        allow='^(lib/tart/subagents/manager\.rb|lib/tart/subagents\.rb|lib/tart/subagents/supervisor\.rb|test/subagents_session_ownership_test\.rb|test/subagents_health_test\.rb|test/subagent_box_test\.rb|test/subagents_test\.rb|Gemfile\.lock)$' ;;
+    esac
+    bad=$(git status --porcelain | sed 's/^...//' | grep -vE "$allow" | grep -vE '^t[0-9]' || true)
+    if [ -n "$bad" ]; then echo "FAIL scope: out-of-touch-set paths (branch $branch):"; echo "$bad"; exit 1; fi
+    echo "SCOPE_OK branch=$branch"
+  expect:
+    exit_code: 0
+    stdout_match: SCOPE_OK
+- id: stays-intact
+  ac: AC3, AC5, AC6
+  cwd: repos/tart
+  cmd: |-
+    # GREEN at rehearsal (tree == base; Gemfile.lock discipline lives
+    # in the scope gate, not here). The regression freeze at the lane
+    # tree: the Grounds sha table byte-exact; the production diff
+    # confined to the three declared subagents files; the tracked test
+    # diff confined to the four declared files (the new pin file is
+    # allowlisted so the post-integration commit cannot red it — the
+    # I98 lesson).
+    base=8952654ede2cd9f7a167457b5c491ca4a1600cb6
+    for pair in "lib/tart/tools/safe_execute.rb 433cd797c4cc91af5e3d2027870cf81c7587a13a4271697f16d16e4e55b839ec" "lib/tart/schemas/tools.rb 9102b439887a4271bbad96e46fc5173d8af085541ae46a6b4ce88169c314ad47" "lib/tart/agent/session.rb bb2c4b71a097d8bf4d29a80395f9e3787e019044a77fd46d254cb8f6b781b1e0" "lib/tart/agent/chat.rb b251f05da5c18ff704eedbbb6f1eb74ce3c7b7f295865f62a92e99690b06cd09" "lib/tart/tools/subagent.rb a86953ffd69dceb356f39c5270e268d6e25f7eaf8ad68aad9a0bbf5db180670f" "lib/tart/render/chat.rb 92b442fd5683a5c489b62fae0bd952f7ec154531afb5da715e24e787faf690d9" "lib/tart/render/subagent_box.rb 224df950e03eb80cb34a082c1262fb5cd9e57a5650ec25e95a8b3f4b170d01d8" "test/subagents_intercom_test.rb df7761f9bd631e851f4b185a46615ac27e66e0421e97b3907c13c7276367a3b0" "test/safe_execute_binding_test.rb 0db664506a462830ae95a7be8d06a173d98f9c8fcd8a32eb83aee7d8a0f27357" "test/schema_seam_test.rb 9b610fc06e4c36032e51b6241d79f4fa48e86eb402680e5d45b9d8b3575b9383"; do
+      set -- $pair
+      sha=$(shasum -a 256 "$1" | cut -d" " -f1)
+      [ "$sha" = "$2" ] || { echo "FAIL stays-intact: $1 drifted ($sha)"; exit 1; }
+    done
+    extra=$(git diff --name-only "$base" -- lib bin | grep -vE '^(lib/tart/subagents/manager\.rb|lib/tart/subagents\.rb|lib/tart/subagents/supervisor\.rb)$' || true)
+    [ -z "$extra" ] || { echo "FAIL stays-intact: production diff beyond the three subagents files:"; echo "$extra"; exit 1; }
+    tdiff=$(git diff --name-only "$base" -- test | grep -vE '^(test/subagents_session_ownership_test\.rb|test/subagents_test\.rb|test/subagents_health_test\.rb|test/subagent_box_test\.rb)$' || true)
+    [ -z "$tdiff" ] || { echo "FAIL stays-intact: tracked test diff beyond the four declared files:"; echo "$tdiff"; exit 1; }
+    echo STAYS_INTACT_OK
+  expect:
+    exit_code: 0
+    stdout_match: STAYS_INTACT_OK
 ```
+
+### Open questions for the judge
+
+1. **OQ 1 — the identity design (D2).** Ratify: ONE memoized id per
+   Manager life — the FIRST live recorder id (interactive boots; a /new
+   replacement keeps it, pi's in-process-replacement-inherits posture
+   collapsed to one id), else a per-boot generated uuidv7 (print boots,
+   tests; returned unmemoized in the pre-loop window, where it can match
+   nothing on disk by construction). Alternative shapes rejected:
+   construction-time resolution (register precedes `surface.agent` —
+   dead code in production) and per-spawn re-resolution (orphans a
+   session's own runs across /new).
+2. **OQ 2 — the refusal bytes (D4).** Ratify: a foreign targeted id
+   takes tart's EXISTING unknown-id ArgumentError (pi's
+   ownership-reject → not-found posture, async-status.js :134-138)
+   rather than porting pi's distinct
+   "Async run '<id>' was not found in the active session." string — one
+   vocabulary, the tool surface byte-untouched.
+3. **OQ 3 — the channel's unscoped default (D5).** Ratify:
+   `SupervisorChannel.new(owner_id: nil)` = today's unscoped bytes
+   (reachable only by direct construction — tests, the architect_loop
+   live harness), with production `register` ALWAYS threading the
+   resolver and the registered shape gated by the pin battery + the
+   isolation gate's channel leg.
+4. **OQ 4 — the declared consequences (D6/D7).** Ratify: unstamped
+   legacy dirs (pre-upgrade runs) and a resumed/restarted parent's
+   earlier async runs are foreign — invisible + uncontrollable —
+   matching pi's "`--continue` … inherits nothing"; the owner may want
+   a one-time `~/.tart/subagents` cleanup after landing (NOT scoped
+   here).
+5. **OQ 5 — the I78 scoping (D8).** Ratify: the reap legs stay
+   byte-intact but fire only for owned/stamped-ours dirs; the
+   cross-session "any new session converges the orphans" arm is
+   retired in favor of pi's posture (foreign orphans untouched; the
+   slow disk leak is the plan's declared owner-routed residual).
 
 ## Builder Prompt
 
