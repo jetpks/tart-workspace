@@ -169,3 +169,79 @@ legacy dirs are foreign-by-default and stay invisible, matching pi's treatment o
 runs). residual to note but NOT scope here: pi's interrupted-elsewhere/retention machinery
 eventually collects other sessions' cut-off runs; tart's "registry never deletes run dirs"
 plus invisible orphans = slow disk leak, separate entry if the owner wants it.
+
+## sunday november 15, 2026 13:08 mst — foreground subagent contact_supervisor asks hang invisibly until the turn is forced over
+
+**Symptom (owner, live in `~/architect/spaces/20261110-knowledge-builder`).**
+A foreground subagent calls `contact_supervisor` (expects_reply) mid-run and
+NOTHING appears in the parent TUI. To surface the ask, the owner must hit
+Escape (interrupting the current turn) and then send another user message —
+at that point the supervisor request "pops into frame" and can be acted on.
+Until then the child sits blocked; worst case it rides the full ask deadline
+(`DEFAULT_ASK_TIMEOUT_MS = 600_000` = 10 min, supervisor.rb:57) and expires.
+
+**Root cause (verified in code, repos/tart @ 8952654).** The surface path has
+no mid-turn leg at all:
+
+1. A foreground child runs INSIDE the parent's turn — the parent loop is
+   blocked in the subagent tool call awaiting the worker
+   (manager.rb:590, "the foreground tool worker's blocking wait (§2.2)").
+2. Child writes `control/supervisor-requests/<id>.json`, blocks on the reply.
+3. Parent's poll thread registers it and `#surface` fires
+   (lib/tart/subagents/supervisor.rb): `hooks.send_next_turn(custom_type:,
+   content:, display: true)` + `kernel.async { loop.wake }`.
+4. `Hooks#send_next_turn` (lib/tart/hooks.rb:115) is QUEUE-ONLY — "The loop
+   drains after the next user message." No append, no render, no event.
+5. `Loop#wake` (lib/tart/agent/loop.rb) is an explicit NO-OP while a run is
+   in flight: `return false if @in_run`. Its own doc admits the port's
+   assumption: the mid-run kick "is dropped and the queued notification
+   rides the in-flight run's next add_user_message drain instead" — but the
+   in-flight run is the very tool call awaiting this child. There is no next
+   drain. Deadlock of visibility: the child waits on a reply that can only
+   be given in a parent turn; the parent turn can't end until the child
+   returns or the user interrupts.
+6. Escape ends the turn; the queued ask still doesn't render (the wake that
+   would drain it already fired and was dropped at busy-time). The NEXT user
+   message starts the turn whose §I47 drain delivers the queued custom
+   message — the "pop into frame."
+
+**What pi does (oracle pi-subagents 0.88.1 installed at
+`~/.pi/agent/npm/node_modules/pi-subagents` — version moved 0.79.1 → 0.88.1
+today by pi's own package management; spec-time re-verification + version
+record required, same discipline as the session-ownership entry).**
+`src/intercom/native-supervisor-channel.js` has three legs the port lacks:
+
+1. **Busy-run delivery** (:846-860): `pi.sendMessage({customType:
+   SUPERVISOR_REQUEST_MESSAGE_TYPE, …}, {triggerTurn: true})` — the ask is
+   steered INTO a busy run ("steered into a busy run, or starting an idle
+   one") so the model can answer in the same turn.
+2. **Foreground attention marks** (`markForegroundSupervisorAttention`
+   :389-403, called at :839 and :877): the remembered foreground child gets
+   `activityState = "needs_attention"`, `currentTool =
+   "contact_supervisor"`, updatedAt touched — the widget leg a human sees
+   with no model turn at all. tart's only analog is the box `attention`
+   flag for pending asks (manager.rb:1123-1124) — and the owner saw nothing,
+   so foreground asks don't reach it (or the box) today.
+3. **The blocked-parent safety valve** (:809-823): when the parent is
+   blocked in an `async:false` await on this very child — the same physical
+   situation as tart's foreground call — pi cannot deliver the ask either,
+   so it AUTO-WRITES the reply with an error: "Supervisor unavailable: the
+   parent is blocked in an async:false workflow and cannot answer this
+   request. Report the blocker and any partial results, then stop. Relaunch
+   the workflow with async:true to allow supervisor replies." The child
+   NEVER silently hangs to the deadline.
+
+**Fix direction (for the spec; owner rules on shape).** At minimum the
+blocked-parent valve (leg 3) — a foreground child's ask gets an immediate
+deterministic error reply, not a 10-minute silent hang — plus a mid-turn
+human-visible leg (leg 2 attention and/or immediate notice) so an
+interrupt+reply flow like today's workaround is at least visible without
+guessing. Leg 1 (steering into busy runs) collides with tart's one-fiber
+loop + I48 wake law — the spec decides how much is portable. Parity note:
+pi's own posture concedes steering cannot penetrate a blocking tool call
+either; the valve is pi's real answer to this shape.
+
+**Blast radius.** Every foreground (sync tool-call) subagent ask hits this;
+async children are unaffected (the wake starts an idle-parent turn fine).
+No data loss: the ask survives on disk through the escape (owner confirmed
+it acted on the request after the forced drain).
