@@ -3522,7 +3522,7 @@ project:
     ordinal: 97
     file: architecture/I97-schema-seam-parity.md
     freeze_sha: 3aa575a83a945ba45d705820c49c9e3c355241d5
-    verdict: pending
+    verdict: continue
     lanes:
     - name: core
       repo: tart
@@ -3545,6 +3545,13 @@ project:
       - test/web_fetch_tool_test.rb
       - build/I97-schema-seam-parity-core/scratch/**
       - build/I97-schema-seam-parity-core/report.md
+      base_sha: 52566e6f3637900eff155607227170fe27adfe69
+      worktree: build/I97-schema-seam-parity-core/wt
+      integration_branch:
+      harness: pi
+      model: zai/glm-5.3-flash
+      variant: false
+      effort: high
     rehearsal:
       gates_digest: bfb993f0ac3d6a5181a79a561110dc99f7e6d38e7f374fea7f001013a1806239
       at: '2026-11-14T21:59:25-07:00'
