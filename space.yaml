@@ -3611,7 +3611,7 @@ project:
     ordinal: 100
     file: architecture/I100-supervisor-ask-delivery.md
     freeze_sha: cdb06d78d955effa9732b411bb4d50b1e7785a67
-    verdict: pending
+    verdict: continue
     lanes:
     - name: core
       repo: tart
