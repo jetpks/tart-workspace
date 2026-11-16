@@ -3648,12 +3648,13 @@ project:
       - test/session_succession_test.rb
       - test/subagents_session_ownership_test.rb
       base_sha: 1497eef54a51f2241a23e8a77a4144e9d9c6050b
-      worktree: build/I101-session-succession-core/wt
-      integration_branch:
+      worktree:
+      integration_branch: project/schema-seam-parity
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: 74b3d8839a41399d71c4d746aa7816c3d1110bb9
     rehearsal:
       gates_digest: a84cc2f479a1d01368e7442685bdfcc7e24f82f3cbafb93658d847071d55c005
       at: '2026-11-15T18:03:55-07:00'
