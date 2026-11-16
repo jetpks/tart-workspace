@@ -3610,7 +3610,7 @@ project:
   - name: supervisor-ask-delivery
     ordinal: 100
     file: architecture/I100-supervisor-ask-delivery.md
-    freeze_sha: 5d307914b71edd50b8c74582c4de761cebd4a447
+    freeze_sha: cdb06d78d955effa9732b411bb4d50b1e7785a67
     verdict: pending
     lanes:
     - name: core
