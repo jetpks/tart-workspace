@@ -687,6 +687,208 @@ Read the decisions D1-D6 and the laws L1-L6. Declare any disagreement, ambiguity
 
 When done, write `build/I101-session-succession-core/report.md` with: the diffstat, the standalone pin literals, the full-suite tail, the two-arm probe outputs, the PHASE 0 record, and the itemized deviations. Do not commit.
 
+### core
+
+# I101-session-succession — lane `core` — Builder Report
+
+Tree: `build/I101-session-succession-core/wt` @ branch `lane/I101-session-succession-core`, base
+`1497eef54a51f2241a23e8a77a4144e9d9c6050b` (verified `git rev-parse --abbrev-ref HEAD` +
+`git rev-parse HEAD` at session start; porcelain empty except the touch set at delivery).
+Oracle re-verified at PHASE 0: **pi-subagents 0.88.1** (`~/.pi/agent/npm/node_modules/pi-subagents/package.json`,
+`"version": "0.88.1"` read this session). Delivered UNCOMMITTED on the lane branch; no git write
+command was run at any point (the only `git` invocations were read-only: `rev-parse`, `diff`,
+`status --porcelain`, `show <sha>:Gemfile.lock` for the adjudicated lock-byte restore).
+
+## PHASE 0 record (declared before the first edit)
+
+- **Oracle re-verification:** 0.88.1 confirmed; every Grounds cite line-verified against the
+  installed files: `src/shared/session-succession.js` (whole file), `src/runs/shared/run-ownership.js`
+  (whole file), `src/extension/index.js:895-910` (resetSessionState: recordSessionStart :902,
+  previousSessionFile arm :903-905) + `:1189-1200` (session_start handler, `event.reason === "startup"`),
+  `src/extension/session-switch.js:1-12` (STAY/TAKE/LEAVE) + `:94-135` (LEAVE capture :101-104,
+  sessionShutdown keepSessionWork/releaseSessionWork :129/:131), `src/intercom/native-supervisor-channel.js:360-390`
+  (requestMatchesOwner — inherited-ask consult, unreadable-status-reads-not-owned),
+  `src/runs/background/async-job-tracker.js:744-764` (the prune law),
+  `src/runs/background/async-status.js:130-140` + `:375-383` (targeted reject / fleet owner set),
+  `src/runs/background/result-delivery-ownership.js:28-40` (claimedSessionIds = inheritedSessionIds).
+  All match the Grounds verbatim.
+- **RED probe at base** (`env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor bundle exec
+  ruby -Itest /tmp/t101-probe.rb`, copied to `scratch/t101-probe.rb`): reproduced the arch facts
+  exactly — `OWNER_AFTER_SWAP=01aaa111-…aaaa`, `SWAP_OWNER_FOLLOWS=false`, `SECOND_STAMP=01aaa111-…aaaa`,
+  `SUCCESSOR_STAMP_OWN=false`, `PREDECESSOR_ROW_PRESENT=true`, `SUCCESSION_API=false`,
+  `KEEP_COMMAND=absent`, `REGISTERED_COMMANDS=[]`, `KEEP_INHERITS_NOTHING=false`.
+- **Ruling: BUILDABLE-AS-WRITTEN**, with the itemized implementation notes below (no law letter
+  changed; each is the only deadlock-free or strictly-safer reading of the cited letters).
+
+### PHASE 0 declarations (itemized, with reasons)
+
+1. **L1×L2 calling convention** — L1 says the public registry methods are mutex-guarded; L2 has the
+   consult record "under `@mutex`". Literally calling the public methods inside the consult's own
+   `synchronize` self-deadlocks (MRI Mutex is non-reentrant). Implemented as public mutex-guarded API
+   delegating to private locked internals; the consult synchronizes ONCE and drives the internals
+   (replacement / start / release-mark / memo / prune atomically). Observable behavior identical.
+2. **The prune rides the replacement arm only** (L4's letter: "At every recorded replacement"). The
+   first-ever `record_session_start(resolved, startup: true)` records no prune — pi's start arm never
+   prunes either. Consequence: a boot-mint-stamped run (spawned while the callable resolved nil)
+   survives the first resolution in `@runs` — in-process visible, unadoptable at the admission sites.
+3. **The in-lock owner set** is computed from the resolved id + the just-recorded chain
+   (`[resolved, *@session_chains.fetch(resolved, [])]`) — calling the public `owner_session_ids`
+   inside the lock would re-enter the mutex, and its consult would be a redundant callable invocation.
+   Value identical by construction (the memo is already the resolved id at that point).
+4. **D5 deadline-ladder consequence:** a pruned record's pre-armed deadline-supervisor thread still
+   holds the record object and, when its deadline fires, settles it — including the disk terminal
+   flip and the (`owned && async`) completion notification into the successor's hooks. D5 ratifies
+   the ladder standing whole ("the spawn-time timeout is the child's own contract"); the notification
+   rides that standing contract. Unobservable in the pins (all pin spawns use `timeout_ms: 0` — no
+   ladder is armed).
+5. **D6 guard completion:** `owner.is_a?(String) || owner.respond_to?(:include?)` → else false. The
+   letter's bare ternary would call `nil.include?` for a nil/non-conforming resolver return —
+   NoMethodError into the poll loop, which `poll_loop`'s rescue would retry forever (the exact spin
+   D6 forbids). The String path stays byte-identical; a conforming collection path identical.
+6. **Pin-2 keeps its method name** after the declared body edit (the arch names the edit target by
+   that exact name; the "freezes" wording survives via the no-agent boot-mint arms, which are
+   byte-held).
+
+## The diffstat (vs base 1497eef)
+
+```
+ Gemfile.lock                             |   4 +-   (healed during gate runs; RESTORED to base bytes pre-report — see deviations)
+ lib/tart/subagents.rb                    |  32 ++++--
+ lib/tart/subagents/manager.rb            | 186 +++++++++++++++++++++++++++----
+ lib/tart/subagents/supervisor.rb         |  45 +++++++-
+ test/subagents_session_ownership_test.rb |  14 ++-
+ 5 files changed, 242 insertions(+), 39 deletions(-)
+```
+plus the new `test/session_succession_test.rb` (untracked at the diffstat; 10 pins, ~470 lines).
+
+## Standalone literals (raw)
+
+- New pin file (`bundle exec ruby -Itest test/session_succession_test.rb`):
+  `10 runs, 180 assertions, 0 failures, 0 errors, 0 skips` (finished in 5.37s).
+- Edited ownership file (`bundle exec ruby -Itest test/subagents_session_ownership_test.rb`):
+  `8 runs, 114 assertions, 0 failures, 0 errors, 0 skips` (the run count literal held at 8; the
+  declared edit grew the assertion count 113 → 114).
+- Intercom-family leg (each standalone, exact frozen literals, all 0F/0E/0S):
+  - `subagents_intercom_test.rb: 28 runs, 269 assertions`
+  - `subagent_box_test.rb: 30 runs, 128 assertions`
+  - `subagents_test.rb: 39 runs, 323 assertions`
+  - `subagents_health_test.rb: 11 runs, 104 assertions`
+  - `architect_loop_test.rb: 26 runs, 455 assertions`
+  - `supervisor_ask_delivery_test.rb: 10 runs, 64 assertions`
+  - `subagents_wake_wiring_test.rb: 6 runs, 147 assertions`
+  - `subagents_e2e_test.rb: 12 runs, 246 assertions`
+  - `safe_execute_binding_test.rb: 7 runs, 75 assertions`
+  - `schema_seam_test.rb: 9 runs, 72 assertions`
+  - `tool_result_persistence_test.rb: 4 runs, 32 assertions`
+
+## Full-suite tail (`TERM=xterm-256color COLORTERM=truecolor bundle exec rake`, lane tree)
+
+```
+.........................
+
+Finished in 249.735984s, 6.4909 runs/s, 46.9736 assertions/s.
+
+1621 runs, 11731 assertions, 0 failures, 0 errors, 5 skips
+```
+Exactly the declared floor: 1611 + 10 pins / 0F / 0E / exactly 5S. (A first rake attempt was killed
+at a 900s wall-clock timeout with no output — environmental contention, not a test red; the
+recorded re-run above completed cold in 249.7s with the exact literals.)
+
+## Two-arm probe outputs
+
+ABSENT arm at base 1497eef (PHASE 0, `scratch/t101-probe.rb`):
+
+```
+OWNER_AT_A=01aaa111-0000-7000-8000-00000000aaaa
+OWNER_AFTER_SWAP=01aaa111-0000-7000-8000-00000000aaaa
+SWAP_OWNER_FOLLOWS=false
+SECOND_STAMP=01aaa111-0000-7000-8000-00000000aaaa
+SUCCESSOR_STAMP_OWN=false
+PREDECESSOR_ROW_PRESENT=true
+PREDECESSOR_STAMP_PRESERVED=true
+SUCCESSION_API=false
+KEEP_COMMAND=absent
+REGISTERED_COMMANDS=[]
+KEEP_INHERITS_NOTHING=false
+```
+
+DELIVERED arm at the lane tree (raw capture: `scratch/delivered-arm-probe.txt`; every
+succession-probe gate delivered-arm regex matches):
+
+```
+FIRST_STAMP=01aaa111-0000-7000-8000-00000000aaaa
+OWNER_AT_A=01aaa111-0000-7000-8000-00000000aaaa
+OWNER_AFTER_SWAP=01bbb222-0000-7000-8000-00000000bbbb
+SWAP_OWNER_FOLLOWS=true
+SECOND_STAMP=01bbb222-0000-7000-8000-00000000bbbb
+SUCCESSOR_STAMP_OWN=true
+PREDECESSOR_ROW_PRESENT=true
+PREDECESSOR_STAMP_PRESERVED=true
+SUCCESSION_API=true
+OWNER_SET=["01bbb222-0000-7000-8000-00000000bbbb", "01aaa111-0000-7000-8000-00000000aaaa"]
+INHERITED=["01aaa111-0000-7000-8000-00000000aaaa"]
+KEEP_COMMAND=present
+REGISTERED_COMMANDS=["leave-work"]
+KEEP_INHERITS_NOTHING=true
+KEEP_OWNER_SET=["01ccc333-0000-7000-8000-00000000cccc"]
+```
+
+## The declared ownership-file edit (itemized)
+
+`test/subagents_session_ownership_test.rb`, pin 2 (`test_session_owner_id_freezes_on_the_first_live_recorder_and_is_stable_without_an_agent`) —
+method name retained (PHASE 0 declaration 6); the no-agent boot-mint arms are byte-held; only the
+swap arm changed:
+
+- REMOVED: `# A later swap keeps the first id — ONE identity per Manager life.` + the assertion
+  `assert_equal "01aaa111-…aaaa", manager.session_owner_id, "the FIRST resolution is memoized for the Manager's life"`.
+- ADDED: the comment `# A later swap is a REPLACEMENT (I101 D3 — the I99 freeze retires): the owner follows the live recorder, the first id rides the inherited chain, and the successor's stamp rides its OWN id.` + three assertions:
+  `assert_equal "01bbb222-…bbbb", manager.session_owner_id, "the owner follows the swapped-in recorder"`;
+  `assert_equal ["01bbb222-…bbbb", "01aaa111-…aaaa"], manager.owner_session_ids, "the owner set widens to [successor, predecessor]"`;
+  and the spawn-stamp assertion now expects `"01bbb222-…bbbb"` (was `"01aaa111-…aaaa"`) with the
+  comment `# And the successor's stamp rides ITS OWN recorder id.`.
+- Net: 8 runs held; assertions 113 → 114. Every other byte of the file unchanged (sha-checked in the
+  family leg run + the diff confinement check).
+
+## Scope + stays-intact results (gate-leg equivalents, raw)
+
+- `git status --porcelain` at delivery (after the lock restore): exactly
+  `M lib/tart/subagents.rb`, `M lib/tart/subagents/manager.rb`, `M lib/tart/subagents/supervisor.rb`,
+  `M test/subagents_session_ownership_test.rb`, `?? test/session_succession_test.rb`.
+- `git diff --name-only <base> -- lib bin` filtered beyond the three declared files: **empty**.
+- `git diff --name-only <base> -- test` filtered beyond the new pin file + the declared edit: **empty**.
+- stays-intact sha table (all 23 frozen pairs from the gate body, `shasum -a 256`, diff-checked):
+  **zero drift** — every frozen file byte-exact, including `bin/tart`, `lib/tart/commands.rb`,
+  `lib/tart/hooks.rb`, `agent/session.rb`, `agent/loop.rb`, the render family, and every unedited
+  test file.
+
+## Itemized deviations / residuals
+
+1. **Gemfile.lock heal (the I85/I86 adjudicated class):** the lock self-healed during bundle runs
+   (`tart (0.2.0)` → `tart (0.2.2)`; `lib/tart/version.rb` is 0.2.2 while the base commit's lock
+   pins 0.2.0 — every bundle run rewrites it). Restored to base bytes pre-report via
+   `git show <base>:Gemfile.lock > Gemfile.lock` (read-only git + shell redirect; no repository
+   mutation). ANY subsequent bundle run at this tree will re-heal it — the standing "tolerated owner
+   residue"; the architect's gate rehearsal adjudicates identically.
+2. **Pin 5 construction order:** the staged A-stamped dir + its ask are created AFTER the swap (the
+   arch pin does not order the staging relative to the swap). Reason (discovered mid-build, declared
+   per the itemize-and-defend rule): an ask staged + registered BEFORE the swap on a dir that never
+   enters `@runs` survives the prune — L4's `drop_pending(pruned_ids)` is keyed on pruned `@runs` ids
+   by law, and the seen-mark keeps the poll from re-guarding it. The law-faithful construction proves
+   the REAL drop arm on the spawned run's ask (registered while owned, dropped by the prune), and the
+   staged dir's ask is refused by the widened guard on every post-swap tick. Every arch literal for
+   pin 5 holds: records pruned, owner set successor-only, staged dir invisible + refused, staged ask
+   neither surfaced nor answerable (`pending` empty; `reply` raises the no-pending error), bytes
+   untouched, B's spawn stamps B.
+3. **PHASE 0 declarations 1-6 above** are implementation-shape notes, not behavior deviations; the
+   observable contract (laws L1-L6, AC1-AC6) is met as written.
+4. **Residual (recorded, owner-ratified by D5):** a keep-pruned run with a DECLARED deadline still
+   dies at its deadline via its pre-armed supervisor thread, and that settle queues a completion
+   notification into the successor's hooks (the ladder stands whole — the child's own contract).
+5. **Residual (pi-parity, recorded in D4):** `/leave-work` prints nothing (no output callable inside
+   the touch set); the `/help` row + the fleet emptying at the next `/new` are the surface.
+
+STATUS: COMPLETE
+
 ## Builder Report
 
 <!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
