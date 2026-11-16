@@ -354,51 +354,277 @@ pi's semantics (per-session stamps + the chain) are absent.
 
 ## Acceptance Criteria
 
-<!-- PROOF. Write the prose conditions of correctness (AC1, AC2, …) that the
-architect judges against. Calibrate precision to the property (SKILL.md §4): a
-property criterion is bounded from the defect's side only — freeze a floor, not
-an equality; exactness is for criteria whose number is itself the deliverable.
-A presence-grep gate on prose is a tripwire, never the proof — its criterion
-should say which. Runnable checks live in the fenced ```gates block below
-(parsed at freeze time — absent or empty is allowed; malformed fails freeze).
-Pre-freeze check — snapshot: no count/name-set/byte-identity frozen at merely
-today's value; control: every baseline actually run this session; mechanism: no
-*how* where the *what* is the requirement; interface: every CLI surface the
-Specification names (verb, flag spelling, subcommand) executed once before it
-freezes; dry-run:
-`architect rehearse session-succession` — RED (clean non-zero) discriminates; GREEN
-is a declared regression guard or a gate that measures nothing; BROKEN is
-advisory (a correct RED can look broken — confirm it); EMPTY is no gates or an
-untouched placeholder.
-`architect freeze session-succession` needs a fresh rehearsal stamp — editing gates
-stales it; `--skip-rehearse REASON` records the skip. The stamp records that you
-looked, never that gates passed. Freeze commits this file and records its SHA as
-freeze_sha. Read-only afterward — any change to Grounds/Specification/Acceptance
-Criteria = automatic iteration FAIL. -->
+**AC1 — an in-process replacement re-owns the predecessor's runs (the successor is a real owner, and stamps its own).** After a recorder swap observed by the Manager (`/new` or the `/resume` picker shape): `session_owner_id` returns the SUCCESSOR's recorder id (the un-collapse, D3); `owner_session_ids` == [successor, *inherited chain] (pi run-ownership.js's Set law); the successor's new runs carry the successor's stamp, the predecessor's existing runs keep the predecessor's stamp BYTE-UNchanged (never rewritten); and the predecessor's stamped runs are OWNED on every surface: listed (fleet + box rows + registry membership), steerable (the delivered/queued receipt), stoppable (the stop settle preserves the stamp), result-readable, their disk-dir admissions pass (`sweep_home` adopts, targeted serves), their supervisor asks register + surface + are answerable through the channel's widened consult (D6), and their completions notify exactly once through the successor's hooks queue (pi result-delivery-ownership's `claimedSessionIds` posture — the watcher's `:owned` records flow unchanged). The stamping mechanism is byte-unchanged (spawn seat, additive-LAST `sessionId`, flip-preservation — I99 S1/D1 hold). PROOF: pins 1, 2, 3, 10 + the `succession-probe` delivered arm (`SWAP_OWNER_FOLLOWS=true`, `SUCCESSOR_STAMP_OWN=true`, `PREDECESSOR_STAMP_PRESERVED=true`, `OWNER_SET`/`INHERITED` exact, `PREDECESSOR_ROW_PRESENT=true`).
 
-> Gate-pass is necessary, not sufficient: the architect also reads the diff against the
-> cited **BRIEF §sections** intent and the §1 cardinal invariant before the verdict.
+**AC2 — a fresh startup inherits nothing (I99 D7 stands, tolerance byte-identical).** A fresh Manager (fresh process, fresh recorder — the registry is in-process state and dies with the process) sees predecessor-stamped, successor-stamped, foreign-stamped, and unstamped dirs EXACTLY as I99 ruled: fleet byte-exact empty (`FLEET_EMPTY_LINE`), box rows empty, registry empty, targeted ids refused with the pinned unknown-id `ArgumentError` bytes before any write or signal, no status/control/result write, unstamped legacy dirs tolerated and never rewritten. No on-disk chain persistence exists (the chain lives in the host only). PROOF: pin 4 + the I99 pins holding (the edited ownership file keeps pins 1, 3-8 byte-held; `intercom-family` green standalone).
 
-**AC1.** ...
+**AC3 — the keep-work posture is honored (an operator-declared "leave work behind" replacement inherits nothing).** The declaration surface exists and is operator-reachable: `/leave-work` (exact match, no args) registered through the I47 `hooks.register_command` seam on every `Subagents.register`, listed in `/help`, never shadowing a builtin (the frozen dispatch law). Declaring it marks the CURRENT session; the NEXT replacement of that session inherits NOTHING: the declared session's records are PRUNED from `@runs` (box/fleet/registry forget them), its dirs are invisible + refused (unknown-id bytes), its asks neither surface nor answer (the channel drops their pending; the request files stay on disk untouched, examinable, never answered — the foreign-ask posture), its disk bytes are never written again, and the successor's owner set excludes the declared session. A normal (undeclared) replacement inherits as usual (AC1). PROOF: pins 5, 6 + the `succession-probe` delivered arm (`KEEP_COMMAND=present`, `KEEP_INHERITS_NOTHING=true`, `KEEP_OWNER_SET=[successor-only]`).
+
+**AC4 — the chain bounds and the back-and-forth de-dup laws port faithfully.** The registry implements pi's session-succession.js laws verbatim at tart's seat (D1): `MAX_INHERITED_SESSIONS = 8` (a chain holds the 8 newest real predecessors, distinct, free of the successor itself — the de-dup law), `MAX_RECORDED_SESSIONS = 64` (registry + kept set FIFO-evict the oldest), `record_session_start`'s two arms (startup clears own chain + kept mark; a live-again session is removed from every other chain), and the replacement consult's kept-arm (`inherited = []` for a kept predecessor). PROOF: pins 7, 8.
+
+**AC5 — seams, scope, and the floor.** The production touch set is EXACTLY the three declared files (manager, subagents, supervisor); tests add EXACTLY the one new pin file (10 pins) plus the ONE declared edit in the ownership file (pin 2's swap arm — itemized in the report; the file keeps 8 runs); I96 `safe_execute.rb`, I97 `schemas/tools.rb`, I98 `agent/chat.rb`, `agent/session.rb`, `agent/loop.rb`, `hooks.rb`, `tools/subagent.rb`, I100's `tools/contact_supervisor.rb` + `render/subagent_box.rb`, `render/chat.rb`, `commands.rb`, `bin/tart` byte-intact (sha table); status.json gains NO new key; `register`'s public signature unchanged; no new threads; no new env keys; the suite floor grows by exactly the declared pins: **1611 → 1621 runs / 0F / 0E / 5S** at the lane tree. PROOF: `scope` + `stays-intact` + `suite`.
+
+**AC6 — the hermetic two-arm proof, and the standing pins hold.** The gate battery runs BOTH arms: the absent arm (base `1497eef`) RUNS the measured defect shape through the production Manager seam — the collapse (`SWAP_OWNER_FOLLOWS=false`), the poisoned successor stamp (`SUCCESSOR_STAMP_OWN=false`), no succession API, no keep surface; the delivered arm (lane tree) proves the port end-to-end over real MockLLMServer children. Every standing family is green standalone UNEDITED (the ownership file's declared edit excepted — runs literal held); all six gates PASS at the lane tree (`architect gate session-succession`), and the rehearsal stamp records the absent-arm greens at base.
 
 ```gates
-# Each gate backs one prose AC above. Remove the comment markers to activate.
-# `cmd` paths resolve against the REPO TREE; `cwd` is relative to the SPACE
-# ROOT. The judge-time remap is asymmetric: a `cwd` under repos/<repo> is
-# remapped into the lane worktree, one outside it passes through unchanged.
-# End a multi-step `cmd` with `echo SENTINEL` + `stdout_match`: /bin/sh (the
-# gate runner's shell) has no `set -e`, so an early branch can exit 0 — the
-# sentinel proves the command reached its end.
-# Draft, then run `architect rehearse session-succession` — before the freeze, while
-# a bad gate still costs nothing.
-# - id: suite-green        # unique slug within the iteration (required)
-#   ac: AC1                # which prose AC this gate backs (required)
-#   cwd: repos/my-repo     # run dir, space-root-relative (optional)
-#   cmd: |-                # block style by default — a plain scalar breaks on `: `
-#     bundle exec rake test && echo SUITE_OK
-#   expect:                # at least one of: exit_code, stdout_match, threshold
-#     exit_code: 0
-#     stdout_match: SUITE_OK
+
+---
+# I101 gate battery — bespoke, 6 gates, era prefix t101 (mktemp-only
+# scratch /tmp/t101*; no repo-local gate residue). Base literals frozen
+# from this session's measurements at repos/tart @ 1497eef (the checkout
+# SITS at that SHA; porcelain empty; tolerated owner residue = the
+# standing Gemfile.lock heal). The lane suite literal is by construction
+# (1611 + 10 when the declared pin file is present; the ownership edit
+# keeps its file at 8 runs). /bin/sh: no set -e — every leg chains its
+# own exit; every gate ends in a sentinel echo + stdout_match; NO case
+# inside $( ); shas diff-checked never re-typed; two-arm gates use
+# "<ID>_OK arm=absent|delivered"; grep literals match the embedded
+# probe's print vocabulary; small run-count greps anchored "^ *N runs, ".
+# NEVER nohup.
+- id: suite
+  ac: AC5, AC6
+  cwd: repos/tart
+  cmd: |-
+    # GREEN at the rehearsal tree (the checkout sits at base: 1611,
+    # pin file absent). Lane tree: ec=0, exactly 1611 + 10 when the
+    # declared pin file is present, 0F/0E/5S. No declared flake
+    # classes — a red is real.
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec rake 2>&1); ec=$?
+    echo "$out" | tail -3
+    [ "$ec" -eq 0 ] || { echo "FAIL suite: rake ec=$ec"; exit 1; }
+    want=1611
+    [ -f test/session_succession_test.rb ] && want=$((want + 10))
+    echo "$out" | grep -q "$want runs, " || { echo "FAIL suite: runs literal drift (want $want)"; exit 1; }
+    echo "$out" | grep -q "0 failures, 0 errors, 5 skips" || { echo "FAIL suite: F/E/S drift"; exit 1; }
+    echo SUITE_OK
+  expect:
+    exit_code: 0
+    stdout_match: SUITE_OK
+- id: pins
+  ac: AC1, AC2, AC3, AC4
+  cwd: repos/tart
+  cmd: |-
+    # Absent arm GREEN at rehearsal (pin file absent at base).
+    # Deliverable arm: the new file standalone — exactly 10 runs,
+    # 0F/0E, 0S (the live leg rides the mock server, hermetic; no
+    # live-keyed legs). The EDITED ownership file is asserted in the
+    # intercom-family gate (its assertion count may grow by the
+    # declared edit; its run count may not).
+    if [ ! -f test/session_succession_test.rb ]; then echo "PINS_OK arm=absent"; exit 0; fi
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest test/session_succession_test.rb 2>&1); ec=$?
+    echo "$out" | tail -3
+    [ "$ec" -eq 0 ] || { echo "FAIL pins: standalone ec=$ec"; exit 1; }
+    echo "$out" | grep -qE "^ *10 runs, " || { echo "FAIL pins: runs literal drift (want 10)"; exit 1; }
+    echo "$out" | grep -q "0 failures, 0 errors, 0 skips" || { echo "FAIL pins: F/E/S drift (want 0F/0E/0S)"; exit 1; }
+    echo "PINS_OK arm=delivered"
+  expect:
+    exit_code: 0
+    stdout_match: PINS_OK
+- id: succession-probe
+  ac: AC1, AC3, AC6
+  cwd: repos/tart
+  cmd: |-
+    # TWO ARM, both RUN the probe end-to-end through the PRODUCTION
+    # Manager seam (a real Manager over MockLLMServer with a mutable
+    # agent callable — the /new replacement shape; real async spawns;
+    # the register-shaped hooks consult for the keep surface). ABSENT
+    # arm (base): the measured collapse — the owner stays the FIRST
+    # id across the swap, the successor's own run is stamped with the
+    # predecessor's id (the poisoned stamp), no succession API, no
+    # keep-work command; in-process visibility of the predecessor's
+    # row still holds through the @runs registry (the collapse's one
+    # virtue — grounded). DELIVERED arm (lane): the owner follows the
+    # swap, the successor stamps its OWN id, the predecessor's stamp
+    # is preserved byte-exact, the owner set widens exactly, the
+    # /leave-work command is registered, and a keep-declared
+    # replacement inherits NOTHING (records pruned, owner set
+    # successor-only).
+    arm=absent
+    [ -f test/session_succession_test.rb ] && arm=delivered
+    cat > /tmp/t101-succession-gate.rb <<'RUBY'
+    require "test_helper"
+    require "support/mock_llm_server"
+    require "tmpdir"
+    require "fileutils"
+    require "json"
+    home = Dir.mktmpdir("t101-gate-home-")
+    cwd = Dir.mktmpdir("t101-gate-cwd-")
+    server = MockLLMServer.new.start
+    manager = nil
+    spawns = []
+    begin
+      recorder_a = Struct.new(:id, :path).new("01aaa111-0000-7000-8000-00000000aaaa", "/x/a.jsonl")
+      recorder_b = Struct.new(:id, :path).new("01bbb222-0000-7000-8000-00000000bbbb", "/x/b.jsonl")
+      loop_a = Struct.new(:recorder).new(recorder_a)
+      loop_b = Struct.new(:recorder).new(recorder_b)
+      current = [loop_a]
+      hooks = Tart::Hooks.new
+      manager = Tart::Subagents::Manager.new(
+        cwd: cwd, home: File.join(home, "subagents"),
+        env: {"PATH" => ENV["PATH"], "HOME" => home, "PI_API_KEY" => "gate-key", "PI_API_BASE" => server.url},
+        identity: "pi", hooks: hooks, agent: -> { current.first }
+      )
+      server.script([{type: :stream, content: "first"}, {type: :stream, content: "second"}])
+      r1 = manager.spawn_run(agent: "worker", task: "predecessor run", async: true, timeout_ms: 0, tool_timeout_ms: 0)
+      spawns << r1[:pgid] if r1[:pgid]
+      stamp1 = JSON.parse(File.read(File.join(r1[:dir], "status.json")))["sessionId"]
+      puts "FIRST_STAMP=#{stamp1}"
+      puts "OWNER_AT_A=#{manager.session_owner_id}"
+      current[0] = loop_b
+      owner_after = manager.session_owner_id
+      puts "OWNER_AFTER_SWAP=#{owner_after}"
+      puts "SWAP_OWNER_FOLLOWS=#{owner_after == recorder_b.id}"
+      r2 = manager.spawn_run(agent: "worker", task: "successor run", async: true, timeout_ms: 0, tool_timeout_ms: 0)
+      spawns << r2[:pgid] if r2[:pgid]
+      stamp2 = JSON.parse(File.read(File.join(r2[:dir], "status.json")))["sessionId"]
+      puts "SECOND_STAMP=#{stamp2}"
+      puts "SUCCESSOR_STAMP_OWN=#{stamp2 == recorder_b.id}"
+      row1 = manager.box_snapshot[:rows].find { |r| r[:id] == r1[:id] }
+      puts "PREDECESSOR_ROW_PRESENT=#{!row1.nil?}"
+      r1_after = JSON.parse(File.read(File.join(r1[:dir], "status.json"))) rescue {}
+      puts "PREDECESSOR_STAMP_PRESERVED=#{r1_after["sessionId"] == recorder_a.id}"
+      if manager.respond_to?(:owner_session_ids)
+        puts "SUCCESSION_API=true"
+        puts "OWNER_SET=#{manager.owner_session_ids.inspect}"
+        puts "INHERITED=#{manager.inherited_session_ids(recorder_b.id).inspect}"
+      else
+        puts "SUCCESSION_API=false"
+      end
+      begin
+        reg_hooks = Tart::Hooks.new
+        Tart::Subagents.register(hooks: reg_hooks, cwd: cwd, home: File.join(home, "subagents2"),
+                                 env: {"PATH" => ENV["PATH"], "HOME" => home},
+                                 identity: "pi", root: File.join(home, ".tart"))
+        names = reg_hooks.registered_commands.map { |c| c[:name] }
+        puts "KEEP_COMMAND=#{names.include?("leave-work") ? "present" : "absent"}"
+        puts "REGISTERED_COMMANDS=#{names.inspect}"
+      rescue StandardError => e
+        puts "KEEP_COMMAND=absent (#{e.class})"
+      end
+      if manager.respond_to?(:keep_session_work)
+        manager.keep_session_work(manager.session_owner_id)
+        recorder_c = Struct.new(:id, :path).new("01ccc333-0000-7000-8000-00000000cccc", "/x/c.jsonl")
+        current[0] = Struct.new(:recorder).new(recorder_c)
+        manager.session_owner_id
+        rows = manager.box_snapshot[:rows]
+        puts "KEEP_INHERITS_NOTHING=#{rows.empty?}"
+        puts "KEEP_OWNER_SET=#{manager.owner_session_ids.inspect}"
+      else
+        puts "KEEP_INHERITS_NOTHING=false"
+      end
+    ensure
+      manager&.shutdown
+      server&.stop
+      spawns.each do |pgid|
+        Process.kill("KILL", -pgid) rescue nil
+      end
+      FileUtils.rm_rf(home)
+      FileUtils.rm_rf(cwd)
+    end
+    RUBY
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest /tmp/t101-succession-gate.rb 2>&1); ec=$?
+    echo "$out" | grep -E "FIRST_STAMP|OWNER_|SWAP_|SECOND_|SUCCESSOR_|PREDECESSOR_|SUCCESSION_|KEEP_|REGISTERED_|GATE_FAIL"
+    [ "$ec" -eq 0 ] || { echo "FAIL succession-probe: probe ec=$ec"; exit 1; }
+    echo "$out" | grep -q "^FIRST_STAMP=01aaa111-0000-7000-8000-00000000aaaa$" || { echo "FAIL succession-probe: the predecessor stamp is not the first recorder id"; exit 1; }
+    echo "$out" | grep -q "^PREDECESSOR_ROW_PRESENT=true$" || { echo "FAIL succession-probe: the predecessor row vanished in-process"; exit 1; }
+    if [ "$arm" = absent ]; then
+      echo "$out" | grep -q "^SWAP_OWNER_FOLLOWS=false$" || { echo "FAIL succession-probe: base no longer collapses the owner (defect shape gone?)"; exit 1; }
+      echo "$out" | grep -q "^SUCCESSOR_STAMP_OWN=false$" || { echo "FAIL succession-probe: base successor stamps its own id"; exit 1; }
+      echo "$out" | grep -q "^SUCCESSION_API=false$" || { echo "FAIL succession-probe: base carries a succession API"; exit 1; }
+      echo "$out" | grep -q "^KEEP_COMMAND=absent$" || { echo "FAIL succession-probe: base registers a keep-work command"; exit 1; }
+    else
+      echo "$out" | grep -q "^SWAP_OWNER_FOLLOWS=true$" || { echo "FAIL succession-probe: the owner did not follow the swap"; exit 1; }
+      echo "$out" | grep -q "^SUCCESSOR_STAMP_OWN=true$" || { echo "FAIL succession-probe: the successor did not stamp its own id"; exit 1; }
+      echo "$out" | grep -q "^PREDECESSOR_STAMP_PRESERVED=true$" || { echo "FAIL succession-probe: the predecessor stamp was rewritten"; exit 1; }
+      echo "$out" | grep -q "^SUCCESSION_API=true$" || { echo "FAIL succession-probe: no succession API at the lane tree"; exit 1; }
+      echo "$out" | grep -q '^OWNER_SET=\["01bbb222-0000-7000-8000-00000000bbbb", "01aaa111-0000-7000-8000-00000000aaaa"\]$' || { echo "FAIL succession-probe: owner set not [B, A]"; exit 1; }
+      echo "$out" | grep -q '^INHERITED=\["01aaa111-0000-7000-8000-00000000aaaa"\]$' || { echo "FAIL succession-probe: inherited chain not [A]"; exit 1; }
+      echo "$out" | grep -q "^KEEP_COMMAND=present$" || { echo "FAIL succession-probe: /leave-work not registered"; exit 1; }
+      echo "$out" | grep -q "^KEEP_INHERITS_NOTHING=true$" || { echo "FAIL succession-probe: a keep-declared replacement still inherits"; exit 1; }
+      echo "$out" | grep -q '^KEEP_OWNER_SET=\["01ccc333-0000-7000-8000-00000000cccc"\]$' || { echo "FAIL succession-probe: keep owner set not successor-only"; exit 1; }
+    fi
+    echo "SUCCESSION_PROBE_OK arm=$arm"
+  expect:
+    exit_code: 0
+    stdout_match: SUCCESSION_PROBE_OK
+- id: intercom-family
+  ac: AC2, AC4, AC5, AC6
+  cwd: repos/tart
+  cmd: |-
+    # The standing families this iteration must NOT edit (the
+    # ownership file's ONE declared pin edit excepted — its RUN count
+    # is held, its assertion count may grow by the declared edit):
+    # standalone green at BOTH trees. Direct-constructed channels +
+    # bare Managers prove the nil default and the scalar owner
+    # contract kept every standing byte.
+    for spec in "subagents_intercom_test.rb 28 269" "subagents_wake_wiring_test.rb 6 147" "subagents_e2e_test.rb 12 246" "subagent_box_test.rb 30 128" "subagents_test.rb 39 323" "subagents_health_test.rb 11 104" "architect_loop_test.rb 26 455" "supervisor_ask_delivery_test.rb 10 64"; do
+      set -- $spec
+      out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest "test/$1" 2>&1); ec=$?
+      echo "$1: $(echo "$out" | grep -E 'runs, ' | tail -1)"
+      [ "$ec" -eq 0 ] || { echo "FAIL intercom-family: $1 ec=$ec"; exit 1; }
+      echo "$out" | grep -qE "^ *$2 runs, $3 assertions, " || { echo "FAIL intercom-family: $1 literal drift (want $2/$3)"; exit 1; }
+      echo "$out" | grep -q "0 failures, 0 errors, 0 skips" || { echo "FAIL intercom-family: $1 F/E/S drift"; exit 1; }
+    done
+    out=$(TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest test/subagents_session_ownership_test.rb 2>&1); ec=$?
+    echo "subagents_session_ownership_test.rb: $(echo "$out" | grep -E 'runs, ' | tail -1)"
+    [ "$ec" -eq 0 ] || { echo "FAIL intercom-family: ownership ec=$ec"; exit 1; }
+    echo "$out" | grep -qE "^ *8 runs, " || { echo "FAIL intercom-family: ownership runs literal drift (want 8 — the declared edit adds assertions, not tests)"; exit 1; }
+    echo "$out" | grep -q "0 failures, 0 errors, 0 skips" || { echo "FAIL intercom-family: ownership F/E/S drift"; exit 1; }
+    echo INTERCOM_FAMILY_OK
+  expect:
+    exit_code: 0
+    stdout_match: INTERCOM_FAMILY_OK
+- id: scope
+  ac: AC5
+  cwd: repos/tart
+  cmd: |-
+    # GREEN at rehearsal (the base-sitting branch carries only the
+    # tolerated owner residue: the standing Gemfile.lock heal). Lane
+    # branch: every porcelain path inside the frozen touch set (the
+    # Gemfile.lock exemption is OFF lane branches; the only
+    # legitimate movement there is the I85/I86 bundler heal class,
+    # itemized in the report). The lane glob is SUFFIX-TOLERANT (the
+    # I96 verdict lesson). case/esac as a STATEMENT only — never
+    # inside $( ).
+    branch=$(git rev-parse --abbrev-ref HEAD)
+    case "$branch" in
+      lane/*session-succession*)
+        allow='^(lib/tart/subagents/manager\.rb|lib/tart/subagents\.rb|lib/tart/subagents/supervisor\.rb|test/session_succession_test\.rb|test/subagents_session_ownership_test\.rb)$' ;;
+      *)
+        allow='^(Gemfile\.lock)$' ;;
+    esac
+    bad=$(git status --porcelain | sed 's/^...//' | grep -vE "$allow" | grep -vE '^t[0-9]' || true)
+    if [ -n "$bad" ]; then echo "FAIL scope: out-of-touch-set paths (branch $branch):"; echo "$bad"; exit 1; fi
+    echo "SCOPE_OK branch=$branch"
+  expect:
+    exit_code: 0
+    stdout_match: SCOPE_OK
+- id: stays-intact
+  ac: AC2, AC5, AC6
+  cwd: repos/tart
+  cmd: |-
+    # GREEN at rehearsal (the checkout tree IS the declared base
+    # 1497eef). The regression freeze at the lane tree: the frozen
+    # sha table byte-exact (I96/I97/I98 surfaces, I100's two outputs,
+    # the session/wake/hooks seams, the render family, commands.rb,
+    # bin/tart, EVERY existing test file this iteration declares
+    # unedited); the production diff confined to the three declared
+    # files; the tracked test diff confined to the one new pin file
+    # + the ONE declared ownership edit.
+    base=1497eef54a51f2241a23e8a77a4144e9d9c6050b
+    for pair in "lib/tart/tools/safe_execute.rb 433cd797c4cc91af5e3d2027870cf81c7587a13a4271697f16d16e4e55b839ec" "lib/tart/schemas/tools.rb 9102b439887a4271bbad96e46fc5173d8af085541ae46a6b4ce88169c314ad47" "lib/tart/agent/chat.rb b251f05da5c18ff704eedbbb6f1eb74ce3c7b7f295865f62a92e99690b06cd09" "lib/tart/agent/session.rb bb2c4b71a097d8bf4d29a80395f9e3787e019044a77fd46d254cb8f6b781b1e0" "lib/tart/agent/loop.rb 54bb06cdcbf6e1a101663529a3879e34640d677e0f9d7cbf6ca30d94df9cecec" "lib/tart/hooks.rb 6fbf8b54f534edfb90634572efdf8f2e564827754a0dbd8b4a798407f3f78553" "lib/tart/tools/subagent.rb a86953ffd69dceb356f39c5270e268d6e25f7eaf8ad68aad9a0bbf5db180670f" "lib/tart/tools/contact_supervisor.rb 0860d6b39e6e7a570809e4bff1e73af6ba78f1af49bc561d1b6b507857f241e3" "lib/tart/render/chat.rb 92b442fd5683a5c489b62fae0bd952f7ec154531afb5da715e24e787faf690d9" "lib/tart/render/subagent_box.rb 146c908261955e9fcd70518dd42c3b0c6265ad58c0e8a78c879395356712238a" "bin/tart daac3560bcd00a01f23e693a36702aeba969e70ff4f0a3dc0cf1f4c45032068d" "lib/tart/commands.rb 6823e692e1362631e19cb1320fa989b0a19964ef274a2f88509097fb969cf123" "test/subagents_intercom_test.rb df7761f9bd631e851f4b185a46615ac27e66e0421e97b3907c13c7276367a3b0" "test/subagent_box_test.rb 43179d906db375695052836f806cbdeb663b762d434f8c2e813080cda8f1c56d" "test/subagents_test.rb 6b1cca79f11f05f7b5df5fd843b8cb82988a4b3b5f277f8388dd4cc4d7c63b62" "test/subagents_health_test.rb 1d8d344a970d99150a1ace3d295ff511afaf398d269543552cce48012a0859ba" "test/subagents_wake_wiring_test.rb c603fda9525efcf969adbd2251b9b54a493136b486e05f824dc262d7cbe337ed" "test/subagents_e2e_test.rb 729b2a91940c456bb283618c266e3f911d2448d6b1c386f2efb8cfc806117130" "test/architect_loop_test.rb e87b512e24796335df8e89db388d156b83394a62ae6d26e56a829904b9aadb0d" "test/supervisor_ask_delivery_test.rb 831feb6a05074e02ef5543e6fc4ce8c9ea3e61770094dd84b9ddc3a301fc028e" "test/safe_execute_binding_test.rb 0db664506a462830ae95a7be8d06a173d98f9c8fcd8a32eb83aee7d8a0f27357" "test/schema_seam_test.rb 9b610fc06e4c36032e51b6241d79f4fa48e86eb402680e5d45b9d8b3575b9383" "test/tool_result_persistence_test.rb 0ea6ec5af4be5a0247650ab86e0168f7cedcd5c11bbf7e6c07c7f692a32ee6f8"; do
+      set -- $pair
+      sha=$(shasum -a 256 "$1" | cut -d" " -f1)
+      [ "$sha" = "$2" ] || { echo "FAIL stays-intact: $1 drifted ($sha)"; exit 1; }
+    done
+    extra=$(git diff --name-only "$base" -- lib bin | grep -vE '^(lib/tart/subagents/supervisor\.rb|lib/tart/subagents/manager\.rb|lib/tart/subagents\.rb)$' || true)
+    [ -z "$extra" ] || { echo "FAIL stays-intact: production diff beyond the three declared files:"; echo "$extra"; exit 1; }
+    tdiff=$(git diff --name-only "$base" -- test | grep -vE '^(test/session_succession_test\.rb|test/subagents_session_ownership_test\.rb)$' || true)
+    [ -z "$tdiff" ] || { echo "FAIL stays-intact: tracked test diff beyond the new pin file + the declared ownership edit:"; echo "$tdiff"; exit 1; }
+    echo STAYS_INTACT_OK
+  expect:
+    exit_code: 0
+    stdout_match: STAYS_INTACT_OK
 ```
 
 ## Builder Prompt
