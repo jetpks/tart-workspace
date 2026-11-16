@@ -214,7 +214,7 @@
       request_payload = JSON.parse(File.read(request_path))
       seen_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       puts "REQUEST_SEEN run=#{run_id}"
-      reply_path = File.join(File.dirname(File.dirname(File.dirname(request_path))),
+      reply_path = File.join(File.dirname(File.dirname(request_path)),
                              "supervisor-replies", "#{request_payload["id"]}.json")
       deadline = seen_at + 4.0
       until reply_delta_ms || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
