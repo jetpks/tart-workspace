@@ -3637,7 +3637,7 @@ project:
     ordinal: 101
     file: architecture/I101-session-succession.md
     freeze_sha: bd88e05ac51f290a651d7fd7c99a245e45c49187
-    verdict: pending
+    verdict: continue
     lanes:
     - name: core
       repo: tart
@@ -3647,6 +3647,13 @@ project:
       - lib/tart/subagents/supervisor.rb
       - test/session_succession_test.rb
       - test/subagents_session_ownership_test.rb
+      base_sha: 1497eef54a51f2241a23e8a77a4144e9d9c6050b
+      worktree: build/I101-session-succession-core/wt
+      integration_branch:
+      harness: pi
+      model: zai/glm-5.3-flash
+      variant: false
+      effort: high
     rehearsal:
       gates_digest: a84cc2f479a1d01368e7442685bdfcc7e24f82f3cbafb93658d847071d55c005
       at: '2026-11-15T18:03:55-07:00'
