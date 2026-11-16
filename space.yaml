@@ -95,7 +95,7 @@ tickets: []
 tags: []
 project:
   status: active
-  current_iteration: supervisor-ask-delivery
+  current_iteration: session-succession
   iterations:
   - name: seam-spike
     ordinal: 1
@@ -3622,9 +3622,9 @@ project:
       - lib/tart/tools/contact_supervisor.rb
       - lib/tart/render/subagent_box.rb
       - test/supervisor_ask_delivery_test.rb
-      base_sha: 8a9d1e192caa37ec6c5f1c5bd3a85d321d530676
-      worktree:
-      integration_branch: project/schema-seam-parity
+      base_sha: 1497eef54a51f2241a23e8a77a4144e9d9c6050b
+      worktree: build/I100-supervisor-ask-delivery-core/wt
+      integration_branch:
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
@@ -3633,4 +3633,10 @@ project:
     rehearsal:
       gates_digest: 83829d14ed88b959b30b8079c1cee7a3d2c71866b1e704018dc6c3b0b744e900
       at: '2026-11-15T15:51:57-07:00'
+  - name: session-succession
+    ordinal: 101
+    file: architecture/I101-session-succession.md
+    freeze_sha:
+    verdict: pending
+    lanes: []
   integration_branch: project/schema-seam-parity
