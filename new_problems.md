@@ -259,3 +259,42 @@ works." Scope = leg 3 (the blocked-parent auto-reply valve) + leg 2
 "supervisor unavailable"). Leg 1 (busy-run delivery into blocking calls) is
 explicitly out; the spec may still deliver asks at natural turn boundaries
 where the loop law already permits it, but no new mid-call machinery.
+
+## Defect 3 (queued 2026-11-16): subagent box labels sync runs "· background"
+
+**Observed (owner live session, 20261110-knowledge-builder, 2026-11-16
+~02:03Z).** A foreground subagent (`subagent` tool call with `async: false`
+— the "launch the primed investing quest driver" worker, session jsonl
+event 490) renders BOTH the status box single-form title `async subagent ·
+background` AND a spinning Working spinner. The spinner is honest (the
+parent loop is blocked inside the sync tool call); the box title is not.
+
+**Root cause.** Two compounding port gaps from I79:
+1. `Manager#box_snapshot` (manager.rb ~:1187) maps over ALL `@runs` — no
+   async filter — so foreground children reach the widget snapshot.
+2. `Render::SubagentBox` hardcodes the title (subagent_box.rb :133 multi
+   header `Async agents · background`, :187-188 single `async subagent ·
+   background`) — it never reads any async fact from the row.
+
+**Oracle (pi-subagents 0.88.1).** The `subagent-async` aboveEditor widget is
+fed solely by `state.asyncJobs` via `SUBAGENT_ASYNC_STARTED_EVENT`, emitted
+ONLY from the async paths (async-execution.js :1546/:2156; the workflow
+detach block subagent-executor.js :5416). A plain `async:false` single
+child never emits it. Foreground runs live in a SEPARATE
+`state.foregroundRuns` map (native-supervisor-channel.js :384) that feeds
+the fleet view (fleet.js :261, fleet-view.js :386-387) — never the
+background widget. In pi this run would show as a tool-call row + spinner,
+never as a background-widget row.
+
+**Fix direction (for the spec).** NOT "filter foreground runs out of the
+box": tart has no fleet view, and I100's foreground attention marks
+deliberately ride box rows (their only render surface). Label the row by
+its fact instead — e.g. a sync run titles `subagent · foreground` (or an
+equivalent honest word), async keeps today's frozen bytes; thread the async
+fact additively through box_snapshot rows (I79 row-fact law: additive,
+nil-tolerant). Check I79's frozen fixtures still hold for async rows
+byte-exact; new pins for the sync-row title. Cosmetic-severity but
+owner-confusing: the box actively misstates the run's nature while the
+parent is blocked on it.
+
+**Evidence:** session jsonl `~/.tart/sessions/--Users-eric-architect-spaces-20261110-knowledge-builder--/2026-11-15T18-04-08-997Z_*.jsonl` event 490 (`"async": false`); tart render subagent_box.rb :133/:187-188; manager.rb box_snapshot; oracle cites above.
