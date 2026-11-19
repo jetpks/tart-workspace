@@ -68,3 +68,22 @@ the playbook too.
   path; not needed while the re-send hook exists.
 - Config key in architect.yaml — routing-only file; threshold is a named
   constant. Tunability is scope creep until wanted.
+
+## Release + rollout tail (same day)
+
+Both PRs merged by owner (pi-extensions #7 → 7f9c347, space-architect #128 →
+21a9d1f). **space-architect 9.9.3 released**: main `2d0d24f` (skill wording +
+ruby 4.0.10 bump: gemspec minimum >= 4.0.10, mise.toml/.ruby-version/Rakefile
++ e2e `mise exec` pins all 4.0.10; local suite 714 runs 0 failures; CI
+ruby-tests/security-audit/mutation all green) → tag `v9.9.3` → release
+workflow published, smoke-tested, GitHub release created.
+
+Machine rollout (per ops-20261115T0352Z-mise-gem-extensions prevention rules):
+global mise now pins `ruby = "4.0.10"` (exact — was floating "4.0", the exact
+failure mode the note warns about) and `gem:space-architect = "9.9.3"`;
+fresh shim install is warning-free. `architect install --force` updated the
+action skill (threshold wording) and reconciled the extension from GitHub
+main — installed copy verified at 7f9c347 with `compactionThreshold` +
+`session_compact` re-send present. Role playbooks unchanged (no playbook
+changes in this release). Note: shells activated before the mise flip still
+see the 9.9.2 bin dir in PATH until restarted — the shim resolves 9.9.3.
