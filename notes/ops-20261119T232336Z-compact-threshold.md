@@ -87,3 +87,13 @@ main — installed copy verified at 7f9c347 with `compactionThreshold` +
 `session_compact` re-send present. Role playbooks unchanged (no playbook
 changes in this release). Note: shells activated before the mise flip still
 see the 9.9.2 bin dir in PATH until restarted — the shim resolves 9.9.3.
+
+## tart ruby 4.0.10 (same day, owner: "push it to main")
+
+tart main `3e3b8a2` (post PR #26 merge `e5c8453`): `.ruby-version` 4.0.9 →
+4.0.10; CI matrix dev leg pinned `4.0.10` exact (was floating `"4.0"`), the
+`3.4` floor leg keeps floating; `required_ruby_version >= 3.4` unchanged
+(tart is the repo the owner's "keep the minimum on the 3.4 branch" ruling
+actually describes — its CI tests the floor). Local parallel suite on
+4.0.10: 1621 runs, 0 failures, 0 errors. CI on main: tests (3.4) ✓,
+tests (4.0.10) ✓. No tag — tart is not released from tags.
