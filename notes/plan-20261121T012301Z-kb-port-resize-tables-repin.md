@@ -1,11 +1,14 @@
 # Plan — kb-port-resize-tables-repin (KB tool fixes upstream, full resize re-wrap, GFM tables, then the pi-1.6.0 pin decision)
 
 Operator plan 2026-11-21 (owner rulings in `/architect-discuss`, same session;
-markdown-scope revisal later the same session). Six
-ENTRYs worked in order; ENTRY 6 is deliberately LAST (owner ruling: the three
-near-term items ship first; the 1.6.0 work is a likely rabbit hole and starts only
-after they land). Repos in scope: **tart** (ENTRYs 1–3), **pi + fast-llm +
-pi-extensions** (ENTRY 6 — measurement/reference until its Phase B decision).
+markdown-scope revisal later the same session; test-philosophy and
+gate-economy rulings also 2026-11-21). Eight
+ENTRYs worked in order; ENTRY 8 is deliberately LAST (owner ruling: the
+near-term queue ships first — including the two test-infrastructure entries
+that pay for every iteration after them; the 1.6.0 work is a likely rabbit
+hole and starts only after they land). Repos in scope: **tart** (ENTRYs 1–7),
+**pi + fast-llm + pi-extensions** (ENTRY 8 — measurement/reference until its
+Phase B decision).
 
 **First tart-driven loop.** The driver runs from the tart harness: spec/judge are
 fresh subagent spawns on the `~/.tart/agents/architect-{spec,judge}.md` playbooks
@@ -25,9 +28,17 @@ around it.
   `WIRE_BODIES_OK` + `SESSION_GOLDEN_OK` pins — exact commands in the latest
   `notes/spec-digest-*.md` (I101's digest is the freshest handoff; carry its
   conventions forward).
-- **Base state.** `repos/tart` sits on `main` @ `3e3b8a2` (== origin/main; ruby
-  4.0.10 pin, post-PR-#26). Provision fast-forward-syncs the new
-  `project/<slug>` from main. **No push, no `gh`, ever** — the owner lands PRs.
+- **Owner law — tests measure the thing (2026-11-21).** Wall-clock
+  synchronization budgets in tests are a defect class, not a technique (the
+  measured surface: 170 `wait_until` walls / 21 files + 173 bare sleeps;
+  ENTRY 2 eliminates them). Gate economy is a first-class concern (ENTRY 3):
+  every frozen gate earns its wall time.
+- **Base state.** `repos/tart` sits on the owner's standing PR branch
+  `project/schema-seam-parity`, reset to the integrated base each iteration
+  (the I98–I102 convention; PRs #24/#26 precedent — integrate squashes the
+  lane onto it; the spec-side custom `project/<slug>` integration branch of
+  rev1–rev4 is obsolete). After I102: base `3e3b8a2` + squash `72e7209` (PR
+  pending owner). **No push, no `gh`, ever** — the owner lands PRs.
 - **The KB fork (ENTRY 1's source).** Reference checkout:
   `/Users/eric/architect/spaces/20261110-knowledge-builder/repos/tart` @
   `1ddf091` on branch `project/knowledge-builder`. Shared fork point with our
@@ -36,7 +47,7 @@ around it.
   graph tool everywhere).
 - **The parity oracle.** `repos/pi` checked out on branch `oracle-v1.1.0` = tag
   v1.1.0 (the standing 2026-10-17 ruling: the rig oracle is the pinned clone;
-  the system pi is never downgraded). ENTRYs 1–5 target this pin. ENTRY 6
+  the system pi is never downgraded). ENTRYs 1–7 target this pin. ENTRY 8
   measures the distance to v1.6.0 (a `git fetch origin` is required first — the
   clone's origin/main predates v1.6.0).
 - **Process carry-ins (binding).** Lane prompts carry the lane name + explicit
@@ -51,17 +62,17 @@ around it.
 - **Post-landing follow-ups (deliberately outside the loop).** (1) The owner
   lands each PR. (2) After ENTRY 1 lands, the KB space's tart fork rebases onto
   the new main (owner-side; keeps graph work building on the shared fixes).
-  (3) After ENTRY 6 Phase B, the BRIEF §8 decision log gets the pin ruling.
+  (3) After ENTRY 8 Phase B, the BRIEF §8 decision log gets the pin ruling.
 - **Markdown scope ledger (owner revisal 2026-11-21, rounds 2+3).** The I68
   frozen exclusion list ("tables, setext headings, autolinks `<…>`, images,
   OSC-8 hyperlinks, latex") is fully consumed: tables + task checkboxes +
-  setext headings + autolinks → ENTRY 3; OSC-8 hyperlinks (incl. the I18
-  tool-path cut) → ENTRY 4; terminal images (kitty family incl. ghostty +
-  iterm2, per pi's own detection matrix) → ENTRY 5; **latex CUT to backlog**
-  (priced again only if the ENTRY 6 triage makes it free). Link titles
-  ACCEPT-AND-IGNORE → ENTRY 3 (owner ruling round 4: parse the titled form,
+  setext headings + autolinks → ENTRY 5; OSC-8 hyperlinks (incl. the I18
+  tool-path cut) → ENTRY 6; terminal images (kitty family incl. ghostty +
+  iterm2, per pi's own detection matrix) → ENTRY 7; **latex CUT to backlog**
+  (priced again only if the ENTRY 8 triage makes it free). Link titles
+  ACCEPT-AND-IGNORE → ENTRY 5 (owner ruling round 4: parse the titled form,
   render the link, never print the title). Terminal-image scroll lifetime:
-  erase/redraw ruled IN (ENTRY 5).
+  erase/redraw ruled IN (ENTRY 7).
   Standing deviations REAFFIRMED by owner: CommonMark delimiter-run predicates
   KEPT (the I72 fast form — already the shipped law, no action); codespans
   line-bound KEPT; streaming-markdown-live-region SKIPPED (owner: the
@@ -109,7 +120,88 @@ reference. Wire/session goldens: the wire-adjacent tools (read/mime/grep/edit)
 are response-body-side — `WIRE_BODIES_OK`/`SESSION_GOLDEN_OK` must stay green
 unchanged.
 
-## ENTRY 2 — iteration `resize-reweave` (repo: tart, 1 lane `core`)
+## ENTRY 2 — iteration `test-determinism` (repo: tart, 1 lane `core`)
+
+**Objective.** Owner law 2026-11-21: tests measure the thing under test;
+synchronization by wall-clock budget is a defect class. Eliminate the
+timing-wall family from the suite. Measured surface today: **170
+`wait_until` calls across 21 files** (a hardcoded 5 s monotonic deadline +
+5 ms poll, `test/test_helper.rb:11-19`) plus **173 bare `sleep`s**. Two live
+flakes prove the cost:
+`LauncherSmokeTest#test_build_surface_threads_the_listing_endpoint`
+(load-sensitive — base-red reproduced 2026-11-21 under concurrent machine
+load: the 5 s budget expires before the condition under test runs its
+course) and the D9-adjudicated `session_succession_test` teardown leak
+(process-global `Subagents.current_manager` never nil'd — 2/5 cold shuffles
+red, seed-deterministic; the owner-routed one-liner lands HERE as a real
+fix, not a gate retry law).
+
+**Grounds to read.** `test/test_helper.rb` (the wait_until wall);
+`rg -n 'wait_until|sleep' test/` census (the spec re-runs it — classify every
+site); the 21 caller files (heavy: TUI/session/subagent suites); the two
+flakes' mechanisms (driver note `notes/driver-20261121T0635Z-*`, the I102
+verdict's D9 record); how the objects under test expose state today
+(`lib/tart/tui.rb` session surface, subagents manager, MockLLMServer) —
+the deterministic-seam shapes come from these.
+
+**Acceptance direction (spec refines into frozen AC).** Every wait_until /
+sleep site classified and dispositioned: (a) synchronization walls hiding an
+observable event → replaced by a deterministic seam (event hook, latch,
+condition variable, or injected clock — additive observability only, each
+lib change enumerated and reversible); (b) genuine timing letters (debounce,
+animation, watchdog windows the test MEANS to time) → declared with
+rationale and made load-tolerant or explicitly flake-guarded; (c) the two
+live flakes get root-cause fixes — a wider budget is NOT a fix under the
+law. Full suite green 0F/0E with skip count unchanged; a load probe
+(suite leg run concurrent with a synthetic load leg) green N/N cold; all
+goldens/wire/session pins byte-held.
+
+**Constraints.** Production code changes are additive observability seams
+only — no behavior change, each listed in the spec; frozen I43/I94/I97
+surfaces byte-intact; no new deps; after this entry the D9 retry law's
+underlying class should no longer occur (the law stays on the books for
+history).
+
+## ENTRY 3 — iteration `gate-velocity` (repo: tart, 1 lane `core`)
+
+**Objective.** Owner ruling 2026-11-21: long gate runs are killing momentum —
+rethink the testing/gate strategy by measurement, not preference. Measured
+today (I102): one iteration ≈ 5–6 full serial suite legs (rehearsal
+absent+delivered, judge absent+delivered, post-integrate) × ~260–290 s ≈
+**22–29 min of serialized suite wall**, on top of pins/defects/wire/session
+arms — before any human latency.
+
+**Grounds to read.** I84 (`architecture/I84-parallel-test-runner.md` — the
+measured base, the 8-way probe with exact per-worker shard counts, the
+minitest worker mechanics, the interference audit) and its landed runner
+(`Rakefile` `tart:parallel`, `test/support/parallel_runner.rb`,
+TART_TEST_JOBS); the I102 gate transcripts under `build/gate/` (arm-by-arm
+wall times, both invocations); the runner's per-gate timeout defaults
+(space-architect gem, `gate_evaluator.rb`); D9's retry economics.
+
+**Acceptance direction (spec refines into frozen AC).** Levers, each
+measured cold before freezing: (a) **promote I84's parallel runner** to a
+first-class gate path — re-audit interference at the current base (1650
+runs; new files since I84) and require serial/parallel result equivalence
+(runs/F/E/S identical) at base and delivered arm; ENTRY 2 is its
+precondition (parallel workers reorder and load exactly what timing walls
+cannot survive); the serial `rake test` literal stays canonical wherever a
+golden pins it; (b) **absent-arm caching**: the absent arm re-runs a
+by-construction-frozen base tree — within a session, if base sha and
+tree are unchanged, reuse the transcript (the spec freezes the
+invalidation law); (c) **single-lane post-integrate re-gate goes
+conditional**: a tree-identity proof (squash of the judged diff onto the
+same base) replaces the re-run unless multi-lane or the tree differs;
+(d) per-arm wall budgets measured and declared. Success: per-iteration
+gate wall **≥ 2× reduction with zero coverage loss** (same tests, same
+adjudication laws, D9 unchanged).
+
+**Constraints.** The pty rig battery (s1–s10 + `WIRE_BODIES_OK` +
+`SESSION_GOLDEN_OK`) untouched; every changed gate literal pre-verified cold
+(I95/I96); goldens byte-held or explicitly re-pinned with the ruling
+recorded; no new deps.
+
+## ENTRY 4 — iteration `resize-reweave` (repo: tart, 1 lane `core`)
 
 **Objective.** Close the owner's live-run complaint: after a window resize,
 transcript content stays at boot width and overflows off the right edge (the
@@ -143,7 +235,7 @@ stay; rebuild on winch only); the already-correct editor/composer seam (I56)
 untouched; scope gates cut from the pre-iteration integrated tip; the s9
 lane-worktree layout artifact judged by canonical-path re-prove.
 
-## ENTRY 3 — iteration `gfm-tables` (repo: tart, 1 lane `core`)
+## ENTRY 5 — iteration `gfm-tables` (repo: tart, 1 lane `core`)
 
 **Objective.** Markdown tables currently render as raw pipe-lines; reading
 them is a poor experience (owner). pi renders GFM tables at our pinned oracle —
@@ -177,12 +269,12 @@ numbers; all other converter output byte-unchanged (goldens). A new rig table sc
 — if added, it baselines exit-1-as-designed per the I18/I20 pattern.
 
 **Constraints.** The 1.1.0 letter ONLY — origin/main's evolved table code
-(delimiter-row regex, CJK tokenizer) belongs to the ENTRY 6 re-diff, not here;
+(delimiter-row regex, CJK tokenizer) belongs to the ENTRY 8 re-diff, not here;
 no new deps; wire/session goldens untouched (display-side only); the
-capability seam is NOT this entry's work (ENTRY 4 owns it — autolinks here are
+capability seam is NOT this entry's work (ENTRY 6 owns it — autolinks here are
 syntax-level, OSC-8 emission there).
 
-## ENTRY 4 — iteration `osc8-hyperlinks` (repo: tart, 1 lane `core`)
+## ENTRY 6 — iteration `osc8-hyperlinks` (repo: tart, 1 lane `core`)
 
 **Objective.** Clickable links (owner ruling 2026-11-21): markdown links and
 tool file paths render as OSC-8 hyperlinks when the terminal supports them,
@@ -216,16 +308,16 @@ degrades to the fallback exactly as pi's probe dictates.
 name; capability-off is the default-safe posture for every frozen golden and
 rig scenario; no per-frame escape churn (static emission at row build). The
 capability seam lands HERE with its hyperlink arm (pi's detection module is
-`terminal-image.ts` — the SAME module owns image-protocol detection); ENTRY 5
+`terminal-image.ts` — the SAME module owns image-protocol detection); ENTRY 7
 extends this seam with the image arms rather than building a second one.
 
-## ENTRY 5 — iteration `terminal-images` (repo: tart, 1 lane `core`)
+## ENTRY 7 — iteration `terminal-images` (repo: tart, 1 lane `core`)
 
 **Objective.** Inline terminal images in tart's transcript (owner ruling
 2026-11-21: kitty/iterm2/ghostty — and pi's own matrix maps ghostty, wezterm,
 and warp onto the kitty protocol, terminal-image.ts:95-113, so the kitty
 family + iterm2 IS the full ask). Ports pi v1.1.0's `terminal-image.ts`
-subsystem onto ENTRY 4's capability seam: image transmission (kitty APC +
+subsystem onto ENTRY 6's capability seam: image transmission (kitty APC +
 iterm2 OSC 1337), placement in tool-result rendering (the read/write image
 previews pi shows the user), and the markdown `isImageLine` passthrough
 (markdown.ts:328/:344 — lines already carrying an image escape sequence ride
@@ -237,7 +329,7 @@ outside this entry's letter unless the spec's grounds prove otherwise.
 lines — detection matrix, ImageProtocol kitty|iterm2|null, transmission,
 Kitty image ID/cursor-movement flags, placement/erase); the coding-agent call
 sites that render images to the user (the spec grounds them — read/write tool
-result rendering); `markdown.ts:328/:344` isImageLine; ENTRY 4's landed
+result rendering); `markdown.ts:328/:344` isImageLine; ENTRY 6's landed
 capability seam; RatatuiRuby `Draw::CellCmd` (escape emission — the OSC-8
 mechanism's sibling); tart's read-tool image handling
 (`lib/tart/tools/read.rb` + `support/mime.rb` — the sniff this entry reuses).
@@ -253,13 +345,13 @@ pi's exact erase/redraw mechanics and freezes them in the AC; alternative
 lifetimes are out); no new deps; transmission is allocation-bounded (no
 base64 of unbounded payloads on the render path).
 
-**Constraints.** Detection extends ENTRY 4's seam (no second matrix);
+**Constraints.** Detection extends ENTRY 6's seam (no second matrix);
 gem-neutrality discipline holds (escape emission in the TUI layer); the
 system's daily-driver terminals are the test surface (kitty + ghostty
 owner-side; iterm2 via CI/probe where feasible); wire/session goldens and
 ENTRY 1's mime sniff untouched.
 
-## ENTRY 6 — iteration `pi-1.6-repin-feasibility` (repos: pi + tart + fast-llm + pi-extensions; 1 lane `core`; SPIKE — investigate-only)
+## ENTRY 8 — iteration `pi-1.6-repin-feasibility` (repos: pi + tart + fast-llm + pi-extensions; 1 lane `core`; SPIKE — investigate-only)
 
 **Objective.** Decide the parity-pin question by measurement, not preference.
 Owner ruling: the mapped-surface fix list below is wanted regardless of the
