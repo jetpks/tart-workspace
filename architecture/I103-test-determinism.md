@@ -2114,15 +2114,123 @@ to base, scope exactly 35 paths, no commits, `git log d566312..` empty.
 
 ## Verdict
 
-<!-- ARCHITECT JUDGMENT, written in a LATER session than the dispatch.
-Write + commit: `architect section test-determinism verdict --from <file>`. -->
+### Judge verdict — I103 `test-determinism` (fresh session; judged cold 2026-11-21T14:0xZ)
 
-- **Disagreement rulings** — each PHASE 0 disagreement: ACCEPT / REJECT / MODIFY + why; cite the
-  BRIEF §section in tension beside file:line.
-- **Acceptance Criteria integrity** — frozen sections unchanged since freeze (`architect verify test-determinism`)?
+**Mechanical post-flight:** `architect verify test-determinism` 4/4 PASS (frozen sections
+untouched / no builder commits / scratch report / in-bounds). Lane worktree
+`build/I103-test-determinism-core/wt` @ base `d566312`: `git log d566312..` EMPTY, porcelain
+= exactly the 35 frozen touch-set paths (scope gate PASS + judge numstat), 1510+/666−.
+Report transcription verified numerically verbatim against the scratch original
+(`build/I103-test-determinism-core/report.md`).
+
+**Cold gate battery** (`architect gate test-determinism core`, judge-run): census FAIL (the
+single pre-adjudicated drift line), seams PASS, suite PASS (**1650 runs / 0F / 0E / exactly
+5 skips, attempt=1, ZERO retry NOTEs** — the composed retry law is dead letter at the
+delivered arm exactly by construction), flakes PASS (REPLAY arm=delivered: **21 runs / 0F /
+0E / 0 skips** at seed 41358), load-probe PASS (arm=delivered, 4 spinners, **18/18 legs
+green**, run counts exact 13/11/272/6/10/28 × seeds 52247/1001/41358), wire-golden FAIL
+(adjudicated below), scope PASS (11-file frozen-neighbor sha table byte-held).
+
+**The two FAILs, both judge-adjudicated, ZERO lane attribution:**
+
+1. **census** — the pre-flagged frozen-gate-authoring defect (the I102 wire-pin precedent
+   class), REPRODUCED FIRST-HAND by the judge: the delivered tree reads C2 = **19 lines /
+   13 files**; the 12 frozen want-map rows match EXACTLY and the single drift line is
+   `10a11 > test/support/render_perf_probe.rb 1`. The spec's own base census row (arch :104,
+   S=1) counts the file (judge re-ran the base C2 probe at `d566312` mechanically: 83/26
+   WITH render_perf_probe 1 — and grep_deadline_test, which the Grounds per-file table also
+   drops), its disposition row (:362) + Boundaries + digest-D8 declare it kept-UNTOUCHED
+   (judge sha-verified byte-identical to base: `f477d5c6…247d`; same for parallel_runner
+   `eb95eccf…`, mcp_echo_server `92c11eab…`). Base-counted + kept-untouched ⇒ the survivor
+   line is structurally MANDATORY in any compliant tree; the hand-made 18-line want-map is
+   **INVALID-as-written** (the digest's own recorded lesson: never add by eye). Per the
+   supervisor's two consistent rulings: NO gate amendment mid-flight; the builder's
+   mechanically-derived corrected 19-line literal (§1.2b, `uniq -c | awk` pipeline) governs —
+   judge-reproduced byte-identically. C1=0, wall strings=0, C3=5-line map exact (all
+   judge-probed). The next freeze corrects the map (18→19 lines, + the Grounds table's
+   grep_deadline row).
+2. **wire-golden** — decomposed by judge controls into two layers, neither lane-attributable:
+   (a) **BODY drift at the lane worktree = the standing canonical-path law** (pre-flagged):
+   the request body's `<cwd>` block embeds the absolute checkout path; the gate-runner
+   remapped the gate's declared `cwd: repos/tart` to the lane worktree. Judge control at
+   **base @ canonical cwd** (`repos/tart` @ `d566312`): **BODY `25b2d9e9…c1ced` reproduced
+   EXACTLY**, NBODY 1, TOOLS `af3bf2d7…49a15` exact. At the LANE worktree itself: TOOLS
+   exact, parameters digest `d4cc39c6…7b30` exact (PARAMS_OK), **SESSION_GOLDEN_OK** —
+   the lane moved no tool/recorder byte. (b) **the rig's own ec=1 is BASE-IDENTICAL at the
+   canonical cwd** (identical class vector `unknown-candidate:6, parity-run-path:2,
+   footer-provider-prefix:2` — incl. the `+[Extensions] herdr-agent-state` MOTD-tier
+   candidates): environmental drift on this machine SINCE the freeze-time rehearsal
+   (rehearsal stamp 12:23Z recorded wire-golden GREEN); the frozen wire literals themselves
+   all hold. NEW FINDING for the space record: the s1 parity leg is currently red at BASE at
+   canonical depth — the MOTD `[Extensions]` tier is env-sensitive (tart renders an extension
+   pi's staged config does not) — owner/space backlog, NOT this lane (this lane touches
+   motd.rb nowhere; the vector is identical at base).
+
+**PHASE 0 rulings (D-1…D-10):**
+
+- **D-1 ACCEPT** — reproduced first-hand (above); the want-map is the defective instrument,
+  the tree is correct; untouched-file byte-proof supersedes a hand-summed map.
+- **D-2 ACCEPT** — SignalGuard's own documented law ("the handler touches no Mutex") makes
+  the frozen "under the EXISTING guard mutex" letter self-contradictory (it HAS none, by
+  design); a trap-context lock is the measured `ThreadError` class; the lock-free producer
+  bump mirrors the class's own `@codes`/Queue#push-from-trap precedent, and waiter-side
+  version re-check + D-4 close the race.
+- **D-3 ACCEPT** — a blocking `CV#wait` inside Async reactor fibers stalls the single-threaded
+  reactor and deadlocks the very producers awaited (the old helper rode async's cooperative
+  `Kernel#sleep`); `cooperative:` is belt-bounded, introduces NO clock lines (C3 survivor
+  map exact at 5 — census purity held).
+- **D-4 ACCEPT** — one final predicate re-check before the belt raise closes lost-broadcast
+  races; only a genuinely never-arriving event raises (the belt stays a wedge guard).
+- **D-5 ACCEPT** — judge grep: `run_ladder`/`hard_exit` have zero external callers (three
+  in-class implicit-receiver sites only); visibility flip is behavior-neutral.
+- **D-6 ACCEPT** — the spec's own watch-item (digest #5) routes un-instrumentable
+  child-only observables to C; the fifo start-handshake preserves the test's silent-stdout
+  data property; itemized as the law requires.
+- **D-7 ACCEPT** — alias/restore wraps pinned inside the test window (ensure-restored), the
+  file's established TOCTOU idiom; no production surface touched.
+- **D-8 ACCEPT** — the rig loads the shared servers without minitest, so `Tart::Test::Gate`
+  is unavailable there; local `RequestGate`/`PostGate` (same mechanics, additive, dependency
+  -free) — judge's own rig run at the worktree drove both apps green through them.
+- **D-9 ACCEPT** — the poller-BOOT broadcast sits inside L2's frozen "poller lifecycle" seat;
+  letter stays A; transparently recorded.
+- **D-10 ACCEPT** — Agent::Loop is outside the frozen seam set by Boundaries; awaiting the
+  request arrival (B) with `assert agent.running?` retained is the honest available subject.
+
+**Frozen OQ rulings:** **OQ1 RATIFIED** (the composed retry law is REQUIRED at the absent
+arm — base carries both classes, the D9 shuffle leaks 2-in-5 cold; "anything else fatal
+immediately" preserved; dead letter at delivered, proven: attempt=1, zero NOTEs).
+**OQ2 RATIFIED** (every delivered survivor line is a declared E/F/G letter per the
+disposition table — judge-verified mechanically; the three out-of-family support files
+byte-identical to base; this ratification formally supersedes the 18-line hand-sum with the
+mechanical 19-line map). **OQ3 RATIFIED** (belt 60/300 via `ConditionVariable#wait`, no
+clock lines in the helper, C3=5; no delivered green ever rode a belt). **OQ4 RATIFIED**
+(exactly six seam files, uniform vocabulary, broadcast-only under existing locks — L6's
+lock-free producer = accepted D-2; judge-counted signal sites 17/8/17/9/8/1 match the
+report's enumeration; reversibility footprint enumerable and real).
+
+**AC table:**
 
 | AC# | Raw result | Brief § | Verdict |
 |-----|------------|---------|---------|
-|     |            |         | PASS/FAIL/INVALID |
+| AC1 | census gate FAIL on exactly `10a11 > test/support/render_perf_probe.rb 1`; judge probes: C1=0, wall strings=0, C3=5-map exact, C2=19 = corrected map reproduced byte-identically | Spec §per-file-contract + AC1 | **PASS** (frozen want-map INVALID-as-written, adjudicated; corrected 19-line literal governs) |
+| AC2 | seams gate PASS arm=delivered; judge diff-read of all six seams: uniform vocabulary, no production waiter (grep), no new threads, no signature change; call sites enumerated 17/8/17/9/8/1 judge-counted; `await`+`Gate` version-loop with D-4 re-check, WEDGE_BELT_S 60/CHILD 300, no `wait_until` substring | AC2 | **PASS** |
+| AC3 | suite gate PASS cold: 1650/0F/0E/5S, attempt=1, no retry NOTEs; membership frozen (no deletions/renames — runs literal exact) | AC3 | **PASS** |
+| AC4 | flakes gate PASS cold: seed-41358 replay 21/0F/0E/0S delivered; F2 one-liner verified in diff (FIRST teardown line); F1 verified in diff (both 5 s walls → `await(server)` B + `await(surface)` A at `merge_listing`; asserted property set unchanged) | AC4 | **PASS** |
+| AC5 | load-probe gate PASS cold: arm=delivered, 4 spinners alive, 18/18 legs green 0F/0E/0S, run counts exact ×3 seeds | AC5 | **PASS** |
+| AC6 | scope gate PASS cold (11 sha table + 35-path confinement, no commits); wire-golden gate FAIL adjudicated: BODY holds EXACT at the declared canonical cwd (judge control at base); TOOLS/params/session-golden exact AT THE LANE WORKTREE; rig ec=1 base-identical (env drift since rehearsal) | AC6 | **PASS** (with the canonical-path law + the base-identical rig-parity finding recorded; zero lane attribution) |
 
-- **Iteration** — KILL / CONTINUE + the single decisive reason (e.g. "diff vs BRIEF §1/§3.3 faithful — CONTINUE").
+**Cosmetic note (no action):** report §1.4's C2 prose line omits `architect_loop 4` from its
+hand-sum — the mechanical surfaces (frozen base probe 83/26; delivered 19/13; §1.2b) all
+agree and govern.
+
+**Iteration — CONTINUE.** Decisive reason: the diff is faithful to the Specification's
+intent — the timing-wall family is machine-provably dead (C1=0, survivors exactly the
+declared letters under the corrected map), the seams are additive/uniform/enumerated/
+reversible, both flakes are root-caused and dead (seed-41358 green; load-probe 18/18 under
+spinners; suite one-attempt green), and both gate FAILs are judge-reproduced instrument/
+environment defects with zero lane attribution. Integration is the driver's per this
+dispatch; teardown with it. Follow-ups for the driver/owner: (1) next freeze corrects the
+census C2 want-map 18→19 + adds the Grounds grep_deadline row; (2) the rig s1 parity leg's
+base-red `[Extensions]` env-sensitivity is owner backlog — restage or pin the MOTD tier
+before the next wire-bearing freeze; (3) ENTRY 3's suite gates may drop BOTH retry classes
+per digest note 5 (verify: C1=0 + flakes replay green — both held here).
