@@ -205,34 +205,222 @@ dead letter.
 
 ## Specification
 
-<!-- WHAT / HOW — the full, self-contained delegation contract.
-Write + commit: `architect section gate-velocity specification --from <file>`. -->
+# I104 specification — gate-velocity
 
-- **Objective** — what to build and why; cite **BRIEF §N** for durable context (e.g. `(BRIEF §3.1)`).
-- **Output format** — raw tables, numbers, commit SHAs, test output paths.
-- **Tool guidance** — exact verification commands for the target repo; the
-  APIs/formats/versions to verify against live dependencies before writing code.
-- **Boundaries** — may-touch / must-not-touch / out-of-scope; no placeholders;
-  no refactors beyond the task. (Frozen stack: cite `BRIEF §2`.)
-- **Lane plan** — 1–4 lanes, each declaring: target repo `repos/<repo>`,
-  file-touch set (overlap-checked), objective, output format, boundaries. The
-  machine-readable declaration lives in the fenced ```lanes block below — the single
-  frozen source of truth `architect freeze` records and `architect provision`
-  materializes.
-- **Effort** — per lane, set at dispatch: `architect dispatch --effort <level>`,
-  translated + clamped to the lane's harness, with one line of why (the
-  escalation keywords `think hard` … `ultrathink` still work in-prompt).
+## Objective
+
+Cut per-iteration gate wall ≥ 2× with zero coverage loss, by measurement: promote
+I84's parallel runner to the first-class suite-measurement path (lever a), freeze
+the absent-arm transcript-cache law (b) and the conditional single-lane
+post-integrate law (c), declare per-arm wall budgets from cold measurement (d),
+and kill the driver-env leak class root-and-branch (e) so every gate leg is green
+from ANY seat — the driver included. Same tests, same adjudication laws, D9
+unchanged (its retry arm is cold-dead at base; dropped on this spec's own
+measurement, per the plan's operational note 1).
+
+## The repo deliverable — the seat scrub (lever e; the ONLY production-tree change)
+
+TWO paths, both test-side, zero `lib/` change:
+
+1. **`test/test_helper.rb`** — the ambient `TART_*` namespace scrub, require-time
+   (load-time), the `Tart::Test` module gains:
+   - `SEAT_SCRUB_EXEMPT = %w[TART_TEST_JOBS TART_E2E_SPACE].freeze` — the harness
+     keys (the runner's jobs override; the e2e live-space gate) survive;
+   - `Tart::Test.scrub_seat_env!` — idempotent class method: snapshot
+     (`SEAT_TART_ENV`, a frozen `{String => String}` of the pre-scrub values)
+     then `ENV.delete` every present key matching `\ATART_/` not in the exempt
+     list; returns the snapshot;
+   - `Tart::Test.restore_seat_env!` — restores the snapshot (the documented
+     restore discipline; the suite never NEEDS it — test processes are
+     disposable — but the pair is the reversible form the pins prove);
+   - ONE call `Tart::Test.scrub_seat_env!` at file scope in test_helper,
+     executed at require time — every test process (serial AND every parallel
+     worker) boots hermetic regardless of seat. Rationale (frozen): minitest
+     subclass `setup`s shadow base-class ones (many suite files define their
+     own without `super`), so a base-class setup hook would silently miss them;
+     require-time covers all.
+   - The staged fixture wins by construction afterward: ambient `TART_PROVIDER`
+     / `TART_MODEL` / `TART_API_BASE` / `TART_SESSION_*` no longer shape
+     in-process boots (`Models.resolve_boot_model`, `Settings.resolve_setting`
+     read the scrubbed ENV). The launcher listing test is green from ANY seat
+     with ZERO edits to it.
+2. **`test/env_hermeticity_test.rb`** (NEW) — class `Tart::EnvHermeticityTest
+   < Tart::Test`, EXACTLY 4 pins (suite membership 1650 → 1654):
+   - `test_scrub_removes_the_ambient_tart_namespace` — set representative keys
+     (`TART_PROVIDER`, `TART_MODEL`, `TART_SESSION_FILE`, `TART_API_BASE`),
+     re-invoke `scrub_seat_env!`, assert all gone;
+   - `test_scrub_preserves_the_harness_keys` — `TART_TEST_JOBS` +
+     `TART_E2E_SPACE` survive a scrub;
+   - `test_scrub_snapshots_and_restores` — the `SEAT_TART_ENV` snapshot +
+     `restore_seat_env!` round-trip;
+   - `test_boot_resolution_uses_the_staged_catalog_under_a_laden_seat` — the
+     mechanism pin: laden keys set, scrub re-invoked, then
+     `Models.resolve_boot_model` over a staged mktmpdir catalog resolves the
+     STAGED default (the Dry::Struct::Error shape at an unscrubbed seat is the
+     recorded base defect).
+
+No CHANGELOG entry (test-only, no user-visible behavior). No new pins beyond
+these 4 (membership growth is exactly +4, declared).
+
+## The gate-economy laws (levers a/b/c/d — spec-side, frozen; the digest carries
+## them to every future spec)
+
+**(a) Parallel-first suite measurement.** Every NEW suite-measurement gate leg
+defaults to the parallel path under the measurement prefix (PATH contract + the
+`TART_*` seat scrub — the seat is never the subject; the laden seat is the
+subject ONLY in a dedicated seat-independence gate). The serial `rake test`
+literal stays canonical wherever a frozen golden pins it, and wherever serial
+class-order is itself the subject. Equivalence is REQUIRED at both arms of any
+suite-bearing gate that adopts the parallel path: runs/F/E/skips identical to
+the serial leg in the same invocation (asserted, not assumed), `COVERAGE_OK
+runs=<enum> enum=<enum>` exact. The interference audit duty: any iteration that
+adds test files or converts waits re-proves the I84 surface table (tmux names,
+fixed ports/sockets, fixed paths, signals/traps, ENV mutation, herdr coupling,
+staged homes, cross-worker load) at its own tree — enumerated in its Builder
+Report; this iteration's own audit is in the Grounds + the Builder Report.
+
+**(b) The absent-arm transcript cache.** An ABSENT-arm leg (a leg running at a
+porcelain-clean tree whose HEAD equals the iteration's frozen base sha — the
+tree is byte-identical by construction) MAY satisfy itself from a cached
+transcript iff EVERY key component matches:
+- base sha (`git rev-parse HEAD`) == the recorded one;
+- tree digest (`git status --porcelain | shasum`) == the recorded one (empty
+  tree ⇒ clean; any dirt — including the standing Gemfile.lock self-heal — is a
+  MISS, the conservative direction);
+- the leg's SALT (a literal frozen in the gate body naming the leg's
+  command-contract, e.g. `t104-par-absent-v1`) == the recorded one. A body edit
+  without a salt bump is a cache defect.
+Store: the full transcript + the exit code + the key components. Surface: every
+use prints `CACHE_HIT salt=… key=…` or `CACHE_MISS salt=… key=…` — reuse is
+never silent and always auditable; the judge may invalidate by deleting the
+cache dir or dirtying the tree. Scope: cache dir defaults to `$PWD/t104cache`
+(repo-cwd-local: same-tree sessions share it — rehearsal ↔ judge base-tree
+re-runs; covered by the standing `^t[0-9]` untracked exemption); the driver MAY
+export `T104_CACHE=<shared dir>` to reuse across trees (judge-at-worktree ←
+rehearsal-at-checkout). DELIVERED arms NEVER cache (the deliverable's own
+evidence is always fresh). Cross-ITERATION reuse is forbidden (fresh base ⇒
+fresh key ⇒ miss by construction). A miss is never a failure — it is a cold run
+that stores.
+
+**(c) Conditional single-lane post-integrate re-gate.** After a single-lane
+integration, the post-integrate battery MAY be replaced by a tree-identity
+proof when ALL hold: (i) exactly one lane; (ii) the integration branch's new
+commit is the lane squash onto the SAME base sha the judge adjudicated
+(`git merge-base --is-ancestor <base> <integrated-tip>`); (iii) a throwaway
+worktree at the base sha with the judged diff applied (`git diff <base>
+<lane-tip> | git apply`) is tree-identical to the integrated tip
+(`git diff --exit-code <throwaway> <integrated-tip>` — empty); (iv) the proof
+transcript + the judge's verdict are recorded in the Verdict. If multi-lane,
+or the tree differs, or any proof leg fails — full cold re-gate (the standing
+path; no judgment calls).
+
+**(d) Per-arm wall budgets.** Every heavy gate declares an explicit `timeout:`
+from cold measurement with margin. The measured table (under load, this
+session, base `29a0e01`): serial full suite 253 s (budget ≤ 450); parallel full
+suite 46.0/45.5/46.2 s (budget ≤ 150); laden parallel at base (the defect
+shape) 89 s; launcher standalone ~8 s; rig s1 under the private tmux server
+~5 s. The ≥ 2× arithmetic (frozen): baseline 5–6 serial legs × 260–290 s =
+22–29 min suite wall per iteration; with (a)+(b)+(c): ONE serial leg per
+battery (the equivalence leg) + parallel legs at ~46 s + absent HITs +
+proof-only post-integrate ⇒ ~253 s + k·46 s (k ≈ 3–5) ≈ **6–8.5 min ≈ 3–4×
+reduction** — the bar is met with margin, and per-battery totals are printed
+by every gate (walls in transcripts).
+
+## The gate battery's own shape (this iteration — the demonstration)
+
+Seven gates, era `t104` (mktemp scratch `/tmp/t104*`; repo-cwd scratch
+`t104cache*` under the standing exemption): `serial-parity` (the equivalence +
+budget proof; its absent arm carries the cache idiom on BOTH legs — the 253 s
+serial leg is the headline cache win), `suite-par` (the parallel suite leg —
+absent arm shares serial-parity's parallel-leg salt ⇒ HIT within a battery),
+`parallel-repeat` (3× determinism), `env-leak` (the seat-independence proof:
+self-laden parallel suite; absent arm RUNS the defect shape and asserts it —
+exactly 1 failure, exactly the launcher listing test, COVERAGE_OK intact;
+delivered arm fully green), `helper-units` (the 4-pin file standalone —
+DELIVERED-ONLY, declared-RED at base by absence), `wire-golden` (the carried
+I103 literals + the `TMUX_TMPDIR` private-server prefix + private-server
+teardown; BODY/NBODY/TOOLS/params-digest/`SESSION_GOLDEN_OK` byte-held from
+any seat), `scope` (the 2-path touch set + the 11-file frozen-neighbor sha
+table). Retry law (binding belt, verbatim class, updated trigger vocabulary —
+the I103 conversion renamed the raise from `work condition never satisfied`
+to `event never arrived`): a red suite-leg attempt is retryable ONLY when
+every failure is exactly
+`Tart::LauncherSmokeTest#test_build_surface_threads_the_listing_endpoint` /
+`event never arrived` — ≤ 4 attempts; anything else fatal immediately. Under
+the measurement prefix the belt cannot fire (4 cold scrubbed runs green at
+base, measured); at delivered the class is dead by the fix — the `env-leak`
+gate's delivered arm is the kill-proof; after this entry the law is dead
+letter (recorded in the Verdict + digest).
+
+## Boundaries
+
+- **May touch:** exactly `test/test_helper.rb`, `test/env_hermeticity_test.rb`.
+- **Must-not-touch:** `lib/tart/**` and `bin/tart` (zero production change —
+  sha-pinned in `scope`: models.rb/settings.rb/identity.rb/herdr.rb/bin), the
+  `Rakefile` + `test/support/parallel_runner.rb` (I84's frozen runner surface,
+  sha-pinned), `test/support/mock_llm_server.rb` (rig-shared, sha-pinned),
+  `test/launcher_smoke_test.rb` + `test/models_listing_test.rb` +
+  `test/session_succession_test.rb` (the defect/family/D9-fix files — the
+  scrub must cure the leak with ZERO edits there; sha-pinned),
+  `gems/tui-split-rig/**` (the rig battery untouched per the plan constraint —
+  the `TMUX_TMPDIR` prefix is gate-body env hygiene, not a rig change), every
+  other test file, `Gemfile`/`Gemfile.lock`/`tart.gemspec` (the standing
+  self-heal adjudicated the I96–I103 way: restore base bytes, never commit).
+- No new deps; no test deletions/renames (membership 1650 → exactly 1654);
+  skips stay exactly 5; builders never commit or stage; PHASE 0 precedes code.
+- **Out of scope:** the pty rig battery's scenarios/goldens (s1–s10), the
+  io-event#240 harness-wake issue (owner-routed, separate), any change to
+  FROZEN gate literals of past iterations (their arch files are read-only).
+
+## Verification tooling (exact, pre-verified this session at base)
+
+- Measurement prefix (every suite-bearing command): `P=$(printf '%s' "$PATH" |
+  tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)` and
+  `U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' |
+  sed 's/^/-u /' | tr '\n' ' ')` then `env $U -u BUNDLE_GEMFILE PATH="$P"
+  TERM=xterm-256color COLORTERM=truecolor bundle exec rake test` (serial) or
+  `… bundle exec rake test:par` (parallel; expect `PARALLEL_OK runs=1650 …
+  skips=5 workers=8` + `COVERAGE_OK runs=1650 enum=1650`, wall ≈ 46 s; serial
+  ≈ 253 s) — cwd a tart checkout. NEVER `-W0`.
+- The laden repro (the defect shape, absent arm): same command WITHOUT `$U`,
+  plus `TART_PROVIDER=zai TART_MODEL=glm-5.3 TART_REASONING_LEVEL=high
+  TART_SESSION_FILE=<scratch>/s.jsonl TART_SESSION_ID=01test-…` — at base:
+  `PARALLEL_FAIL failures=1 errors=0`, the failing worker log carries exactly
+  the launcher listing test + `event never arrived`; at delivered: full green.
+- The D9-dead proof: `… bundle exec ruby -Itest -rrake/rake_test_loader
+  test/session_succession_test.rb test/models_listing_test.rb --seed=41358`
+  → 21 runs / 0F / 0E (measured at base).
+- Wire: `TMUX_TMPDIR=$(mktemp -d /tmp/t104tm.XXXXXX)` prefix on the rig
+  invocation (private server; kill it after), then the carried digest checks
+  (BODY/NBODY/TOOLS above; parameters digest `d4cc39c6…7b30`;
+  `SESSION_GOLDEN_OK`).
+
+## Output format (the Builder Report carries)
+
+1. The scrub diff (test_helper) + the 4 pins, with the API names exactly as
+   frozen above.
+2. The measurement table re-run at the lane tree: serial + 3× parallel walls
+   + literals (runs/F/E/S exact, walls under load labeled), the laden parallel
+   run (green at delivered), the standalone pin file (4 runs / 0F / 0E / 0S).
+3. The interference re-audit table (the I84 surfaces) re-proven at the lane
+   tree — verdict + one evidence line each; a missing surface is a defect.
+4. The cache-law demonstration transcript: one cold MISS → store → HIT →
+   invalidate (dirty tree) → MISS cycle on any cheap leg.
+5. PHASE 0 disagreements + STATUS line.
+
+## Lane plan
+
+ONE lane, `core`, repo **tart**, effort MEDIUM (a ~15-line helper + 4 pins +
+an audit/measurement report; every heavy proof is gate-side and already
+pre-verified cold at base). The lane embeds ONLY this lane's spec section
+(I26); standard guard injection at dispatch.
 
 ```lanes
-# One entry per lane (1–4). The frozen out-of-bounds contract: `architect freeze`
-# writes each into space.yaml (name, repo, touch_set); `architect provision gate-velocity`
-# materializes the worktrees + lane branches. Remove the comment markers to activate.
-# - name: lane-a            # lane name (required)
-#   repo: my-repo           # target repo under repos/ (required)
-#   touch:                  # every file this lane may write, enumerated — no globs (required, non-empty)
-#     - lib/my_repo/foo.rb
-#     - lib/my_repo/bar.rb
-#     - test/my_repo_test.rb
+- name: core
+  repo: tart
+  touch:
+    - test/test_helper.rb
+    - test/env_hermeticity_test.rb
 ```
 
 ## Acceptance Criteria
