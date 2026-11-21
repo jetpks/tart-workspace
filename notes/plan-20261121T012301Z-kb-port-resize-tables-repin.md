@@ -1,11 +1,11 @@
 # Plan — kb-port-resize-tables-repin (KB tool fixes upstream, full resize re-wrap, GFM tables, then the pi-1.6.0 pin decision)
 
 Operator plan 2026-11-21 (owner rulings in `/architect-discuss`, same session;
-markdown-scope revisal later the same session). Five
-ENTRYs worked in order; ENTRY 5 is deliberately LAST (owner ruling: the three
+markdown-scope revisal later the same session). Six
+ENTRYs worked in order; ENTRY 6 is deliberately LAST (owner ruling: the three
 near-term items ship first; the 1.6.0 work is a likely rabbit hole and starts only
 after they land). Repos in scope: **tart** (ENTRYs 1–3), **pi + fast-llm +
-pi-extensions** (ENTRY 5 — measurement/reference until its Phase B decision).
+pi-extensions** (ENTRY 6 — measurement/reference until its Phase B decision).
 
 **First tart-driven loop.** The driver runs from the tart harness: spec/judge are
 fresh subagent spawns on the `~/.tart/agents/architect-{spec,judge}.md` playbooks
@@ -36,7 +36,7 @@ around it.
   graph tool everywhere).
 - **The parity oracle.** `repos/pi` checked out on branch `oracle-v1.1.0` = tag
   v1.1.0 (the standing 2026-10-17 ruling: the rig oracle is the pinned clone;
-  the system pi is never downgraded). ENTRYs 1–4 target this pin. ENTRY 5
+  the system pi is never downgraded). ENTRYs 1–5 target this pin. ENTRY 6
   measures the distance to v1.6.0 (a `git fetch origin` is required first — the
   clone's origin/main predates v1.6.0).
 - **Process carry-ins (binding).** Lane prompts carry the lane name + explicit
@@ -51,15 +51,20 @@ around it.
 - **Post-landing follow-ups (deliberately outside the loop).** (1) The owner
   lands each PR. (2) After ENTRY 1 lands, the KB space's tart fork rebases onto
   the new main (owner-side; keeps graph work building on the shared fixes).
-  (3) After ENTRY 5 Phase B, the BRIEF §8 decision log gets the pin ruling.
-- **Markdown scope ledger (owner revisal 2026-11-21).** The I68 frozen
-  exclusion list ("tables, setext headings, autolinks `<…>`, images, OSC-8
-  hyperlinks, latex") is being consumed: tables + task-list checkboxes →
-  ENTRY 3; OSC-8 hyperlinks (incl. the I18 tool-path cut) → ENTRY 4; **latex
-  CUT to backlog** (owner: nice-to-have, not ported — priced again only if the
-  ENTRY 5 triage makes it free). Setext headings, autolinks, link titles, and
-  markdown images remain unported pending an owner ruling — this plan does
-  not silently absorb them.
+  (3) After ENTRY 6 Phase B, the BRIEF §8 decision log gets the pin ruling.
+- **Markdown scope ledger (owner revisal 2026-11-21, rounds 2+3).** The I68
+  frozen exclusion list ("tables, setext headings, autolinks `<…>`, images,
+  OSC-8 hyperlinks, latex") is fully consumed: tables + task checkboxes +
+  setext headings + autolinks → ENTRY 3; OSC-8 hyperlinks (incl. the I18
+  tool-path cut) → ENTRY 4; terminal images (kitty family incl. ghostty +
+  iterm2, per pi's own detection matrix) → ENTRY 5; **latex CUT to backlog**
+  (priced again only if the ENTRY 6 triage makes it free). Link titles
+  (`[a](url "t")`) PENDING owner ruling (explanation tabled in-session).
+  Standing deviations REAFFIRMED by owner: CommonMark delimiter-run predicates
+  KEPT (the I72 fast form — already the shipped law, no action); codespans
+  line-bound KEPT; streaming-markdown-live-region SKIPPED (owner: the
+  presentation layer makes it low-value); BRIEF §5 width padding stays
+  PARKED (owner: still hates it).
 
 ## ENTRY 1 — iteration `kb-upstream-port` (repo: tart, 1 lane `core`)
 
@@ -140,31 +145,38 @@ lane-worktree layout artifact judged by canonical-path re-prove.
 
 **Objective.** Markdown tables currently render as raw pipe-lines; reading
 them is a poor experience (owner). pi renders GFM tables at our pinned oracle —
-port its letter, plus GFM task-list checkboxes (owner ruling same session).
-Parity-consistent with BRIEF §8's 1.1.0 pin.
+port its letter, plus GFM task-list checkboxes, setext headings, and
+autolinks (owner rulings, same session). Parity-consistent with BRIEF §8's
+1.1.0 pin.
 
 **Grounds to read.** pi v1.1.0 `packages/tui/src/components/markdown.ts` —
 `case "table"` (:560) and `renderTable` (:834+, width-aware cell wrapping,
 alignment) and the task-list marker (`item.task` → `"[x] "`/`"[ ] "` at
-:782-783) — in the `oracle-v1.1.0` checkout (repos/pi, current HEAD). tart's
+:782-783) — in the `oracle-v1.1.0` checkout (repos/pi, current HEAD); the
+marked lexer's setext-heading production and autolink/`url` tokenizer (pi's
+MarkdownTokenizer overrides — the spec grounds exact line cites); tart's
 `lib/tart/render/markdown.rb` (the I06/I68 converter — headings/paragraphs/
-emphasis/code/lists/links; no table case, no checkbox handling),
-`Transcript.markdown_lines` for the wrap interplay, the converter's test
-family.
+emphasis/code/lists/links; no table case, no checkbox handling, ATX-only
+headings, no autolinks), `Transcript.markdown_lines` for the wrap interplay,
+the converter's test family.
 
 **Acceptance direction (spec refines into frozen AC).** The v1.1.0 table
 letter ports into `Render::Markdown` — GFM header/delimiter/alignment
 recognition, width-aware cell wrapping, pi's styling vocabulary mapped through
 the existing `Theme`/`FG` discipline; GFM task-list markers render per pi
-:782-783 (the marker replaces the literal `[ ]`/`[x]` text); flows through
-`markdown_lines` to messages, reasoning, and panels with no per-site work;
-converter tests citing markdown.ts line numbers; all non-table,
-non-checkbox converter output byte-unchanged (goldens). A new rig table scenario is a spec-time decision, not a presumption
+:782-783 (the marker replaces the literal `[ ]`/`[x]` text); setext headings
+(`Title` underlined by `===`/`---`) resolve to their ATX-equivalent heading
+levels; autolinks (`<https://…>`, `<foo@bar.com>`) render as links per the
+marked letter; flows through `markdown_lines` to messages, reasoning, and
+panels with no per-site work; converter tests citing markdown.ts line
+numbers; all other converter output byte-unchanged (goldens). A new rig table scenario is a spec-time decision, not a presumption
 — if added, it baselines exit-1-as-designed per the I18/I20 pattern.
 
 **Constraints.** The 1.1.0 letter ONLY — origin/main's evolved table code
-(delimiter-row regex, CJK tokenizer) belongs to the ENTRY 5 re-diff, not here;
-no new deps; wire/session goldens untouched (display-side only).
+(delimiter-row regex, CJK tokenizer) belongs to the ENTRY 6 re-diff, not here;
+no new deps; wire/session goldens untouched (display-side only); the
+capability seam is NOT this entry's work (ENTRY 4 owns it — autolinks here are
+syntax-level, OSC-8 emission there).
 
 ## ENTRY 4 — iteration `osc8-hyperlinks` (repo: tart, 1 lane `core`)
 
@@ -198,9 +210,52 @@ degrades to the fallback exactly as pi's probe dictates.
 
 **Constraints.** No new deps; the converter file stays free of the gem's
 name; capability-off is the default-safe posture for every frozen golden and
-rig scenario; no per-frame escape churn (static emission at row build).
+rig scenario; no per-frame escape churn (static emission at row build). The
+capability seam lands HERE with its hyperlink arm (pi's detection module is
+`terminal-image.ts` — the SAME module owns image-protocol detection); ENTRY 5
+extends this seam with the image arms rather than building a second one.
 
-## ENTRY 5 — iteration `pi-1.6-repin-feasibility` (repos: pi + tart + fast-llm + pi-extensions; 1 lane `core`; SPIKE — investigate-only)
+## ENTRY 5 — iteration `terminal-images` (repo: tart, 1 lane `core`)
+
+**Objective.** Inline terminal images in tart's transcript (owner ruling
+2026-11-21: kitty/iterm2/ghostty — and pi's own matrix maps ghostty, wezterm,
+and warp onto the kitty protocol, terminal-image.ts:95-113, so the kitty
+family + iterm2 IS the full ask). Ports pi v1.1.0's `terminal-image.ts`
+subsystem onto ENTRY 4's capability seam: image transmission (kitty APC +
+iterm2 OSC 1337), placement in tool-result rendering (the read/write image
+previews pi shows the user), and the markdown `isImageLine` passthrough
+(markdown.ts:328/:344 — lines already carrying an image escape sequence ride
+through, never re-wrapped). NOT URL fetching: pi does not render
+`![alt](url)` markdown images by fetching; markdown image syntax stays
+outside this entry's letter unless the spec's grounds prove otherwise.
+
+**Grounds to read.** pi v1.1.0 `packages/tui/src/terminal-image.ts` (763
+lines — detection matrix, ImageProtocol kitty|iterm2|null, transmission,
+Kitty image ID/cursor-movement flags, placement/erase); the coding-agent call
+sites that render images to the user (the spec grounds them — read/write tool
+result rendering); `markdown.ts:328/:344` isImageLine; ENTRY 4's landed
+capability seam; RatatuiRuby `Draw::CellCmd` (escape emission — the OSC-8
+mechanism's sibling); tart's read-tool image handling
+(`lib/tart/tools/read.rb` + `support/mime.rb` — the sniff this entry reuses).
+
+**Acceptance direction (spec refines into frozen AC).** Capability-gated
+end-to-end: on a kitty-family or iterm2 terminal, a read of a supported
+image renders inline in the tool block; on a null-protocol terminal the
+rendering degrades to today's bytes exactly (goldens unchanged); the
+markdown converter passes image-escape lines through verbatim; image
+lifetime under scrolling is a NAMED DESIGN DECISION in the spec (images do
+not live in the scrollback buffer — pi's erase/redraw posture is the parity
+letter, grounded from source, and whatever is chosen is frozen in the AC);
+no new deps; transmission is allocation-bounded (no base64 of unbounded
+payloads on the render path).
+
+**Constraints.** Detection extends ENTRY 4's seam (no second matrix);
+gem-neutrality discipline holds (escape emission in the TUI layer); the
+system's daily-driver terminals are the test surface (kitty + ghostty
+owner-side; iterm2 via CI/probe where feasible); wire/session goldens and
+ENTRY 1's mime sniff untouched.
+
+## ENTRY 6 — iteration `pi-1.6-repin-feasibility` (repos: pi + tart + fast-llm + pi-extensions; 1 lane `core`; SPIKE — investigate-only)
 
 **Objective.** Decide the parity-pin question by measurement, not preference.
 Owner ruling: the mapped-surface fix list below is wanted regardless of the
