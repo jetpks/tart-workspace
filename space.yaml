@@ -3692,7 +3692,48 @@ project:
   - name: test-determinism
     ordinal: 103
     file: architecture/I103-test-determinism.md
-    freeze_sha:
+    freeze_sha: 673185796f7e6adfb9930b07e0fadc06f10f7f84
     verdict: pending
-    lanes: []
+    lanes:
+    - name: core
+      repo: tart
+      touch_set:
+      - lib/tart/core/loop.rb
+      - lib/tart/render/chat.rb
+      - lib/tart/session_sink.rb
+      - lib/tart/subagents/manager.rb
+      - lib/tart/subagents/supervisor.rb
+      - lib/tart/tui.rb
+      - test/test_helper.rb
+      - test/agent_loop_test.rb
+      - test/architect_loop_test.rb
+      - test/bash_tool_test.rb
+      - test/chat_test.rb
+      - test/herdr_test.rb
+      - test/interrupt_delivery_belt_test.rb
+      - test/kernel_carryin_test.rb
+      - test/launcher_smoke_test.rb
+      - test/loop_test.rb
+      - test/mcp_test.rb
+      - test/models_listing_test.rb
+      - test/render/render_perf_test.rb
+      - test/session_sink_test.rb
+      - test/session_succession_test.rb
+      - test/signal_hygiene_test.rb
+      - test/subagent_box_test.rb
+      - test/subagents_e2e_test.rb
+      - test/subagents_health_test.rb
+      - test/subagents_intercom_test.rb
+      - test/subagents_profiles_test.rb
+      - test/subagents_session_ownership_test.rb
+      - test/subagents_test.rb
+      - test/subagents_wake_wiring_test.rb
+      - test/supervisor_ask_delivery_test.rb
+      - test/tui_test.rb
+      - test/support/mock_ingest_server.rb
+      - test/support/mock_llm_server.rb
+      - test/support/signal_hygiene_harness.rb
+    rehearsal:
+      gates_digest: ffb45f35c61b55415a278c16a14526436112ae64de9fee994002e1547d067e0f
+      at: '2026-11-21T12:23:52-07:00'
   integration_branch: project/schema-seam-parity
