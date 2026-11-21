@@ -95,7 +95,7 @@ tickets: []
 tags: []
 project:
   status: active
-  current_iteration: session-succession
+  current_iteration: kb-upstream-port
   iterations:
   - name: seam-spike
     ordinal: 1
@@ -3658,4 +3658,10 @@ project:
     rehearsal:
       gates_digest: a84cc2f479a1d01368e7442685bdfcc7e24f82f3cbafb93658d847071d55c005
       at: '2026-11-15T18:03:55-07:00'
+  - name: kb-upstream-port
+    ordinal: 102
+    file: architecture/I102-kb-upstream-port.md
+    freeze_sha:
+    verdict: pending
+    lanes: []
   integration_branch: project/schema-seam-parity
