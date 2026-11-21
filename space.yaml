@@ -3693,7 +3693,7 @@ project:
     ordinal: 103
     file: architecture/I103-test-determinism.md
     freeze_sha: 673185796f7e6adfb9930b07e0fadc06f10f7f84
-    verdict: pending
+    verdict: continue
     lanes:
     - name: core
       repo: tart
