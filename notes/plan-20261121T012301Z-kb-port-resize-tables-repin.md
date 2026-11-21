@@ -59,7 +59,9 @@ around it.
   tool-path cut) → ENTRY 4; terminal images (kitty family incl. ghostty +
   iterm2, per pi's own detection matrix) → ENTRY 5; **latex CUT to backlog**
   (priced again only if the ENTRY 6 triage makes it free). Link titles
-  (`[a](url "t")`) PENDING owner ruling (explanation tabled in-session).
+  ACCEPT-AND-IGNORE → ENTRY 3 (owner ruling round 4: parse the titled form,
+  render the link, never print the title). Terminal-image scroll lifetime:
+  erase/redraw ruled IN (ENTRY 5).
   Standing deviations REAFFIRMED by owner: CommonMark delimiter-run predicates
   KEPT (the I72 fast form — already the shipped law, no action); codespans
   line-bound KEPT; streaming-markdown-live-region SKIPPED (owner: the
@@ -145,9 +147,9 @@ lane-worktree layout artifact judged by canonical-path re-prove.
 
 **Objective.** Markdown tables currently render as raw pipe-lines; reading
 them is a poor experience (owner). pi renders GFM tables at our pinned oracle —
-port its letter, plus GFM task-list checkboxes, setext headings, and
-autolinks (owner rulings, same session). Parity-consistent with BRIEF §8's
-1.1.0 pin.
+port its letter, plus GFM task-list checkboxes, setext headings,
+autolinks, and titled-link acceptance (owner rulings, same session).
+Parity-consistent with BRIEF §8's 1.1.0 pin.
 
 **Grounds to read.** pi v1.1.0 `packages/tui/src/components/markdown.ts` —
 `case "table"` (:560) and `renderTable` (:834+, width-aware cell wrapping,
@@ -167,7 +169,9 @@ the existing `Theme`/`FG` discipline; GFM task-list markers render per pi
 :782-783 (the marker replaces the literal `[ ]`/`[x]` text); setext headings
 (`Title` underlined by `===`/`---`) resolve to their ATX-equivalent heading
 levels; autolinks (`<https://…>`, `<foo@bar.com>`) render as links per the
-marked letter; flows through `markdown_lines` to messages, reasoning, and
+marked letter; titled links parse with the title ignored in rendering
+(marked's letter — `[a](url "title")` renders as the styled link, never
+raw syntax); flows through `markdown_lines` to messages, reasoning, and
 panels with no per-site work; converter tests citing markdown.ts line
 numbers; all other converter output byte-unchanged (goldens). A new rig table scenario is a spec-time decision, not a presumption
 — if added, it baselines exit-1-as-designed per the I18/I20 pattern.
@@ -243,11 +247,11 @@ end-to-end: on a kitty-family or iterm2 terminal, a read of a supported
 image renders inline in the tool block; on a null-protocol terminal the
 rendering degrades to today's bytes exactly (goldens unchanged); the
 markdown converter passes image-escape lines through verbatim; image
-lifetime under scrolling is a NAMED DESIGN DECISION in the spec (images do
-not live in the scrollback buffer — pi's erase/redraw posture is the parity
-letter, grounded from source, and whatever is chosen is frozen in the AC);
-no new deps; transmission is allocation-bounded (no base64 of unbounded
-payloads on the render path).
+lifetime under scrolling is OWNER-RULED: **erase/redraw** (owner
+2026-11-21 — images do not live in the scrollback buffer; the spec grounds
+pi's exact erase/redraw mechanics and freezes them in the AC; alternative
+lifetimes are out); no new deps; transmission is allocation-bounded (no
+base64 of unbounded payloads on the render path).
 
 **Constraints.** Detection extends ENTRY 4's seam (no second matrix);
 gem-neutrality discipline holds (escape emission in the TUI layer); the
