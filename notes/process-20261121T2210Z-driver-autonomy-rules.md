@@ -39,3 +39,28 @@ ships upstream — owner's call, their PR.
 **Residual limitation (honest):** with no timer primitive, a fully-idle
 session plus a dropped wake still stalls until any event opens a turn; the
 belt narrows the window, only the upstream fix (or local pin) closes it.
+
+## Mechanism (read from io-event#240 + PR #242, 2026-11-21 — READ ONLY, no posts)
+
+Issue #240 "missing un-park on cross-thread `Task#stop`": thread A stops a
+task in thread B → vm rejects cross-thread `Fiber#raise` (FiberError) →
+async rescues and pushes `Cancel::Later` via
+`IO_Event_Selector_ready_push` → **if B's selector is parked in its syscall
+at that moment, nothing wakes it** → the queued entry sits unconsumed
+indefinitely; any LATER unrelated event unparks the selector and the stop
+finally lands. Owner measured ~1/30 calls, kqueue AND epoll, io-event
+1.22.1/1.22.3, async 2.46.0, Ruby 4.0.x — found IN tart itself.
+
+Fix (PR #242, `jetpks:ej/unpark-cross-thread-task-stop`, OPEN; #241 its
+closed predecessor): after `queue_push` in `IO_Event_Selector_ready_push`,
+`if (backend->blocked) rb_funcall(self, wakeup)` — plus the same in the
+pure-Ruby select.rb selector's `push`. Surgical, no semantic change when
+unblocked.
+
+Symptom mapping (our 2026-11-21 measurement): idle driver session = parked
+selector; child completion = cross-thread stop; the dropped wake = the
+un-consumed `Cancel::Later`; the owner's message = the unrelated event
+that unparked the loop and delivered the completion bundled. The ~1/30
+rate explains why most completions woke autonomous turns (unparked window)
+while the I103 builder's queued. The sweep-on-wake belt covers the window;
+only this fix (or a local pin of the PR branch — owner-routed) closes it.
