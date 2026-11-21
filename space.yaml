@@ -3678,6 +3678,13 @@ project:
       - test/safe_execute_binding_test.rb
       - test/edit_fold_test.rb
       - CHANGELOG.md
+      base_sha: 3e3b8a25c8cafb502b1603ce1310058cfd733b66
+      worktree: build/I102-kb-upstream-port-core/wt
+      integration_branch: project/kb-upstream-port
+      harness: pi
+      model: zai/glm-5.3-flash
+      variant: false
+      effort: high
     rehearsal:
       gates_digest: 559d5d0f02019aa2938547bab23e2f9efec185f2d6d86995bd8fb8739a6a9abe
       at: '2026-11-20T20:11:12-07:00'
