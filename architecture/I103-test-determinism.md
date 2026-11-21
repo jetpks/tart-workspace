@@ -746,7 +746,7 @@ diff confined to the 35-path frozen touch set (builders never commit). Backs:
     # arm: every leg green 0F/0E/0S — the class is dead under load.
     P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
     arm=absent
-    grep -q 'def await' test/test_helper.rb && arm=delivered
+    grep -q 'WEDGE_BELT_S' test/test_helper.rb && arm=delivered
     pids=""
     i=0
     while [ "$i" -lt 4 ]; do
