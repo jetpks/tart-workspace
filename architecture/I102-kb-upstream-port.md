@@ -135,51 +135,382 @@
 
 ## Acceptance Criteria
 
-<!-- PROOF. Write the prose conditions of correctness (AC1, AC2, …) that the
-architect judges against. Calibrate precision to the property (SKILL.md §4): a
-property criterion is bounded from the defect's side only — freeze a floor, not
-an equality; exactness is for criteria whose number is itself the deliverable.
-A presence-grep gate on prose is a tripwire, never the proof — its criterion
-should say which. Runnable checks live in the fenced ```gates block below
-(parsed at freeze time — absent or empty is allowed; malformed fails freeze).
-Pre-freeze check — snapshot: no count/name-set/byte-identity frozen at merely
-today's value; control: every baseline actually run this session; mechanism: no
-*how* where the *what* is the requirement; interface: every CLI surface the
-Specification names (verb, flag spelling, subcommand) executed once before it
-freezes; dry-run:
-`architect rehearse kb-upstream-port` — RED (clean non-zero) discriminates; GREEN
-is a declared regression guard or a gate that measures nothing; BROKEN is
-advisory (a correct RED can look broken — confirm it); EMPTY is no gates or an
-untouched placeholder.
-`architect freeze kb-upstream-port` needs a fresh rehearsal stamp — editing gates
-stales it; `--skip-rehearse REASON` records the skip. The stamp records that you
-looked, never that gates passed. Freeze commits this file and records its SHA as
-freeze_sha. Read-only afterward — any change to Grounds/Specification/Acceptance
-Criteria = automatic iteration FAIL. -->
+**AC1 — zero-byte reads are content, not crashes (read + mime, both halves).** A zero-byte file read through the tool returns `""` (a String — never an `{error:}` envelope, never the beyond-EOF refusal); `Mime.detect_supported_image_mime_type(nil)` answers nil; `detect_from_file` on a zero-byte file answers nil. One-byte and normal files, and every existing image-format sniff (jpeg/gif/webp/bmp), behave byte-identically to base. The pre-existing `png?` buffer-less call stays UNFIXED and loudly recorded in the adapted test (no sniff-semantics change). PROOF: `mime_guard_test.rb` standalone (6 pins) + the `defects` gate's delivered arm (`ZB_READ=empty`, `MIME_ZERO=nil`) with the absent arm reproducing the measured base defect (`ZB_READ=envelope` — the mime NoMethodError through the I94 class+site envelope; `MIME_ZERO=raise`).
 
-> Gate-pass is necessary, not sufficient: the architect also reads the diff against the
-> cited **BRIEF §sections** intent and the §1 cardinal invariant before the verdict.
+**AC2 — the rg deadline watchdog ships as-measured (no wedged calls, teaching refusal).** rg spawns `in: :close, pgroup: true`; the deadline is `DEFAULT_TIMEOUT_SECONDS = 120` overridden per call by `TOOL_TIMEOUT_S` (positive-integer only; absent/non-numeric/non-positive fall back to 120); the escalation is TIME-based TERM → `KILL_GRACE_SECONDS = 2` → liveness probe → KILL, so a TERM-IGNORING target dies too; every wait is bounded (`REAP_BUDGET_SECONDS = 5`: WNOHANG reap then detach; err-drainer join then kill; watchdog retire/join); a timed-out call raises `ToolTimeout` rendered VERBATIM as `{error:}` with the exact teaching bytes (`TOOL_TIMEOUT: grep exceeded 1s and was killed (pattern=… path=… glob=-). Narrow the search: …`); the calling thread always returns well within timeout+10; the process group is gone after; normal greps are byte-identical to base with the watchdog retiring quietly. PROOF: `grep_deadline_test.rb` standalone (7 pins) + the `defects` gate's bounded two-arm wedge probe (absent: the call still blocked at 25 s — `WEDGE_CONFIRMED` shape; delivered: `WEDGE_RETURNED` with the `TOOL_TIMEOUT: grep exceeded 1s` envelope).
 
-**AC1.** ...
+**AC3 — the safe_execute seam additions land with the owner ruling recorded, and every frozen byte holds.** (a) The `ToolTimeout` belt arm renders the raised message verbatim, ordered after the CancelledError re-raise and before the byte-exact ArgumentError arm. (b) The unknown-keyword validation wrapper gains EXACTLY ONE appended teaching line when a scanned key is dash-prefixed (`CLI-style flag; tools take named parameters — e.g. \`ignoreCase\` for case-insensitive search`), and stays hint-free otherwise; no flag key is accepted anywhere. (c) The null-optional compaction runs as `call`'s FIRST argument step — an explicit nil on a DECLARED OPTIONAL property drops before translation/binding/validation (`param: null` ≡ omitted; the owner ruling: fewer failed tool calls) — with `optional_properties` public and schema-derived. THE GOLDEN ENUMERATION (ruled, recorded): NO existing golden pins an explicit-nil refusal through the `SafeExecute#call` seam (measured; the I43 derived contracts are `.maybe`-typed, and the KB battery passes 12/13 at base); the ONE adjacent golden — `test/schemas_test.rb` `test_edit_edits_pins_are_byte_exact_for_empty_not_array_and_nil` (`validate_input("edit", {path: "f", edits: nil})`, a REQUIRED param, DIRECT `validate_input` below the compaction seam) — is enumerated and BYTE-HELD; required-property nils and off-schema keys (nil ones included) keep their refusals byte-exact. PROOF: `null_compaction_test.rb` standalone (13 pins, incl. the off-schema posture rail and `optional_properties`) + the binding file's +1 CLI-hint pin (8 runs) + the `defects` gate arms (`CLI_HINT`, `OPTPROPS`, `LEGACY_EDIT`) + `schemas` standalone 17/142 byte-held.
+
+**AC4 — edit accepts the legacy shape under both spellings and declares its canonical shape.** The wire string-key legacy call (`path` + top-level `oldText`/`newText`) EXECUTES as a one-element `edits[]` equivalent; the symbol-key shape folds identically; all four legacy key spellings are consumed, never forwarded; every recorded folded-path recovery and existing shape keeps its bytes. The DESCRIPTION constant becomes the KB canonical-shape text (508 chars, bytes verbatim) — the ONE wire-visible declaration delta, attributed: the s1 request's message-body digest is BYTE-UNCHANGED (`f65e8e30…a4ff`) and the tools-declaration digest moves EXACTLY `7360fd1e…3707` → `af3bf2d7…49a15` (prototype-verified against the KB text; any other declaration drift reds the gate). The in-suite parameters-only digest `d4cc39c6…7b30` is invariant. PROOF: `edit_fold_test.rb` standalone (15 runs) + the `wire` gate's two arms.
+
+**AC5 — scope, leakage, and the floor.** The production touch set is EXACTLY the five declared lib files; tests add EXACTLY the three new files (6/7/13 pins) plus the two declared edits (+1/+2 runs); `CHANGELOG.md` gains a FRESH `## Unreleased` entry describing the port in upstream voice (zero-byte read fix, grep deadline + `TOOL_TIMEOUT_S`, teaching refusal, CLI-flag hint, null-optional compaction with the ruling, edit legacy-shape + canonical description) with NO graph mention; the leave-list is PROVEN absent: zero `graph`/`sqlite3`/`kb:src` words in lib/test/Gemfile/gemspec/lock beyond the ONE pre-existing `lib/tart/render/edit_block.rb:344` comment ("edit-graph edge"); registry/TOOLS_UNIVERSE/web_fetch/web_search/Gemfile/Gemfile.lock/tart.gemspec and the I43/I94/I97 frozen surfaces byte-intact (18-file sha table); no new runtime deps. The suite floor under the gates' PATH contract: **1621 → 1650 runs / 0F / 0E / exactly 5S** (growth exactly the 29 declared pins), under the DECLARED one-known-retry law (below). PROOF: `scope` + `stays-intact` + `suite`.
+
+**AC6 — the standing battery holds and the gates are two-armed.** The wire battery (rig s1): message-body digest byte-held both arms; the tools-declaration digest per AC4; the session-golden probe prints `SESSION_GOLDEN_OK` with the I47 literals UNEDITED (the recorder is untouched); `e2e_session` 4/75 green standalone under the PATH contract. Every deliverable-dependent gate runs BOTH arms — the absent arm (rehearsal tree, base `3e3b8a2`) RUNS the measured defect shapes (the wedge, the error-envelope zero-byte read, the mime raise, the legacy-shape refusal, the hint-less wrapper, the absent `optional_properties`); the delivered arm (lane tree) asserts every cure. **THE ONE-KNOWN-RETRY LAW (declared, D9):** minitest 6.1.0 shuffles CLASS order per seed, and the base tree carries one measured order-dependent flake OUTSIDE this iteration's touch set — `test/session_succession_test.rb` (the I101 landing) calls `Subagents.register`, whose teardown shuts the manager down but never nils the process-global `Subagents.current_manager` (the `test/subagents_test.rb` teardown's own comment names the failure class); when the shuffle runs that class before `test/models_listing_test.rb`, the leaked dead manager arms the box sweep against `ListingIdleKernel` (no `async`) and EXACTLY its two `in_surface` tests error `NoMethodError: undefined method 'async'` (measured 2 red / 5 cold suite runs at base `3e3b8a2`; deterministic under seed replay — seed 41358 red, 52247/51747 green; the lane tree inherits it untouched). The `suite` gate therefore retries on a fresh shuffle (≤4 attempts total) ONLY when EVERY failure/error in the attempt is EXACTLY that class; ANY other red is fatal immediately with no retry — the exemption cannot mask the deliverable (the touch set touches neither the slot, that test file, nor `models_listing_test.rb`). The one-line tree fix (add the `subagents_test.rb:37` reset idiom to `session_succession_test.rb`'s teardown) is OWNER-ROUTED residual, not absorbed. All 7 gates PASS at the lane tree (`architect gate kb-upstream-port`); the rehearsal stamp records the absent-arm greens at base.
 
 ```gates
-# Each gate backs one prose AC above. Remove the comment markers to activate.
-# `cmd` paths resolve against the REPO TREE; `cwd` is relative to the SPACE
-# ROOT. The judge-time remap is asymmetric: a `cwd` under repos/<repo> is
-# remapped into the lane worktree, one outside it passes through unchanged.
-# End a multi-step `cmd` with `echo SENTINEL` + `stdout_match`: /bin/sh (the
-# gate runner's shell) has no `set -e`, so an early branch can exit 0 — the
-# sentinel proves the command reached its end.
-# Draft, then run `architect rehearse kb-upstream-port` — before the freeze, while
-# a bad gate still costs nothing.
-# - id: suite-green        # unique slug within the iteration (required)
-#   ac: AC1                # which prose AC this gate backs (required)
-#   cwd: repos/my-repo     # run dir, space-root-relative (optional)
-#   cmd: |-                # block style by default — a plain scalar breaks on `: `
-#     bundle exec rake test && echo SUITE_OK
-#   expect:                # at least one of: exit_code, stdout_match, threshold
-#     exit_code: 0
-#     stdout_match: SUITE_OK
+
+---
+# I102 gate battery — bespoke, 7 gates, era prefix t102 (mktemp-only
+# scratch /tmp/t102*; no repo-local gate residue). Base literals frozen
+# from this session's measurements at repos/tart @ 3e3b8a2 (the checkout
+# SITS at that SHA; porcelain empty; the standing Gemfile.lock heal did
+# not fire this session). THE PATH CONTRACT (D8): every suite-bearing
+# leg prunes */mise/shims from PATH — the Nov-19 mise rg shim breaks
+# e2e's hermetic child in shims-first shells (measured); the tree is
+# green under the contract (1621/0F/0E/5S, measured twice). THE
+# ONE-KNOWN-RETRY LAW (D9, AC6): the suite leg retries a fresh shuffle
+# (≤4 attempts) only when EVERY failure/error is exactly the base
+# order-flake class (models_listing 'async' NoMethodError — the I101
+# session_succession teardown leak; NOT this lane's); any other red is
+# fatal immediately. /bin/sh: no set -e — every leg chains its own
+# exit; sentinel echo + stdout_match; NO case inside $( ); shas
+# diff-checked never re-typed; two-arm gates "<ID>_OK arm=absent|
+# delivered"; the deliverable sentinel is 'Canonical shape:' in
+# lib/tart/tools/edit.rb; small run-count greps anchored "^ *N runs, ".
+# NEVER nohup.
+- id: suite
+  ac: AC5, AC6
+  cwd: repos/tart
+  timeout: 1800
+  cmd: |-
+    # GREEN at the rehearsal tree under the PATH contract (base 1621;
+    # the three new pin files absent). Lane tree: ec=0, exactly
+    # 1621 + 29 = 1650 when the declared files are present, 0F/0E/5S,
+    # in ≤4 attempts under the D9 retry law: minitest 6 shuffles CLASS
+    # order per seed and base carries one measured order-dependent
+    # flake outside this lane's touch set — session_succession_test's
+    # teardown never nils the process-global Subagents.current_manager
+    # (the subagents_test teardown comment names the class), so a
+    # shuffle running it before models_listing_test leaks a dead
+    # manager into ListingIdleKernel (no 'async') → exactly its 2
+    # in_surface tests error NoMethodError 'async' (measured 2 red / 5
+    # cold runs at base; seed 41358 red, 52247/51747 green). A red is
+    # retryable ONLY if every failure/error name is a
+    # Tart::ModelsListingTest# test AND the message count matches;
+    # anything else fails immediately — the exemption cannot mask this
+    # lane (the touch set touches neither the slot nor that file).
+    # Attempt wall ~260-290s; 4 attempts + boots ≈ 1200s < the 1800s
+    # gate budget (the runner default 900s is too tight for retries).
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    want=1621
+    [ -f test/grep_deadline_test.rb ] && want=$((want + 29))
+    try=0
+    while :; do
+      try=$((try + 1))
+      out=$(env -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test 2>&1); ec=$?
+      if [ "$ec" -eq 0 ]; then
+        echo "$out" | tail -3
+        echo "$out" | grep -q "$want runs, " || { echo "FAIL suite: runs literal drift (want $want)"; exit 1; }
+        echo "$out" | grep -q "0 failures, 0 errors, 5 skips" || { echo "FAIL suite: F/E/S drift"; exit 1; }
+        echo "SUITE_OK attempt=$try"
+        exit 0
+      fi
+      names=$(printf '%s\n' "$out" | awk '/^ *[0-9]+\) (Error|Failure):$/{getline; print}')
+      cnt=$(printf '%s\n' "$names" | grep -c .)
+      known=$(printf '%s\n' "$names" | grep -c '^Tart::ModelsListingTest#')
+      async=$(printf '%s\n' "$out" | grep -c "undefined method 'async'")
+      if [ "$cnt" -le 0 ] || [ "$cnt" -ne "$known" ] || [ "$async" -lt "$cnt" ]; then
+        echo "FAIL suite: rake ec=$ec (attempt $try) — NOT the adjudicated order class; no retry:"
+        printf '%s\n' "$names"
+        printf '%s\n' "$out" | tail -6
+        exit 1
+      fi
+      [ "$try" -lt 4 ] || { echo "FAIL suite: adjudicated order class persisted 4 attempts"; exit 1; }
+      echo "NOTE suite: attempt $try hit the adjudicated base order-flake (models_listing x$cnt); retrying on a fresh shuffle"
+    done
+  expect:
+    exit_code: 0
+    stdout_match: SUITE_OK
+- id: pins
+  ac: AC1, AC2, AC3, AC4
+  cwd: repos/tart
+  cmd: |-
+    # Absent arm GREEN at rehearsal (the three new files absent at
+    # base; the two edited files hold their base literals 7/75 and
+    # 13/29). Deliverable arm: exact counts, all 0F/0E/0S. The two
+    # edited files' counts are arm-derived from the lib sentinels.
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    run1() { env -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest "$1" 2>&1; }
+    arm=absent
+    grep -q 'Canonical shape:' lib/tart/tools/edit.rb && arm=delivered
+    wb=7; grep -q 'CLI_FLAG_HINT' lib/tart/tools/safe_execute.rb && wb=8
+    out=$(run1 test/safe_execute_binding_test.rb); ec=$?
+    echo "$out" | tail -2
+    [ "$ec" -eq 0 ] || { echo "FAIL pins: binding ec=$ec"; exit 1; }
+    echo "$out" | grep -qE "^ *$wb runs, " || { echo "FAIL pins: binding runs drift (want $wb)"; exit 1; }
+    echo "$out" | grep -q "0 failures, 0 errors, 0 skips" || { echo "FAIL pins: binding F/E/S"; exit 1; }
+    we=13; [ "$arm" = delivered ] && we=15
+    out=$(run1 test/edit_fold_test.rb); ec=$?
+    echo "$out" | tail -2
+    [ "$ec" -eq 0 ] || { echo "FAIL pins: edit_fold ec=$ec"; exit 1; }
+    echo "$out" | grep -qE "^ *$we runs, " || { echo "FAIL pins: edit_fold runs drift (want $we)"; exit 1; }
+    echo "$out" | grep -q "0 failures, 0 errors, 0 skips" || { echo "FAIL pins: edit_fold F/E/S"; exit 1; }
+    if [ "$arm" = absent ]; then echo "PINS_OK arm=absent"; exit 0; fi
+    for spec in "test/mime_guard_test.rb 6" "test/grep_deadline_test.rb 7" "test/null_compaction_test.rb 13"; do
+      set -- $spec
+      out=$(run1 "$1"); ec=$?
+      echo "$out" | tail -2
+      [ "$ec" -eq 0 ] || { echo "FAIL pins: $1 ec=$ec"; exit 1; }
+      echo "$out" | grep -qE "^ *$2 runs, " || { echo "FAIL pins: $1 runs drift (want $2)"; exit 1; }
+      echo "$out" | grep -q "0 failures, 0 errors, 0 skips" || { echo "FAIL pins: $1 F/E/S"; exit 1; }
+    done
+    echo "PINS_OK arm=delivered"
+  expect:
+    exit_code: 0
+    stdout_match: PINS_OK
+- id: defects
+  ac: AC1, AC2, AC3, AC4
+  cwd: repos/tart
+  cmd: |-
+    # Two-arm: the absent arm RUNS the measured defect shapes; the
+    # delivered arm asserts every cure. The wedge child is bounded at
+    # 25 s and self-cleans its fake rg (pkill by mktempdir prefix).
+    S=$(mktemp -d /tmp/t102def.XXXXXX)
+    cat > "$S/probe.rb" <<'RUBY'
+    require "tart"
+    require "tmpdir"
+    require "fileutils"
+    d = Dir.mktmpdir("t102probe-")
+    begin
+      File.write(File.join(d, "zero.log"), "")
+      File.write(File.join(d, "apple.txt"), "one\n")
+      r = Tart::Tools::Read.new(cwd: d).call("path" => "zero.log")
+      puts "ZB_READ=#{r.is_a?(Hash) && r.key?(:error) ? "envelope" : "empty"}"
+      begin
+    m = Tart::Tools::Mime.detect_from_file(File.join(d, "zero.log"))
+    puts "MIME_ZERO=#{m.inspect}"
+      rescue StandardError
+    puts "MIME_ZERO=raise"
+      end
+      File.write(File.join(d, "ledger.json"), %({"phase": {"state": "running"}}\n))
+      e = Tart::Tools::Edit.new(cwd: d).call("path" => "ledger.json",
+    "oldText" => %("state": "running"), "newText" => %("state": "complete"))
+      puts "LEGACY_EDIT=#{e.is_a?(Hash) && e.key?(:error) ? "refusal" : (File.read(File.join(d, "ledger.json")).include?("complete") ? "replaced" : "wrong")}"
+      g = Tart::Tools::Grep.new(cwd: d).call("pattern" => "one", "-i" => "true")
+      puts "CLI_HINT=#{g.is_a?(Hash) && g[:error].to_s.include?("CLI-style flag") ? "present" : "absent"}"
+      puts "OPTPROPS=#{Tart::Tools::Edit.respond_to?(:optional_properties) ? "present" : "absent"}"
+    ensure
+      FileUtils.rm_rf(d)
+    end
+    RUBY
+    cat > "$S/wedge.rb" <<'RUBY'
+    require "tart"
+    require "tmpdir"
+    require "fileutils"
+    d = Dir.mktmpdir("t102wedge-")
+    File.write(File.join(d, "apple.txt"), "one\n")
+    bin = File.join(d, "bin")
+    FileUtils.mkdir_p(bin)
+    fake = File.join(bin, "rg")
+    File.write(fake, "#!/bin/bash\ntrap '' TERM\nsleep 300\n")
+    File.chmod(0o755, fake)
+    ENV["PATH"] = "#{bin}:#{ENV['PATH']}"
+    ENV["TOOL_TIMEOUT_S"] = "1"
+    r = Tart::Tools::Grep.new(cwd: d).execute(pattern: "hello")
+    puts "WEDGE_RETURNED"
+    puts "WEDGE_ENVELOPE=#{r.inspect[0, 120]}"
+    system("pkill", "-f", "#{bin}/rg")
+    FileUtils.rm_rf(d)
+    RUBY
+    arm=absent
+    grep -q 'Canonical shape:' lib/tart/tools/edit.rb && arm=delivered
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    out=$(env -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib "$S/probe.rb" 2>&1); ec=$?
+    [ "$ec" -eq 0 ] || { echo "FAIL defects: probe ec=$ec"; echo "$out"; exit 1; }
+    echo "$out" | grep -E '^(ZB_READ|MIME_ZERO|LEGACY_EDIT|CLI_HINT|OPTPROPS)='
+    # KILL not TERM for the bounded observer: at base a TERM's unwind
+    # re-blocks INSIDE run_rg's own ensure waitpid2 (the defect's other
+    # face) — only KILL bounds the observer deterministically.
+    timeout -s KILL 25 env -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib "$S/wedge.rb" >"$S/wedge.out" 2>&1
+    wec=$?
+    pkill -f 't102wedge-.*/rg' 2>/dev/null || true
+    if [ "$wec" -eq 124 ] || [ "$wec" -eq 137 ]; then
+      [ "$arm" = absent ] || { echo "FAIL defects: wedge persists at the delivered tree (25s)"; exit 1; }
+      echo "WEDGE=blocked-25s (base defect shape confirmed)"
+    else
+      grep -q 'WEDGE_RETURNED' "$S/wedge.out" || { echo "FAIL defects: wedge child ec=$wec without return"; cat "$S/wedge.out"; exit 1; }
+      grep -q 'TOOL_TIMEOUT: grep exceeded 1s' "$S/wedge.out" || { echo "FAIL defects: wedge envelope bytes"; cat "$S/wedge.out"; exit 1; }
+      echo "WEDGE=returned"
+    fi
+    if [ "$arm" = absent ]; then
+      echo "$out" | grep -q '^ZB_READ=envelope$' || { echo "FAIL defects: absent ZB_READ"; exit 1; }
+      echo "$out" | grep -q '^MIME_ZERO=raise$' || { echo "FAIL defects: absent MIME_ZERO"; exit 1; }
+      echo "$out" | grep -q '^LEGACY_EDIT=refusal$' || { echo "FAIL defects: absent LEGACY_EDIT"; exit 1; }
+      echo "$out" | grep -q '^CLI_HINT=absent$' || { echo "FAIL defects: absent CLI_HINT"; exit 1; }
+      echo "$out" | grep -q '^OPTPROPS=absent$' || { echo "FAIL defects: absent OPTPROPS"; exit 1; }
+      echo "DEFECTS_OK arm=absent"
+    else
+      echo "$out" | grep -q '^ZB_READ=empty$' || { echo "FAIL defects: ZB_READ"; exit 1; }
+      echo "$out" | grep -q '^MIME_ZERO=nil$' || { echo "FAIL defects: MIME_ZERO"; exit 1; }
+      echo "$out" | grep -q '^LEGACY_EDIT=replaced$' || { echo "FAIL defects: LEGACY_EDIT"; exit 1; }
+      echo "$out" | grep -q '^CLI_HINT=present$' || { echo "FAIL defects: CLI_HINT"; exit 1; }
+      echo "$out" | grep -q '^OPTPROPS=present$' || { echo "FAIL defects: OPTPROPS"; exit 1; }
+      echo "DEFECTS_OK arm=delivered"
+    fi
+    rm -rf "$S"
+  expect:
+    exit_code: 0
+    stdout_match: DEFECTS_OK
+- id: wire
+  ac: AC4, AC6
+  cwd: repos/tart
+  cmd: |-
+    # The rig s1 wire battery, two arms. BODY0 (message bytes,
+    # sandbox-substituted) byte-held BOTH arms; TOOLS (the request's
+    # declared tools array, descriptions included) = the base literal
+    # at the absent arm and the ruled post-port literal at the
+    # delivered arm (the canonical-shape DESCRIPTION delta and
+    # nothing else); the parameters-only digest invariant both arms.
+    arm=absent
+    grep -q 'Canonical shape:' lib/tart/tools/edit.rb && arm=delivered
+    rm -rf tmp/i102-wire
+    env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor gems/tui-split-rig/bin/tui-split-rig run gems/tui-split-rig/scenarios/s1_text_turn.yml --out tmp/i102-wire >/dev/null 2>&1
+    ec=$?
+    [ "$ec" -eq 0 ] || { echo "FAIL wire: rig ec=$ec"; exit 1; }
+    dig=$(env -u BUNDLE_GEMFILE ruby -rjson -rdigest -e '
+    lines = File.readlines("tmp/i102-wire/run-1/tart-requests.jsonl")
+    b = lines.map { |l| Digest::SHA256.hexdigest(JSON.generate(JSON.parse(l)).gsub("tmp/i102-wire/run-1/sandbox", "<SBX>")) }
+    t = Digest::SHA256.hexdigest(JSON.generate(JSON.parse(lines[0])["body"]["tools"]))
+    puts "BODY=#{b[0]}"
+    puts "NBODY=#{b.size}"
+    puts "TOOLS=#{t}"')
+    echo "$dig"
+    decl=$(env -u BUNDLE_GEMFILE ruby -Ilib -e 'require "tart"; require "digest"; require "json"; m = {"read"=>Tart::Tools::Read,"edit"=>Tart::Tools::Edit,"write"=>Tart::Tools::Write,"bash"=>Tart::Tools::Bash,"find"=>Tart::Tools::Find,"grep"=>Tart::Tools::Grep,"ls"=>Tart::Tools::Ls,"web_search"=>Tart::Tools::WebSearch,"web_fetch"=>Tart::Tools::WebFetch,"memory"=>Tart::Tools::Memory,"subagent"=>Tart::Tools::Subagent,"contact_supervisor"=>Tart::Tools::ContactSupervisor,"architect_loop"=>Tart::Tools::ArchitectLoop,"architect_compact"=>Tart::Tools::ArchitectCompact}; puts Digest::SHA256.hexdigest(m.keys.sort.map { |n| "#{n}:#{JSON.generate(m[n].parameters)}" }.join("\n"))')
+    [ "$decl" = "d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30" ] || { echo "FAIL wire: parameters digest moved ($decl)"; exit 1; }
+    echo "$dig" | grep -q 'NBODY=1$' || { echo "FAIL wire: request count"; exit 1; }
+    echo "$dig" | grep -q 'BODY=f65e8e305475904ba89802a7dbcd493cfa5bdb32c0b5e252898cacb0083ea4ff$' || { echo "FAIL wire: message-body bytes moved"; exit 1; }
+    if [ "$arm" = absent ]; then
+      echo "$dig" | grep -q 'TOOLS=7360fd1ec6419b5f9966c3067588314cdd0d29231a78346443a0002923c23707$' || { echo "FAIL wire: absent-arm TOOLS literal"; exit 1; }
+      echo "WIRE_OK arm=absent"
+    else
+      echo "$dig" | grep -q 'TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15$' || { echo "FAIL wire: delivered-arm TOOLS literal (the ruled DESCRIPTION delta only)"; exit 1; }
+      echo "WIRE_OK arm=delivered"
+    fi
+    rm -rf tmp/i102-wire
+  expect:
+    exit_code: 0
+    stdout_match: WIRE_OK
+- id: session-golden
+  ac: AC6
+  cwd: repos/tart
+  cmd: |-
+    # The I47 recorder-format probe, verbatim literals, single-arm
+    # tripwire (green at base AND at the lane tree — the port touches
+    # no recorder path).
+    S=$(mktemp -d /tmp/t102sg.XXXXXX)
+    cat > "$S/sg.rb" <<'RUBY'
+    require "tart"
+    require "tmpdir"
+    require "json"
+    require "digest"
+    FakeMsg = Struct.new(:role, :attrs) do def to_h = attrs end
+    VOLATILE = %w[id parentId timestamp parentSession cwd firstKeptEntryId].freeze
+    normalize = lambda do |obj|
+      case obj
+      when Hash then obj.each_with_object({}) { |(k, v), h| h[k] = VOLATILE.include?(k) && !v.nil? ? "<#{k}>" : normalize.call(v) }
+      when Array then obj.map { |v| normalize.call(v) }
+      else obj
+      end
+    end
+    digest_lines = lambda { |path| Digest::SHA256.hexdigest(File.readlines(path).map { |l| JSON.generate(normalize.call(JSON.parse(l))) }.join("\n")) }
+    out = {}
+    Dir.mktmpdir do |dir|
+      root = File.join(dir, "agent")
+      plain = Tart::Agent::Session::Recorder.new(cwd: dir, root: root)
+      plain.append_message(FakeMsg.new(:user, {role: "user", content: "list the files"}))
+      plain.append_message(FakeMsg.new(:assistant, {role: "assistant", content: nil, tool_calls: [{id: "call_1", name: "ls", arguments: {path: "."}}]}))
+      plain.append_message(FakeMsg.new(:tool, {role: "tool", tool_call_id: "call_1", content: "fixture.txt"}))
+      plain.append_message(FakeMsg.new(:assistant, {role: "assistant", content: "the listing is above"}))
+      rec = Tart::Agent::Session::Recorder.new(cwd: dir, root: root)
+      rec.append_message(FakeMsg.new(:user, {role: "user", content: "list the files"}))
+      rec.append_message(FakeMsg.new(:assistant, {role: "assistant", content: nil, tool_calls: [{id: "call_1", name: "ls", arguments: {path: "."}}]}))
+      rec.append_message(FakeMsg.new(:tool, {role: "tool", tool_call_id: "call_1", content: "fixture.txt"}))
+      rec.append_message(FakeMsg.new(:assistant, {role: "assistant", content: "the listing is above"}))
+      rec.append_bash_execution(Tart::Agent::Session.bash_execution_message(command: "echo hi", output: "hi", exit_code: 0, cancelled: false, truncated: false, full_output_path: nil))
+      rec.append_compaction(summary: "Earlier turns summarized.", first_kept_entry_id: nil, tokens_before: 15, details: "auto")
+      forked = Tart::Agent::Session::Recorder.new(cwd: dir, root: root, parent_session: rec.path)
+      forked.append_message(FakeMsg.new(:user, {role: "user", content: "after the fork"}))
+      out[:plain] = digest_lines.call(plain.path)
+      out[:plain_context] = Digest::SHA256.hexdigest(JSON.generate(Tart::Agent::Session.context_messages(plain.path)))
+      out[:plain_roles] = Tart::Agent::Session.context_messages(plain.path).map { |m| m[:role] }.inspect
+      out[:primary] = digest_lines.call(rec.path)
+      out[:forked] = digest_lines.call(forked.path)
+      out[:context] = Digest::SHA256.hexdigest(JSON.generate(Tart::Agent::Session.context_messages(rec.path)))
+      out[:fork_roles] = Tart::Agent::Session.context_messages(forked.path).map { |m| m[:role] }.inspect
+    end
+    want = {plain: "928183de7736e9ad59237d6eb4bf7eb0215f8933ac1e1c2c4d8cb0e61ca38728", plain_context: "d3c1574f049f9688309656a21d42100e32b0203025f77f8afbed70819cb228ee", plain_roles: "[:user, :assistant, :tool, :assistant]", primary: "cb29e42e1ba9ecc29e28ce3d833e68fbd8f17ddfa2700b02b1b6bd98b24baa29", forked: "3a5f6d606f5952fd2e0e25bf085d442c386d18bb0d60a4bdd7c43b04b203ae8d", context: "f75f99b4516b3e69f41d847bb5266d7cac897e3fd320190f588d83e26497a029", fork_roles: "[:user, :user]"}
+    bad = want.keys.select { |k| out[k] != want[k] }
+    abort "session bytes moved: #{bad.inspect}" unless bad.empty?
+    puts "SESSION_GOLDEN_OK"
+    RUBY
+    out=$(env -u BUNDLE_GEMFILE bundle exec ruby -Ilib "$S/sg.rb" 2>&1); ec=$?
+    echo "$out" | tail -1
+    rm -rf "$S"
+    [ "$ec" -eq 0 ] || { echo "FAIL session-golden: ec=$ec"; exit 1; }
+    echo "$out" | grep -q SESSION_GOLDEN_OK || { echo "FAIL session-golden: sentinel"; exit 1; }
+    echo SESSION_GOLDEN_GATE_OK
+  expect:
+    exit_code: 0
+    stdout_match: SESSION_GOLDEN_GATE_OK
+- id: stays-intact
+  ac: AC3, AC5
+  cwd: repos/tart
+  cmd: |-
+    # GREEN at rehearsal (the checkout tree IS the declared base
+    # 3e3b8a2). The regression freeze at the lane tree: the frozen
+    # sha table byte-exact (the leave-list, the I43/I94/I97 frozen
+    # surfaces, every existing test file this iteration declares
+    # unedited); the production diff confined to the five declared
+    # lib files; the tracked test diff confined to the three new
+    # files + the two declared edits; the leakage greps; the
+    # CHANGELOG entry.
+    base=3e3b8a25c8cafb502b1603ce1310058cfd733b66
+    for pair in "lib/tart/tools/registry.rb 68e8f4fcd1f593f81cd560f90a93aa937fc20dd5c49684a67f94c17a84a191f8" "lib/tart/schemas/subagents.rb 1427735884a234ae15d7b100ef96412cc372c936f72e08af068dc2654199cdb7" "lib/tart/tools/web_fetch.rb 594fa96e899c4723399780d96e1f9b8ae323ee8a41fc8ddb7531276e88094ce5" "lib/tart/tools/web_search.rb 617e2f31e01c4f9f310b2c94afbbc8b2a39c0b89a57be13966c464bdcb21f6c4" "Gemfile edc2e9484e7d769cc109d78d0ebc8e9923c335152c2fe40fc8085c49bd89d86d" "Gemfile.lock 00c1bae4b0ff1eb75bb48c26e9a4f9400f42e7960a43a7a6aabbdbc650e00bfd" "tart.gemspec d6e1dc9218497f9eb5891d4ae73e234e44b02f6bfd1c7c0825d76711bf8f6bd7" "lib/tart/schemas/tools.rb 9102b439887a4271bbad96e46fc5173d8af085541ae46a6b4ce88169c314ad47" "lib/tart/agent/chat.rb b251f05da5c18ff704eedbbb6f1eb74ce3c7b7f295865f62a92e99690b06cd09" "lib/tart/agent/loop.rb 54bb06cdcbf6e1a101663529a3879e34640d677e0f9d7cbf6ca30d94df9cecec" "lib/tart/agent/session.rb bb2c4b71a097d8bf4d29a80395f9e3787e019044a77fd46d254cb8f6b781b1e0" "test/schemas_test.rb 01ef5ff0897c6034e401ed96db9645b6ebc0d4768c8c9596d589f456b7848542" "test/golden_parity_test.rb b403e14125cb263e6d325c8588783cf18defbc18172078cf0083598c5672a41a" "test/tools_test.rb d2bcfe9b3267d0e267c8427c1ad0a7a5ab01441713433cffe4df539234af15bc" "test/e2e_session_test.rb b5b5035a0e8c6f4bbd8756b136dbc3ea20bb272fb9d281d679ed2a0a47a8174c" "test/web_search_tool_test.rb 38ec4000d4effd3935918e8eb3d464975c8d1739ce23cec1c060989fae6c443c" "test/web_fetch_tool_test.rb 89cd396a8b893a5c0bf04c74180a9444ce7434192f0223389e7571d6d59b90bc" "test/bash_tool_test.rb b69285d036925c6f66383bf38242894e610ade170af8af9d2d31adca4770e549"; do
+      set -- $pair
+      sha=$(shasum -a 256 "$1" | cut -d" " -f1)
+      [ "$sha" = "$2" ] || { echo "FAIL stays-intact: $1 drifted ($sha)"; exit 1; }
+    done
+    extra=$(git diff --name-only "$base" -- lib bin | grep -vE '^(lib/tart/tools/read\.rb|lib/tart/tools/support/mime\.rb|lib/tart/tools/grep\.rb|lib/tart/tools/safe_execute\.rb|lib/tart/tools/edit\.rb)$' || true)
+    [ -z "$extra" ] || { echo "FAIL stays-intact: production diff beyond the five declared files:"; echo "$extra"; exit 1; }
+    extra=$(git diff --name-only "$base" -- test | grep -vE '^(test/mime_guard_test\.rb|test/grep_deadline_test\.rb|test/null_compaction_test\.rb|test/safe_execute_binding_test\.rb|test/edit_fold_test\.rb)$' || true)
+    [ -z "$extra" ] || { echo "FAIL stays-intact: test diff beyond the five declared files:"; echo "$extra"; exit 1; }
+    leak=$(grep -rnw graph lib test Gemfile Gemfile.lock tart.gemspec CHANGELOG.md 2>/dev/null | grep -v 'lib/tart/render/edit_block.rb:344' || true)
+    [ -z "$leak" ] || { echo "FAIL stays-intact: graph leakage:"; echo "$leak"; exit 1; }
+    grep -rnq sqlite3 lib test Gemfile Gemfile.lock tart.gemspec 2>/dev/null && { echo "FAIL stays-intact: sqlite3 leakage"; exit 1; }
+    grep -rn "kb:src" lib test Gemfile Gemfile.lock tart.gemspec CHANGELOG.md 2>/dev/null && { echo "FAIL stays-intact: kb:src leakage"; exit 1; }
+    if grep -q 'Canonical shape:' lib/tart/tools/edit.rb; then
+      head -3 CHANGELOG.md | grep -q '^## Unreleased$' || { echo "FAIL stays-intact: no fresh Unreleased section"; exit 1; }
+      grep -q 'TOOL_TIMEOUT_S' CHANGELOG.md || { echo "FAIL stays-intact: Unreleased does not describe the port"; exit 1; }
+      grep -qnw graph CHANGELOG.md && { echo "FAIL stays-intact: graph mention in CHANGELOG"; exit 1; }
+    fi
+    echo STAYS_INTACT_OK
+  expect:
+    exit_code: 0
+    stdout_match: STAYS_INTACT_OK
+- id: scope
+  ac: AC5
+  cwd: repos/tart
+  cmd: |-
+    # GREEN at rehearsal (the base-sitting branch carries only the
+    # tolerated owner residue: the standing Gemfile.lock heal class).
+    # Lane branch: every porcelain path inside the frozen touch set
+    # (the Gemfile.lock exemption is OFF lane branches except the
+    # itemized I85/I86 bundler heal class). The lane glob is
+    # SUFFIX-TOLERANT (the I96 verdict lesson). case/esac as a
+    # STATEMENT only — never inside $( ).
+    branch=$(git rev-parse --abbrev-ref HEAD)
+    case "$branch" in
+      lane/*kb-upstream-port*)
+        allow='^(lib/tart/tools/read\.rb|lib/tart/tools/support/mime\.rb|lib/tart/tools/grep\.rb|lib/tart/tools/safe_execute\.rb|lib/tart/tools/edit\.rb|test/mime_guard_test\.rb|test/grep_deadline_test\.rb|test/null_compaction_test\.rb|test/safe_execute_binding_test\.rb|test/edit_fold_test\.rb|CHANGELOG\.md)$' ;;
+      *)
+        allow='^(Gemfile\.lock)$' ;;
+    esac
+    bad=$(git status --porcelain | sed 's/^...//' | grep -vE "$allow" | grep -vE '^t[0-9]' || true)
+    if [ -n "$bad" ]; then echo "FAIL scope: out-of-touch-set paths (branch $branch):"; echo "$bad"; exit 1; fi
+    echo "SCOPE_OK branch=$branch"
+  expect:
+    exit_code: 0
+    stdout_match: SCOPE_OK
 ```
 
 ## Builder Prompt
