@@ -3747,7 +3747,15 @@ project:
   - name: gate-velocity
     ordinal: 104
     file: architecture/I104-gate-velocity.md
-    freeze_sha:
+    freeze_sha: b50ca83aaa3cde363810e28c35404ff6c5b29999
     verdict: pending
-    lanes: []
+    lanes:
+    - name: core
+      repo: tart
+      touch_set:
+      - test/test_helper.rb
+      - test/env_hermeticity_test.rb
+    rehearsal:
+      gates_digest: 8aa79cdd23e03aadefa81ac1d66aea5a554ece9e8af5da92e9c3a1c5b811917c
+      at: '2026-11-21T15:54:13-07:00'
   integration_branch: project/schema-seam-parity
