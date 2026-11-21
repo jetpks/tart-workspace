@@ -3748,13 +3748,20 @@ project:
     ordinal: 104
     file: architecture/I104-gate-velocity.md
     freeze_sha: b50ca83aaa3cde363810e28c35404ff6c5b29999
-    verdict: pending
+    verdict: continue
     lanes:
     - name: core
       repo: tart
       touch_set:
       - test/test_helper.rb
       - test/env_hermeticity_test.rb
+      base_sha: 29a0e01898fe2151ea44f7d7b98b5228e7761b0d
+      worktree: build/I104-gate-velocity-core/wt
+      integration_branch:
+      harness: pi
+      model: zai/glm-5.3-flash
+      variant: false
+      effort: high
     rehearsal:
       gates_digest: 8aa79cdd23e03aadefa81ac1d66aea5a554ece9e8af5da92e9c3a1c5b811917c
       at: '2026-11-21T15:54:13-07:00'
