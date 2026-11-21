@@ -3662,7 +3662,7 @@ project:
     ordinal: 102
     file: architecture/I102-kb-upstream-port.md
     freeze_sha: 140c6d767f02fb5eb63f96c0aca9e53b2727d202
-    verdict: pending
+    verdict: continue
     lanes:
     - name: core
       repo: tart
