@@ -3734,7 +3734,7 @@ project:
       - test/support/mock_llm_server.rb
       - test/support/signal_hygiene_harness.rb
       base_sha: d566312baf90be841e579785f0ed228f98d92518
-      worktree: build/I103-test-determinism-core/wt
+      worktree:
       integration_branch: project/schema-seam-parity
       harness: pi
       model: zai/glm-5.3-flash
