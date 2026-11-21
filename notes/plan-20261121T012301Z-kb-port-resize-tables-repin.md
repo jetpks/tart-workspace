@@ -32,7 +32,12 @@ around it.
   synchronization budgets in tests are a defect class, not a technique (the
   measured surface: 170 `wait_until` walls / 21 files + 173 bare sleeps;
   ENTRY 2 eliminates them). Gate economy is a first-class concern (ENTRY 3):
-  every frozen gate earns its wall time.
+  every frozen gate earns its wall time. **Erratum 2026-11-21 (finding
+  `notes/finding-20261121T2330Z-*`):** the day's deterministic LauncherSmokeTest
+  failures were an ambient `TART_*` env leak from the driver seat (I41 loadout
+  env beats the staged mock in test-booted TUIs; scrubbed delegate children
+  pass), not machine load — load may widen wall windows but was never the
+  deterministic mechanism.
 - **Base state.** `repos/tart` sits on the owner's standing PR branch
   `project/schema-seam-parity`, reset to the integrated base each iteration
   (the I98–I102 convention; PRs #24/#26 precedent — integrate squashes the
@@ -63,10 +68,11 @@ around it.
   lands each PR. (2) After ENTRY 1 lands, the KB space's tart fork rebases onto
   the new main (owner-side; keeps graph work building on the shared fixes).
   (3) After ENTRY 8 Phase B, the BRIEF §8 decision log gets the pin ruling.
-  (4) **I102 post-integrate re-gate is ON HOLD** (owner ruling 2026-11-21:
-  the machine is contended indefinitely — that is the permanent condition,
-  not an anomaly; revisit after ENTRY 3 when the suite is load-proof, then
-  run the clean transcript and close the narration).
+  (4) **I102 post-integrate re-gate is ON HOLD** (owner ruling 2026-11-21;
+  amended by the finding `notes/finding-20261121T2330Z-*` — the blocker was
+  misdiagnosed as load and is actually the driver-env leak; after ENTRY 3's
+  fix the re-gate runs clean from any seat — revisit then, run the clean
+  transcript and close the narration).
 - **Markdown scope ledger (owner revisal 2026-11-21, rounds 2+3).** The I68
   frozen exclusion list ("tables, setext headings, autolinks `<…>`, images,
   OSC-8 hyperlinks, latex") is fully consumed: tables + task checkboxes +
@@ -205,7 +211,12 @@ tree are unchanged, reuse the transcript (the spec freezes the
 invalidation law); (c) **single-lane post-integrate re-gate goes
 conditional**: a tree-identity proof (squash of the judged diff onto the
 same base) replaces the re-run unless multi-lane or the tree differs;
-(d) per-arm wall budgets measured and declared. Success: per-iteration
+(d) per-arm wall budgets measured and declared. (e) **the driver-env leak
+fix** (finding `notes/finding-20261121T2330Z-*`): test_helper's TUI boot
+scrubs/pins the `TART_*` namespace the way HOME is already pinned — the
+launcher listing test is green from ANY seat (driver included), making
+the driver a first-class gate runner; the LauncherSmokeTest retry class
+is then dead letter. Success: per-iteration
 gate wall **≥ 2× reduction with zero coverage loss** (same tests, same
 adjudication laws, D9 unchanged).
 
