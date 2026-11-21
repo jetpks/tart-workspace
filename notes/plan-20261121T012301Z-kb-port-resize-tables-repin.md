@@ -68,11 +68,11 @@ around it.
   lands each PR. (2) After ENTRY 1 lands, the KB space's tart fork rebases onto
   the new main (owner-side; keeps graph work building on the shared fixes).
   (3) After ENTRY 8 Phase B, the BRIEF §8 decision log gets the pin ruling.
-  (4) **I102 post-integrate re-gate is ON HOLD** (owner ruling 2026-11-21;
-  amended by the finding `notes/finding-20261121T2330Z-*` — the blocker was
-  misdiagnosed as load and is actually the driver-env leak; after ENTRY 3's
-  fix the re-gate runs clean from any seat — revisit then, run the clean
-  transcript and close the narration).
+  (4) **I102 post-integrate re-gate — RESOLVED 2026-11-21 by evidence**
+  (`notes/narrative-20261121T2350Z-*`: the battery is era-pinned and not
+  re-runnable at successor tips without drift-by-construction; the
+  integration-soundness question is answered by the env-leak finding +
+  green successor-tip runs; narration closed there).
 - **Markdown scope ledger (owner revisal 2026-11-21, rounds 2+3).** The I68
   frozen exclusion list ("tables, setext headings, autolinks `<…>`, images,
   OSC-8 hyperlinks, latex") is fully consumed: tables + task checkboxes +
