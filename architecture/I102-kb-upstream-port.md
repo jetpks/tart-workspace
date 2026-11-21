@@ -574,11 +574,179 @@ Read decisions D1–D9 and laws L1–L5. Declare any disagreement, ambiguity, or
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I102-kb-upstream-port-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence kb-upstream-port --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### core
+
+# I102 kb-upstream-port — lane `core` builder report (raw results)
+
+Worktree: `build/I102-kb-upstream-port-core/wt`, branch `lane/I102-kb-upstream-port-core`, base `3e3b8a25c8cafb502b1603ce1310058cfd733b66`. **No commits, no staging, no git write commands** (final porcelain = exactly the 11 touch-set paths; see §9). Reference checkout read-only: `/Users/eric/architect/spaces/20261110-knowledge-builder/repos/tart` @ `1ddf091`; port applied content-level from `git diff 229a986..1ddf091`; nothing merged or cherry-picked. The standing Gemfile.lock self-checksum heal **did not fire** in any bundler run this session (porcelain monitored after every `bundle exec`).
+
+## 0. PHASE 0 record
+
+Declared before any code was written (full text in the builder transcript); summary with evidence:
+
+1. **No spec-vs-reality conflict with L1–L5 / D1–D9.** Verified before building: all five bring-list files at base byte-identical to fork point `229a986` (diff-measured, zero lines each); KB hunks read hunk-by-hunk; belt rescue order at `safe_execute.rb` (CancelledError re-raise → StandardError) admits the ToolTimeout arm exactly between them; `Schemas::Tools.validate` returns nil on success (`lib/tart/schemas/tools.rb:161-175`) so the pure unknown-keyword class reaches the belt wrapper; edit_fold carries exactly 13 pins, binding exactly 7 at base; the 18-file frozen sha table and the leakage greps green at base (extracted gate bodies, absent arms run at base BEFORE the port — see §4).
+2. **`contact_supervisor.rb` differs base-vs-fork-point** (our tree carries I100's `raise ArgumentError, reply["error"]` block, absent at `229a986`; base lines 158-165). The adapted null-battery's contact_supervisor pin rides the no-channel belt path, which the delta does not touch (delta read in full). No adaptation made; pin green.
+3. **Wire BODY digest is run-location-sensitive** (discovered during absent-arm verification, before building): the rig's captured request record embeds the run cwd's ABSOLUTE sandbox prefix; the gate's gsub rewrites only the relative tail `tmp/i102-wire/run-1/sandbox` → `<SBX>`. Measured at base: at the space checkout `repos/tart` BODY0 = `f65e8e30…a4ff` and TOOLS = `7360fd1e…3707` byte-exact (the frozen literals); the same base tree at the lane worktree computes BODY `b2a6bad7…a710` with TOOLS still `7360fd1e…3707`. Gate bodies declare `cwd: repos/tart`, so the literals hold under `architect gate`.
+4. **Sanctioned comment adaptations** (D1/D6): KB iteration tags `I17 S1/S2`, `I11.5`, `I11 S5`, `I15 S3` → `I102 (KB Ixx)` form; KB mime-guard comment's sha cite `91887e9` re-anchored to "this tree's base (3e3b8a2) and at the KB lane head (1ddf091)"; the null-battery's graph note and the safe_execute `#call` graph/node_set carve-out sentence DROPPED (mandated; also required by the leakage gate `grep -rnw graph …`).
+5. **Suite wall is load-sensitive in this environment** (~261–600 s+ observed across windows; two contended windows exceeded 900/1800 s and were killed by MY bash timeouts — details §6).
+
+Mid-build discovery (see §7 item 1 for the full proof): **the wire gate's delivered-arm BODY pin is mutually exclusive with its delivered-arm TOOLS pin as implemented.** Both supervisor updates were sent (`progress_update` ×2).
+
+## 1. Diffstat vs base `3e3b8a2` (tracked) + untracked
+
+```
+ CHANGELOG.md                      | 16 +++++++
+ lib/tart/tools/edit.rb            | 20 ++++++---
+ lib/tart/tools/grep.rb            | 95 +++++++++++++++++++++++++++++++++++++--
+ lib/tart/tools/read.rb            |  9 ++++
+ lib/tart/tools/safe_execute.rb    | 64 +++++++++++++++++++++++++-
+ lib/tart/tools/support/mime.rb    |  8 ++++
+ test/edit_fold_test.rb            | 27 +++++++++++
+ test/safe_execute_binding_test.rb | 18 ++++++++
+ 8 files changed, 247 insertions(+), 10 deletions(-)
+Untracked (new): test/grep_deadline_test.rb, test/mime_guard_test.rb, test/null_compaction_test.rb
+```
+
+Per-file line deltas match the KB bring-list exactly (read +9, mime +8, grep 95, edit 20, binding +18, edit_fold +27); safe_execute is KB's 67 minus the 3 dropped graph carve-out comment lines (the mandated D6 drop). New-file line counts vs KB head: mime_guard 71 vs 70 (+1 re-anchored NOTE comment), grep_deadline 131 vs 131, null_compaction 207 vs 209 (−2 dropped graph note). Diffs of all three vs KB show ONLY the sanctioned comment adaptations — every assertion byte-faithful.
+
+## 2. Standalone test outputs (PATH contract, `bundle exec ruby -Itest`)
+
+```
+mime_guard_test           6 runs,  11 assertions, 0 failures, 0 errors, 0 skips
+grep_deadline_test        7 runs,  22 assertions, 0 failures, 0 errors, 0 skips
+null_compaction_test     13 runs,  37 assertions, 0 failures, 0 errors, 0 skips
+safe_execute_binding_test 8 runs,  85 assertions, 0 failures, 0 errors, 0 skips   (7→8)
+edit_fold_test           15 runs,  34 assertions, 0 failures, 0 errors, 0 skips   (13→15)
+schemas_test             17 runs, 142 assertions, 0 failures, 0 errors, 0 skips   (byte-held)
+golden_parity_test       10 runs,  89 assertions, 0 failures, 0 errors, 0 skips   (byte-held)
+e2e_session_test          4 runs,  90 assertions, 0 failures, 0 errors, 0 skips   (PATH contract)
+```
+
+(The arch's base literal for e2e reads "4/75"; this session measures 90 assertions — the same standing timing-dependent assertion-variance class the Grounds record for the full suite (11742–11747). Runs/F/E/S exact.)
+
+## 3. Full suite under the PATH contract (D8)
+
+```
+P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+env -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test
+```
+
+- Base (absent arm, pre-port): **1621 runs, 11747 assertions, 0 failures, 0 errors, 5 skips** — green attempt 1 (scratch/suite-base-green.log).
+- Lane tree (delivered): **1650 runs, 11890 assertions, 0 failures, 0 errors, 5 skips** — green attempt 1, wall 261 s, verbose (scratch/suite-delivered-verbose-green.log). Growth = exactly the 29 declared pins (6+7+13+1+2). Exactly 5 skips both arms. **No D9 order-flake hit; no retry needed in any green run** (never red at all this session).
+- Stall observation (environmental, NOT a tree defect): one delivered-tree suite run was killed by my observer at 1200 s with the tree otherwise identical (scratch/suite-delivered-stalled.log), and two PRE-PORT base runs likewise exceeded 900 s/1800 s observers before any lane code existed; the same tree then ran green in 261–600 s windows. Machine load avg 3.6–4.2 (shared space). No red ever produced; the D9 retry law was never needed.
+
+## 4. Two-arm defect/wedge probes (gate bodies extracted verbatim from the arch fence, run at cwd = tree)
+
+Absent arm (base, pre-port):
+```
+ZB_READ=envelope
+MIME_ZERO=raise
+LEGACY_EDIT=refusal
+CLI_HINT=absent
+OPTPROPS=absent
+WEDGE=blocked-25s (base defect shape confirmed)
+DEFECTS_OK arm=absent
+```
+(the bounded observer's KILL of the wedged probe at 25 s is the gate's designed behavior at base)
+
+Delivered arm (lane tree):
+```
+ZB_READ=empty
+MIME_ZERO=nil
+LEGACY_EDIT=replaced
+CLI_HINT=present
+OPTPROPS=present
+WEDGE=returned
+DEFECTS_OK arm=delivered
+```
+
+Standalone wedge envelope bytes (TERM-ignoring fake rg, `TOOL_TIMEOUT_S=1`, direct `execute`):
+```
+WEDGE_RETURNED
+WEDGE_ENVELOPE={error: "TOOL_TIMEOUT: grep exceeded 1s and was killed (pattern=hello path=/var/folders/…/t102wedge-… glob=…
+```
+(The gate internally greps the full envelope and passes on `TOOL_TIMEOUT: grep exceeded 1s`; the message continues `). Narrow the search: a smaller path, a tighter glob, or a more specific pattern.` — the grep_deadline pin asserts those exact bytes.)
+
+Other gates, both arms:
+```
+pins absent   7/75, 13/29          → PINS_OK arm=absent
+pins delivered 8/85, 15/34, 6/11, 7/22, 13/37 → PINS_OK arm=delivered
+session-golden (both arms): SESSION_GOLDEN_OK / SESSION_GOLDEN_GATE_OK (I47 literals unedited)
+stays-intact: STAYS_INTACT_OK (18-file sha table diff-checked byte-exact; production diff confined to the five lib files; test diff confined to the five declared files; leakage greps clean; fresh Unreleased section present)
+scope: SCOPE_OK branch=lane/I102-kb-upstream-port-core (porcelain = exactly the 11 touch-set paths)
+```
+
+## 5. Wire battery + parameters digest + session golden
+
+Absent arm at the canonical cwd (`repos/tart` space checkout, base tree; tmp/ gitignored, removed after; porcelain verified 0 lines):
+```
+BODY=f65e8e305475904ba89802a7dbcd493cfa5bdb32c0b5e252898cacb0083ea4ff
+NBODY=1
+TOOLS=7360fd1ec6419b5f9966c3067588314cdd0d29231a78346443a0002923c23707
+```
+Delivered arm (lane worktree):
+```
+BODY=4f8f0fc5ebaa2b475b8eb74eeb95332b037cbba9ec8fbbafe0bbc453d7c29525   (see §7 item 1)
+NBODY=1
+TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15  ← the ruled literal, EXACT
+```
+Parameters-only digest (in-suite invariant, delivered tree):
+```
+PARAMS_DIGEST=d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30   (invariant, matches)
+```
+D4's substance proven by record-level forensics (scratch/wire_record_proof.rb, absent record captured at the checkout, delivered record at the worktree, both location-normalized):
+```
+C1 messages held:        true  (absent=dbc9f0395c37 delivered=dbc9f0395c37)
+C2 swapped==delivered:   true  (swap=2f42b16421f6 delivered=2f42b16421f6)  — the ONLY mover is edit's description
+C2b absent != swapped:   true  (absent=59819dad1a20)
+tools digests: absent=7360fd1ec641 swapped=af3bf2d76ab2 delivered=af3bf2d76ab2 (absent==frozen old, delivered==frozen new)
+C4b whole-record checkout digest == frozen BODY0 f65e8e30…: true
+DELIVERED_BODY_AT_CHECKOUT (absent record + the single description swap, checkout cwd):
+  25b2d9e90c9bbb6f0b359897629a953f66313fc79944c076ed2cb6eab80c1ced
+```
+Session-golden probe: `SESSION_GOLDEN_OK` with the I47 literals unedited (probe copied to scratch/t102-session-golden.rb).
+
+## 6. Stays-intact sha table (diff-checked against the arch fence by the gate; prefixes shown)
+
+```
+68e8f4fcd1f593f8… lib/tart/tools/registry.rb      1427735884a234ae… lib/tart/schemas/subagents.rb
+594fa96e899c4723… lib/tart/tools/web_fetch.rb     617e2f31e01c4f9f… lib/tart/tools/web_search.rb
+edc2e9484e7d769c… Gemfile                          00c1bae4b0ff1eb7… Gemfile.lock
+d6e1dc9218497f9e… tart.gemspec                     9102b439887a4271… lib/tart/schemas/tools.rb
+b251f05da5c18ff7… lib/tart/agent/chat.rb          54bb06cdcbf6e1a1… lib/tart/agent/loop.rb
+bb2c4b71a097d8bf… lib/tart/agent/session.rb       01ef5ff0897c6034… test/schemas_test.rb
+b403e14125cb263e… test/golden_parity_test.rb      d2bcfe9b3267d0e2… test/tools_test.rb
+b5b5035a0e8c6f4b… test/e2e_session_test.rb        38ec4000d4effd39… test/web_search_tool_test.rb
+89cd396a8b893a5c… test/web_fetch_tool_test.rb     b69285d036925c6f… test/bash_tool_test.rb
+```
+Deliverable-side (post-port) whole-file shas: read.rb `e4c817643e319c88…`, grep.rb `5724a6d605d70c48…`, edit.rb `31350a891995468c…`, safe_execute.rb `1bbeba35c863f882…`, mime.rb `61f0d129b084e55d…`, CHANGELOG.md `da21a0c815a8854b…`, mime_guard `b913236d1c595649…`, grep_deadline `332c3835649d3129…`, null_compaction `c6672e1b7f0c729b…`, binding `9cd2569cd72f8ca6…`, edit_fold `ae31889177260df2…`.
+
+Leakage greps (delivered tree):
+```
+grep -rnw graph lib test Gemfile Gemfile.lock tart.gemspec CHANGELOG.md
+  → lib/tart/render/edit_block.rb:344:  # infinite (nil here) until a path hits an edit-graph edge.   (the ONE pre-existing line)
+grep -rn sqlite3 … → zero   |   grep -rn "kb:src" … → zero
+```
+
+## 7. Itemized deviations / discoveries
+
+1. **Wire gate delivered-arm BODY pin unreachable as implemented (gate defect, architect-routed — arch file untouched).** The gate's BODY digest hashes the WHOLE request record; `body.tools` is inside it (C4b proves the frozen BODY0 is that whole-record digest). Under the ruled DESCRIPTION port, tools move `7360fd1e…` → `af3bf2d7…` (delivered-arm TOOLS matches the ruled literal EXACTLY), so the whole-record digest MUST move — measured `b2a6bad7` → `4f8f0fc5` at the fixed worktree location, and derivable `f65e8e30` → `25b2d9e9…` at the canonical checkout location. Therefore the delivered arm's two pins (`BODY=f65e8e30…` AND `TOOLS=af3bf2d7…`) are mutually exclusive for ANY tree that lands the ruled port. D4's substance is fully satisfied and pinned by §5's forensics: messages byte-held (C1), the one and only mover is the ruled description (C2), TOOLS exact. Corrective shape for the architect: pin the delivered-arm BODY as `25b2d9e90c9bbb6f0b359897629a953f66313fc79944c076ed2cb6eab80c1ced` (whole-record, checkout cwd) or re-implement b() over `body["messages"]` only.
+2. **BODY is also run-location-sensitive** (§0 item 3): gate literals hold at `cwd: repos/tart` (the declared gate cwd); at other checkout paths the digest differs by the embedded absolute prefix. No spec letter changes.
+3. **Suite wall variance** (§3): stalls observed twice at BASE (pre-port) and once at the delivered tree under my observer timeouts; greens at 261 s / <600 s. The D9 budget (≤4 attempts, 1800 s gate timeout) accommodates greens but a contended window can exhaust a single observer. Reported for judge awareness; no tree defect implicated (the stall class predates the port).
+4. **Comment-tag spelling in one grep.rb line**: `# TOOL_TIMEOUT_S (I102, KB I17 S1) read at call time…` keeps the KB line's parenthetical shape with the re-anchored tag inside it (vs the inline `I102 (KB I17 S2) — …` form used elsewhere). Within D1's latitude; noted for exactness.
+5. **`fake_search_http` unused helper kept**: the KB null-battery carries an unused `def fake_search_http` (returns `FakeSearchHttp.new`); D6's adaptation list is exhaustive and does not include dropping it, so it ports verbatim.
+6. **e2e assertion-count variance**: 90 vs the Grounds' 75 (§2) — the standing timing-dependent assertion-variance class; runs/F/E/S exact.
+7. No other deviations: every law letter L1–L5 landed as written; constants 120/2/5 as-shipped; DESCRIPTION byte-verbatim (508 chars, `Canonical shape:` sentinel present); refusal bytes verbatim; belt arm ordered after CancelledError re-raise, before the ArgumentError arm; compaction is `call`'s FIRST argument step; both key spellings fold; no new lib files, no new deps, no new env keys beyond read-only `TOOL_TIMEOUT_S`; Gemfile.lock heal never fired; **no commits/staging anywhere**.
+
+## 8. CHANGELOG diff
+
+See `git diff 3e3b8a2 -- CHANGELOG.md` (16 added lines, verbatim in the worktree): fresh `## Unreleased` with `### Fixed` (zero-byte read/mime nil guard; rg deadline watchdog with `TOOL_TIMEOUT_S`, time-based TERM→grace→probe→KILL, bounded waits, the teaching refusal; edit legacy single-edit shape under both key spellings + the canonical-shape description) and `### Added` (the CLI-flag teaching line, dash-only; `param: null` ≡ omitted for optional parameters via schema-derived `optional_properties`, with the owner ruling recorded). No graph mention, no KB-space terminology, no version bump; passes the gate's greps (`^## Unreleased$` in head -3, `TOOL_TIMEOUT_S` present, zero `graph` words).
+
+## 9. Final state
+
+`git status --porcelain` = exactly: `M CHANGELOG.md`, `M lib/tart/tools/edit.rb`, `M lib/tart/tools/grep.rb`, `M lib/tart/tools/read.rb`, `M lib/tart/tools/safe_execute.rb`, `M lib/tart/tools/support/mime.rb`, `M test/edit_fold_test.rb`, `M test/safe_execute_binding_test.rb`, `?? test/grep_deadline_test.rb`, `?? test/mime_guard_test.rb`, `?? test/null_compaction_test.rb`. `git log 3e3b8a2..` is empty (no commits made).
+
+STATUS: COMPLETE_WITH_CONCERNS (concerns are §7 items 1–3: the wire gate's delivered-arm BODY pin is mutually exclusive with its TOOLS pin as implemented — gate defect, architect-routed, with the exact corrective literal supplied; BODY's run-location sensitivity; suite wall variance under machine load. The port itself satisfies every frozen letter, and all deliverable-side gates pass at the lane tree.)
 
 ## Verdict
 
