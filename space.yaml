@@ -3757,11 +3757,12 @@ project:
       - test/env_hermeticity_test.rb
       base_sha: 29a0e01898fe2151ea44f7d7b98b5228e7761b0d
       worktree: build/I104-gate-velocity-core/wt
-      integration_branch:
+      integration_branch: project/schema-seam-parity
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: 796b162c18a6c441633552a76eee60e5c537050d
     rehearsal:
       gates_digest: 8aa79cdd23e03aadefa81ac1d66aea5a554ece9e8af5da92e9c3a1c5b811917c
       at: '2026-11-21T15:54:13-07:00'
