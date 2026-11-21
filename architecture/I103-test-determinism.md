@@ -1242,11 +1242,875 @@ disagreements + a STATUS line (`COMPLETE` / `COMPLETE_WITH_CONCERNS` / `BLOCKED`
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I103-test-determinism-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence test-determinism --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### core
+
+# I103 `test-determinism` — lane `core` Builder Report (raw results)
+
+Worktree: `build/I103-test-determinism-core/wt`, branch `lane/I103-test-determinism-core`,
+base `d566312` (= `3e3b8a2` + I102 squash `72e7209`, the integrated tip on
+`project/schema-seam-parity`). Porcelain clean at dispatch. **No commits, no
+staging, no git write commands at any point** (`git log d566312..` is empty —
+the judge's check).
+
+Delivered diff: **exactly 35 files changed, 1510 insertions(+), 666 deletions(-)**
+— every path inside the frozen touch set, nothing else (`git status --porcelain`
+lists exactly the 35 paths; `Gemfile.lock` never healed during this run — porcelain
+carried no Gemfile entry at any check).
+
+---
+
+## 1. Census reconciliation + the complete per-site conversion table
+
+### 1.1 Base census (re-run first-hand at dispatch, matches the freeze)
+
+- C1 `git grep -n 'wait_until' -- test/` → **170 lines / 21 files**
+- C2 `git grep -nE '^[[:space:]]*sleep([[:space:](]|$)' -- test/` → **83 lines / 26 files**
+- C3 `git grep -nE 'deadline = (Process\.clock_gettime|monotonic)' -- test/` → **44 lines / 18 files**
+- Per-file counts identical to the Specification table (verified line-by-line at
+  `/tmp/t103b/c{1,2,3}.txt`, captured at dispatch).
+
+### 1.2 Delivered census
+
+- C1 = **0 lines**; `condition never satisfied` = **0 lines** anywhere under `test/`
+  (verbatim probe output in §3.2).
+- C2 = **19 lines** — the frozen 18-line want-map PLUS exactly one explained
+  drift line (`test/support/render_perf_probe.rb 1`). See §4 D-1 (spec
+  contradiction, supervisor-ruled: the map is the defective instrument, the
+  tree is correct; **no one amends the frozen gate** — the gate REDS on this
+  one line at judge time, EXPECTED AND ADJUDICATED; the judge rules the
+  want-map invalid-as-written via the OQ2 ratification surface and the
+  corrected literal governs).
+- C3 = **exactly the 5-line survivor map** (`subagents_e2e_test 1,
+  parallel_runner 1, signal_hygiene_harness 3`).
+
+Census gate body (verbatim run, delivered arm):
+
+```
+FAIL census: C2 drift:
+10a11
+> test/support/render_perf_probe.rb 1
+```
+
+All other gate checks green (C1=0, msgs=0, C3 diff clean, c3=5). This single
+red is the EXPECTED, ADJUDICATED exception (supervisor ruling, audit-confirmed):
+no one edits a frozen gate mid-flight; the judge reproduces the contradiction
+and rules the want-map INVALID-AS-WRITTEN (frozen-gate-authoring-defect class);
+the corrected literal below governs the verdict, with the spec's OQ2 (survivor
+letters + out-of-family calls — which names render_perf_probe) as the
+ratification surface.
+
+### 1.2b The corrected C2 survivor map (MECHANICALLY derived, not hand-summed)
+
+Command recorded verbatim (the gate's own pipeline):
+
+```
+git grep -nE '^[[:space:]]*sleep([[:space:](]|$)' -- test/ | cut -d: -f1 | sort | uniq -c | awk '{print $2" "$1}'
+```
+
+Output at the delivered tree:
+
+```
+test/agent_loop_test.rb 1
+test/grep_deadline_test.rb 1
+test/loop_test.rb 1
+test/mcp_test.rb 1
+test/signal_hygiene_test.rb 1
+test/subagents_e2e_test.rb 1
+test/support/mcp_echo_server.rb 1
+test/support/mock_ingest_server.rb 1
+test/support/mock_llm_server.rb 1
+test/support/parallel_runner.rb 1
+test/support/render_perf_probe.rb 1
+test/support/signal_hygiene_harness.rb 7
+test/test_helper.rb 1
+```
+
+= 13 files / 19 lines (12×1 + 7). Every line is a declared E/F/G survivor per
+the disposition table; none is a converted wall.
+
+### 1.3 The per-site conversion table (every base site → letter → seam/primitive)
+
+Letters per the frozen vocabulary (A lib-seam, B test-gate, C blocking primitive,
+D structural quiescence, E declared timing letter, F workload/payload, G harness
+pacing, M elapsed measurement). "comment" rows are C1-counted comment lines that
+carried the banned substring; reworded, no code change.
+
+#### `test/test_helper.rb` (builder)
+
+| base:line | kind | letter | disposition |
+|---|---|---|---|
+| 11 | C1 (`def wait_until`) | — | DELETED; replaced by `await`/`Gate` (the deterministic-wait helpers) |
+| 12 | C3 (deadline inside the def) | — | dies with the def; helper introduces NO `deadline =` lines (belt = `ConditionVariable#wait(mutex, belt)`) |
+| 17 | C2 (`sleep 0.005` poll) | — | dies with the def |
+| 72 | C2 (`sleep(@poll_timeout)` in `poll_event`) | G | KEPT (the ScriptedSession double's pacing contract — frozen survivor) |
+
+Additions: `WEDGE_BELT_S = 60`, `CHILD_BELT_S = 300`, `COOPERATIVE_STEP_S = 0.005`,
+`Tart::Test#await`, `Tart::Test.await_event`, `Tart::Test::Gate`
+(ping/state_version/wait_state_change/await), ScriptedSession `@draw_gate` pinged
+at `draw` + `insert_before` with `state_version`/`wait_state_change` read-through.
+
+#### `test/chat_test.rb` (builder; 47 C1 lines; 272 runs / 1348 assertions final = base bar)
+
+| base:line | letter | seam/primitive |
+|---|---|---|
+| 218 | B | `await(session,…)` — drawn gate (scrollback rows flush at draw) |
+| 1378 | B | `await(@server,…)` — MockLLMServer request-arrival gate |
+| 1408 | A | `await(chat,…)` — `on_agent_event` broadcast (`busy?` flip) |
+| 1410 | B | `await(@server,…)` |
+| 1611 | comment | reworded ("outlast the event waits' wedge belt") |
+| 1620 | comment | reworded ("an event-wait belt raise") |
+| 1628 | A | `await(chat,…)` busy |
+| 1640 | B | `await(@server,…)` captured-request arrival |
+| 1641 | B | `await(session,…)` drawn gate (streamed chunks painted) |
+| 1646 | A | `await(chat,…)` `!busy?` |
+| 1647 | B | `await(session,…)` interrupted row renders |
+| 1745 | B | `await(session,…)` /skills listing renders |
+| 2226 | B | `await(session,…)` answer renders |
+| 2228 | B | `await(session,…)` reset row renders (+ added `await(chat,…){!busy?}` hold before `/new` — the base 5 ms poll accidentally absorbed the agent_end gap; an instant wake would take the busy abort-first arm instead of the idle `/new` dispatch the test pins) |
+| 2558 | B | `await(session,…)` markdown reply renders |
+| 3310 | A | `await(chat,…)` — `merge_listing` broadcast |
+| 3347 | A | `await(chat,…)` — merge_listing failure arm (predicate composes one frame per pass) |
+| 3370 | A | same shape (failure row composes) |
+| 3399 | B | `await(server,…)` request_count == 1 |
+| 3699 | C | fifo handshake (was the `bash_child_in_flight?` ps-poll): `File.mkfifo` + payload `!printf x > <fifo>; sleep 5`, parent blocks in `File.open(fifo){read}` — the child's OWN start write proves run_user is inside its drain wait; the command stays stdout-silent (the test's data property) |
+| 3906 | A | `await(chat,…)` — user-bash stream-append broadcast |
+| 3961 | A | same |
+| 3984 | A | same |
+| 4040 | A (cooperative) | inside `Async do` — append broadcast, cooperative re-check |
+| 4073 | A | `await(chat,…)` `user_bash_streaming?` (stream-start broadcast) |
+| 4113 | A | same |
+| 4123 | A | same |
+| 4140 | A | same |
+| 4164 | A | stream-append broadcast (tail row) |
+| 4446 | A | editor-input path broadcast (`edit_input` tail) — completion applies |
+| 5784 | A | busy |
+| 5786 | A | suggestions open |
+| 5788 | A | suggestions nil (esc closes) |
+| 5789 | B | answer renders (drawn gate) |
+| 5806 | comment | reworded |
+| 5815 | comment | reworded |
+| 5822 | A | busy |
+| 5830 | B | server request arrival |
+| 5831 | B | drawn gate (chunks rendered) |
+| 5833 | A | `!busy?` |
+| 5834 | B | interrupted row renders |
+| 5837 | B | follow-up request arrival |
+| 5856 | B | server request arrival |
+| 5961 | A | picker open broadcast |
+| 5963 | B | `resumed_gate` (Gate pinged in the `on_resume` lambda) |
+| 5964 | B | drawn gate (replayed rows render) |
+| 6298 | comment | reworded |
+
+#### `test/loop_test.rb` (builder; 16 C1 / 1 C3 / 5 C2; 15 runs final)
+
+| base:line | letter | seam/primitive |
+|---|---|---|
+| 13 | B (cooperative) | drawn gate; reactor context |
+| 28 | B (cooperative) | drawn gate |
+| 30 | A (cooperative) | kernel stat accounting broadcast (`stats[:draws]`) |
+| 43 | B | `received_gate` pinged in the `on_event` callback |
+| 63 | B | same |
+| 90 | B | same |
+| 108 | B (cooperative) | drawn gate |
+| 110 | B (cooperative) | received gate |
+| 121 | B (cooperative) | drawn gate |
+| 123 | A (cooperative) | kernel stat accounting |
+| 214 | A (cooperative) | kernel tick-fire broadcast (`every`) |
+| 234 | B (cooperative) | drawn gate |
+| 237 | A (cooperative) | kernel draw accounting (tick-driven draws) |
+| 262 | B (cooperative) | drawn gate |
+| 270 | A (cooperative) | kernel draw accounting (fire_times) |
+| 306 | — | file-private `wait_until` def DELETED |
+| 307 | C3 (deadline in def) | dies with the def |
+| 312 | C2 (def's poll sleep) | dies with the def |
+| 195 | E | KEPT — `sleep 1.2` work duration (the animation window is the subject) |
+| 239 | D | `task.stop` + cooperative yield windows (`Async::Task.current.sleep` ×10 + ×10) — the reactor is single-threaded; a fire can only land while the work fiber yields, so the windows ARE the quiescence proof; both `sleep 0.1` walls die |
+| 241 | D | same |
+| 292 | A | foreign stopper thread parks on the kernel's poller-lifecycle BOOT broadcast (`wait_state_change(boot_version, belt: 60)`) then `stop!` — the 0.1 s delay bet dies (new L2 boot signal at `run`) |
+
+#### `test/launcher_smoke_test.rb` (builder; 2 C1; 13/62 final = base bar — F1)
+
+| base:line | letter | seam/primitive |
+|---|---|---|
+| 233 | B | `await(server,…){request_count == 1}` — MockLLMServer gate |
+| 236 | A | `await(surface,…){menu @filtered includes "mock-3"}` — the L1 `merge_listing` broadcast on the listing thread; the 5 s walls die; property set unchanged |
+
+#### `test/models_listing_test.rb` (builder; 2 C1; 11/19 final = base bar)
+
+| base:line | letter | seam/primitive |
+|---|---|---|
+| 118 | B | `await(server,…)` request arrival |
+| 123 | A | `await(chat,…)` — merge_listing broadcast |
+
+#### `test/session_succession_test.rb` (builder; 4 C1 / 1 C3 / 4 C2; 10 runs final)
+
+| base:line | letter | seam/primitive |
+|---|---|---|
+| 16 | comment | reworded ("the event-wait discipline") |
+| 166 | A | `await(channel,…){!pending.empty?}` — pending-registration broadcast |
+| 250 | A | same |
+| 260 | A | `await(channel,…){pending.empty?}` — drop_pending broadcast |
+| 277 | D | `channel.stop` (lib joins the poller — no future tick can run), then assert the staged ask never registered; the `POLL_INTERVAL*4` grace dies |
+| 457 | D | same shape (raising-consult non-event; poller lifetime bounded by stop/join) |
+| 549 | C | `live_pid`: double-setpgid idiom (`Process.setpgid(pid,pid)` rescue `EACCES`/`ESRCH`) replaces `sleep 0.05 # let it exec` |
+| 554 | A | `wait_owned_terminal` → `await(manager,…,belt: timeout){record && state != :running}` — the settle broadcast; the deadline+`sleep 0.1` wall dies |
+| 560 | C2 | dies with the wait_owned_terminal rewrite |
+| teardown | — | **F2**: `Subagents.current_manager = nil` as the FIRST line (the subagents_test.rb:30-38 idiom) |
+
+#### `test/interrupt_delivery_belt_test.rb` (builder; 23 C1; 6/32 final = base bar)
+
+| base:line | letter | seam/primitive |
+|---|---|---|
+| 70 | comment | reworded |
+| 172 | comment | reworded |
+| 181 | A | `await(rig.chat,…)` busy |
+| 182 | B | `await(@server,…)` request arrival (drain-accumulate predicate) |
+| 183 | B | `await(rig.session,…)` drawn gate (chunks painted) |
+| 185 | A | `!busy?` |
+| 186 | B | drawn gate (interrupted row) |
+| 196 | B | server gate (follow-up arrival) |
+| 204 | comment | reworded |
+| 222 | A | busy |
+| 229 | A | `await(rig.kernel,…,belt: 5)` `stop_requested?` — L2 request_stop broadcast |
+| 260 | B | server gate |
+| 261 | B | drawn gate |
+| 262 | A | `!busy?` |
+| 282 | A | busy |
+| 283 | B | server gate |
+| 284 | B | drawn gate |
+| 286 | A | `interrupt_belt_arms == 1` — belt arm broadcast |
+| 287 | A | `!busy?` honest delivery |
+| 288 | B | `await(commands,…)` — RecordingCommands Gate pinged at dispatch (read-through added) |
+| 319 | A | busy |
+| 323 | A | kernel stop broadcast |
+| 345 | B | server gate |
+
+#### `test/support/mock_llm_server.rb` (builder; 1 C2)
+
+| base:line | letter | disposition |
+|---|---|---|
+| 300 | E | KEPT — `sleep(spec_pause)` (the raced pacing; C2 survivor). ADDITIVE gate: local `RequestGate` class (NOT `Tart::Test::Gate` — the parity rig loads this file without minitest) pinged where `@request_logs`/`@requests` are pushed; `state_version`/`wait_state_change` read-through. No signature/behavior change. |
+
+#### `test/support/mock_ingest_server.rb` (builder; 1 C3 / 2 C2)
+
+| base:line | letter | disposition |
+|---|---|---|
+| 92 | B | `wait_posts(n, timeout)` rewritten gate-based (same signature): parks on the post-arrival gate; `timeout` is the wedge belt; deadline+`sleep 0.01` die |
+| 95 | C2 | dies with the rewrite |
+| 134 | F | KEPT — `sleep(@delay)` (the scripted failure delay; C2 survivor). ADDITIVE: local `PostGate`, pinged at connection-open, post-landed, connection-close; `active_connections` reader + seam read-through. |
+
+#### Untouched out-of-family/letter files (byte-held, sha-verified §3.6)
+
+| file | base sites | letter | note |
+|---|---|---|---|
+| `test/grep_deadline_test.rb:121` | 1 C2 | F | not in the touch set; untouched |
+| `test/support/mcp_echo_server.rb:77` | 1 C2 | F | the sleep TOOL is the subject; untouched |
+| `test/support/parallel_runner.rb:215 (C3), :225 (C2)` | 1+1 | G | I84 frozen runner infra; untouched |
+| `test/support/render_perf_probe.rb:162` | 1 C2 | G | I58 probe pacing; untouched (the frozen map's omitted survivor — §4 D-1) |
+
+#### `test/supervisor_ask_delivery_test.rb` (worker A; 23 C1 / 1 C3 / 6 C2; 10/64 final = base bar)
+
+| base:line | letter | seam/primitive |
+|---|---|---|
+| 22 | comment | reworded |
+| 35 | B | `@hooks` → `PingedHooks` (Gate pinged after the queue append) |
+| 66 | A | `await(channel,…){File.file?(reply)}` — mark-record broadcast (valve reply) |
+| 86 | A | same |
+| 87 | A | `await(channel,…){!File.file?(request)}` — removal broadcast |
+| ~93 (rule-12 add) | A | `await(@kernel,…){!calls.empty?}` before `refute_empty` — seamed fake_kernel (Gate at `calls` append) |
+| 111 | D | `channel.stop` (joins poller), then refute the non-event |
+| 129 | D | same |
+| 149 | A | `await(channel,…)` owned-reply arrival |
+| 166+173+181 | B | answerer thread → `stub_write_gate` (narrow `Supervisor.atomic_write_json` wrap, alias/restore idiom) + single-shot answerer (`landing.await` → read → write); both `sleep 0.05` die |
+| 211 (+214) | A | `wait_valved_request(channel, manager,…)` — the real child ask's arrival IS the channel mark broadcast; path re-derived from the marked run dir |
+| 220 | A | `await(channel,…){box_snapshot row attention}` |
+| 237 | A | pending-registration broadcast (adopted id) |
+| 255 | A | `await(manager,…){state != :running}` (settle/reap broadcast) |
+| 256 | C | `spawner.join` — plain blocking join after the terminal settle |
+| 271 | A | `await(channel,…)` reply arrival |
+| 272 | A | `foreground_attention` set broadcast |
+| 282 | A | sweep clear broadcast |
+| 290 | A | reply arrival |
+| 293 | A | sweep clear |
+| 305+312 | B | `attempts` Gate (stub_failing_atomic_write pings after the append) |
+| 317 | A | retry tick's valve write rides the mark broadcast |
+| 345 (+348) | A | `wait_valved_request` (same mark-broadcast landing; reply wait collapsed) |
+| 358 | B | `await(@server,…)` request capture |
+| 368 | C | `spawner.join` |
+| 369 | A | attention clear broadcast |
+| 493–505 | A | `wait_request_file` helper deleted → `wait_valved_request` |
+| 508 | B | `wait_surfaced` → `await(@hooks,…)` queue gate |
+| 520+526 | A | `wait_terminal` → `await(manager,…)`; deadline+`sleep 0.1` die |
+| 538 | C | `live_pid` setpgid idiom (EACCES/ESRCH) |
+
+#### `test/subagents_intercom_test.rb` (worker A; 12 C3 / 15 C2; 28/269 final = base bar)
+
+| base:line | letter | seam/primitive |
+|---|---|---|
+| 42 | B | PingedHooks |
+| 166+182 | B | validation answerer → write-seat gate + single-shot thread; deadline+`sleep 0.05` die |
+| 220–224+232+239 | B | consumes-reply answerer → same; poll+sleeps die |
+| 281 | D | surfaces-once: `channel.stop`, then the non-events |
+| 304–307+309 | B | `stub_unlink_gate` (narrow `File.unlink` wrap) + await; deadline+`sleep 0.1` die |
+| 328+332 | B | unlink gate (stale/expired sweep) |
+| 349+351 | B | unlink gate (resolve: pending empty ∧ file gone) |
+| 413–418+421 | B | unlink gate (poison skip) |
+| 440 | A/B | channel-form fence collapsed into `wait_surfaced` (registration broadcast → hooks gate) |
+| 448 | A | `wait_terminal(manager,…)` |
+| 491+494 | A | spawn-registration broadcast (`manager.runs.first`) |
+| 495 | A/B | fence collapsed into `wait_surfaced(…, requeue: true)` |
+| ~497 (rule-12 add) | A | kernel-calls gate before `refute_empty` |
+| 507+515 | B | server-seam wake-turn capture |
+| 535 | A | `wait_terminal` |
+| 537 | C | `@run_thread.join` (plain blocking join; `join_run` helper deleted) |
+| 566+568 | A | reply-consumption pending-delete broadcast |
+| 806–810 | — | `wait_for_request_file` helper deleted |
+| 825+835 | B | PingedHooks gate (requeue preserved byte-for-byte) |
+| 842+848 | A | `wait_terminal` |
+| 870+872 | C | `join_run` deleted (plain join at the call site) |
+| 879–884 | B | fake_kernel seamed (Gate at `calls` append) |
+
+#### `test/subagents_wake_wiring_test.rb` (worker A; 1 C1 / 4 C3 / 4 C2; 6 runs final)
+
+| base:line | letter | seam/primitive |
+|---|---|---|
+| 100+108 | B | server-seam notify await; `sleep 0.05 unless wake_request` dies |
+| 144+150 | B | server-seam ask await; `sleep 0.05 unless ask_request` dies |
+| 204 | B | `hooks = PingedHooks.new` |
+| 223 | B | `await(hooks,…){drained.concat…; size >= 2}` queue gate |
+| 290+296 | A | `wait_terminal` → manager settle; `sleep 0.1` dies |
+| 332+334 | C | `stop_kernel`: `kernel.stop!` + plain `thread.join`; deadline+`sleep 0.02`+flunk die |
+| 239–262 | B | PingedHooks class added |
+
+#### `test/subagent_box_test.rb` (worker A; 1 C1; 30 runs final)
+
+| base:line | letter | seam/primitive |
+|---|---|---|
+| 354 | A | `await(channel,…){pending.any?}` — pending-add broadcast |
+
+#### `test/herdr_test.rb` (worker A; 1 C1; 15 runs final)
+
+| base:line | letter | seam/primitive |
+|---|---|---|
+| 202 | B | `lines_gate` pinged by the acceptor thread after `lines << line`; gate await |
+
+#### `test/subagents_e2e_test.rb` (worker B; 12 W2 / 2 C3 / 2 C2; 12 runs / 264 assertions final)
+
+| base:line | letter | seam/primitive |
+|---|---|---|
+| 273 | A | `await(@manager,…,belt: CHILD_BELT_S)` settle broadcast |
+| 291 | A | manager settle (notify queued before broadcast; value re-read after) |
+| 316 | A | manager settle, belt 300 |
+| 325 | A | manager settle, belt 300 |
+| 470 (def) + 482 (internal call) | — | `wait_until_bounded` def DELETED; `wait_for_captures` → B `await(@server,…,belt: CHILD_BELT_S)`; 5 call sites (259/313/786/1066/1106) dropped the numeric bound |
+| 511 | C | `Process.detach(pid).join` (ECHILD/ESRCH rescued) + bare ps assert |
+| 722 | D | bare non-event assert (the sweep ran inside the exited print parent) |
+| 815 / 825 | A | manager settle, belt 300 |
+| 1080 / 1109 | A | manager settle |
+| 445 (C3) + 455 (C2 `sleep 2`) | E | KEPT byte-identical (PARENT_DEADLINE watchdog; TERM→KILL grace — the frozen survivors) |
+
+#### `test/architect_loop_test.rb` (worker B; 9 W2 / 4 C3 / 4 C2; 26 runs / 465 assertions final)
+
+| base:line | letter | seam/primitive |
+|---|---|---|
+| 861 | — | `wait_until_bounded` def DELETED |
+| 913 | A | `wait_terminal` → manager settle (belt 300) + re-read; 5 call sites |
+| 927 | C | detach+join + bare ps |
+| 981 | C | `stop!` + bare blocking join |
+| 1005 | C | `join_run` → bare blocking join |
+| 1061/1063/1065/1194/1264 | A | manager spawn/append broadcast (belt 300) + re-read |
+| 1068/1285 | B | `await(@server,…,belt: CHILD_BELT_S)` wake turns (1285 captures via closure) |
+| 862/913 C3 deadlines, 983/1007 C2 sleeps | — | die with the helper rewrites |
+
+#### `test/subagents_test.rb` (worker B; 4 C1 / 2 C3 / 1 C2; 39 runs / 322 assertions final)
+
+| base:line | letter | seam/primitive |
+|---|---|---|
+| 480 | C | blocking `Process.waitpid` (test-owned spawn) |
+| 650 | A | `await(manager){!outstanding?}` belt 300 + notification-queue assert |
+| 690 | B | `await(@server)` request_count |
+| 759 | A | in-flight (spawn/append broadcast) |
+| 773 | C | `Process.detach(pid).join` + bare ps |
+| 986 (def) + 992 (sleep) | A | `wait_terminal` def → manager settle; 4 timeout args (746/765/784/803) dropped |
+| 650 C3 deadline | — | dies |
+
+#### `test/subagents_health_test.rb` (worker B; 1 C1 / 3 C3 / 4 C2; 11 runs / 104 assertions final)
+
+| base:line | letter | seam/primitive |
+|---|---|---|
+| 63 | C | `dead_pid` → blocking waitpid |
+| 83 | C | let-it-exec → setpgid idiom |
+| 269 | A | manager settle (belt 300) |
+| 433 | A | `wait_owned_terminal` → manager settle |
+| 443 | C | `wait_pid_gone` → detach+join (call site 224 unchanged) |
+| 69 C2, 438/449 C2 | — | die with the rewrites |
+
+#### `test/subagents_session_ownership_test.rb` (worker B; 1 C1 / 2 C3 / 3 C2; 8 runs / 114 assertions final)
+
+| base:line | letter | seam/primitive |
+|---|---|---|
+| 254 | A | `await(channel)` pending-add broadcast |
+| 347 | C | `dead_pid` → blocking waitpid |
+| 366 | C | let-it-exec → setpgid idiom |
+| 371 | A | `wait_owned_terminal` → manager settle (belt 300) |
+
+#### `test/subagents_profiles_test.rb` (worker B; 1 C3 / 1 C2; 19 runs / 104 assertions final)
+
+| base:line | letter | seam/primitive |
+|---|---|---|
+| 344+346 | A | run-settle wall+sleep → manager settle (belt 300) |
+
+#### `test/agent_loop_test.rb` (worker C; 13 C1 / 1 C3 / 2 C2; 70 runs / 362 assertions final)
+
+| base:line | letter | seam/primitive |
+|---|---|---|
+| 590 | B | `await(@server,…){request_count>=1}` |
+| 616 | B | same |
+| 640 | B | same |
+| 683 | B | same (inside the INT-sender thread — plain CV) |
+| 763 | B (cooperative) | inside `root.async` |
+| 802 | B (cooperative) | same |
+| 844 | B (cooperative) | Gate pinged by the stamped-sink append |
+| 1621 | B (cooperative) | server seam |
+| 1812 | B | server seam |
+| 1841 | B | server seam |
+| 1864 | B | server seam |
+| 1921 | B | server seam (subject substitution declared: `agent.running?` carries no seam; the slow-stream request arrival is the stronger in-flight marker; `assert agent.running?` retained after) |
+| 1986 (`run_agent_bounded`) | C | `thread.join(5) or flunk` — bounded blocking join |
+| 933 (C3 deadline) + 935 (C2 sleep) | C | `join_run` → `thread.join(15) or flunk` |
+| 2021 | F | KEPT — SleepTool `sleep 0.5` payload (the overlap is the subject) |
+
+#### `test/mcp_test.rb` (worker C; 3 C1 / 1 C2; 20 runs / 109 assertions final)
+
+| base:line | letter | seam/primitive |
+|---|---|---|
+| 84 | C | Stdio#close reaps synchronously before `connect` returns; proof = `assert_raises(Errno::ECHILD){Process.waitpid(pid, WNOHANG)}`; dead `child_alive?` helper removed |
+| 124 | B | Gate pinged by the transport's stderr reader callback |
+| 176 | B | same |
+| 105 | F | KEPT — the env-dump child's bare `sleep` (inside the child-script heredoc; C2 survivor) |
+
+#### `test/bash_tool_test.rb` (worker C; 1 C1 / 2 C3 / 4 C2; 28 runs / 124 assertions final)
+
+| base:line | letter | seam/primitive |
+|---|---|---|
+| 111 | C | fifo handshake: payload `echo marker > fifo`, parent blocks in `File.open(fifo,"rb"){readpartial(1)}` |
+| 165 | C | same (second echo writes the fifo so the marker stays in captured content) |
+| 186 | C | pid file + fifo handshake ordering |
+| 196 (C3) + 203 (C2) | C | blocking `Process.waitpid(pid)` (ECHILD-tolerant) + single-shot ps |
+| 495 (C3) + 500 (C2) | C | single-shot pgrep assertion (the tool's kill path is synchronous through reap-before-return) |
+| command-string sleeps | F | DATA kept (`sleep 30` etc. payloads) |
+
+#### `test/signal_hygiene_test.rb` (worker C; 3 C1 / 1 C2; 14 runs / 42 assertions final)
+
+| base:line | letter | seam/primitive |
+|---|---|---|
+| 132 | A (cooperative) | `await(guard,…){pending_exit_code}` — the SignalGuard trap-context broadcast |
+| 191 | A+B (cooperative) | sequenced: session polling? (LingeringSession Gate + read-through) then guard |
+| 209 | B | `await(session,…){polling?}` |
+| 266 | G | KEPT — `sleep(@poll_s)` poll model (C2 survivor) |
+
+#### `test/tui_test.rb` (worker C; 1 C2; 19 runs / 62 assertions final)
+
+| base:line | letter | seam/primitive |
+|---|---|---|
+| 176 | B | Gate pinged at the producer thread's push AND in the drain callback (the await predicate drives re-drains); the `sleep 0.005` poll dies — file at zero sleeps |
+
+#### `test/kernel_carryin_test.rb` (worker C; 2 C2; 7 runs / 16 assertions final)
+
+| base:line | letter | seam/primitive |
+|---|---|---|
+| 42 | A (cooperative) | `await(event_loop,…){state_version>=1}` — the L2 poller-boot broadcast; the work fiber yields before raising (supervisor-registration property preserved) |
+| 106 | A | foreign stopper thread parks on the loop seam before `stop!` |
+
+#### `test/session_sink_test.rb` (worker C; 1 C3 / 6 C2; 50 runs / 223 assertions final)
+
+| base:line | letter | seam/primitive |
+|---|---|---|
+| 377 | D | `await(engine,…){engine.idle?}` + `await(server,…){active_connections.zero?}`, then assert ONE POST |
+| 400/432/448/450/468/486/619/708 | B | `await(server/ingest,…)` over post counts/status; `wait_for` helper deleted (767 deadline + 772 sleep + `condition never satisfied` die) |
+| 579 | D | child reaped by capture3 + `await(ingest,…){active_connections.zero?}` |
+| 633/642/651 | D ×3 | in-flight-gate quiesce, then assert zero connections |
+
+#### `test/render/render_perf_test.rb` (worker C; 2 C1; 7 runs / 29 assertions final)
+
+| base:line | letter | seam/primitive |
+|---|---|---|
+| 250 | B (cooperative) | `await(session,…){!drawn.empty?}` |
+| 252 | B (cooperative) | fire Gate pinged by the renderer lambda |
+
+#### `test/support/signal_hygiene_harness.rb` (worker C; 4 C3 / 8 C2 → 3 + 7)
+
+| base:line | letter | seam/primitive |
+|---|---|---|
+| 242–249 (the mid-stream mock-request wait) | B | `@mock.state_version` / `@mock.wait_state_change(version, belt: TOOL_WAIT_CAP)` — MockLLMServer's own seam (zero Tart::Test references in this standalone-loaded file) |
+| 215/225/252 deadlines + 278 (`t0+EXIT_BOUND`, not the C3 grep shape) | E | KEPT — boot-pid / screen-stability / mid-tool pgrep caps + exit-file watch |
+| 219/233/235/249/255/282/297 sleeps | E | KEPT ×7 — the drip window, GRACE, pacing sleeps (frozen survivors) |
+
+### 1.4 Reconciliation arithmetic
+
+- C1 170 = chat 47 + ask 23 + belt 23 + loop 16 + agent_loop 13 + subagents 4 +
+  succession 4 + signal_hygiene 3 + mcp 3 + render_perf 2 + models_listing 2 +
+  launcher 2 + wake 1 + ownership 1 + health 1 + box 1 + herdr 1 + bash 1 +
+  test_helper 1 (word-boundary 149) + e2e 12 + architect 9 (bounded 21). All 170
+  rows appear above; **silent non-conversion count: 0.**
+- C2 83 = ask 6 + loop 5 + agent_loop 2 + bash 4 + grep_deadline 1 + carryin 2 +
+  mcp 1 + sink 6 + succession 4 + signal 1 + e2e 2 + health 4 + intercom 15 +
+  profiles 1 + ownership 3 + subagents 1 + wake 4 + harness 8 + echo 1 + ingest 2 +
+  llm 1 + parallel 1 + probe 1 + helper 2 + tui 1. All rows above; survivors:
+  the frozen 18 + render_perf_probe 1 (D-1).
+- C3 44 = agent_loop 1 + architect 4 + bash 2 + loop 1 + sink 1 + succession 1 +
+  e2e 2 + health 3 + intercom 12 + profiles 1 + ownership 2 + subagents 2 +
+  wake 4 + ask 1 + ingest 1 + parallel 1 + harness 4 + test_helper 1. Survivors:
+  exactly the frozen 5 (e2e 1, parallel 1, harness 3).
+
+---
+
+## 2. The seam enumeration (six lib files; ADDITIVE-ONLY)
+
+Uniform vocabulary in every file: `state_version` (public reader),
+`wait_state_change(from_version, belt: 60)` (test-only park; nil on belt expiry),
+private `signal_state_change` (bump + `@state_cv.broadcast`), lazy
+`@state_cv`/`@state_version`. Producer side: **broadcast-under-the-existing-lock
+at the tail of every observed mutation funnel** — except L6, which is producer-
+lock-free (see §4 D-2). Production never waits; a broadcast with no waiter is a
+no-op. **Reversibility, per file: deleting the two public methods +
+`signal_state_change` + the broadcast call sites (and the two ivars) restores
+base behavior byte-for-byte.** No new threads, no signature changes, no I/O, no
+production waiter.
+
+### L1 `lib/tart/render/chat.rb` — 17 signal sites (delivered line numbers)
+
+| line | method |
+|---|---|
+| 609 | `handle_resize` (the resize arm) |
+| 807 | `on_agent_event` (CASE tail — every event kind signals: busy flip, transcript delivery, belt disarm) |
+| 884 | `open_session_picker` |
+| 1239 | `edit_input` (tail; wrapped `@mutex.synchronize { signal_state_change }` — the editor path holds no lock at base; the broadcast is O(1) under the existing lock) |
+| 1356 | `arm_interrupt_delivery_belt` (wrapped) |
+| 1388 | `escalate_expired_interrupt_belt` (the fire; wrapped) |
+| 1455 | `steer_submitted_text` |
+| 1465 | `follow_up_submitted_text` |
+| 1513 | `dequeue_queued_messages` (the clear block) |
+| 2516 | `start_user_bash_stream` |
+| 2538 | `append_user_bash_stream` |
+| 2551 | `end_user_bash_stream` |
+| 2617 | `open_thinking_menu` |
+| 2657 | `open_model_menu` |
+| 2726 | `merge_listing` (the F1 merge) |
+| 2806 | `apply_thinking_selection` |
+| 2867 | `apply_model_selection` |
+
+(`disarm_interrupt_delivery_belt` runs inside `on_agent_event`'s synchronize —
+covered by the case-tail site.)
+
+### L2 `lib/tart/core/loop.rb` — 8 signal sites
+
+| line | method |
+|---|---|
+| 105 | `run` — poller BOOT (the foreign-stopper/`kernel_carryin` boot observable) |
+| 134 | `run` ensure — poller teardown (post `poller.stop`) |
+| 192 | `every` — per tick-fire |
+| 219 | `tick` — per tick-fire |
+| 321 | `interrupt!` — the interrupted flag |
+| 386 | `frame_loop` — wakes stat accounting |
+| 425 | `request_stop` — the stop flip |
+| 445 | `draw_frame` — draw accounting |
+
+Lock: the kernel's existing `@stop_mutex`.
+
+### L3 `lib/tart/subagents/manager.rb` — 17 signal sites
+
+| line | method |
+|---|---|
+| 277 | `spawn_run` — pid/pgid stamp |
+| 282 | `spawn_run` — registry append |
+| 361 | `stop` — stopped flag |
+| 444 | `shutdown` |
+| 566 | `session_owner_id` — the ownership consult block |
+| 611 | `keep_session_work` |
+| 621 | `release_session_work` |
+| 688 | `record_session_replacement_locked` |
+| 700 | `record_session_start_locked` |
+| 878 | `escalate` — signaled flag |
+| 974 | `settle_run` — THE terminal flip + notification (the run-terminal event) |
+| 997 | `reconcile_run` — the disk-adopt block |
+| 1019 | `ensure_watcher` — watcher creation |
+| 1066 | `enforce_deadline` — flags |
+| 1170 | `adopt_terminal_disk` |
+| 1217 | `reap_from_result` |
+| 1257 | `reap_dead_repair` |
+
+Lock: the registry's existing `@mutex`.
+
+### L4 `lib/tart/subagents/supervisor.rb` (`SupervisorChannel`) — 9 signal sites
+
+| line | method |
+|---|---|
+| 239 | `start` — poller created |
+| 252 | `stop` — poller nil |
+| 279 | `reply` — pending add |
+| 285 | `reply` — pending delete (request consumption) |
+| 352 | `drop_pending` |
+| 399 | `sweep_pending` — terminal-sweep removal |
+| 458 | `scan_requests` — pending add/discover |
+| 479 | `sweep_foreground_attention` — mark clear |
+| 519 | `record_foreground_attention` — mark set |
+
+Lock: the channel's existing `@mutex`.
+
+### L5 `lib/tart/session_sink.rb` (`Engine`) — 8 signal sites + the quiescence reader
+
+| line | method |
+|---|---|
+| 504 | `handle_session_start` — bind/registry |
+| 550 | `stop` |
+| 587 | `flush_previous_captures` — due set |
+| 596 | `unbind` |
+| 611 | `enqueue` — queue push + due arm |
+| 628 | `terminal_flush` — splice/capture removal/due reset |
+| 645 | `with_post_lock` ensure — POST completion |
+| 666 | `drain_loop` — the queue pop (`@due = nil; work = splice_all`) |
+
+Additive reader: **`idle?`** (line ~484) — `@due.nil? && !@posting &&
+@captures.all? { queue.empty? }` (queue-empty ∧ no-due ∧ no in-flight POST; the
+¬-posting arm is load-bearing: the queue is spliced BEFORE the POST runs, so
+queue-empty alone is not quiescence — enumerated per the spec's "builder names
+the exact reader"). Lock: the engine's existing `@mutex`.
+
+### L6 `lib/tart/tui.rb` (`SignalGuard`) — 1 signal site + trap-context deviation
+
+| line | method |
+|---|---|
+| 210 | `deliver` — the `pending_exit_code` record (FIRST-signal arm only) |
+
+Producer side is LOCK-FREE (`@state_version += 1; @state_cv.broadcast`) — trap
+context must never take a mutex (recursive-lock deadlock on the main thread;
+`ThreadError` measured). Waiter side locks (`@wait_mutex`). `state_version` is a
+bare read (the class's own GVL-atomic `@codes` discipline). Also: `run_ladder`/
+`hard_exit` moved under `private` (zero external callers — grep-verified).
+
+Additive lib readers total: `state_version` ×6, `wait_state_change` ×6, `idle?`
+(L5). `git grep -l 'wait_state_change' -- lib/` lists EXACTLY the six seam
+files (verified).
+
+---
+
+## 3. Measurements
+
+### 3.1 Cold full suite (delivered tree, PATH contract, machine under standing contention)
+
+```
+1650 runs, 11923 assertions, 0 failures, 0 errors, 5 skips
+wall=256s
+```
+ONE attempt — no retry consumed (the delivered arm makes both retry classes
+structurally impossible: the `work condition never satisfied` string cannot
+exist (C1=0) and the teardown nils the manager slot).
+
+### 3.2 Census probes (verbatim, delivered tree)
+
+```
+$ git grep -n 'wait_until' -- test/ | wc -l
+0
+$ git grep -n 'condition never satisfied' -- test/ | wc -l
+0
+$ git grep -nE '^[[:space:]]*sleep([[:space:](]|$)' -- test/ | cut -d: -f1 | sort | uniq -c
+   1 test/agent_loop_test.rb
+   1 test/grep_deadline_test.rb
+   1 test/loop_test.rb
+   1 test/mcp_test.rb
+   1 test/signal_hygiene_test.rb
+   1 test/subagents_e2e_test.rb
+   1 test/support/mcp_echo_server.rb
+   1 test/support/mock_ingest_server.rb
+   1 test/support/mock_llm_server.rb
+   1 test/support/parallel_runner.rb
+   1 test/support/render_perf_probe.rb      <- the single explained drift (D-1)
+   7 test/support/signal_hygiene_harness.rb
+   1 test/test_helper.rb
+  (19 lines total)
+$ git grep -nE 'deadline = (Process\.clock_gettime|monotonic)' -- test/ | cut -d: -f1 | sort | uniq -c
+   1 test/subagents_e2e_test.rb
+   1 test/support/parallel_runner.rb
+   3 test/support/signal_hygiene_harness.rb
+```
+
+Census gate body (verbatim, delivered arm): `FAIL census: C2 drift:` / `10a11`
+/ `> test/support/render_perf_probe.rb 1` — the ONLY failing check; C1, msgs,
+and the C3 diff all green.
+
+### 3.3 The D9 replay (seed 41358, rake loader, both arms first-hand)
+
+Base arm (repos/tart @ d566312, read-only):
+```
+21 runs, 195 assertions, 0 failures, 2 errors, 0 skips
+  1) Error: Tart::ModelsListingTest#test_surface_construction_and_footer_facts_make_zero_requests:
+     NoMethodError: undefined method 'async' for an instance of Tart::ModelsListingTest::ListingIdleKernel
+  2) Error: Tart::ModelsListingTest#test_menu_open_makes_exactly_one_request_and_merges:
+     NoMethodError: undefined method 'async' for an instance of Tart::ModelsListingTest::ListingIdleKernel
+```
+Delivered arm (my tree, after the F2 teardown one-liner):
+```
+21 runs, 199 assertions, 0 failures, 0 errors, 0 skips
+```
+
+### 3.4 Load-probe family (4 CPU spinners alive; 6 files × seeds 52247/1001/41358, wall 111 s)
+
+Every leg: exact run count, `0 failures, 0 errors, 0 skips` — 18/18 green:
+```
+launcher_smoke 13/62 …; models_listing 11/19 …; chat 272/1348 …;
+interrupt_delivery_belt 6/32 …; supervisor_ask_delivery 10/64 …;
+subagents_intercom 28/269 …   (×3 seeds each)
+LOAD_PROBE_OK spinners=4 legs=18
+```
+
+### 3.5 Per-file delivered legs (single-file invocations, all 0F/0E/0S)
+
+chat 272/1348 · belt 6/32 · launcher 13/62 · models_listing 11/19 · ask 10/64 ·
+intercom 28/269 · loop 15 · succession 10 · herdr 15/55 · box 30/128 · wake 6/147 ·
+subagents 39/322 · profiles 19/104 · ownership 8/114 · health 11/104 · e2e 12/264 ·
+architect_loop 26/465 · agent_loop 70/362 · mcp 20/109 · bash_tool 28/124 ·
+signal_hygiene 14/42 · tui 19/62 · kernel_carryin 7/16 · session_sink 50/223 ·
+render_perf 7/29 · suite total 1650 runs / exactly 5 skips.
+
+### 3.6 Wire battery + session-golden + frozen neighbors (all byte-held)
+
+- Rig s1 wire battery at the canonical cwd, running MY tree's rig bytes:
+  `BODY=25b2d9e90c9bbb6f0b359897629a953f66313fc79944c076ed2cb6eab80c1ced`,
+  `NBODY=1`,
+  `TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15`.
+  (Note for the judge: running the rig from a NON-canonical cwd — e.g. the lane
+  worktree — changes BODY because the request body embeds the cwd; at
+  `repos/tart` the frozen literal reproduces exactly. Parameters digest:
+  `d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30`.)
+- Session-golden probe: `SESSION_GOLDEN_OK` (I47 literals).
+- Frozen-neighbor sha table (11 files) — all match the scope gate's frozen
+  values (schemas, schemas/tools, safe_execute, edit, read, mime, grep,
+  agent/chat, agent/loop, bin/tart, hooks).
+- Out-of-family support files byte-identical to base:
+  `render_perf_probe f477d5c6…247d`, `parallel_runner eb95eccf…3295`,
+  `mcp_echo_server 92c11eab…d209` (same shas at base d566312 and delivered).
+
+### 3.7 Scope
+
+`git status --porcelain` = exactly the 35 frozen touch-set paths (list in
+§0); no Gemfile.lock heal occurred at any point in the run.
+
+---
+
+## 4. PHASE 0 disagreements / declared deviations
+
+**D-1 (SPEC CONTRADICTION, supervisor-ruled, audit-confirmed; the one open concern).**
+The frozen Specification is internally inconsistent about
+`test/support/render_perf_probe.rb`:
+
+- arch file **:104** — the BASE census table row counts it: `|
+test/support/render_perf_probe.rb | 0 | 0 | 0 | 1 |` (S=1; verified live: base
+d566312 `render_perf_probe.rb:162 sleep 0.02` matches the C2 regex);
+- arch file **:317** — the end-state C2 map says "**exactly 18 lines**, per file:
+…" and OMITS render_perf_probe;
+- arch file **:362** — the disposition row says "`support/render_perf_probe |
+0/0/0/1 | G kept — untouched` (the probe's own loader pacing; **C2 survivor**)",
+and Boundary + digest-D8 triple-state must-not-touch/UNTOUCHED.
+
+Base-counted + kept-untouched ⇒ it MUST be in the delivered end-state C2. The
+18-line want-map (:317, and its copy inside the census gate) is therefore the
+arithmetic defect — the digest's own recorded lesson ("C3 was mis-summed by
+hand — always `uniq -c | awk` the map, never add by eye") is the precedent for
+exactly this defect class. Mutating the must-not-touch file to appease the
+census regex would be a freeze violation (dodging a census regex = gaming a
+gate). **Ruling adopted:** the file stays BYTE-IDENTICAL (sha proof §3.6); the
+census reads c2=19 with the single drift line `10a11 >
+test/support/render_perf_probe.rb 1`; NO ONE amends the frozen gate mid-flight
+(house law I36/I46/I51; the I102 wire-pin precedent, identical class) — the
+gate reds at judge time on exactly this line, EXPECTED AND ADJUDICATED; the
+judge independently reproduces the contradiction, rules the want-map
+invalid-as-written (frozen-gate-authoring-defect class), and the corrected
+19-line literal (§1.2b, mechanically derived) governs the verdict — OQ2 is the
+ratification surface. Status: COMPLETE_WITH_CONCERNS on precisely this
+instrument defect (c2=19 vs map's 18; no other deltas).
+
+**D-2 (L6 producer-side lock).** The frozen seam design says the seam state is
+"created lazily under the object's EXISTING guard mutex" — `TUI::SignalGuard`
+HAS no guard mutex by design (its documented trap-context law: "the handler
+touches no Mutex"; `@codes` are GVL-atomic writes). Taking a mutex inside
+`deliver` risks `ThreadError: deadlock; recursive locking` when the trap fires
+on the main thread while it holds the lock (measured: re-entrant synchronize
+raises on this VM). Delivered: producer-side lock-free bump + CV broadcast (the
+INT net's Queue#push-from-trap precedent, in-tree since I02), waiter-side lock
+only; `await_event`'s post-belt final re-check closes the producer-side race.
+
+**D-3 (the `cooperative:` await variant).** The frozen `await` shape parks via
+`ConditionVariable#wait`, which BLOCKS THE THREAD. Several mandated call sites
+run inside Async reactor fibers (loop_test work blocks, kernel_carryin, the
+chat escape-cancel `Async do` blocks, agent_loop `root.async` blocks, signal_hygiene
+run blocks) — blocking there stalls the whole reactor and can deadlock the very
+producers the wait needs (the old `wait_until` rode async 2.46's cooperative
+`Kernel#sleep` patch — verified live). Delivered: explicit `cooperative: true`
+at exactly those sites — a belt-bounded cooperative re-check
+(`Async::Task.current.sleep(COOPERATIVE_STEP_S)`; iteration cap = belt/step, no
+clock lines, census purity held). On a single-threaded reactor every producer
+must run between yields, so the re-check misses no event; the belt stays purely
+a wedge guard.
+
+**D-4 (final predicate re-check before the belt raise).** `await_event`
+re-evaluates the predicate once after belt expiry before raising — closes
+lost-broadcast races (required for D-2's trap-context producer). A passing test
+still never depends on the belt; only a genuinely never-arriving event raises.
+
+**D-5 (SignalGuard visibility flip).** `run_ladder`/`hard_exit` moved under
+`private` so `signal_state_change` stays private — grep-verified zero external
+callers in lib/test/gems; behavior unchanged (internal implicit-receiver calls
+only).
+
+**D-6 (one chat_test site classified C, not A/B).** The disposition table says
+chat_test's 47 sites go "all → A (Chat surface) or B (ScriptedSession.drawn,
+server captures)". Site base:3699 (the silent-command child-in-flight wait)
+has NO lib/test observable — the spec's own watch-item routes such sites to "C
+(pipe/waitpid/setpgid) or a declared letter". Delivered: C (the child's own
+fifo start-write; the command stays stdout-silent, preserving the test's data
+property). Recorded per the itemize-and-defend law.
+
+**D-7 (worker gate-ping seats via narrow wraps).** In intercom/ask tests, some
+Gate pings ride narrow alias/restore wraps of `File.unlink` and
+`Supervisor.atomic_write_json` (the file's established TOCTOU-test idiom),
+installed inside the test body, restored in `ensure` — process-global only
+inside the pinned window where the test owns the only writer/unlinker.
+
+**D-8 (local gate classes in the two shared servers).** The rig loads
+`mock_llm_server.rb` without minitest; its gate is a local `RequestGate`
+(same mechanics as `Tart::Test::Gate`, additive, no dependency), same for
+`mock_ingest_server.rb`'s `PostGate`. MockLLMServer changes remain
+signature/behavior-additive (rig battery re-verified, §3.6).
+
+**D-9 (loop_test 292 + kernel_carryin stopper conversions).** The contract
+table's letter was A; delivered as A (the new L2 poller-BOOT broadcast is the
+awaited observable) — recorded to show the boot-side signal site was added to
+L2's seat list (poller lifecycle covers boot + teardown).
+
+**D-10 (`agent_loop:1921` subject substitution).** `agent.running?` has no seam
+(Agent::Loop is out of the seam set); worker C awaits the slow-stream request
+arrival (B) as the in-flight marker and retains the `assert agent.running?`
+after it — flagged by the worker, accepted here as the honest available
+subject.
+
+---
+
+## 5. STATUS
+
+STATUS: COMPLETE_WITH_CONCERNS — the single concern is D-1: the frozen census
+want-map omits `render_perf_probe.rb` (base-counted at arch :104, declared a
+kept untouched C2 survivor at :362), so the delivered census reads c2=19 and
+the frozen gate reds at judge time on exactly one explained drift line
+(`10a11 > test/support/render_perf_probe.rb 1`) — EXPECTED AND ADJUDICATED per
+the supervisor ruling: no frozen-gate amendment; the judge rules the map
+invalid-as-written and the mechanically-derived corrected 19-line literal
+(§1.2b) governs, ratified via OQ2. Everything else green: suite 1650/0F/0E/
+exactly 5 skips (one attempt, wall 256 s under contention), C1=0, C3 map
+exact (5 lines), D9 replay 21/2E at base → 21/0F/0E delivered, load-probe
+18/18 under 4 spinners, wire/session-golden + parameters digest + 11 frozen-
+neighbor shas byte-held, the three out-of-family support files byte-identical
+to base, scope exactly 35 paths, no commits, `git log d566312..` empty.
 
 ## Verdict
 
