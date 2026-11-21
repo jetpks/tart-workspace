@@ -425,51 +425,548 @@ pre-verified cold at base). The lane embeds ONLY this lane's spec section
 
 ## Acceptance Criteria
 
-<!-- PROOF. Write the prose conditions of correctness (AC1, AC2, …) that the
-architect judges against. Calibrate precision to the property (SKILL.md §4): a
-property criterion is bounded from the defect's side only — freeze a floor, not
-an equality; exactness is for criteria whose number is itself the deliverable.
-A presence-grep gate on prose is a tripwire, never the proof — its criterion
-should say which. Runnable checks live in the fenced ```gates block below
-(parsed at freeze time — absent or empty is allowed; malformed fails freeze).
-Pre-freeze check — snapshot: no count/name-set/byte-identity frozen at merely
-today's value; control: every baseline actually run this session; mechanism: no
-*how* where the *what* is the requirement; interface: every CLI surface the
-Specification names (verb, flag spelling, subcommand) executed once before it
-freezes; dry-run:
-`architect rehearse gate-velocity` — RED (clean non-zero) discriminates; GREEN
-is a declared regression guard or a gate that measures nothing; BROKEN is
-advisory (a correct RED can look broken — confirm it); EMPTY is no gates or an
-untouched placeholder.
-`architect freeze gate-velocity` needs a fresh rehearsal stamp — editing gates
-stales it; `--skip-rehearse REASON` records the skip. The stamp records that you
-looked, never that gates passed. Freeze commits this file and records its SHA as
-freeze_sha. Read-only afterward — any change to Grounds/Specification/Acceptance
-Criteria = automatic iteration FAIL. -->
+# I104 acceptance criteria — gate-velocity
 
-> Gate-pass is necessary, not sufficient: the architect also reads the diff against the
-> cited **BRIEF §sections** intent and the §1 cardinal invariant before the verdict.
+> Rehearsal expectation (recorded before the freeze): `helper-units` is
+> DELIVERED-ONLY and reds at the base tree for exactly its declared reason
+> (`test/env_hermeticity_test.rb` absent — declared-new; runs literal 4
+> unreachable). Every other gate is GREEN at base with its absent arm RUNNING
+> or RECORDING the truth it guards: `env-leak`'s absent arm runs the laden
+> parallel suite and asserts EXACTLY the one-failure defect shape (the
+> two-arm proof — green because the defect is proven, not absent);
+> `serial-parity`/`suite-par`/`parallel-repeat` prove the parallel path at the
+> base tree; `wire-golden` is green ONLY under its `TMUX_TMPDIR` private-server
+> prefix (the pre-freeze control ran BOTH directions this session: shared
+  server → rig ec=1 with the `[Extensions]` candidates; private server →
+  ec=0, literals exact). RED on `helper-units` at rehearsal is the healthy
+> verdict. Assertion counts are never pinned; runs/F/E/S are.
 
-**AC1.** ...
+**AC1 — seat independence (lever e): the suite is green from ANY seat.**
+`test/test_helper.rb` performs the require-time ambient `TART_*` scrub
+(`Tart::Test.scrub_seat_env!`, snapshot in `SEAT_TART_ENV`, restore via
+`restore_seat_env!`, exempt exactly `TART_TEST_JOBS`/`TART_E2E_SPACE`), so
+every test process — serial and every parallel worker — boots hermetic: the
+ambient session (driver seat included) no longer shapes in-process boots, and
+`Tart::LauncherSmokeTest#test_build_surface_threads_the_listing_endpoint` is
+green under the laden driver-five namespace with ZERO edits to
+`launcher_smoke_test.rb` (sha-pinned). The new pin file proves the scrub's
+laws standalone (exactly 4 runs / 0F / 0E / 0S: removal, exemption,
+snapshot/restore, staged-catalog-wins-under-laden-seat). Backs: `env-leak`
+(both arms), `helper-units` (delivered), + report.
+
+**AC2 — the parallel runner is a first-class gate path (lever a).** At BOTH
+arms: the parallel suite reads `PARALLEL_OK` with runs/skips byte-identical
+to the serial leg in the same invocation (`serial-parity`: serial
+`rake test` green, parallel `rake test:par` green, runs/F/E/skips asserted
+EQUAL), `COVERAGE_OK runs=<enum> enum=<enum>` exact, three consecutive
+parallel runs with identical runs/skips literals and each wall ≤ 150 s
+(`parallel-repeat`); the serial wall ≤ 450 s (declared budget; measured 253 s
+under load). `rake test` remains THE canonical literal wherever a frozen
+golden pins it (this battery keeps exactly one serial leg — the equivalence
+proof itself). The interference re-audit (the I84 surface table) is re-proven
+at the lane tree in the Builder Report — a missing surface is a defect.
+Backs: `serial-parity`, `parallel-repeat`, `suite-par`, + report.
+
+**AC3 — membership and adjudication laws.** Suite green at both arms with
+runs EXACTLY 1650 (absent) / 1654 (delivered — exactly the 4 declared pins),
+0F / 0E / exactly 5 skips, no deletions or renames. The one-known-retry belt
+rides the suite legs with the class verbatim and the trigger vocabulary
+updated by the I103 conversion (`event never arrived` — the plan's
+`work condition never satisfied` string died with `wait_until`); it cannot
+fire under the measurement prefix (4 cold scrubbed runs green at base) and is
+dead letter at delivered by the AC1 fix — the `env-leak` delivered arm is the
+kill-proof; the Verdict records the class dead. The D9 retry arm is DROPPED
+on this spec's own cold proof (the seed-41358 two-file replay reads 21/0F/0E
+at base `29a0e01` — the I103 teardown fix is in base; measured in Grounds).
+Backs: `suite-par`, `helper-units`, `env-leak`.
+
+**AC4 — the absent-arm transcript cache (lever b).** The frozen law
+(Specification §b) is implemented by the embedded idiom on the absent legs of
+`serial-parity` (both legs salted) and `suite-par` / `env-leak` (the belt/shape
+legs): every use prints `CACHE_MISS key=…` or `CACHE_HIT key=…` with the key =
+base sha + porcelain digest + salt; a HIT re-echoes the stored transcript
+verbatim and returns the recorded exit code; any key component change (dirty
+tree, moved HEAD — including the standing Gemfile.lock self-heal — or a salt
+bump) is a MISS; delivered arms NEVER cache; the Builder Report carries the
+MISS → HIT → invalidate → MISS demonstration transcript. Judgeable from the
+gate transcripts + the report. Backs: the embedded idiom (prose-judged).
+
+**AC5 — the conditional post-integrate law + declared wall budgets (levers
+c+d).** The Specification freezes the single-lane tree-identity proof
+(conditions i–iv, exact commands); THIS iteration's own post-integrate re-gate
+is its first application — the driver either produces the recorded proof or
+runs the full cold re-gate, and the Verdict records which. Every heavy gate
+declares an explicit `timeout:` from the measured table (Specification §d);
+the ≥2× arithmetic is the frozen measured projection (one serial leg + ~46 s
+parallel legs + absent HITs + proof-only post-integrate ≈ 3–4× vs the I102
+baseline of 22–29 min suite wall). Backs: the gates' timeout fields +
+transcript walls (prose-judged).
+
+**AC6 — goldens byte-held, from any seat; scope exact.** Wire battery under
+the private-`TMUX_TMPDIR` server: rig ec=0 (zero unknown-candidates), BODY
+`25b2d9e9…c1ced`, NBODY 1, TOOLS `af3bf2d7…49a15`, parameters digest
+`d4cc39c6…7b30`, `SESSION_GOLDEN_OK` — identical at both arms; the rig itself
+untouched (`gems/**` must-not-touch). The 11-file frozen-neighbor sha table
+byte-held at both arms; the diff confined to the 2-path touch set
+(`test/test_helper.rb`, `test/env_hermeticity_test.rb`); builders never
+commit. Backs: `wire-golden`, `scope`.
 
 ```gates
-# Each gate backs one prose AC above. Remove the comment markers to activate.
-# `cmd` paths resolve against the REPO TREE; `cwd` is relative to the SPACE
-# ROOT. The judge-time remap is asymmetric: a `cwd` under repos/<repo> is
-# remapped into the lane worktree, one outside it passes through unchanged.
-# End a multi-step `cmd` with `echo SENTINEL` + `stdout_match`: /bin/sh (the
-# gate runner's shell) has no `set -e`, so an early branch can exit 0 — the
-# sentinel proves the command reached its end.
-# Draft, then run `architect rehearse gate-velocity` — before the freeze, while
-# a bad gate still costs nothing.
-# - id: suite-green        # unique slug within the iteration (required)
-#   ac: AC1                # which prose AC this gate backs (required)
-#   cwd: repos/my-repo     # run dir, space-root-relative (optional)
-#   cmd: |-                # block style by default — a plain scalar breaks on `: `
-#     bundle exec rake test && echo SUITE_OK
-#   expect:                # at least one of: exit_code, stdout_match, threshold
-#     exit_code: 0
-#     stdout_match: SUITE_OK
+---
+# I104 gate battery — 7 gates, era prefix t104 (mktemp scratch /tmp/t104*;
+# repo-cwd scratch t104cache* under the standing ^t[0-9] exemption; no other
+# repo-local residue). Base literals frozen from this session's measurements
+# at repos/tart @ 29a0e01 (project/schema-seam-parity, porcelain empty; all
+# walls UNDER LOAD, load average 3.4-4.6). THE MEASUREMENT PREFIX (the I102
+# PATH contract + the TART_* seat scrub — the seat is never the subject; the
+# laden seat is the subject ONLY in env-leak): every suite leg runs
+# env -u BUNDLE_GEMFILE PATH=$P TERM=xterm-256color COLORTERM=truecolor with
+# the ambient TART_* namespace scrubbed EXCEPT TART_TEST_JOBS/TART_E2E_SPACE.
+# NEVER -W0; multi-file legs need -rrake/rake_test_loader; /bin/sh no set -e;
+# sentinel echo + stdout_match; NO case inside $( ); shas diff-checked never
+# re-typed; heredoc bodies at cmd-indent; NEVER nohup. The lever-(b) cache
+# idiom (frozen law, Specification §b) is embedded verbatim in serial-parity,
+# suite-par, and env-leak — delivered arms never use it.
+- id: serial-parity
+  ac: AC2
+  cwd: repos/tart
+  timeout: 2400
+  cmd: |-
+    # LEVER (a)+(d): serial/parallel equivalence + the declared budgets.
+    # The serial leg IS the canonical golden's home (rake test literal).
+    # Absent arm: BOTH legs ride the lever-(b) cache idiom (the 253s serial
+    # leg is the headline cache win); delivered arm always cold. The belt
+    # lives on suite-par (the parallel suite leg); a transient red here is
+    # judge-adjudicated on the transcript (the I101 precedent).
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')
+    arm=absent
+    git grep -q 'scrub_seat_env' -- test/test_helper.rb && arm=delivered
+    want=1650
+    [ -f test/env_hermeticity_test.rb ] && want=$((want + 4))
+    ck_dir=${T104_CACHE:-$PWD/t104cache}
+    mkdir -p "$ck_dir"
+    ck_key() { printf '%s.%s.%s' "$(git rev-parse HEAD)" "$(git status --porcelain | shasum -a 256 | cut -c1-16)" "$1"; }
+    ck_run() {
+      ck_salt=$1; shift
+      ck_k=$(ck_key "$ck_salt"); ck_t="$ck_dir/$ck_k.log"; ck_e="$ck_dir/$ck_k.ec"
+      if [ -s "$ck_t" ] && [ -f "$ck_e" ]; then
+        echo "CACHE_HIT key=$ck_k"
+        cat "$ck_t"
+        return "$(cat "$ck_e")"
+      fi
+      echo "CACHE_MISS key=$ck_k"
+      "$@" > "$ck_t" 2>&1
+      ck_ec=$?
+      echo "$ck_ec" > "$ck_e"
+      cat "$ck_t"
+      return "$ck_ec"
+    }
+    if [ "$arm" = absent ]; then
+      t0=$(date +%s)
+      ck_run t104-serial-absent-v1 env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test
+      sec=$?
+      t1=$(date +%s); swall=$((t1 - t0))
+      sout=$(cat "$ck_dir/$(ck_key t104-serial-absent-v1).log")
+    else
+      t0=$(date +%s)
+      env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test > /tmp/t104-sp-serial.log 2>&1
+      sec=$?
+      t1=$(date +%s); swall=$((t1 - t0))
+      sout=$(cat /tmp/t104-sp-serial.log)
+    fi
+    printf '%s\n' "$sout" | tail -3
+    [ "$sec" -eq 0 ] || { echo "FAIL serial-parity: serial leg ec=$sec"; exit 1; }
+    ssum=$(printf '%s\n' "$sout" | grep 'runs, ' | tail -1)
+    printf '%s\n' "$ssum" | grep -qE "^$want runs, " || { echo "FAIL serial-parity: serial runs drift (want $want): $ssum"; exit 1; }
+    printf '%s\n' "$ssum" | grep -q ' 0 failures, 0 errors, 5 skips' || { echo "FAIL serial-parity: serial F/E/S drift: $ssum"; exit 1; }
+    echo "SERIAL_LEG wall=${swall}s (budget 450s)"
+    [ "$swall" -le 450 ] || { echo "FAIL serial-parity: serial wall ${swall}s exceeds 450s"; exit 1; }
+    if [ "$arm" = absent ]; then
+      t0=$(date +%s)
+      ck_run t104-par-absent-v1 env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par
+      pec=$?
+      t1=$(date +%s); pwall=$((t1 - t0))
+      pout=$(cat "$ck_dir/$(ck_key t104-par-absent-v1).log")
+    else
+      t0=$(date +%s)
+      env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par > /tmp/t104-sp-par.log 2>&1
+      pec=$?
+      t1=$(date +%s); pwall=$((t1 - t0))
+      pout=$(cat /tmp/t104-sp-par.log)
+    fi
+    printf '%s\n' "$pout" | grep -E '^PARALLEL|^COVERAGE'
+    [ "$pec" -eq 0 ] || { echo "FAIL serial-parity: parallel leg ec=$pec"; exit 1; }
+    printf '%s\n' "$pout" | grep -q "^PARALLEL_OK runs=$want " || { echo "FAIL serial-parity: parallel runs drift (want $want)"; exit 1; }
+    printf '%s\n' "$pout" | grep -q 'failures=0 errors=0 skips=5 ' || { echo "FAIL serial-parity: parallel F/E/S drift"; exit 1; }
+    printf '%s\n' "$pout" | grep -q "^COVERAGE_OK runs=$want enum=$want$" || { echo "FAIL serial-parity: coverage audit literal"; exit 1; }
+    pw=$(printf '%s\n' "$pout" | sed -n 's/^PARALLEL_OK .*wall=\([0-9]*\)\.[0-9]*s$/\1/p')
+    [ -n "$pw" ] || { echo "FAIL serial-parity: no PARALLEL wall literal"; exit 1; }
+    echo "PARALLEL_LEG wall=${pwall}s runner_wall=${pw}s (budget 150s)"
+    [ "$pw" -le 150 ] || { echo "FAIL serial-parity: parallel wall ${pw}s exceeds 150s"; exit 1; }
+    echo "EQUIV runs=$want skips=5 F=0 E=0 serial==parallel"
+    echo "SERIAL_PARITY_OK arm=$arm want=$want serial_wall=${swall}s parallel_wall=${pw}s"
+  expect:
+    exit_code: 0
+    stdout_match: SERIAL_PARITY_OK
+- id: suite-par
+  ac: AC3
+  cwd: repos/tart
+  timeout: 900
+  cmd: |-
+    # The parallel suite leg with the BINDING one-known-retry belt (plan
+    # ENTRY 3, rev7): retry on fresh seeds ONLY when EVERY failure is
+    # exactly Tart::LauncherSmokeTest#test_build_surface_threads_the_
+    # listing_endpoint / 'event never arrived' (the I103 conversion renamed
+    # the raise from 'work condition never satisfied'); anything else fatal
+    # immediately; <=4 attempts. Under the measurement prefix the belt
+    # cannot fire (4 cold scrubbed runs green at base, measured); at
+    # delivered the class is dead by the AC1 fix (env-leak is the proof).
+    # Absent arm: the whole belt outcome rides the cache idiom.
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')
+    arm=absent
+    git grep -q 'scrub_seat_env' -- test/test_helper.rb && arm=delivered
+    want=1650
+    [ -f test/env_hermeticity_test.rb ] && want=$((want + 4))
+    ck_dir=${T104_CACHE:-$PWD/t104cache}
+    mkdir -p "$ck_dir"
+    ck_key() { printf '%s.%s.%s' "$(git rev-parse HEAD)" "$(git status --porcelain | shasum -a 256 | cut -c1-16)" "$1"; }
+    ck_run() {
+      ck_salt=$1; shift
+      ck_k=$(ck_key "$ck_salt"); ck_t="$ck_dir/$ck_k.log"; ck_e="$ck_dir/$ck_k.ec"
+      if [ -s "$ck_t" ] && [ -f "$ck_e" ]; then
+        echo "CACHE_HIT key=$ck_k"
+        cat "$ck_t"
+        return "$(cat "$ck_e")"
+      fi
+      echo "CACHE_MISS key=$ck_k"
+      "$@" > "$ck_t" 2>&1
+      ck_ec=$?
+      echo "$ck_ec" > "$ck_e"
+      cat "$ck_t"
+      return "$ck_ec"
+    }
+    suite_belt() {
+      try=0
+      while :; do
+        try=$((try + 1))
+        out=$(env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par 2>&1); ec=$?
+        if [ "$ec" -eq 0 ]; then
+          printf '%s\n' "$out" | grep -E '^PARALLEL|^COVERAGE'
+          printf '%s\n' "$out" | grep -q "^PARALLEL_OK runs=$want " || { echo "FAIL suite-par: runs literal drift (want $want)"; return 1; }
+          printf '%s\n' "$out" | grep -q 'failures=0 errors=0 skips=5 ' || { echo "FAIL suite-par: F/E/S drift"; return 1; }
+          printf '%s\n' "$out" | grep -q "^COVERAGE_OK runs=$want enum=$want$" || { echo "FAIL suite-par: coverage audit literal"; return 1; }
+          echo "SUITE_PAR_LEG_OK attempt=$try"
+          return 0
+        fi
+        wlogs=$(printf '%s\n' "$out" | sed -n 's/^failing worker=[0-9]* log=//p')
+        if [ -z "$wlogs" ]; then echo "FAIL suite-par: ec=$ec attempt=$try — no failing-worker attribution"; printf '%s\n' "$out" | tail -6; return 1; fi
+        bad=0; names=""
+        for wl in $wlogs; do
+          fns=$(awk '/^ *[0-9]+\) (Error|Failure):$/{getline; print}' "$wl")
+          cnt=$(printf '%s\n' "$fns" | grep -c .)
+          known=$(printf '%s\n' "$fns" | grep -c '^Tart::LauncherSmokeTest#test_build_surface_threads_the_listing_endpoint$')
+          belts=$(grep -c 'event never arrived' "$wl")
+          if [ "$cnt" -le 0 ] || [ "$cnt" -ne "$known" ] || [ "$belts" -lt "$cnt" ]; then bad=1; fi
+          names="$names $fns"
+        done
+        if [ "$bad" -ne 0 ]; then
+          echo "FAIL suite-par: ec=$ec attempt=$try — NOT the adjudicated class; no retry:"
+          printf '%s\n' "$names"
+          printf '%s\n' "$out" | tail -4
+          return 1
+        fi
+        [ "$try" -lt 4 ] || { echo "FAIL suite-par: adjudicated class persisted 4 attempts"; return 1; }
+        echo "NOTE suite-par: attempt $try hit the adjudicated class (the seat-leak belt); retrying"
+      done
+    }
+    if [ "$arm" = absent ]; then
+      ck_run t104-suitepar-absent-v1 suite_belt
+      lec=$?
+    else
+      suite_belt
+      lec=$?
+    fi
+    [ "$lec" -eq 0 ] || { echo "FAIL suite-par: belt leg failed (arm=$arm)"; exit 1; }
+    echo "SUITE_PAR_OK arm=$arm want=$want"
+  expect:
+    exit_code: 0
+    stdout_match: SUITE_PAR_OK
+- id: parallel-repeat
+  ac: AC2
+  cwd: repos/tart
+  timeout: 900
+  cmd: |-
+    # 3 consecutive cold parallel runs (NEVER cached — the determinism
+    # subject): identical runs/skips literals, 0F/0E each, COVERAGE_OK
+    # exact, each runner wall <= 150s (measured 46.0/45.5/46.2s at base).
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')
+    arm=absent
+    git grep -q 'scrub_seat_env' -- test/test_helper.rb && arm=delivered
+    want=1650
+    [ -f test/env_hermeticity_test.rb ] && want=$((want + 4))
+    lit=""
+    n=0
+    bad=""
+    while [ "$n" -lt 3 ]; do
+      n=$((n + 1))
+      out=$(env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par 2>&1); ec=$?
+      printf '%s\n' "$out" | grep -E '^PARALLEL|^COVERAGE'
+      [ "$ec" -eq 0 ] || bad="$bad run$n(ec=$ec)"
+      printf '%s\n' "$out" | grep -q "^PARALLEL_OK runs=$want " || bad="$bad run$n(runs)"
+      printf '%s\n' "$out" | grep -q 'failures=0 errors=0 skips=5 ' || bad="$bad run$n(F/E/S)"
+      printf '%s\n' "$out" | grep -q "^COVERAGE_OK runs=$want enum=$want$" || bad="$bad run$n(coverage)"
+      w=$(printf '%s\n' "$out" | sed -n 's/^PARALLEL_OK .*wall=\([0-9]*\)\.[0-9]*s$/\1/p')
+      [ -n "$w" ] && [ "$w" -le 150 ] || bad="$bad run$n(wall=${w:-none})"
+      cur="runs=$want skips=5"
+      if [ -z "$lit" ]; then lit="$cur"; else [ "$lit" = "$cur" ] || bad="$bad run$n(literal-drift)"; fi
+    done
+    [ -n "$bad" ] && { echo "FAIL parallel-repeat:$bad"; exit 1; }
+    echo "PARALLEL_REPEAT_OK arm=$arm runs=$want skips=5 walls<=150s x3"
+  expect:
+    exit_code: 0
+    stdout_match: PARALLEL_REPEAT_OK
+- id: env-leak
+  ac: AC1
+  cwd: repos/tart
+  timeout: 900
+  cmd: |-
+    # LEVER (e): the seat-independence proof. The gate SETS the driver
+    # seat's exact namespace itself (the finding's five keys — the
+    # reproduction condition is IN the gate, seat-independent by
+    # construction) and runs the FULL parallel suite laden. Absent arm:
+    # PARALLEL_FAIL with EXACTLY one failure — the launcher listing test,
+    # belt-expired — and the coverage audit intact (the defect shape,
+    # asserted: green because the defect is PROVEN). Delivered arm: full
+    # green (the require-time scrub deleted the namespace in every worker).
+    # Absent arm rides the cache idiom (the worker-log assertions happen at
+    # store time inside the leg function; a HIT replays the evidence).
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    arm=absent
+    git grep -q 'scrub_seat_env' -- test/test_helper.rb && arm=delivered
+    want=1650
+    [ -f test/env_hermeticity_test.rb ] && want=$((want + 4))
+    ck_dir=${T104_CACHE:-$PWD/t104cache}
+    mkdir -p "$ck_dir"
+    ck_key() { printf '%s.%s.%s' "$(git rev-parse HEAD)" "$(git status --porcelain | shasum -a 256 | cut -c1-16)" "$1"; }
+    ck_run() {
+      ck_salt=$1; shift
+      ck_k=$(ck_key "$ck_salt"); ck_t="$ck_dir/$ck_k.log"; ck_e="$ck_dir/$ck_k.ec"
+      if [ -s "$ck_t" ] && [ -f "$ck_e" ]; then
+        echo "CACHE_HIT key=$ck_k"
+        cat "$ck_t"
+        return "$(cat "$ck_e")"
+      fi
+      echo "CACHE_MISS key=$ck_k"
+      "$@" > "$ck_t" 2>&1
+      ck_ec=$?
+      echo "$ck_ec" > "$ck_e"
+      cat "$ck_t"
+      return "$ck_ec"
+    }
+    absent_leg() {
+      out=$(env -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor TART_PROVIDER=zai TART_MODEL=glm-5.3 TART_REASONING_LEVEL=high TART_SESSION_FILE=/tmp/t104-el-sess.jsonl TART_SESSION_ID=01gate-velocity-0000-7000-8000-000000000001 bundle exec rake test:par 2>&1); ec=$?
+      printf '%s\n' "$out" | grep -E '^PARALLEL|^COVERAGE|^failing worker'
+      [ "$ec" -eq 1 ] || { echo "FAIL env-leak absent: want ec=1 (the defect shape), got $ec"; return 1; }
+      printf '%s\n' "$out" | grep -q '^PARALLEL_FAIL runs=1650 ' || { echo "FAIL env-leak absent: PARALLEL_FAIL runs literal"; return 1; }
+      printf '%s\n' "$out" | grep -q 'failures=1 errors=0 skips=5 ' || { echo "FAIL env-leak absent: want exactly failures=1 errors=0"; return 1; }
+      printf '%s\n' "$out" | grep -q '^COVERAGE_OK runs=1650 enum=1650$' || { echo "FAIL env-leak absent: coverage audit not intact"; return 1; }
+      wl=$(printf '%s\n' "$out" | sed -n 's/^failing worker=[0-9]* log=//p' | head -1)
+      if [ -z "$wl" ] || [ ! -f "$wl" ]; then echo "FAIL env-leak absent: no failing worker log"; return 1; fi
+      grep -q 'Tart::LauncherSmokeTest#test_build_surface_threads_the_listing_endpoint' "$wl" || { echo "FAIL env-leak absent: the failure is not the launcher listing test"; return 1; }
+      grep -q 'event never arrived: the listing fetch to arrive' "$wl" || { echo "FAIL env-leak absent: the belt-expiry message missing"; return 1; }
+      fns=$(awk '/^ *[0-9]+\) (Error|Failure):$/{getline; print}' "$wl")
+      cnt=$(printf '%s\n' "$fns" | grep -c .)
+      [ "$cnt" -eq 1 ] || { echo "FAIL env-leak absent: want exactly 1 failure, saw $cnt"; return 1; }
+      echo "ENV_LEAK_ABSENT_SHAPE_OK failures=1 exactly-the-launcher-listing-test coverage-intact"
+      return 0
+    }
+    delivered_leg() {
+      out=$(env -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor TART_PROVIDER=zai TART_MODEL=glm-5.3 TART_REASONING_LEVEL=high TART_SESSION_FILE=/tmp/t104-el-sess.jsonl TART_SESSION_ID=01gate-velocity-0000-7000-8000-000000000001 bundle exec rake test:par 2>&1); ec=$?
+      printf '%s\n' "$out" | grep -E '^PARALLEL|^COVERAGE'
+      [ "$ec" -eq 0 ] || { echo "FAIL env-leak delivered: laden suite ec=$ec"; printf '%s\n' "$out" | tail -4; return 1; }
+      printf '%s\n' "$out" | grep -q "^PARALLEL_OK runs=$want " || { echo "FAIL env-leak delivered: runs literal (want $want)"; return 1; }
+      printf '%s\n' "$out" | grep -q 'failures=0 errors=0 skips=5 ' || { echo "FAIL env-leak delivered: F/E/S"; return 1; }
+      printf '%s\n' "$out" | grep -q "^COVERAGE_OK runs=$want enum=$want$" || { echo "FAIL env-leak delivered: coverage audit"; return 1; }
+      echo "ENV_LEAK_DELIVERED_OK laden-suite-fully-green runs=$want"
+      return 0
+    }
+    if [ "$arm" = absent ]; then
+      ck_run t104-envleak-absent-v1 absent_leg
+      lec=$?
+    else
+      delivered_leg
+      lec=$?
+    fi
+    [ "$lec" -eq 0 ] || { echo "FAIL env-leak (arm=$arm)"; exit 1; }
+    echo "ENV_LEAK_OK arm=$arm want=$want"
+  expect:
+    exit_code: 0
+    stdout_match: ENV_LEAK_OK
+- id: helper-units
+  ac: AC1
+  cwd: repos/tart
+  timeout: 600
+  cmd: |-
+    # DELIVERED-ONLY (declared-RED at base by absence — the I84
+    # parallel-units pattern): the 4-pin scrub file standalone, plus the
+    # launcher family clean-seat leg (the fix must not disturb it — the
+    # file itself is sha-pinned untouched in scope).
+    if [ ! -f test/env_hermeticity_test.rb ]; then
+      echo "FAIL helper-units: test/env_hermeticity_test.rb absent (declared-new; want exactly 4 runs)"
+      exit 1
+    fi
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')
+    out=$(env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest test/env_hermeticity_test.rb 2>&1); ec=$?
+    printf '%s\n' "$out" | tail -2
+    [ "$ec" -eq 0 ] || { echo "FAIL helper-units: pins ec=$ec"; exit 1; }
+    printf '%s\n' "$out" | grep -qE '^ *4 runs, ' || { echo "FAIL helper-units: pins runs drift (want 4)"; exit 1; }
+    printf '%s\n' "$out" | grep -q ' 0 failures, 0 errors, 0 skips' || { echo "FAIL helper-units: pins F/E/S"; exit 1; }
+    out2=$(env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest test/launcher_smoke_test.rb 2>&1); ec2=$?
+    printf '%s\n' "$out2" | tail -2
+    [ "$ec2" -eq 0 ] || { echo "FAIL helper-units: launcher family ec=$ec2"; exit 1; }
+    printf '%s\n' "$out2" | grep -qE '^ *13 runs, ' || { echo "FAIL helper-units: launcher runs drift (want 13)"; exit 1; }
+    printf '%s\n' "$out2" | grep -q ' 0 failures, 0 errors, 0 skips' || { echo "FAIL helper-units: launcher F/E/S"; exit 1; }
+    echo "HELPER_UNITS_OK pins=4 launcher=13"
+  expect:
+    exit_code: 0
+    stdout_match: HELPER_UNITS_OK
+- id: wire-golden
+  ac: AC6
+  cwd: repos/tart
+  timeout: 600
+  cmd: |-
+    # The carried I102/I103 wire literals + ONE gate-body change, pre-
+    # verified cold both directions this session: the rig invocation runs
+    # under TMUX_TMPDIR=<scratch> — a PRIVATE tmux server (the standing
+    # server's global env carries the owner's herdr seat: HERDR_ENV=1 etc.;
+    # tmux new-session inherits the SERVER env, so the tart child boots
+    # with the MOTD [Extensions] tier and the rig reds with unknown
+    # candidates — measured; the private server boots from THIS gate's env
+    # and the rig reads ec=0 with only its known tolerated classes). The
+    # rig itself is untouched (the plan constraint). The private server is
+    # killed after the run.
+    TM=$(mktemp -d /tmp/t104tm.XXXXXX)
+    rm -rf tmp/t104-wire
+    env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$TM" gems/tui-split-rig/bin/tui-split-rig run gems/tui-split-rig/scenarios/s1_text_turn.yml --out tmp/t104-wire >/dev/null 2>&1
+    ec=$?
+    tmux -S "$TM/default" kill-server 2>/dev/null
+    rm -rf "$TM"
+    [ "$ec" -eq 0 ] || { echo "FAIL wire-golden: rig ec=$ec (unknown-candidate classes present — check the tmux server env leak)"; exit 1; }
+    dig=$(env -u BUNDLE_GEMFILE ruby -rjson -rdigest -e '
+    lines = File.readlines("tmp/t104-wire/run-1/tart-requests.jsonl")
+    b = lines.map { |l| Digest::SHA256.hexdigest(JSON.generate(JSON.parse(l)).gsub("tmp/t104-wire/run-1/sandbox", "<SBX>")) }
+    t = Digest::SHA256.hexdigest(JSON.generate(JSON.parse(lines[0])["body"]["tools"]))
+    puts "BODY=#{b[0]}"
+    puts "NBODY=#{b.size}"
+    puts "TOOLS=#{t}"')
+    rm -rf tmp/t104-wire
+    echo "$dig"
+    printf '%s\n' "$dig" | grep -q 'NBODY=1$' || { echo "FAIL wire-golden: request count"; exit 1; }
+    printf '%s\n' "$dig" | grep -q 'BODY=25b2d9e90c9bbb6f0b359897629a953f66313fc79944c076ed2cb6eab80c1ced$' || { echo "FAIL wire-golden: message-body bytes moved"; exit 1; }
+    printf '%s\n' "$dig" | grep -q 'TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15$' || { echo "FAIL wire-golden: TOOLS literal moved"; exit 1; }
+    decl=$(env -u BUNDLE_GEMFILE ruby -Ilib -e 'require "tart"; require "digest"; require "json"; m = {"read"=>Tart::Tools::Read,"edit"=>Tart::Tools::Edit,"write"=>Tart::Tools::Write,"bash"=>Tart::Tools::Bash,"find"=>Tart::Tools::Find,"grep"=>Tart::Tools::Grep,"ls"=>Tart::Tools::Ls,"web_search"=>Tart::Tools::WebSearch,"web_fetch"=>Tart::Tools::WebFetch,"memory"=>Tart::Tools::Memory,"subagent"=>Tart::Tools::Subagent,"contact_supervisor"=>Tart::Tools::ContactSupervisor,"architect_loop"=>Tart::Tools::ArchitectLoop,"architect_compact"=>Tart::Tools::ArchitectCompact}; puts Digest::SHA256.hexdigest(m.keys.sort.map { |n| "#{n}:#{JSON.generate(m[n].parameters)}" }.join("\n"))')
+    [ "$decl" = "d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30" ] || { echo "FAIL wire-golden: parameters digest moved ($decl)"; exit 1; }
+    S=$(mktemp -d /tmp/t104sg.XXXXXX)
+    cat > "$S/sg.rb" <<'RUBY'
+    require "tart"
+    require "tmpdir"
+    require "json"
+    require "digest"
+    FakeMsg = Struct.new(:role, :attrs) do def to_h = attrs end
+    VOLATILE = %w[id parentId timestamp parentSession cwd firstKeptEntryId].freeze
+    normalize = lambda do |obj|
+      case obj
+      when Hash then obj.each_with_object({}) { |(k, v), h| h[k] = VOLATILE.include?(k) && !v.nil? ? "<#{k}>" : normalize.call(v) }
+      when Array then obj.map { |v| normalize.call(v) }
+      else obj
+      end
+    end
+    digest_lines = lambda { |path| Digest::SHA256.hexdigest(File.readlines(path).map { |l| JSON.generate(normalize.call(JSON.parse(l))) }.join("\n")) }
+    out = {}
+    Dir.mktmpdir do |dir|
+      root = File.join(dir, "agent")
+      plain = Tart::Agent::Session::Recorder.new(cwd: dir, root: root)
+      plain.append_message(FakeMsg.new(:user, {role: "user", content: "list the files"}))
+      plain.append_message(FakeMsg.new(:assistant, {role: "assistant", content: nil, tool_calls: [{id: "call_1", name: "ls", arguments: {path: "."}}]}))
+      plain.append_message(FakeMsg.new(:tool, {role: "tool", tool_call_id: "call_1", content: "fixture.txt"}))
+      plain.append_message(FakeMsg.new(:assistant, {role: "assistant", content: "the listing is above"}))
+      rec = Tart::Agent::Session::Recorder.new(cwd: dir, root: root)
+      rec.append_message(FakeMsg.new(:user, {role: "user", content: "list the files"}))
+      rec.append_message(FakeMsg.new(:assistant, {role: "assistant", content: nil, tool_calls: [{id: "call_1", name: "ls", arguments: {path: "."}}]}))
+      rec.append_message(FakeMsg.new(:tool, {role: "tool", tool_call_id: "call_1", content: "fixture.txt"}))
+      rec.append_message(FakeMsg.new(:assistant, {role: "assistant", content: "the listing is above"}))
+      rec.append_bash_execution(Tart::Agent::Session.bash_execution_message(command: "echo hi", output: "hi", exit_code: 0, cancelled: false, truncated: false, full_output_path: nil))
+      rec.append_compaction(summary: "Earlier turns summarized.", first_kept_entry_id: nil, tokens_before: 15, details: "auto")
+      forked = Tart::Agent::Session::Recorder.new(cwd: dir, root: root, parent_session: rec.path)
+      forked.append_message(FakeMsg.new(:user, {role: "user", content: "after the fork"}))
+      out[:plain] = digest_lines.call(plain.path)
+      out[:plain_context] = Digest::SHA256.hexdigest(JSON.generate(Tart::Agent::Session.context_messages(plain.path)))
+      out[:plain_roles] = Tart::Agent::Session.context_messages(plain.path).map { |m| m[:role] }.inspect
+      out[:primary] = digest_lines.call(rec.path)
+      out[:forked] = digest_lines.call(forked.path)
+      out[:context] = Digest::SHA256.hexdigest(JSON.generate(Tart::Agent::Session.context_messages(rec.path)))
+      out[:fork_roles] = Tart::Agent::Session.context_messages(forked.path).map { |m| m[:role] }.inspect
+    end
+    want = {plain: "928183de7736e9ad59237d6eb4bf7eb0215f8933ac1e1c2c4d8cb0e61ca38728", plain_context: "d3c1574f049f9688309656a21d42100e32b0203025f77f8afbed70819cb228ee", plain_roles: "[:user, :assistant, :tool, :assistant]", primary: "cb29e42e1ba9ecc29e28ce3d833e68fbd8f17ddfa2700b02b1b6bd98b24baa29", forked: "3a5f6d606f5952fd2e0e25bf085d442c386d18bb0d60a4bdd7c43b04b203ae8d", context: "f75f99b4516b3e69f41d847bb5266d7cac897e3fd320190f588d83e26497a029", fork_roles: "[:user, :user]"}
+    bad = want.keys.select { |k| out[k] != want[k] }
+    abort "session bytes moved: #{bad.inspect}" unless bad.empty?
+    puts "SESSION_GOLDEN_OK"
+    RUBY
+    sgout=$(env -u BUNDLE_GEMFILE bundle exec ruby -Ilib "$S/sg.rb" 2>&1); sgec=$?
+    printf '%s\n' "$sgout" | tail -1
+    rm -rf "$S"
+    [ "$sgec" -eq 0 ] || { echo "FAIL wire-golden: session-golden ec=$sgec"; exit 1; }
+    printf '%s\n' "$sgout" | grep -q SESSION_GOLDEN_OK || { echo "FAIL wire-golden: session-golden sentinel"; exit 1; }
+    echo "WIRE_GOLDEN_OK private_tmux_server=1"
+  expect:
+    exit_code: 0
+    stdout_match: WIRE_GOLDEN_OK
+- id: scope
+  ac: AC6
+  cwd: repos/tart
+  timeout: 120
+  cmd: |-
+    # GREEN at the base tree (the *) arm tolerates ONLY the standing
+    # Gemfile.lock self-heal class + the ^t[0-9] scratch exemption —
+    # which also covers the lever-(b) cache dir t104cache/). Lane arm:
+    # every porcelain path inside the 2-path frozen touch set (the glob
+    # is SUFFIX-TOLERANT, the I96 lesson). The 11-file frozen-neighbor
+    # sha table is byte-held at BOTH arms (the scrub must cure the leak
+    # with ZERO edits to the launcher/family files; ZERO lib change).
+    S=$(mktemp -d /tmp/t104sc.XXXXXX)
+    cat > "$S/want" <<'EOF'
+    2f91f28b15ccd7dd490d8ed77a8cb46dd16d31e95d284e6906684bcf4783659c  Rakefile
+    eb95eccffb1daa102eb4cb2d3f99d939c402a9137a8566e36096061b89713295  test/support/parallel_runner.rb
+    ba1fe6ea6f0ecbe6cfae256b8b8d0d9375aaf2206f64ea4a0977b76e065ab092  test/support/mock_llm_server.rb
+    0ddfeb34027174a6eec79823588dc0b9e81c77cf5a3657b477d4d711f72bf317  test/launcher_smoke_test.rb
+    88369af105a4d2390d2ce55c5d030b8bc45f47a90634799d2dd6cbf9cb3e56c9  test/models_listing_test.rb
+    979c566739fedfc4aac922cce090c44e524329784c73f2fa18bb5b169dc3e67f  test/session_succession_test.rb
+    daac3560bcd00a01f23e693a36702aeba969e70ff4f0a3dc0cf1f4c45032068d  bin/tart
+    6ee0fe5bb6c602da46ee1ec7d6d6d66b749b37877b3019ecc8990ae6cbe33884  lib/tart/models.rb
+    cba95da594786f1ab490f0935e2b6c61befde016fdc3b371988318a363b6d199  lib/tart/settings.rb
+    58e576a8d9e3bf426aaa328de043cf34003e9058453b94d983108df7aec6556c  lib/tart/identity.rb
+    07445607f0effa276f0ba025006317aafd300c73f27321f1163097b7e938d7a9  lib/tart/herdr.rb
+    EOF
+    shasum -a 256 Rakefile test/support/parallel_runner.rb test/support/mock_llm_server.rb test/launcher_smoke_test.rb test/models_listing_test.rb test/session_succession_test.rb bin/tart lib/tart/models.rb lib/tart/settings.rb lib/tart/identity.rb lib/tart/herdr.rb > "$S/got"
+    diff "$S/want" "$S/got" >/dev/null || { echo "FAIL scope: frozen-neighbor sha drift:"; diff "$S/want" "$S/got"; exit 1; }
+    rm -rf "$S"
+    branch=$(git rev-parse --abbrev-ref HEAD)
+    case "$branch" in
+      lane/*gate-velocity*)
+        allow='^(test/test_helper\.rb|test/env_hermeticity_test\.rb)$' ;;
+      *)
+        allow='^(Gemfile\.lock)$' ;;
+    esac
+    bad=$(git status --porcelain | sed 's/^...//' | grep -vE "$allow" | grep -vE '^t[0-9]' || true)
+    if [ -n "$bad" ]; then echo "FAIL scope: out-of-touch-set paths (branch $branch):"; echo "$bad"; exit 1; fi
+    echo "SCOPE_OK branch=$branch"
+  expect:
+    exit_code: 0
+    stdout_match: SCOPE_OK
 ```
 
 ## Builder Prompt
