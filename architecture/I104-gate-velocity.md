@@ -284,9 +284,13 @@ porcelain-clean tree whose HEAD equals the iteration's frozen base sha — the
 tree is byte-identical by construction) MAY satisfy itself from a cached
 transcript iff EVERY key component matches:
 - base sha (`git rev-parse HEAD`) == the recorded one;
-- tree digest (`git status --porcelain | shasum`) == the recorded one (empty
-  tree ⇒ clean; any dirt — including the standing Gemfile.lock self-heal — is a
-  MISS, the conservative direction);
+- tree digest (`git status --porcelain | grep -vE '^\?\? t[0-9]' | shasum`)
+  == the recorded one — the digest applies the SAME `^t[0-9]` scratch
+  exemption the scope gate applies, so the cache's own dir (`t104cache/`)
+  never mutates the key (measured: without the exemption, the dir's first
+  file flips the digest between the store and the re-read — an authoring
+  defect caught at the first rehearsal); any OTHER dirt — including the
+  standing Gemfile.lock self-heal — is a MISS, the conservative direction;
 - the leg's SALT (a literal frozen in the gate body naming the leg's
   command-contract, e.g. `t104-par-absent-v1`) == the recorded one. A body edit
   without a salt bump is a cache defect.
