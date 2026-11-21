@@ -550,7 +550,7 @@ commit. Backs: `wire-golden`, `scope`.
     [ -f test/env_hermeticity_test.rb ] && want=$((want + 4))
     ck_dir=${T104_CACHE:-$PWD/t104cache}
     mkdir -p "$ck_dir"
-    ck_key() { printf '%s.%s.%s' "$(git rev-parse HEAD)" "$(git status --porcelain | shasum -a 256 | cut -c1-16)" "$1"; }
+    ck_key() { printf '%s.%s.%s' "$(git rev-parse HEAD)" "$(git status --porcelain | grep -vE '^\?\? t[0-9]' | shasum -a 256 | cut -c1-16)" "$1"; }
     ck_run() {
       ck_salt=$1; shift
       ck_k=$(ck_key "$ck_salt"); ck_t="$ck_dir/$ck_k.log"; ck_e="$ck_dir/$ck_k.ec"
@@ -635,7 +635,7 @@ commit. Backs: `wire-golden`, `scope`.
     [ -f test/env_hermeticity_test.rb ] && want=$((want + 4))
     ck_dir=${T104_CACHE:-$PWD/t104cache}
     mkdir -p "$ck_dir"
-    ck_key() { printf '%s.%s.%s' "$(git rev-parse HEAD)" "$(git status --porcelain | shasum -a 256 | cut -c1-16)" "$1"; }
+    ck_key() { printf '%s.%s.%s' "$(git rev-parse HEAD)" "$(git status --porcelain | grep -vE '^\?\? t[0-9]' | shasum -a 256 | cut -c1-16)" "$1"; }
     ck_run() {
       ck_salt=$1; shift
       ck_k=$(ck_key "$ck_salt"); ck_t="$ck_dir/$ck_k.log"; ck_e="$ck_dir/$ck_k.ec"
@@ -754,7 +754,7 @@ commit. Backs: `wire-golden`, `scope`.
     [ -f test/env_hermeticity_test.rb ] && want=$((want + 4))
     ck_dir=${T104_CACHE:-$PWD/t104cache}
     mkdir -p "$ck_dir"
-    ck_key() { printf '%s.%s.%s' "$(git rev-parse HEAD)" "$(git status --porcelain | shasum -a 256 | cut -c1-16)" "$1"; }
+    ck_key() { printf '%s.%s.%s' "$(git rev-parse HEAD)" "$(git status --porcelain | grep -vE '^\?\? t[0-9]' | shasum -a 256 | cut -c1-16)" "$1"; }
     ck_run() {
       ck_salt=$1; shift
       ck_k=$(ck_key "$ck_salt"); ck_t="$ck_dir/$ck_k.log"; ck_e="$ck_dir/$ck_k.ec"
