@@ -1,10 +1,11 @@
 # Plan — kb-port-resize-tables-repin (KB tool fixes upstream, full resize re-wrap, GFM tables, then the pi-1.6.0 pin decision)
 
-Operator plan 2026-11-21 (owner rulings in `/architect-discuss`, same session). Four
-ENTRYs worked in order; ENTRY 4 is deliberately LAST (owner ruling: the three
+Operator plan 2026-11-21 (owner rulings in `/architect-discuss`, same session;
+markdown-scope revisal later the same session). Five
+ENTRYs worked in order; ENTRY 5 is deliberately LAST (owner ruling: the three
 near-term items ship first; the 1.6.0 work is a likely rabbit hole and starts only
 after they land). Repos in scope: **tart** (ENTRYs 1–3), **pi + fast-llm +
-pi-extensions** (ENTRY 4 — measurement/reference until its Phase B decision).
+pi-extensions** (ENTRY 5 — measurement/reference until its Phase B decision).
 
 **First tart-driven loop.** The driver runs from the tart harness: spec/judge are
 fresh subagent spawns on the `~/.tart/agents/architect-{spec,judge}.md` playbooks
@@ -35,7 +36,7 @@ around it.
   graph tool everywhere).
 - **The parity oracle.** `repos/pi` checked out on branch `oracle-v1.1.0` = tag
   v1.1.0 (the standing 2026-10-17 ruling: the rig oracle is the pinned clone;
-  the system pi is never downgraded). ENTRYs 1–3 target this pin. ENTRY 4
+  the system pi is never downgraded). ENTRYs 1–4 target this pin. ENTRY 5
   measures the distance to v1.6.0 (a `git fetch origin` is required first — the
   clone's origin/main predates v1.6.0).
 - **Process carry-ins (binding).** Lane prompts carry the lane name + explicit
@@ -50,7 +51,15 @@ around it.
 - **Post-landing follow-ups (deliberately outside the loop).** (1) The owner
   lands each PR. (2) After ENTRY 1 lands, the KB space's tart fork rebases onto
   the new main (owner-side; keeps graph work building on the shared fixes).
-  (3) After ENTRY 4 Phase B, the BRIEF §8 decision log gets the pin ruling.
+  (3) After ENTRY 5 Phase B, the BRIEF §8 decision log gets the pin ruling.
+- **Markdown scope ledger (owner revisal 2026-11-21).** The I68 frozen
+  exclusion list ("tables, setext headings, autolinks `<…>`, images, OSC-8
+  hyperlinks, latex") is being consumed: tables + task-list checkboxes →
+  ENTRY 3; OSC-8 hyperlinks (incl. the I18 tool-path cut) → ENTRY 4; **latex
+  CUT to backlog** (owner: nice-to-have, not ported — priced again only if the
+  ENTRY 5 triage makes it free). Setext headings, autolinks, link titles, and
+  markdown images remain unported pending an owner ruling — this plan does
+  not silently absorb them.
 
 ## ENTRY 1 — iteration `kb-upstream-port` (repo: tart, 1 lane `core`)
 
@@ -131,29 +140,67 @@ lane-worktree layout artifact judged by canonical-path re-prove.
 
 **Objective.** Markdown tables currently render as raw pipe-lines; reading
 them is a poor experience (owner). pi renders GFM tables at our pinned oracle —
-port its letter. Parity-consistent with BRIEF §8's 1.1.0 pin.
+port its letter, plus GFM task-list checkboxes (owner ruling same session).
+Parity-consistent with BRIEF §8's 1.1.0 pin.
 
 **Grounds to read.** pi v1.1.0 `packages/tui/src/components/markdown.ts` —
 `case "table"` (:560) and `renderTable` (:834+, width-aware cell wrapping,
-alignment) — in the `oracle-v1.1.0` checkout (repos/pi, current HEAD). tart's
+alignment) and the task-list marker (`item.task` → `"[x] "`/`"[ ] "` at
+:782-783) — in the `oracle-v1.1.0` checkout (repos/pi, current HEAD). tart's
 `lib/tart/render/markdown.rb` (the I06/I68 converter — headings/paragraphs/
-emphasis/code/lists/links; no table case), `Transcript.markdown_lines` for the
-wrap interplay, the converter's test family.
+emphasis/code/lists/links; no table case, no checkbox handling),
+`Transcript.markdown_lines` for the wrap interplay, the converter's test
+family.
 
 **Acceptance direction (spec refines into frozen AC).** The v1.1.0 table
 letter ports into `Render::Markdown` — GFM header/delimiter/alignment
 recognition, width-aware cell wrapping, pi's styling vocabulary mapped through
-the existing `Theme`/`FG` discipline; flows through `markdown_lines` to
-messages, reasoning, and panels with no per-site work; converter tests citing
-markdown.ts line numbers; all non-table converter output byte-unchanged
-(goldens). A new rig table scenario is a spec-time decision, not a presumption
+the existing `Theme`/`FG` discipline; GFM task-list markers render per pi
+:782-783 (the marker replaces the literal `[ ]`/`[x]` text); flows through
+`markdown_lines` to messages, reasoning, and panels with no per-site work;
+converter tests citing markdown.ts line numbers; all non-table,
+non-checkbox converter output byte-unchanged (goldens). A new rig table scenario is a spec-time decision, not a presumption
 — if added, it baselines exit-1-as-designed per the I18/I20 pattern.
 
 **Constraints.** The 1.1.0 letter ONLY — origin/main's evolved table code
-(delimiter-row regex, CJK tokenizer) belongs to the ENTRY 4 re-diff, not here;
+(delimiter-row regex, CJK tokenizer) belongs to the ENTRY 5 re-diff, not here;
 no new deps; wire/session goldens untouched (display-side only).
 
-## ENTRY 4 — iteration `pi-1.6-repin-feasibility` (repos: pi + tart + fast-llm + pi-extensions; 1 lane `core`; SPIKE — investigate-only)
+## ENTRY 4 — iteration `osc8-hyperlinks` (repo: tart, 1 lane `core`)
+
+**Objective.** Clickable links (owner ruling 2026-11-21): markdown links and
+tool file paths render as OSC-8 hyperlinks when the terminal supports them,
+with today's printed-URL fallback byte-intact otherwise. This un-cuts two
+recorded decisions — the I06 markdown exclusion ("OSC-8 hyperlinks are out of
+scope — the linkUrl fallback is always taken") and the I18 tool-path cut
+("the port's TUI carries none", file_blocks.rb:189 / edit_block.rb:116).
+
+**Grounds to read.** pi v1.1.0 `packages/tui/src/components/markdown.ts`
+link case (:704-719 — OSC-8 branch + the fallback's mailto-strip comparison);
+`packages/tui/src/terminal-image.ts` (getCapabilities, cached
+capabilities + environment detection + the tmux OSC-8 forwarding probe);
+pi render-utils.ts linkPath (the tool-path file:// links). RatatuiRuby
+`lib/ratatui_ruby/draw.rb` (`Draw::CellCmd` — the gem's own
+`test_custom_widget_can_render_osc8_hyperlinks` proves OSC-8 renderable via a
+custom cell command; plain Span styling does NOT carry hrefs). tart's
+`lib/tart/tui.rb` span→Line/Span conversion, `Render::Markdown::Span`, the
+file/edit/write tool-block headers that carry the I18 cut.
+
+**Acceptance direction (spec refines into frozen AC).** A capability seam at
+boot (pi's detection letter: environment-derived + tmux forwarding probe,
+cached) gates the whole feature; `href` rides the span vocabulary (converter
+stays gem-neutral — the OSC-8 EMISSION lives in the TUI seam, never in
+markdown.rb); capable terminals render markdown links and tool file paths as
+OSC-8 (via the CellCmd mechanism or equivalent), with pi's link-text rules
+(no inline URL when capable); non-capable rendering byte-identical to today
+(goldens unchanged — the fallback path IS today's path); tmux-not-forwarding
+degrades to the fallback exactly as pi's probe dictates.
+
+**Constraints.** No new deps; the converter file stays free of the gem's
+name; capability-off is the default-safe posture for every frozen golden and
+rig scenario; no per-frame escape churn (static emission at row build).
+
+## ENTRY 5 — iteration `pi-1.6-repin-feasibility` (repos: pi + tart + fast-llm + pi-extensions; 1 lane `core`; SPIKE — investigate-only)
 
 **Objective.** Decide the parity-pin question by measurement, not preference.
 Owner ruling: the mapped-surface fix list below is wanted regardless of the
