@@ -3735,11 +3735,12 @@ project:
       - test/support/signal_hygiene_harness.rb
       base_sha: d566312baf90be841e579785f0ed228f98d92518
       worktree: build/I103-test-determinism-core/wt
-      integration_branch:
+      integration_branch: project/schema-seam-parity
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: d5f062bd38281cb9d7dc755b1edcde2f69ec8848
     rehearsal:
       gates_digest: ffb45f35c61b55415a278c16a14526436112ae64de9fee994002e1547d067e0f
       at: '2026-11-21T12:23:52-07:00'
