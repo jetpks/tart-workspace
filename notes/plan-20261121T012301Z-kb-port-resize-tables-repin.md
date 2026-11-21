@@ -63,6 +63,10 @@ around it.
   lands each PR. (2) After ENTRY 1 lands, the KB space's tart fork rebases onto
   the new main (owner-side; keeps graph work building on the shared fixes).
   (3) After ENTRY 8 Phase B, the BRIEF §8 decision log gets the pin ruling.
+  (4) **I102 post-integrate re-gate is ON HOLD** (owner ruling 2026-11-21:
+  the machine is contended indefinitely — that is the permanent condition,
+  not an anomaly; revisit after ENTRY 3 when the suite is load-proof, then
+  run the clean transcript and close the narration).
 - **Markdown scope ledger (owner revisal 2026-11-21, rounds 2+3).** The I68
   frozen exclusion list ("tables, setext headings, autolinks `<…>`, images,
   OSC-8 hyperlinks, latex") is fully consumed: tables + task checkboxes +
@@ -134,7 +138,13 @@ load: the 5 s budget expires before the condition under test runs its
 course) and the D9-adjudicated `session_succession_test` teardown leak
 (process-global `Subagents.current_manager` never nil'd — 2/5 cold shuffles
 red, seed-deterministic; the owner-routed one-liner lands HERE as a real
-fix, not a gate retry law).
+fix, not a gate retry law). **Gate shape (binding, mirrors D9):** this
+entry's own suite gates run on a contended machine — they carry a
+one-known-retry law for the load class (retry on fresh shuffles ONLY when
+every failure is exactly
+`LauncherSmokeTest#test_build_surface_threads_the_listing_endpoint` /
+`work condition never satisfied`; anything else fatal immediately); the
+entry's deliverable removes the class, after which the law is dead letter.
 
 **Grounds to read.** `test/test_helper.rb` (the wait_until wall);
 `rg -n 'wait_until|sleep' test/` census (the spec re-runs it — classify every
@@ -169,7 +179,10 @@ rethink the testing/gate strategy by measurement, not preference. Measured
 today (I102): one iteration ≈ 5–6 full serial suite legs (rehearsal
 absent+delivered, judge absent+delivered, post-integrate) × ~260–290 s ≈
 **22–29 min of serialized suite wall**, on top of pins/defects/wire/session
-arms — before any human latency.
+arms — before any human latency. **Gate shape (binding, mirrors D9):** same
+one-known-retry law for the LauncherSmokeTest load class applies to this
+entry's suite-measurement gates (measurements run on a contended machine;
+retry only when every failure is exactly that class).
 
 **Grounds to read.** I84 (`architecture/I84-parallel-test-runner.md` — the
 measured base, the 8-way probe with exact per-worker shard counts, the

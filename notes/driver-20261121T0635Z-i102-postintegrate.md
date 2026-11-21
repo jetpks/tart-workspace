@@ -31,3 +31,15 @@
 - Residuals the judge already routed: `session_succession_test` teardown
   one-liner; e2e child-PATH hermeticity; grep `unless exit_ok` wart; `png?`
   buffer-less call.
+
+## HOLD (owner ruling 2026-11-21, later session)
+
+The clean post-integrate gate re-run is ON HOLD until ENTRY 3 lands — the
+machine is contended indefinitely (concurrent space running verification
+storms); that is the permanent condition and the argument for deterministic
+tests, not an anomaly to wait out. Teardown of the lane worktree proceeds NOW
+(overrides this note's earlier "not before the re-gate" ordering — the lane
+content is preserved in squash `72e7209` on `project/schema-seam-parity`;
+the judge transcripts and corrected wire literal are recorded in the
+verdict). Revisit: post-ENTRY-3, run `architect gate kb-upstream-port` on the
+then-load-proof suite for the clean transcript, then close the narration.
