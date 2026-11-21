@@ -95,7 +95,7 @@ tickets: []
 tags: []
 project:
   status: active
-  current_iteration: test-determinism
+  current_iteration: gate-velocity
   iterations:
   - name: seam-spike
     ordinal: 1
@@ -3744,4 +3744,10 @@ project:
     rehearsal:
       gates_digest: ffb45f35c61b55415a278c16a14526436112ae64de9fee994002e1547d067e0f
       at: '2026-11-21T12:23:52-07:00'
+  - name: gate-velocity
+    ordinal: 104
+    file: architecture/I104-gate-velocity.md
+    freeze_sha:
+    verdict: pending
+    lanes: []
   integration_branch: project/schema-seam-parity
