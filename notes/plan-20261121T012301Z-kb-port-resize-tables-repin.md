@@ -1,0 +1,198 @@
+# Plan — kb-port-resize-tables-repin (KB tool fixes upstream, full resize re-wrap, GFM tables, then the pi-1.6.0 pin decision)
+
+Operator plan 2026-11-21 (owner rulings in `/architect-discuss`, same session). Four
+ENTRYs worked in order; ENTRY 4 is deliberately LAST (owner ruling: the three
+near-term items ship first; the 1.6.0 work is a likely rabbit hole and starts only
+after they land). Repos in scope: **tart** (ENTRYs 1–3), **pi + fast-llm +
+pi-extensions** (ENTRY 4 — measurement/reference until its Phase B decision).
+
+**First tart-driven loop.** The driver runs from the tart harness: spec/judge are
+fresh subagent spawns on the `~/.tart/agents/architect-{spec,judge}.md` playbooks
+(frontmatter pins zai/glm-5.3 · high, matching architect.yaml); builders ride the
+canonical `architect dispatch` path unchanged (guard injection, run.jsonl
+streaming, looplog/cost accounting all intact). If any tart-side driving mechanic
+misbehaves, the escalation path is the normal one — park it, don't improvise
+around it.
+
+## Standing context (every spec reads this)
+
+- **Verification gates (tart).** Canonical suite: `bundle exec rake test` at
+  `repos/tart` (the parallel `TART_TEST_JOBS` path is additive, I84; the frozen
+  gate literal stays `rake test`). Cold-suite expectations at base: ~1611 runs /
+~11545 assertions / 0F / 0E / **exactly 5 skips** (the known 5S — a 6th skip is a
+  finding). Parity battery: the pty rig scenarios s1–s10 + probes,
+  `WIRE_BODIES_OK` + `SESSION_GOLDEN_OK` pins — exact commands in the latest
+  `notes/spec-digest-*.md` (I101's digest is the freshest handoff; carry its
+  conventions forward).
+- **Base state.** `repos/tart` sits on `main` @ `3e3b8a2` (== origin/main; ruby
+  4.0.10 pin, post-PR-#26). Provision fast-forward-syncs the new
+  `project/<slug>` from main. **No push, no `gh`, ever** — the owner lands PRs.
+- **The KB fork (ENTRY 1's source).** Reference checkout:
+  `/Users/eric/architect/spaces/20261110-knowledge-builder/repos/tart` @
+  `1ddf091` on branch `project/knowledge-builder`. Shared fork point with our
+  main: `229a986`. The port is **content-level against the KB diff
+  `229a986..1ddf091`** — never merge or cherry-pick (KB history interleaves the
+  graph tool everywhere).
+- **The parity oracle.** `repos/pi` checked out on branch `oracle-v1.1.0` = tag
+  v1.1.0 (the standing 2026-10-17 ruling: the rig oracle is the pinned clone;
+  the system pi is never downgraded). ENTRYs 1–3 target this pin. ENTRY 4
+  measures the distance to v1.6.0 (a `git fetch origin` is required first — the
+  clone's origin/main predates v1.6.0).
+- **Process carry-ins (binding).** Lane prompts carry the lane name + explicit
+  touch/must-not lists and embed ONLY that lane's spec section (I26). Gate
+  bodies are pre-verified cold before `architect rehearse`; RED is the healthy
+  pre-freeze verdict (I95/I96 law). The known lane-worktree layout artifacts
+  (s9 exit-1 at depth, wire-bodies path binding) are judged by the
+  canonical-path re-prove — never amend the frozen gate (I36/I46/I51 precedent).
+  Parallel-sibling scope gates cut from the pre-iteration integrated tip
+  (I28/I29). Builders never commit; the judge's post-flight
+  `git -C <worktree> log <repo-base>..` is the authoritative proof.
+- **Post-landing follow-ups (deliberately outside the loop).** (1) The owner
+  lands each PR. (2) After ENTRY 1 lands, the KB space's tart fork rebases onto
+  the new main (owner-side; keeps graph work building on the shared fixes).
+  (3) After ENTRY 4 Phase B, the BRIEF §8 decision log gets the pin ruling.
+
+## ENTRY 1 — iteration `kb-upstream-port` (repo: tart, 1 lane `core`)
+
+**Objective.** Bring the general tool-calling robustness work from the
+knowledge-builder space's tart fork upstream: fewer failed tool calls, no
+crashed/wedged calls, better refusal pedagogy. Owner ruling: the null-optional
+compaction PORTS (explicit `param: null` ≡ omitted key — intentional behavior
+change on the I43 validation seam; fewer failed tool calls is the better
+experience). The graph tool and everything it dragged in stays in KB.
+
+**Grounds to read.** The KB diff `229a986..1ddf091` at the reference checkout
+(path above) — bring-list: `lib/tart/tools/read.rb` (zero-byte read = empty
+content, not a beyond-EOF refusal), `lib/tart/tools/support/mime.rb`
+(nil-tolerant sniff; `File.binread` nil on 0 bytes), `lib/tart/tools/grep.rb`
+(rg deadline watchdog: pgroup spawn, time-based TERM→KILL escalation, bounded
+reaps, `TOOL_TIMEOUT_S` env, `ToolTimeout` teaching refusal),
+`lib/tart/tools/safe_execute.rb` (`ToolTimeout` class + verbatim `{error:}` arm;
+CLI-flag hint on unknown-keyword validation errors; `optional_properties` +
+null-optional compaction), `lib/tart/tools/edit.rb` (legacy single-edit
+oldText/newText shape under BOTH key spellings + canonical-shape DESCRIPTION);
+tests `mime_guard_test.rb`, `grep_deadline_test.rb`,
+`safe_execute_binding_test.rb`, `null_compaction_test.rb`, `edit_fold_test.rb`
+(adapt to this tree). **Leave-list (frozen):** `graph.rb` + `graph_tool_test.rb`;
+the registry/`TOOLS_UNIVERSE` "graph" entries; sqlite3 deps (Gemfile, gemspec,
+lock); ALL web_fetch corpus-URN/index work; the subagents-profiles graph test
+bit; KB's CHANGELOG bullet.
+
+**Acceptance direction (spec refines into frozen AC).** Content-level port
+onto this main; full suite green with the five test files adapted; a gate
+proving zero `graph`/`sqlite3`/`kb:src` leakage into the tree (lib + tests +
+Gemfile/gemspec/lock); null-optional compaction lands with an AC that
+enumerates any existing validation golden pinning explicit-nil refusal and
+updates it with the ruling recorded; the grep watchdog's constants preserved
+as-shipped (120 s default, `TOOL_TIMEOUT_S` override); fresh upstream
+CHANGELOG "Unreleased" entry describing the port (no graph mention).
+
+**Constraints.** I43/I94/I97 frozen surfaces otherwise byte-intact; no new
+runtime deps; no KB git-history imports; the KB checkout is read-only
+reference. Wire/session goldens: the wire-adjacent tools (read/mime/grep/edit)
+are response-body-side — `WIRE_BODIES_OK`/`SESSION_GOLDEN_OK` must stay green
+unchanged.
+
+## ENTRY 2 — iteration `resize-reweave` (repo: tart, 1 lane `core`)
+
+**Objective.** Close the owner's live-run complaint: after a window resize,
+transcript content stays at boot width and overflows off the right edge (the
+composer already reflows). pi re-renders from raw content at the current width
+every frame — full re-wrap on SIGWINCH is pi parity (BRIEF §8), not a tart
+invention. This completes the sweep I56 deliberately deferred (Grounds §6:
+"tool blocks / the compaction panel / the resource sections stay boot-width —
+an inconsistent half-state").
+
+**Grounds to read.** `lib/tart/render/transcript.rb` — `MarkedRegion`
+(builder + `resize_live`), `rebuild_live_expandables`, the pre-wrapping enqueue
+family (`enqueue_message`/`enqueue_scrollback`/`push_expandable`) that discards
+raw content; `lib/tart/render/chat.rb` — `handle_resize`, the `@resize_dims`
+compose latch, `viewport_width`; pi `packages/tui/src` render-from-source
+architecture for the parity framing. The I56 iteration file
+(`architecture/I56-resize-layout.md`) for what the half-state froze.
+
+**Acceptance direction (spec refines into frozen AC).** Every scrollback item
+becomes width-rebuildable (extend the builder discipline to all push sites —
+messages + reasoning, user echoes + skill panels, tool blocks, bash blocks,
+compaction panel, resource sections); SIGWINCH triggers ONE full sweep at the
+latched dims; shrink → all rows re-wrapped to the new width, nothing clipped;
+grow → re-wrap; ctrl+o toggle arithmetic correct after resize (start/size
+under delta); viewport offset clamped on shrink; rebuild once per winch, never
+per frame. Fixed-width behavior byte-identical: goldens + s1–s10 +
+WIRE/SESSION pins cold and unchanged (resize never fires at constant width —
+this is the no-regression proof).
+
+**Constraints.** No per-frame re-render architecture change (materialized rows
+stay; rebuild on winch only); the already-correct editor/composer seam (I56)
+untouched; scope gates cut from the pre-iteration integrated tip; the s9
+lane-worktree layout artifact judged by canonical-path re-prove.
+
+## ENTRY 3 — iteration `gfm-tables` (repo: tart, 1 lane `core`)
+
+**Objective.** Markdown tables currently render as raw pipe-lines; reading
+them is a poor experience (owner). pi renders GFM tables at our pinned oracle —
+port its letter. Parity-consistent with BRIEF §8's 1.1.0 pin.
+
+**Grounds to read.** pi v1.1.0 `packages/tui/src/components/markdown.ts` —
+`case "table"` (:560) and `renderTable` (:834+, width-aware cell wrapping,
+alignment) — in the `oracle-v1.1.0` checkout (repos/pi, current HEAD). tart's
+`lib/tart/render/markdown.rb` (the I06/I68 converter — headings/paragraphs/
+emphasis/code/lists/links; no table case), `Transcript.markdown_lines` for the
+wrap interplay, the converter's test family.
+
+**Acceptance direction (spec refines into frozen AC).** The v1.1.0 table
+letter ports into `Render::Markdown` — GFM header/delimiter/alignment
+recognition, width-aware cell wrapping, pi's styling vocabulary mapped through
+the existing `Theme`/`FG` discipline; flows through `markdown_lines` to
+messages, reasoning, and panels with no per-site work; converter tests citing
+markdown.ts line numbers; all non-table converter output byte-unchanged
+(goldens). A new rig table scenario is a spec-time decision, not a presumption
+— if added, it baselines exit-1-as-designed per the I18/I20 pattern.
+
+**Constraints.** The 1.1.0 letter ONLY — origin/main's evolved table code
+(delimiter-row regex, CJK tokenizer) belongs to the ENTRY 4 re-diff, not here;
+no new deps; wire/session goldens untouched (display-side only).
+
+## ENTRY 4 — iteration `pi-1.6-repin-feasibility` (repos: pi + tart + fast-llm + pi-extensions; 1 lane `core`; SPIKE — investigate-only)
+
+**Objective.** Decide the parity-pin question by measurement, not preference.
+Owner ruling: the mapped-surface fix list below is wanted regardless of the
+decision; repin to 1.6.0 iff the measured drift is close ("there will never be
+an easier time than now"); ALL 1.6.0 work is last. Deliverable of THIS entry is
+the drift report + recommendation — no production code.
+
+**Grounds to read.** pi release notes v1.2.0→v1.6.0 (`gh release view`, or the
+GitHub releases pages); `git log v1.1.0..v1.6.0` in repos/pi after `git fetch
+origin`; the parity surface inventory: the pty rig (s1–s10 + style pass),
+session goldens, the fast-completions gem's 11 frozen wire-body/tools digests
+(fast-llm repo, gems/completions — I51 discipline), `Identity::ORACLE_VERSION`;
+repos/pi-extensions fork-vs-upstream diff (cheap; the owner's fork carries
+architect-loop). The mapped-surface candidates the owner wants (essentially
+all): #10799 print-mode truncation exit-1 + warning; #10995 model-switch drops
+prior-model thinking; #10785 resume keeps active tools; #10868 tool-arg
+`\u`-escape; #9512 summaries use model output limit; #11058 `/compact
+<instructions>` on split turns; #9276 grep context lines from ripgrep; #11843
+`tools: []` omitted when all disabled (WIRE BYTES); #12066 find relative path
+patterns; #12062 bash >100KB single-line footer; #10741 system role for
+OpenAI-compatible providers (WIRE BYTES).
+
+**Acceptance direction (spec refines into frozen AC).** (1) A candidate
+`oracle-v1.6.0` checkout exists (fetch + checkout; the v1.1.0 oracle branch is
+NEVER moved — the candidate rides its own branch). (2) The full parity battery
+runs against BOTH oracles — s1–s10 + style pass, session goldens, wire-body/
+tools digests, plus the known pi-schema validation-message breaking change
+(v1.5.0) against the I43 error-string pins. (3) Deliverable: a drift report
+class-by-class (TUI settled-screen bytes / wire bytes / session format /
+validation shapes), every divergence named with its mechanism or flagged
+unknown; an explicit "close or not" recommendation with the defining threshold
+argument; the mapped-surface list re-triaged per the drift findings (which
+items are free under a repin, which are standalone deviations under
+stay-pinned). (4) NO production changes — spike discipline; scratch under
+`build/`.
+
+**Constraints.** The v1.1.0 oracle branch and `Identity::ORACLE_VERSION`
+untouched; nothing pushed; the system pi never downgraded. **Phase B is the
+owner's:** the repin-or-stay ruling (and the follow-on program — re-baseline
+vs ruled deviations) is a plan extension approved after this entry lands, not
+improvised by the loop; the BRIEF §8 decision log records the outcome at that
+point.
