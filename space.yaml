@@ -3661,7 +3661,24 @@ project:
   - name: kb-upstream-port
     ordinal: 102
     file: architecture/I102-kb-upstream-port.md
-    freeze_sha:
+    freeze_sha: 140c6d767f02fb5eb63f96c0aca9e53b2727d202
     verdict: pending
-    lanes: []
+    lanes:
+    - name: core
+      repo: tart
+      touch_set:
+      - lib/tart/tools/read.rb
+      - lib/tart/tools/support/mime.rb
+      - lib/tart/tools/grep.rb
+      - lib/tart/tools/safe_execute.rb
+      - lib/tart/tools/edit.rb
+      - test/mime_guard_test.rb
+      - test/grep_deadline_test.rb
+      - test/null_compaction_test.rb
+      - test/safe_execute_binding_test.rb
+      - test/edit_fold_test.rb
+      - CHANGELOG.md
+    rehearsal:
+      gates_digest: 559d5d0f02019aa2938547bab23e2f9efec185f2d6d86995bd8fb8739a6a9abe
+      at: '2026-11-20T20:11:12-07:00'
   integration_branch: project/schema-seam-parity
