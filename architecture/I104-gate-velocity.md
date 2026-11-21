@@ -1222,11 +1222,294 @@ the PHASE 0 pass and the STATUS line. Your report is transcribed verbatim.
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I104-gate-velocity-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence gate-velocity --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### core
+
+# I104 `gate-velocity` — lane `core` Builder Report (raw results)
+
+Worktree: `build/I104-gate-velocity-core/wt` @ base `29a0e01` (branch
+`lane/I104-gate-velocity-core`). Seat at dispatch: TART-laden — 12 ambient
+keys: `TART_SUPERVISOR_CHANNEL TART_SUBAGENTS_HOME TART_SESSION_SINK_PARENT_SESSION_ID
+TART_THINKING_LEVEL TART_SESSION_SINK_AGENT_NAME TART_RUN_DEADLINE_MS TART_API_BASE
+TART_SUBAGENTS_MAX_DEPTH TART_API_KEY TART_SUBAGENTS_AGENT TART_IDENTITY TART_SESSION_SINK_*`
+(12 keys total, `TART_API_BASE=https://api.z.ai/api/coding/paas/v4` among them).
+Every measurement below is an UNDER-LOAD measurement (load average printed per
+leg) and is compared against the declared budgets (serial ≤ 450 s, parallel
+≤ 150 s), never against other walls bare. All commands ran with the exact
+measurement prefix from the frozen Verification tooling section
+(`P`/`U` construction + `env $U -u BUNDLE_GEMFILE PATH="$P" TERM=… COLORTERM=…`).
+NEVER `-W0` anywhere; no git write commands were run at any point.
+
+## 1. The deliverable — the scrub diff (test_helper) + the 4 pins
+
+`git diff HEAD -- test/test_helper.rb` (verbatim):
+
+```diff
+diff --git c/test/test_helper.rb w/test/test_helper.rb
+index e582f7d..f67b6c7 100644
+--- c/test/test_helper.rb
++++ w/test/test_helper.rb
+@@ -68,6 +68,43 @@ module Tart
+       end
+     end
+ 
++    # The seat-hermeticity law (I104 lever e): the ambient TART_*
++    # namespace (a live driver/subagent seat exports it) must never shape
++    # a test boot — tests measure the thing under test, not the seat.
++    # One require-time call at this file's bottom performs it, NOT a
++    # base-class setup hook: minitest subclass `setup`s shadow the base
++    # class's unless they call super (many suite files define their own),
++    # so a setup hook would silently miss them — require time covers the
++    # serial run AND every parallel worker by construction. The staged
++    # fixtures win by construction afterward; the exempt keys are the
++    # harness's own (the runner's jobs override; the e2e live-space gate).
++    SEAT_SCRUB_EXEMPT = %w[TART_TEST_JOBS TART_E2E_SPACE].freeze
++
++    # The pre-scrub snapshot (frozen {String => String}): exactly the
++    # keys the last scrub_seat_env! deleted, so scrub/restore are exact
++    # inverses. Re-seeded on every re-invocation (a frozen map cannot be
++    # mutated; the pins re-invoke the scrub mid-suite).
++    SEAT_TART_ENV = {}.freeze
++
++    # Idempotent: snapshot the present non-exempt TART_ keys, delete
++    # them, re-seed the frozen snapshot constant, return the snapshot.
++    def self.scrub_seat_env!
++      snapshot = (ENV.keys.grep(/\ATART_/) - SEAT_SCRUB_EXEMPT)
++        .to_h { |key| [key, ENV[key]] }.freeze
++      snapshot.each_key { |key| ENV.delete(key) }
++      remove_const(:SEAT_TART_ENV) if const_defined?(:SEAT_TART_ENV, false)
++      const_set(:SEAT_TART_ENV, snapshot)
++      snapshot
++    end
++
++    # The reversible half of the pair: re-apply the snapshot. The suite
++    # itself never needs it — test processes are disposable — but the
++    # pair is the documented restore discipline the pins prove.
++    def self.restore_seat_env!
++      SEAT_TART_ENV.each { |key, value| ENV[key] = value }
++      nil
++    end
++
+     # The test-owned observable's side of the state-signal mechanics
+     # (I103): a double / support server / test-local callback array pings
+     # at its mutation points; consumers await on predicates over its
+@@ -234,3 +271,9 @@ module Tart
+     TUI_NONE = NoneEvent.new.freeze
+   end
+ end
++
++# The ONE require-time seat scrub (I104): every test process — the serial
++# run, the runner's enumeration pass, every parallel worker — boots
++# hermetic from ANY seat (the docstring on Tart::Test::SEAT_SCRUB_EXEMPT
++# above carries the law and the why).
++Tart::Test.scrub_seat_env!
+```
+
+Frozen API names as delivered: `Tart::Test::SEAT_SCRUB_EXEMPT`
+(`%w[TART_TEST_JOBS TART_E2E_SPACE].freeze`), `Tart::Test::SEAT_TART_ENV`
+(frozen `{String => String}`), `Tart::Test.scrub_seat_env!` (idempotent,
+snapshot→delete→returns the snapshot), `Tart::Test.restore_seat_env!`,
+ONE file-scope call `Tart::Test.scrub_seat_env!` at the bottom of
+test_helper.rb (require time). `SEAT_TART_ENV` is re-seeded per invocation
+via `remove_const`+`const_set` (a frozen map cannot be mutated; plain
+constant reassignment warns under `$VERBOSE`).
+
+`test/env_hermeticity_test.rb` (NEW) — class `Tart::EnvHermeticityTest <
+Tart::Test`, EXACTLY 4 pins:
+- `test_scrub_removes_the_ambient_tart_namespace` — setup stages
+  `LADEN = {TART_PROVIDER=>zai, TART_MODEL=>glm-5.3,
+  TART_SESSION_FILE=>/tmp/t104-hermetic-sess.jsonl,
+  TART_API_BASE=>https://laden.example/v1}`; re-invokes `scrub_seat_env!`;
+  refutes each key present.
+- `test_scrub_preserves_the_harness_keys` — sets `TART_TEST_JOBS=4` +
+  `TART_E2E_SPACE=/tmp/t104-hermetic-space`; re-invokes the scrub; asserts
+  both survive.
+- `test_scrub_snapshots_and_restores` — re-invokes the scrub; asserts
+  `Test::SEAT_TART_ENV == LADEN` and `frozen?`; asserts keys gone;
+  `restore_seat_env!`; asserts all values back.
+- `test_boot_resolution_uses_the_staged_catalog_under_a_laden_seat` — the
+  mechanism pin: laden keys set (from setup), scrub re-invoked, then
+  `Models.resolve_boot_model(Models.load(root: mktmpdir-catalog), {},
+  identity: Identity::DEFAULT)` (default `env: ENV` — the scrubbed real
+  ENV) resolves the STAGED default `{provider: "stage", id:
+  "stage-default"}`. (At an unscrubbed seat the env tier wins instead; the
+  provider-ALONE + settings-`{}` shape is the recorded base Dry::Struct::Error
+  defect — launcher_smoke_test.rb:221 + lib/tart/models.rb:287-289.)
+
+Every pin is order-independent: setup snapshots ALL present `TART_` keys;
+teardown deletes all `TART_` keys and re-applies the snapshot (exempt keys
+included). No CHANGELOG entry (test-only). Suite membership 1650 → 1654
+(exactly +4), skips stay exactly 5.
+
+Scope at report time: `git status --porcelain` = ` M test/test_helper.rb` +
+`?? test/env_hermeticity_test.rb` — exactly the 2-path touch set. The
+Gemfile.lock self-heal did NOT fire at this worktree (porcelain checked
+before/after the first `bundle exec`: unchanged).
+
+## 2. Measurement table (re-run at the lane tree; all walls UNDER LOAD)
+
+| leg | command shape | ec | wall (ext) | runner wall | literal (verbatim) | load avg |
+|---|---|---|---|---|---|---|
+| serial-1 | prefix + `bundle exec rake test` | 0 | **255 s** (budget 450) | — | `1654 runs, 11938 assertions, 0 failures, 0 errors, 5 skips` | 3.32 3.47 3.71 |
+| par-1 | prefix + `bundle exec rake test:par` | 0 | 44 s | **44.3 s** (budget 150) | `PARALLEL_OK runs=1654 assertions=11952 failures=0 errors=0 skips=5 workers=8 wall=44.3s` + `COVERAGE_OK runs=1654 enum=1654` | 5.15 4.28 4.00 |
+| par-2 | same | 0 | 45 s | **45.2 s** | `PARALLEL_OK runs=1654 assertions=11942 failures=0 errors=0 skips=5 workers=8 wall=45.2s` + `COVERAGE_OK runs=1654 enum=1654` | (same session) |
+| par-3 | same | 0 | 45 s | **44.7 s** | `PARALLEL_OK runs=1654 assertions=11943 failures=0 errors=0 skips=5 workers=8 wall=44.7s` + `COVERAGE_OK runs=1654 enum=1654` | (same session) |
+| laden-par (delivered) | prefix-MINUS-`$U`, PLUS `TART_PROVIDER=zai TART_MODEL=glm-5.3 TART_REASONING_LEVEL=high TART_SESSION_FILE=/tmp/t104-el-sess.jsonl TART_SESSION_ID=01gate-velocity-0000-7000-8000-000000000001`, `rake test:par` | 0 | 45 s | **45.5 s** | `PARALLEL_OK runs=1654 assertions=11942 failures=0 errors=0 skips=5 workers=8 wall=45.5s` + `COVERAGE_OK runs=1654 enum=1654` | 5.19 4.45 4.08 |
+| pins standalone | prefix + `bundle exec ruby -Itest test/env_hermeticity_test.rb` | 0 | 1 s | — | `4 runs, 17 assertions, 0 failures, 0 errors, 0 skips` | — |
+| pins standalone (LADEN seat, no `$U`, the five driver keys set) | same minus `$U` | 0 | 1 s | — | `4 runs, 17 assertions, 0 failures, 0 errors, 0 skips` | — |
+| launcher family (LADEN seat, no `$U`, five driver keys) | `bundle exec ruby -Itest test/launcher_smoke_test.rb` | 0 | 4 s | — | `13 runs, 62 assertions, 0 failures, 0 errors, 0 skips` | — |
+| D9-dead control | prefix + `bundle exec ruby -Itest -rrake/rake_test_loader test/session_succession_test.rb test/models_listing_test.rb --seed=41358` | 0 | — | — | `21 runs, 199 assertions, 0 failures, 0 errors, 0 skips` | — |
+
+Serial wall 255 s ≤ 450 budget. Parallel runner walls 44.3/45.2/44.7 ≤ 150
+budget ×3, runs/skips byte-identical to serial (1654/5). The laden parallel
+run at delivered is FULLY GREEN (the same invocation shape reds at base with
+exactly the launcher listing failure — spec-time measured). The laden launcher
+family reads its exact base clean-seat family literal (13/62) UNDER the laden
+namespace, zero edits to the file. Assertions vary per parallel run
+(11938–11952) — the standing dynamic-counter spread; never pinned.
+
+## 3. Interference re-audit (the I84 surface table) — re-proven at the lane tree
+
+| surface | verdict | evidence (fresh grep/read at the lane tree) |
+|---|---|---|
+| tmux names | PASS | `grep -rln tmux test/*_test.rb` → only `subagent_box_test.rb`; its 3 hits (lines 12, 96, 520) are comments/SGR-parser docs — no session creation in any test file |
+| fixed ports/sockets | PASS | `test/support/mock_llm_server.rb:73` + `test/support/mock_ingest_server.rb:33`: `TCPServer.new("127.0.0.1", 0)` (ephemeral; `@port = @server.addr[1]`); `test/herdr_test.rb:18-19`: `UNIXServer` on a `Dir.mktmpdir("tart-herdr-")` socket |
+| fixed paths / real home | PASS | `Dir.home` hits are read-only display-path assertions (`chat_test.rb:860,1291,5437,5462`; `subagents_e2e_test.rb:743` comment); no home writes |
+| signals/traps | PASS | `kernel_carryin_test.rb:56-89` save/restore discipline (`Signal.trap("INT", previous)`); `bash_tool_test.rb:48`, `grep_deadline_test.rb:115` traps live inside spawned-child command strings; `parallel_runner.rb` Law 8 INT/TERM kills workers first; the new pins file adds no traps |
+| ENV mutation | PASS | in-test `TART_*`/`PI_*` writes follow save/restore (`agent_loop_test.rb:1054-1069` saved→ensure-restore; `bash_tool_test.rb:308-317` set→ensure-delete); `ENV.keys.grep TART` writers: agent_loop(6), bash_tool, e2e_session, launcher_smoke, mcp, settings, subagents_e2e — all in-test, none at file scope (the require-time scrub runs before every test file's body: `require_relative "test_helper"` is each file's first line) |
+| herdr coupling | PASS | `herdr_test.rb:18-20` staged `HERDR_*` env hash + tmpdir socket; `subagents_e2e_test.rb:402` children get explicit staged env ("no owner TART_* leaks, no HERDR_* pane state") — the require-time scrub strengthens this surface (ambient keys die at boot) |
+| staged homes | PASS | 50 test files use `Dir.mktmpdir`; the e2e live-space gate reads `TART_E2E_SPACE` (`e2e_session_test.rb:195`, `subagents_e2e_test.rb:373`) — EXEMPT by `SEAT_SCRUB_EXEMPT` |
+| cross-worker load | PASS | the suite under 8-way self-contention green ×3 at the lane tree (44.3/45.2/44.7 s) + laden green (45.5 s) + serial green (255 s) |
+| the new file's own surface | PASS | `test/env_hermeticity_test.rb`: 8 `ENV[` lines (all inside the full save/restore discipline), 1 `Dir.mktmpdir` (block form, self-cleaning), zero tmux/TCPServer/Open3/system/spawn hits |
+| `TART_*` census beyond the exempt two | PASS | no suite test legitimately reads ambient `TART_*` beyond `TART_E2E_SPACE` (exempt); lib reads are call-time only (`memory.rb:54` reads `TART_MEMORY_HOME` — memory tests stage `PI_MEMORY_HOME` explicitly, untouched by the scrub); no require-time `TART_*` reads in `lib/tart/` |
+
+## 4. Cache-law demonstration (lever b) — the exact gate idiom, cheap leg
+
+Idiom = the frozen `ck_key`/`ck_run` functions verbatim from the
+serial-parity gate body (key = HEAD sha + porcelain digest EXEMPTED with
+`grep -vE '^\?\? t[0-9]'` + salt; store = full transcript + exit code; HIT
+re-echoes verbatim and returns the recorded exit code); `ck_dir` at the law's
+default `$PWD/t104cache`; cwd = the lane worktree; leg = the 4-pin standalone
+(`salt=t104-pins-absent-v1`). Verbatim transcript:
+
+```
+arm=delivered (in the real gates delivered arms never cache — this demo rides the idiom itself on an absent-shaped leg)
+=== step 1: cold MISS -> store (full transcript + exit code recorded)
+CACHE_MISS key=29a0e01898fe2151ea44f7d7b98b5228e7761b0d.6520560e5aee8580.t104-pins-absent-v1
+4 runs, 17 assertions, 0 failures, 0 errors, 0 skips
+step1 ec=0 wall=1s
+=== step 2: HIT (key identical: HEAD sha + exempted porcelain digest + salt)
+CACHE_HIT key=29a0e01898fe2151ea44f7d7b98b5228e7761b0d.6520560e5aee8580.t104-pins-absent-v1
+4 runs, 17 assertions, 0 failures, 0 errors, 0 skips
+step2 ec=0 wall=0s
+=== step 3: invalidate by DIRTYING the tree (README.md byte change flips the digest component)
+ M README.md
+ M test/test_helper.rb
+?? test/env_hermeticity_test.rb
+CACHE_MISS key=29a0e01898fe2151ea44f7d7b98b5228e7761b0d.de78f255b7307017.t104-pins-absent-v1
+4 runs, 17 assertions, 0 failures, 0 errors, 0 skips
+step3 ec=0 wall=0s
+=== step 4: byte-restore README.md -> original key returns -> HIT
+CACHE_HIT key=29a0e01898fe2151ea44f7d7b98b5228e7761b0d.6520560e5aee8580.t104-pins-absent-v1
+4 runs, 17 assertions, 0 failures, 0 errors, 0 skips
+step4 ec=0 wall=0s
+=== step 5: judge lever — delete the cache dir -> MISS (fresh gate invocation re-mkdirs, cold run stores again)
+CACHE_MISS key=29a0e01898fe2151ea44f7d7b98b5228e7761b0d.6520560e5aee8580.t104-pins-absent-v1
+4 runs, 17 assertions, 0 failures, 0 errors, 0 skips
+step5 ec=0 wall=0s
+=== cleanup: wipe the demo cache dir (safe: a wipe merely forces cold MISSes) + restore tree
+ M test/test_helper.rb
+?? test/env_hermeticity_test.rb
+```
+
+Cycle proven: MISS→store → HIT → dirty-tree digest component flip
+(`6520560e5aee8580` → `de78f255b7307017`) → MISS under the NEW key →
+byte-restore → HIT on the ORIGINAL key (the digest is part of the key) →
+cache-dir deletion → MISS. Demo cache dir wiped after capture; worktree
+porcelain back to exactly the 2 touch-set paths. Authoring note: a first
+draft of this demo piped `ck_run` into `tail` (losing the CACHE_ line and
+corrupting `$?`) and wiped the dir without re-`mkdir` (the store redirect
+then failed) — both were demo-script defects, fixed before capture; the gate
+bodies themselves call `ck_run` unpiped and `mkdir -p` per invocation.
+
+## 5. Scope proof — the 11-file frozen-neighbor sha table (byte-held at the lane tree)
+
+```
+2f91f28b15ccd7dd490d8ed77a8cb46dd16d31e95d284e6906684bcf4783659c  Rakefile
+eb95eccffb1daa102eb4cb2d3f99d939c402a9137a8566e36096061b89713295  test/support/parallel_runner.rb
+ba1fe6ea6f0ecbe6cfae256b8b8d0d9375aaf2206f64ea4a0977b76e065ab092  test/support/mock_llm_server.rb
+0ddfeb34027174a6eec79823588dc0b9e81c77cf5a3657b477d4d711f72bf317  test/launcher_smoke_test.rb
+88369af105a4d2390d2ce55c5d030b8bc45f47a90634799d2dd6cbf9cb3e56c9  test/models_listing_test.rb
+979c566739fedfc4aac922cce090c44e524329784c73f2fa18bb5b169dc3e67f  test/session_succession_test.rb
+daac3560bcd00a01f23e693a36702aeba969e70ff4f0a3dc0cf1f4c45032068d  bin/tart
+6ee0fe5bb6c602da46ee1ec7d6d6d66b749b37877b3019ecc8990ae6cbe33884  lib/tart/models.rb
+cba95da594786f1ab490f0935e2b6c61befde016fdc3b371988318a363b6d199  lib/tart/settings.rb
+58e576a8d9e3bf426aaa328de043cf34003e9058453b94d983108df7aec6556c  lib/tart/identity.rb
+07445607f0effa276f0ba025006317aafd300c73f27321f1163097b7e938d7a9  lib/tart/herdr.rb
+```
+
+All 11 values byte-identical to the frozen `scope` gate table. `git diff
+--name-status HEAD` = `M test/test_helper.rb` only; untracked =
+`?? test/env_hermeticity_test.rb` only.
+
+## PHASE 0 — disagreements and declared deviations
+
+F1 — SPEC DRIFT (adjudicated, no repo impact): the lane prompt's embedded
+Specification §(b) carries the STALE tree-digest form — plain
+`git status --porcelain | shasum` — while the authoritative arch file
+`architecture/I104-gate-velocity.md` §(b), the frozen gate bodies
+(`ck_key` in serial-parity/suite-par/env-leak), and the spec digest
+(`notes/spec-digest-20261121T2305Z-gate-velocity.md` house-convention #2)
+all carry the EXEMPTED form (`| grep -vE '^\?\? t[0-9]' |` before shasum),
+with the measured rationale: without the exemption the cache dir's own
+first file flips the digest between store and re-read, so HITs are
+impossible. A difflib comparison of the prompt-embedded spec vs the arch
+file spec found exactly this ONE substantive differing line (everything
+else is heading/section-boundary artifact). Resolution: the arch file is
+the named authority; the report's cache demonstration uses the EXEMPTED
+form. The plain form is not merely cosmetic — it would break lever (b)'s
+HIT path wherever the cache dir lives in the repo cwd.
+
+F2 — IMPLEMENTATION NOTE (within the frozen API): the spec freezes
+`SEAT_TART_ENV` as a frozen map AND `scrub_seat_env!` as idempotent AND
+the pins re-invoke it mid-suite — so the constant is re-seeded per call
+(`remove_const`+`const_set`; plain reassignment warns under `$VERBOSE`).
+Replace-per-call is also the only reading under which the
+snapshot/restore round-trip pin works from a clean seat (a first-call-only
+snapshot would leave the pin's freshly-set keys outside the snapshot, and
+restore would not round-trip).
+
+F3 — PRECISION NOTE (no change): the mechanism pin's laden set
+(provider+model together) at an UNSCRUBBED seat resolves the ENV model
+without crashing; the recorded Dry::Struct::Error base defect requires
+`TART_PROVIDER` ALONE with settings `{}` (launcher_smoke_test.rb:221,
+models.rb:287-289). The pin asserts exactly what the spec freezes (staged
+catalog wins after the scrub); the parenthetical in the spec is the defect
+provenance, not an extra assertion — no additional pins were added.
+
+Checks that found NO disagreement (spec-vs-reality, all verified before
+code): `Identity::DEFAULT = "tart"` with `env_key` → `TART_*`
+(lib/tart/identity.rb:24,52-54); zero lib change required — no
+require-time `TART_*` reads anywhere in `lib/tart/` (the one `ENV[` at
+file scope, `memory.rb:54`, is call-time inside a method); parallel_runner
+Law 2 loads every canonical file in an enumeration subprocess under
+minitest/autorun → test_helper (and the scrub) runs in the enumeration
+pass, the serial process, and every worker; `TART_TEST_JOBS` is parsed in
+the rake parent (Law 7) and is EXEMPT — ordering-safe;
+`Catalog#resolve("provider/id")` exact-match path exists
+(models.rb:70-88) for the mechanism pin's staged catalog; base runs/F/E/S
+literals (1650/0/0/5 serial, PARALLEL_OK+COVERAGE_OK parallel, 13/62
+launcher family, 21/0/0 D9 replay) all reproduce at the lane tree with the
+declared +4 membership; the 7 gate bodies in the arch file are internally
+consistent with the spec sections (want-arithmetic 1650→1654, retry-belt
+class + `event never arrived` vocabulary, `TMUX_TMPDIR` prefix, 11-sha
+table); the measurement-prefix commands from the prompt reproduce verbatim
+at the lane tree. Seat-independence behaved exactly as the gates predict:
+every leg is green laden AND scrubbed at the delivered tree — no gate
+behaved differently laden vs scrubbed after the fix (the prompt's PHASE 0
+watch-item), and at the pins/launcher standalone legs the laden runs are
+byte-green too.
+
+STATUS: COMPLETE
 
 ## Verdict
 
