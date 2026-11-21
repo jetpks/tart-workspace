@@ -95,7 +95,7 @@ tickets: []
 tags: []
 project:
   status: active
-  current_iteration: kb-upstream-port
+  current_iteration: test-determinism
   iterations:
   - name: seam-spike
     ordinal: 1
@@ -3689,4 +3689,10 @@ project:
     rehearsal:
       gates_digest: 559d5d0f02019aa2938547bab23e2f9efec185f2d6d86995bd8fb8739a6a9abe
       at: '2026-11-20T20:11:12-07:00'
+  - name: test-determinism
+    ordinal: 103
+    file: architecture/I103-test-determinism.md
+    freeze_sha:
+    verdict: pending
+    lanes: []
   integration_branch: project/schema-seam-parity
