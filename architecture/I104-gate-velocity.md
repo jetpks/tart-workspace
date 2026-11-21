@@ -1535,3 +1535,10 @@ J1 — wire-golden is cwd-dependent: the request body embeds the ABSOLUTE sandbo
 
 ## Owed by the driver (integration is the driver's)
 Integrate lane `core` → `project/schema-seam-parity`; then law (c)'s FIRST application (single-lane tree-identity proof, conditions i–iv) or the full cold re-gate — run either at the integration checkout (J1 makes a worktree re-gate red at BODY by construction); record which in the Verdict. The rehearsal cache at repos/tart remains valid for absent-arm legs only (fresh base at I105 ⇒ fresh keys by law).
+
+T104-POST-INTEGRATE-PROOF (law c, first application; driver, 2026-11-21):
+(i) single lane: core
+(ii) merge-base --is-ancestor 29a0e01 438d70f -> 0
+(iii) throwaway worktree at 29a0e01 + git diff 29a0e01 796b162 applied; git diff --cached --exit-code 438d70f -> EMPTY (tree-identical)
+(iv) this record + judge verdict 4ec16fc (CONTINUE, AC1-6 PASS, OQ1-5 RATIFIED, F1-F3 ACCEPT)
+RESULT: post-integrate re-gate SATISFIED BY PROOF; full battery not run.
