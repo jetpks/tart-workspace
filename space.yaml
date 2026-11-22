@@ -3801,9 +3801,37 @@ project:
   - name: fiber-concurrency-migration
     ordinal: 107
     file: architecture/I107-fiber-concurrency-migration.md
-    freeze_sha: da68e768d656503d9289eadc8bbad5c4b2ed8101
+    freeze_sha: e6f5b1cb02b31345ed4ac36078d2f189e98d126c
     verdict: pending
-    lanes: []
+    lanes:
+    - name: core
+      repo: tart
+      touch_set:
+      - lib/tart/hooks.rb
+      - lib/tart/herdr.rb
+      - lib/tart/print.rb
+      - lib/tart/tui.rb
+      - lib/tart/session_sink.rb
+      - lib/tart/models/listing.rb
+      - lib/tart/agent/loop.rb
+      - lib/tart/render/chat.rb
+      - lib/tart/render/transcript.rb
+      - lib/tart/render/user_bash.rb
+      - lib/tart/core/loop.rb
+      - lib/tart/core/poller.rb
+      - lib/tart/mcp/client.rb
+      - lib/tart/mcp/stdio.rb
+      - lib/tart/subagents/manager.rb
+      - lib/tart/subagents/supervisor.rb
+      - lib/tart/tools/bash.rb
+      - lib/tart/tools/find.rb
+      - lib/tart/tools/output_accumulator.rb
+      - lib/tart/tools/support/file_mutation_queue.rb
+      - test/test_helper.rb
+      - test/support/mock_llm_server.rb
+      - test/support/mock_ingest_server.rb
+      - test/**/*_test.rb
+      - CHANGELOG.md
     rehearsal:
       gates_digest: 3941cdc00808863fb3a77ea6e23362900ee6761b2edc58a3bca82e98ca0fa33a
       at: '2026-11-21T20:49:25-07:00'
