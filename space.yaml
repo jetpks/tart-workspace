@@ -4,7 +4,7 @@ id: 20261009-pi-port
 title: pi-port
 status: active
 created_at: '2026-10-09T02:03:09-06:00'
-updated_at: '2026-11-10T22:25:28-07:00'
+updated_at: '2026-11-21T21:47:22-07:00'
 repos:
 - provider: github.com
   organization: earendil-works
@@ -64,10 +64,10 @@ repos:
   added_at: '2026-10-13T02:36:07-06:00'
 - provider: github.com
   organization: setdef
-  name: RatatuiRuby
+  name: RatatuiRuby-upstream
   full_name: github.com/setdef/RatatuiRuby
   clone_url: git@github.com:setdef/RatatuiRuby.git
-  path: repos/RatatuiRuby
+  path: repos/RatatuiRuby-upstream
   added_at: '2026-10-16T18:40:46-06:00'
 - provider: github.com
   organization: herdrdev
@@ -90,6 +90,13 @@ repos:
   clone_url: git@github.com:jetpks/pi-extensions.git
   path: repos/pi-extensions
   added_at: '2026-11-10T22:25:28-07:00'
+- provider: github.com
+  organization: jetpks
+  name: RatatuiRuby
+  full_name: github.com/jetpks/RatatuiRuby
+  clone_url: git@github.com:jetpks/RatatuiRuby.git
+  path: repos/RatatuiRuby
+  added_at: '2026-11-21T21:47:22-07:00'
 notes: []
 tickets: []
 tags: []
@@ -3802,7 +3809,7 @@ project:
     ordinal: 107
     file: architecture/I107-fiber-concurrency-migration.md
     freeze_sha: e6f5b1cb02b31345ed4ac36078d2f189e98d126c
-    verdict: pending
+    verdict: continue
     lanes:
     - name: core
       repo: tart
@@ -3832,6 +3839,13 @@ project:
       - test/support/mock_ingest_server.rb
       - test/**/*_test.rb
       - CHANGELOG.md
+      base_sha: b72095d7398f6cc007dc99d1cd6c005e56a16f3e
+      worktree: build/I107-fiber-concurrency-migration-core/wt
+      integration_branch:
+      harness: pi
+      model: zai/glm-5.3-flash
+      variant: false
+      effort: high
     rehearsal:
       gates_digest: 3941cdc00808863fb3a77ea6e23362900ee6761b2edc58a3bca82e98ca0fa33a
       at: '2026-11-21T20:49:25-07:00'

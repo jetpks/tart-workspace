@@ -1881,15 +1881,229 @@ STATUS: COMPLETE_WITH_CONCERNS (concerns: [1] the frozen wire-golden BODY litera
 
 ## Verdict
 
-<!-- ARCHITECT JUDGMENT, written in a LATER session than the dispatch.
-Write + commit: `architect section fiber-concurrency-migration verdict --from <file>`. -->
+### Judge run (2026-11-22, cold, independent)
 
-- **Disagreement rulings** — each PHASE 0 disagreement: ACCEPT / REJECT / MODIFY + why; cite the
-  BRIEF §section in tension beside file:line.
-- **Acceptance Criteria integrity** — frozen sections unchanged since freeze (`architect verify fiber-concurrency-migration`)?
+Mechanical post-flight: `architect verify` 4/4 PASS (frozen untouched, no
+builder commits, report exists, in-bounds); `git diff e6f5b1cb HEAD` touches
+ONLY the appended Builder Report/Verdict region (one hunk at the file's
+`:1570+`; the 5 deletions are the RAW EVIDENCE placeholder); the lane
+worktree log `b72095d..` is EMPTY (HEAD = base, all 47 dirty paths
+uncommitted). `architect evidence` — the transcription (commit `9357a95`) is
+byte-identical to the scratch report (verified programmatically).
+
+**A judge-session incident, recorded for every future judge:** my FIRST
+battery launch used `nohup` — nohup sets SIGHUP→SIG_IGN for the whole
+process tree, POSIX carries ignored dispositions through `exec` into every
+spawned worker, and the two HUP-polarity pins
+(`test_routing_arm_traps_hup…`, `test_routing_run_bracket…`) plus one
+poller-linger harness leg failed IDENTICALLY at BASE and DELIVERED
+(transcript `build/gate/I107-…-010503.md` — contaminated, not authoritative).
+This is exactly why the house law says NEVER nohup; the clean foreground
+rerun (transcript `build/gate/I107-…-011520.md`) is the record of authority.
+
+Clean battery (my run, at the lane worktree): **census PASS; serial-parity
+PASS (1655/0/0/5 ≡ 1655/0/0/5); env-leak PASS (laden 1655/0/0/5 +
+launcher-laden green); load-probe PASS (D9 21/0/0; legs 35.8 s / 95.3 s
+under 2 spinners); reactor-hygiene PASS; scope PASS (23 test files, 21-sha
+stays-intact byte-identical, both exemption comments present);
+belt-matrix FAIL (leg `belt_vocabulary`); suite-par FAIL (absent arm,
+1 error); wire-golden FAIL (BODY).** Every FAIL traces to a spec-side
+authoring defect, adjudicated below by my own probes:
+
+- **belt-matrix at the lane seat — INVALID-as-written, AC2 PASS on the
+  delivered tree by my probe.** The gate runner maps only the gate's `cwd`
+  into the worktree; the frozen body's `REPO=…/repos/tart` (absolute) made
+  legs 1–5 read the BASE belt at the worktree (leg 5 = the declared-RED-at-
+  base vocabulary leg, so the gate is UNSATISFIABLE at any lane worktree).
+  I ran the IDENTICAL frozen probe body with REPO pointed at the worktree:
+  `BELT_MATRIX_OK legs=thread_seat,belt_expiry_loud,fiber_seat_park,
+  trap_context_ping,belt_vocabulary` + `signal-hygiene(delivered): 14 runs,
+  42 assertions, 0 failures, 0 errors`. The delivered belt's own greps (my
+  run): COOPERATIVE_STEP_S=0, Mutex.new=0, ConditionVariable=0 in both belt
+  files, `cooperative:`=0 tree-wide, `wait_until`=0 in test/.
+- **suite-par absent arm — the declared one-known class fired, and the
+  frozen retry law is unsatisfiable as written (spec defect, proven live).**
+  My clean run's absent-arm error WAS exactly the one-known class
+  (`JSON::ParserError … column 4097` on
+  `test_child_env_stdio_child_gets_the_scrubbed_base_and_config_wins`, at
+  BASE, worker 6) — but the law's `grep -E '^ +[0-9]+\) (Failure|Error)'`
+  counts minitest HEADER lines, which never carry the class string, so
+  `others` can never be 0 and the retry can never fire (the digest's watch
+  item #7, now exercised). I completed the gate's semantics manually
+  (`tmp/t107-judge/suite-par-complete.sh`): absent arm GREEN on the fresh
+  shuffle `PARALLEL_OK runs=1655 assertions=11959 failures=0 errors=0
+  skips=5` + COVERAGE_OK 1655/1655; delivered arm `PARALLEL_OK runs=1655
+  assertions=11943 failures=0 errors=0 skips=5` + COVERAGE_OK. Delivered
+  parallel suite green in SIX runs total this session (serial-parity,
+  env-leak laden, 2 load legs, my 2 manual arms) — the flake is dead letter
+  at delivered by the predicate fix, as designed.
+- **wire-golden BODY — INVALID-as-written at any worktree (the I106
+  adjudication, third era); the pin HOLDS in substance, proven on MY OWN
+  capture.** The frozen gate digests the request body whose `<cwd>` field
+  carries the run's ABSOLUTE sandbox prefix; the relative `<SBX>` gsub
+  normalizes only the suffix, so the literal can only match at the base
+  root (I106's transcript shows the identical failure shape). My rig run at
+  the worktree (my capture, my hashes):
+  `RAW=87246e83…` (= the battery's frozen-form output),
+  `PIN=25b2d9e90c9bbb6f0b359897629a953f66313fc79944c076ed2cb6eab80c1ced`
+  — the frozen literal EXACTLY, obtained by rewriting ONLY the worktree
+  prefix to base's. NBODY=1 ✓, TOOLS `af3bf2d7…49a15` exact ✓ (battery);
+  params digest `d4cc39c6…7b30` exact ✓ and `SESSION_GOLDEN_OK` ✓ (my
+  completions of the legs the frozen gate never reached).
+- **reactor-hygiene — the frozen body pins `$LOAD_PATH` to base (a FOURTH
+  instance of the absolute-path class the builder never flagged): the
+  battery's PASS exercised BASE.** I ran the identical probe against the
+  DELIVERED tree: `REACTOR_HYGIENE_OK legs=manager_stop_reaps,
+  sink_terminal_bounded,foreign_stop_wakes,
+  teardown_bounded_with_parked_task` — the delivered tree holds all four
+  sentinels.
+
+C2/C3 mechanically re-derived by me at delivered: **19/5 exact** (map
+matches report §5; no delta).
+
+### Disagreement rulings (PHASE 0)
+
+- **D1 Monitor for the mock's script lock — ACCEPT**: the frozen
+  belt-matrix leg-5 law (machine-checked, bans the `Mutex.new` literal)
+  outranks the prose's incidental spelling; Monitor IS the reentrant mutex,
+  mutual exclusion identical, the named scan+delete concern unchanged
+  (BRIEF §4.1 tension: none — the file is exempt frozen test-support
+  machinery by the spec's own belt-rework bullet).
+- **D2 stdio#start + listing callback raise ArgumentError off-reactor —
+  MODIFY (accepted as modified)**: V3's own text bounds it to "one-shot
+  bounded work"; Sync waits all tasks at block exit (scheduler.rb `run`),
+  so Sync-gating a LONG-LIVED task deadlocks or reaps it, and a standing
+  thread is banned by the law itself (BRIEF §4 "the reactor owns the
+  process") — the frozen T5/T6 letter was internally inconsistent; the
+  raises are loud, documented in-file, production callers are on-reactor
+  (chat.rb:2690; tool-call tasks), affected tests Sync-wrapped.
+- **D3 deferred arm — ACCEPT**: no owned ask file can exist before the
+  first local run dir (this manager mints them), so deferred ticks are
+  observably equivalent to base's boot-time thread; leg_e drives the real
+  bare-boot→deferred-arm→on-reactor-spawn path end to end and is green in
+  every arm.
+- **D4 POLL_INTERVAL qualification + drain-phase carriers — ACCEPT**: the
+  bare constant was a real NameError into the 50 ms retry (the channel
+  silently dead since the migration — the discovery is genuine); the
+  qualified form restores base's; the carriers cover the print-mode
+  post-reactor window (async's `run_once` ignores transient sleepers —
+  verified in the clone) with tick yield-free + seen-guarded.
+- **D5 abort-dispatch ordering law — ACCEPT**: mechanism verified against
+  the locked clone (Scheduler#raise → @selector.raise hands control to the
+  target fiber — the cancelled fiber's unwind runs INLINE in
+  interrupt_work!); base's M2 incidentally serialized arm-past-unwind; the
+  delivered `disarm unless busy?` at both dispatch sites closes the false
+  escalation with zero locks; interrupt_delivery_belt_test (unchanged) +
+  the full chat family green everywhere.
+- **D6 stop_task_quietly on-reactor guard — ACCEPT**: `Task#stop` from a
+  bare thread at another thread's fiber raises (nil scheduler); the guard
+  skips cleanly and the host reactor's teardown is the unwind (D2
+  discipline); the hygiene manager leg reaps via the synchronous ladder.
+- **D7 box_snapshot shape — ACCEPT**: observable restoration to base's
+  exact `{rows: []}`.
+- **D8 box threads-budget pin re-target — ACCEPT**: the census-literal move
+  the sweep itself mandates (AC1 requires 0 in those files), same name and
+  property class, declared per OQ6.
+- **D9 Sync-wraps — ACCEPT** (under OQ5 below).
+
+### The six open questions
+
+1. **OQ1 poller Thread exemption — RATIFIED**: the FFI poll has NO unblock
+   function (events.rs:358-365, ubf `None`) — a fiber calling it wedges the
+   reactor's thread inside crossterm; BRIEF §4.1's adopted Design (b) IS
+   the thread + `Async::Queue` bridge; in-file comment names law + concern
+   (poller.rb:10); census holds at exactly 1 spawn line. Note: the owner
+   plan's ENTRY 11 (ratatui-event-fd-seam) already schedules this thread's
+   death — the exemption stands until then.
+2. **OQ2 file_mutation_queue Mutex exemption — RATIFIED**: named concern
+   (same-file serialization across the three call seats); `Async::Semaphore`
+   requires `Fiber.scheduler.transfer` and crashes at bare seats
+   (semaphore.rb); the critical sections are regular-file IO only (no fiber
+   park → no self-deadlock); in-file comment present; census 2/2.
+3. **OQ3 the belt bridge — RATIFIED**: park = `Thread::Queue#pop(timeout:)`
+   (through `Async::Queue`'s delegate — queue.rb `pop` IS the timed pop);
+   ping = direct push + scheduler-ready rider (Notification::Signal's
+   mechanism); both paths kept cheaply honor the standing lost-wakeup
+   claim; every seat proven by my worktree probe run.
+4. **OQ4 C2/C3 ceiling + itemization — RATIFIED**: 19/5 held, mechanically
+   re-derived by me; no delta to itemize.
+5. **OQ5 test-side rework latitude — RATIFIED**: 26 test-side paths (belt
+   trio + 23 `*_test.rb`), itemized/defended in report §4 (three files —
+   flow, launcher_smoke, session_succession — are itemized by family rather
+   than by name; noted, not a breach); the pattern is uniform (Sync-wrapped
+   scenario + same names + same assertions — sampled mcp/intercom/flow/
+   launcher/succession); membership unchanged.
+6. **OQ6 the 1655/5 membership freeze — RATIFIED**: 1655/0/0/5 in every
+   arm this session (absent ×2, delivered ×6, serial, laden, 2 load legs);
+   skips exactly 5 everywhere; assertion counts observed 11942–11959 and
+   never pinned; no new pins (D8 declared).
+
+### The two material discoveries (assessed)
+
+(a) **The channel poller never ran in production — the fix is
+load-bearing-correct.** The inherited tree's `start` at the bare boot seat
+silently no-oped (no task seat) AND `poll_loop` carried a bare
+`POLL_INTERVAL` NameError into its rescue-retry — the channel has been dead
+in production boots since the migration began; only leg_e's real
+multi-process flow could surface it. The delivered fix (qualified constant,
+deferred arm, drain-phase + watcher-sweep scan carriers) restores base's
+coverage with an on-reactor task, and the frozen gates DO exercise the
+poller now: the 11 wrapped intercom tests drive the live poll task
+on-reactor, and leg_e (green in every arm) drives the full real-boot
+deferred-arm + carrier path.
+
+(b) **The abort-dispatch inversion — real, and the fix is correct.**
+`Task#stop` on a foreign fiber is a cross-fiber scheduler raise (verified:
+scheduler.rb → `@selector.raise`), so the cancelled work fiber's unwind
+(agent_end → belt disarm) ran INSIDE `interrupt_work!`; with M2 deleted the
+arm landed after the disarm — the belt armed after honest delivery (2 pin
+failures at the builder's run). The delivered lock-free settle
+(`disarm_interrupt_delivery_belt unless busy?` at both dispatch sites,
+base's call order kept) preserves the belt's loud-escalation purpose while
+closing the false positive; the unchanged belt pins + 272 chat tests are
+green in every arm.
+
+### Acceptance Criteria
+
+Frozen sections unchanged since freeze — YES (`architect verify` 4/4; the
+single post-freeze hunk is the appended report/verdict region).
 
 | AC# | Raw result | Brief § | Verdict |
 |-----|------------|---------|---------|
-|     |            |         | PASS/FAIL/INVALID |
+| AC1 | census PASS (battery): spawn=1 poller, tcur=0, mutex=2 fmq, cv=0, queue=0, c1=0, c2=19, c3=5; grep bans 0; comments in-file | Grounds law; AC1 | **PASS** |
+| AC2 | frozen gate FAIL at lane seat (base-pinned REPO — INVALID-as-written); my worktree-pathed probe: all 5 legs OK + signal_hygiene 14/42/0/0 | Spec §belt rework; AC2 | **PASS** (gate defect, not the tree) |
+| AC3 | per-site diff read faithful at every census site; funnel + unwind tables complete; my delivered-tree hygiene run: 4/4 legs OK | Spec §dispositions V1–V5; AC3 | **PASS** |
+| AC4 | serial-parity/env-leak/load-probe PASS; suite-par absent arm = the declared one-known class + the retry law unsatisfiable (spec defect) — my completion: absent 1655/0/0/5 retry, delivered 1655/0/0/5 + COVERAGE_OK; C2/C3 19/5 mine | AC4 | **PASS** |
+| AC5 | BODY INVALID-as-written at a worktree (3rd era); my capture: PIN = frozen literal EXACTLY; NBODY/TOOLS/params/SESSION exact | AC5; J1/I106 law | **PASS in substance** (INVALID-as-written recorded) |
+| AC6 | scope PASS: lib confined to the closed 20; 21-sha table byte-identical; 0 commits; CHANGELOG bullet; exemption comments; 26 test paths itemized | AC6 | **PASS** |
 
-- **Iteration** — KILL / CONTINUE + the single decisive reason (e.g. "diff vs BRIEF §1/§3.3 faithful — CONTINUE").
+### Ordered standing fixes (end the recurrences; t108+ spec law)
+
+1. **Wire-bearing digests normalize the run's ABSOLUTE root** — the J1/I106
+   "normalize the worktree prefix" prose law has now failed twice as
+   guidance; make it mechanical: every digest over captured bytes first
+   gsubs `Dir.pwd` (the run's own absolute prefix) before any literal
+   compare, so the frozen literal is tree-independent. This ends the
+   base-root-pin class (I106 + I107 = eras 2 and 3).
+2. **Gates resolve trees from their OWN cwd, never absolute base paths** —
+   the runner maps only `cwd` into the worktree; `REPO="$(pwd)"`-shaped
+   resolution (belt-matrix's probe load + leg-5 reads; reactor-hygiene's
+   `$LOAD_PATH`) is the law. Two gates this era violated it (one flagged by
+   the builder, one — reactor-hygiene — found by this judge).
+3. **Retry-law class matching reads the class line** — `grep -A2` past the
+   minitest `N) Error:` header (or match name+class lines), else `others`
+   counts headers and the containment can never fire — proven live this era.
+4. **Judge-session law: never launch `architect gate` (or any suite run)
+   under nohup** — SIGHUP→SIG_IGN survives `exec` into every worker and
+   fails the HUP-polarity pins identically at base and delivered (my first
+   battery; demo transcript on file).
+
+### Iteration
+
+**CONTINUE** — the delivered tree is faithful to the frozen Specification
+at every census site and green on every load-bearing probe I ran myself
+(suite ×8 arms, belt matrix 5/5, hygiene 4/4, wire pins exact incl. the
+prefix-normalized BODY identity); all three frozen-gate FAILs trace to
+spec-side authoring defects (the twice-ordered wire-prefix law, the
+base-pinned probe paths, the broken retry grep), not to builder work — the
+standing fixes above are recorded and carried to the next spec.
