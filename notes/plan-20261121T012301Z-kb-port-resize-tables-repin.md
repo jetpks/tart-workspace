@@ -8,7 +8,14 @@ gate-economy rulings also 2026-11-21; **concurrency law 2026-11-21
 2026-11-22 with ENTRY 11): ENTRY 5 → ENTRY 6 → [PR #28 re-review] →
 ENTRY 4 (I105 parked-frozen, unbuilt — on unpark it re-rehearses at the
 then-current base per the I95 cold law) → ENTRY 11 → ENTRY 7 → ENTRY 8 →
-ENTRY 9 → ENTRY 10.** ENTRYs worked in order within that ruling;
+ENTRY 9 → ENTRY 10.**
+
+**LANDED 2026-11-22: PR #28 merged to main (`c50b32d`) after owner
+review — the Wake Data consolidation, the CI linux trilogy (ESRCH
+pidfd TOCTOU, procps pgrep self-match, MCP handshake budget), the
+parallel-only CI (14-24min serial → 1m25s legs), the 3.4.13 security
+pin, and the ratatui thread-affinity platform guards. The concurrency
+rework era is closed; I105 unparks at base `c50b32d`.** ENTRYs worked in order within that ruling;
 ENTRY 10 is deliberately LAST (owner ruling: the
 near-term queue ships first — including the two test-infrastructure entries
 and the two concurrency-law rework entries that pay for every iteration
