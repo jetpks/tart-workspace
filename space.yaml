@@ -3793,12 +3793,18 @@ project:
       - gems/tui-split-rig/scenarios/s19_transcript_resize.yml
       - gems/tui-split-rig/test/scenario_test.rb
       base_sha: c50b32d24fb5d1c415c36751756b86f36378c1cb
-      worktree: build/I105-resize-reweave-core/wt
-      integration_branch:
+      worktree:
+      integration_branch: project/test-infra-trilogy
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: 735318f48716ff5ff1adcfa9b8d80b39cc2d9385
+      bounds_override_reason: 'F8 driver-ratified: the frozen s19 deliverable (verbatim
+        path) necessarily trips sweep_test''s protective count pins (19->20, 22->23,
+        glob-mirrored BATTERY assert intact); the touch-set omission is the frozen
+        authoring''s defect (I107 belt-matrix/LOAD_PATH precedent); judge-proven green
+        at the integration seat'
     rehearsal:
       gates_digest: 5a64f912970257f9d449e07c68b03c5a5975cd7cca2883624d0cc70b89cf7ec2
       at: '2026-11-22T06:50:08-07:00'
