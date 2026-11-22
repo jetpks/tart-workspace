@@ -9,11 +9,229 @@
 
 ## Grounds
 
-<!-- WHY. Research/spec distilled: problem, decision + why, requirements,
-non-goals, verified facts WITH citation URLs, open questions. If
-architecture/BRIEF.md exists, cite **BRIEF §N** instead of restating — shrink this
-to deltas + citations. Optional — delete this section for iterations that needed
-no research. Write + commit: `architect section grep-idiomatic-async grounds --from <file>`. -->
+# I106 grounds — grep-idiomatic-async
+
+## The law being implemented (owner ruling 2026-11-21, PR-#28 review)
+
+Async/Fibers are the project's concurrency model, essentially exclusively.
+Mutexes are defensible ONLY with a named, specific reentrancy concern.
+**ConditionVariables and Threads are NOT viable strategies in product code
+(`lib/`).** Tools must be idiomatic Ruby — stdlib/eco idioms, not hand-rolled
+process-management machinery. minitest's own parallel executor is framework
+machinery, exempt. The ruling RETROACTIVELY rules I102's grep port (the
+watchdog/reader threads) not viable as shipped; PR #28 (`project/test-infra-trilogy`)
+absorbs the corrections and the owner re-reviews. This entry is the grep half;
+ENTRY 6 (`fiber-concurrency-migration`) sweeps the rest of the tree.
+
+## Base state (verified this session)
+
+- `repos/tart` @ **`438d70f`** = "Merge lane/I104-gate-velocity-core" on
+  **`project/test-infra-trilogy`** (renamed from `project/schema-seam-parity`
+  2026-11-21; **PR #28 open, owner reviewing — this entry is on its critical
+  path**). Porcelain empty apart from untracked `t104cache/`/`t105cache/`
+  (covered by the standing `^t[0-9]` exemption).
+- Plan `notes/plan-20261121T012301Z-kb-port-resize-tables-repin.md` rev10
+  (`6c545db`) + `29afc13` (the socketry-clone grounds addendum). ENTRY 5 of 10.
+- I105 `resize-reweave` sits PARKED-FROZEN (verdict pending, zero lanes
+  provisioned) — owner confirmed 2026-11-21 it has no interaction with this
+  entry; `architect new` proceeded clean.
+- Machine contended all session (load 4+); every number below is an
+  under-load measurement. Gates are seat-independent since I104 (the
+  require-time `TART_*` scrub is in the base tree; the measurement prefix
+  below remains the belt-and-braces form).
+- **The async family is cloned locally** (owner-provided): the grounding
+  surface for every idiom cite below is
+  `~/architect/src/github.com/socketry/` — `async` @ 2.46.0 (**identical to
+  tart's `Gemfile.lock`**), `io-event`, `async-process`, the extended family.
+  `tart.gemspec:29` declares `async ~> 2.46` — the dependency already ships;
+  **nothing is added**.
+
+## What ships today (the machinery being replaced)
+
+`lib/tart/tools/grep.rb` (310 lines at base) — the I102 port:
+
+- `run_rg` (grep.rb:101-186): `Process.spawn(…, out: out_wr, err: err_wr,
+  in: :close, pgroup: true, chdir: @cwd)` — then TWO threads: an err-drainer
+  (`err_t = Thread.new { stderr << err_rd.read }`, :131) and a watchdog
+  (`watchdog = Thread.new`, :137) that `sleep(timeout)`s, TERMs the group,
+  `sleep(KILL_GRACE_SECONDS)`s, probes `Process.kill(0, -pid)`, KILLs, and
+  closes the write-end copies.
+- `reap_rg` (grep.rb:207-220): a WNOHANG poll loop every `sleep 0.05` bounded
+  by `REAP_BUDGET_SECONDS = 5`, then `Process.detach(pid)` fallback.
+- The ensure path (:161-181): watchdog kill/join choreography, a TERM,
+  bounded reap, `err_t.join(5) || err_t.kill`.
+- Census at base (word-boundary, case-sensitive): **3 `Thread` lines**
+  (:108 comment, :131, :137), **4 `sleep` lines** (:138, :141, :214 —
+  plus `sleep 0.05` at :214's poll), **3 `WNOHANG`**, **3 `detach`**
+  (incl. `Process.detach` :216), 0 `Mutex`, 0 `ConditionVariable`,
+  0 `Queue`. Lib-wide `\b(Thread|Mutex|ConditionVariable)\b` = **69 lines**
+  (grep.rb carries 3 of them; the other 66 are ENTRY 6's scope, untouched here).
+
+Behavior contract that SURVIVES the rework verbatim (I102's frozen law,
+mechanism superseded):
+
+- Constants as-shipped: `DEFAULT_TIMEOUT_SECONDS = 120`,
+  `KILL_GRACE_SECONDS = 2`, `REAP_BUDGET_SECONDS = 5` — "120/2/5".
+- `TOOL_TIMEOUT_S` parse law (grep.rb:198-203): read at call time; a
+  positive-integer string wins; absent/non-numeric/non-positive → 120.
+- The teaching refusal, EXACT bytes (grep.rb:222-226):
+  `"TOOL_TIMEOUT: grep exceeded #{timeout}s and was killed (pattern=#{pattern} path=#{search_path} glob=#{glob || '-'}). Narrow the search: a smaller path, a tighter glob, or a more specific pattern."`
+  — raised as `ToolTimeout`, rendered VERBATIM by SafeExecute's arm
+  (`safe_execute.rb:250-252`: `rescue ToolTimeout => e; {error: e.message}`,
+  byte-identical, untouched this entry).
+- The exit-status pedagogy (grep.rb:96-99): `run_rg` returns
+  `[matches, match_limit_reached, exitstatus-or-0]`; execute raises
+  `ArgumentError, "ripgrep exited with code #{exit_ok}" unless exit_ok` —
+  the recorded I102 WART (`exit_ok` is the exit status; 0 is truthy in
+  Ruby, so the raise fires only on nil status; exit-non-zero+no-matches
+  maps to "No matches found"). **Preserved as-is, wart included** — an
+  owner-routed residual, not this entry's to fix.
+- `Fast::Completions::Cancellation.check` before and after `run_rg`
+  (grep.rb:84, :96).
+- Limit-hit: TERM at the match limit, `killed_due_to_limit → exit 0`
+  (grep.rb:152-157, :184) — results return with the limit notice.
+
+## The call seats (where Grep#execute actually runs)
+
+1. **The live path — ON the reactor**: `agent/chat.rb:252`
+   `parent.async { execute_tool_call(tool_call) }` — every tool call is a
+   child task of the TURN task; inside `execute`, `Async::Task.current?` is
+   non-nil and `Fiber.scheduler` is the kernel reactor.
+2. **The test seat — a bare minitest thread**: `Tools::Grep.new(cwd:).execute`
+   called directly (`test/grep_deadline_test.rb`, `test/tools_test.rb`) — no
+   scheduler, no task.
+3. **The subagents in-process drive — a bare thread** (bash.rb:264-268's
+   recorded posture: "no task subtree on its bare thread").
+
+A viable implementation must be correct from ALL THREE seats with zero
+threads of its own.
+
+## The async-native idioms (grounded in the clones, file:line)
+
+- **`Kernel#Sync`** (`async/lib/kernel/sync.rb`, shipped since v1, in 2.46):
+  "Run the given block of code synchronously, but within a reactor if not
+  already in one" — THREE branches: on a task → `yield task` (INLINE, zero
+  ceremony); scheduler-but-no-task → `Async::Task.run(scheduler, &block).wait`;
+  bare thread → `Fiber.blocking { reactor = Async::Reactor.new; reactor.run
+  { … }.wait }` — a fresh reactor ON THE CURRENT THREAD, no thread ever
+  spawned. This is the one-gateway answer to the three-seat problem.
+- **`Async::Task#with_timeout`** (`async/lib/async/task.rb:153-155`) →
+  **`Async::Scheduler#with_timeout`** (`async/lib/async/scheduler.rb:661-678`):
+  `timer = @timers.after(duration) { fiber.raise(exception, message) }`,
+  cancelled in an ensure. THE fiber-timer deadline — raises into the blocked
+  fiber at its interruption point; default exception `Async::TimeoutError`
+  (`async/lib/async/error.rb:9`, `< StandardError`).
+- **`Async::Scheduler#process_wait`** (`async/lib/async/scheduler.rb:421-435`):
+  the Fiber::Scheduler hook behind `Process.waitpid2` on a fiber — parks the
+  fiber in the selector, retries only io-event's `false` (interrupted) signal,
+  never spins. On this machine's backend the wait is **kqueue `EVFILT_PROC` +
+  `NOTE_EXIT`** — `io-event/ext/io/event/selector/kqueue.c:229, :431-473`
+  (evented child-exit, zero polling). In-tree precedent: bash.rb's I50 reaper
+  task ("the scheduler's process_wait is evented (async 2.46 scheduler.rb)").
+- **`Async::Task.current.async { … }`** — a child task (a fiber) for the
+  concurrent stderr drain; `#wait` is the sync primitive (no Queue needed).
+- **`Async::Cancel < Exception`** (`async/lib/async/cancel.rb:8`) — NOT
+  StandardError: it unwinds through SafeExecute's `rescue StandardError`
+  un-swallowed; the rework must meet it with group-kill hygiene (bash.rb's
+  `rescue Fast::Completions::CancelledError, Async::Cancel` contract) and
+  re-raise.
+- **Ruled OUT — threads in disguise** (the law applies to the mechanism, not
+  just the spelling): `Async::Process::Child` spawns `Thread.new` for the
+  wait (`async-process/lib/async/process/child.rb:18-21` — its own README
+  admits it); `Process.detach` reaps via a background Ruby thread; Open3's
+  `popen*` family hands back a wait_thr — a Thread. The sanctioned process
+  shape is exactly the entry letter's: **`Process.spawn` (its options —
+  `pgroup:` included — are spawn data, not machinery) + `IO.pipe` + the
+  reactor's evented waits.**
+
+## The frozen observable surfaces (tests)
+
+- `test/grep_deadline_test.rb` — 7 pins, the deadline family: (g1) deadline
+  fires → EXACT envelope bytes + `elapsed < 11` + the stuck rg's whole group
+  gone (`pgrep` empty); (g1b) TERM-IGNORING rg also dies (the time-based
+  escalation regression pin) + group gone; (g1c) absent glob renders `-`;
+  (g2) `TOOL_TIMEOUT_S=2` fires ~2 s (`elapsed >= 1.8`, `< 12`); (g2b)
+  non-numeric junk → default, normal grep completes; (g2c) zero/negative →
+  default; (g3) normal greps byte-identical ("apple.txt:1: one" / "No
+  matches found"). The fake-rg heredoc's `sleep 300` is the wedge shape
+  itself — I103's declared C2 survivor row (the census counts it; it stays).
+- Neighbor grep exercisers, sha-pinned UNEDITED this entry:
+  `test/tools_test.rb` `d2bcfe9b…` (normal-path greps :62-87: relative
+  paths, ignore-case/literal, context blocks, no-match, 500-char truncation
+  notice; validation wrappers :208-209), `test/schema_seam_test.rb`
+  `9b610fc0…` (:163 case-sensitivity), `test/null_compaction_test.rb`
+  `c6672e1b…`, `test/safe_execute_binding_test.rb` `9cd2569c…`,
+  `test/strict_sampling_test.rb` `3a9f7e7d…`.
+- `lib/tart/tools/safe_execute.rb` `1bbeba35…` — the `ToolTimeout` class +
+  verbatim arm + the whole SafeExecute belt: BYTE-IDENTICAL (sha-pinned).
+- Wire/session goldens are response-body-side (grep never moves the wire):
+  the I104 wire battery literals hold at base — BODY
+  `25b2d9e90c9bbb6f0b359897629a953f66313fc79944c076ed2cb6eab80c1ced`,
+  TOOLS `af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15`,
+  NBODY 1, parameters digest `d4cc39c6…7b30`, SESSION_GOLDEN_OK — all
+  re-proven cold THIS session under the private-tmux-server prefix.
+
+## Spec-time measurements (all cold, this session, at base `438d70f`, under load)
+
+- Parallel suite (`rake test:par`, 8 workers, measurement prefix):
+  **`PARALLEL_OK runs=1654 assertions=11943 failures=0 errors=0 skips=5
+  wall=41.9s`** + `COVERAGE_OK runs=1654 enum=1654`. (1654 = 1650 + I104's
+  4 scrub pins; exactly 5 skips is the known 5S — a 6th skip is a finding.)
+- Serial at base is NOT re-measured (I104's battery proved serial/parallel
+  equivalence at this runner; the delivered arm runs both legs itself —
+  the `serial-parity` gate).
+- `test/grep_deadline_test.rb` standalone: **7 runs / 22 assertions / 0F /
+  0E / 0S, wall 13.2 s** (the deadline pins' real waits dominate).
+- Wedge probe (the I102 defects-gate shape, re-run cold at base, both TERM
+  modes, `TOOL_TIMEOUT_S=1`, direct `execute` from a bare subprocess):
+  honor-TERM and ignore-TERM BOTH → `WEDGE_RETURNED`, envelope
+  `TOOL_TIMEOUT: grep exceeded 1s and was killed (pattern=hello path=…`,
+  `WEDGE_GROUP_CLEAN=yes`, `WEDGE_ELAPSED=3.0` (the thread watchdog's fixed
+  cadence: 1 s deadline + 2 s grace — the fiber rework should return FASTER
+  on honor-TERM; only the bound is frozen).
+- Wire battery cold at base (private tmux server): rig ec=0, all digests
+  exact, SESSION_GOLDEN_OK, wall 5.7 s.
+- The measurement prefix (exact, carried from I104): `P=$(printf '%s'
+  "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)` and
+  `U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE
+  '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')` then
+  `env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color
+  COLORTERM=truecolor bundle exec rake test:par` (serial: `rake test`;
+  single files: `bundle exec ruby -Itest test/<file>`). NEVER `-W0`.
+
+## Conventions carried (I104's frozen laws + the standing belt)
+
+Parallel-first suite measurement with the prefix; serial `rake test` stays
+canonical wherever a frozen golden pins it; declared per-gate timeouts and
+wall budgets; absent-arm legs run COLD (this battery's absent legs are 42 s
+and 10 s — under the cache law's 300 s bar, caching would cost more than it
+saves; DECLARED, not defaulted); rig-bearing gates carry the
+`TMUX_TMPDIR=$(mktemp -d …)` private-server prefix + `tmux -S … kill-server`
+teardown; lane scope globs SUFFIX-TOLERANT (`lane/*grep-idiomatic-async*`);
+small run-count greps anchored `^ *N runs, `; assertion counts NEVER pinned;
+64-char shas diff-checked, never re-typed; /bin/sh, no `set -e`; mktemp-only
+gate scratch (`/tmp/t106*` this era; repo-cwd scratch under gitignored
+`tmp/`); two-arm `<ID>_OK arm=absent|delivered` sentinels; the standing
+`Gemfile.lock` self-heal tolerated in scope's `*)` arm (restored, never
+committed); builders never commit.
+
+## Open questions (for the judge)
+
+1. **OQ1** — ratify the style letter (Specification §The style letter): Sync
+   gateway, spawn+pipe+evented waits, `with_timeout` timers, child-task
+   stderr drain, no sync primitives. This is the "reads as idiomatic Ruby to
+   the owner" bar made checkable.
+2. **OQ2** — ratify the thread-in-disguise doctrine's three bans in grep.rb:
+   `Async::Process::Child`, `Process.detach`, Open3's wait_thr (and with
+   them the census literals `detach`/`WNOHANG`/`sleep` = 0).
+3. **OQ3** — ratify the one declared mechanism normalization: the limit-hit
+   kill becomes a TERM to the whole GROUP (today: positive-pid TERM). rg is
+   single-process; the observable (limit results returned, notice bytes) is
+   identical; the group form is the deadline path's own shape.
+4. **OQ4** — ratify the serial-economy shape: `serial-parity` runs serial at
+   the DELIVERED arm only (base-arm equivalence is I104's standing proof at
+   this runner; base is frozen and its grep.rb is the absent arm of the
+   wedge/units gates instead).
 
 ## Specification
 
