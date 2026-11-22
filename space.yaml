@@ -95,7 +95,7 @@ tickets: []
 tags: []
 project:
   status: active
-  current_iteration: gate-velocity
+  current_iteration: resize-reweave
   iterations:
   - name: seam-spike
     ordinal: 1
@@ -3766,4 +3766,10 @@ project:
     rehearsal:
       gates_digest: 8aa79cdd23e03aadefa81ac1d66aea5a554ece9e8af5da92e9c3a1c5b811917c
       at: '2026-11-21T15:54:13-07:00'
+  - name: resize-reweave
+    ordinal: 105
+    file: architecture/I105-resize-reweave.md
+    freeze_sha:
+    verdict: pending
+    lanes: []
   integration_branch: project/schema-seam-parity
