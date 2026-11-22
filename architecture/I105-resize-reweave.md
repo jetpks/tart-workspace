@@ -500,52 +500,415 @@ citations.
 
 ## Acceptance Criteria
 
-<!-- PROOF. Write the prose conditions of correctness (AC1, AC2, …) that the
-architect judges against. Calibrate precision to the property (SKILL.md §4): a
-property criterion is bounded from the defect's side only — freeze a floor, not
-an equality; exactness is for criteria whose number is itself the deliverable.
-A presence-grep gate on prose is a tripwire, never the proof — its criterion
-should say which. Runnable checks live in the fenced ```gates block below
-(parsed at freeze time — absent or empty is allowed; malformed fails freeze).
-Pre-freeze check — snapshot: no count/name-set/byte-identity frozen at merely
-today's value; control: every baseline actually run this session; mechanism: no
-*how* where the *what* is the requirement; interface: every CLI surface the
-Specification names (verb, flag spelling, subcommand) executed once before it
-freezes; dry-run:
-`architect rehearse resize-reweave` — RED (clean non-zero) discriminates; GREEN
-is a declared regression guard or a gate that measures nothing; BROKEN is
-advisory (a correct RED can look broken — confirm it); EMPTY is no gates or an
-untouched placeholder.
-`architect freeze resize-reweave` needs a fresh rehearsal stamp — editing gates
-stales it; `--skip-rehearse REASON` records the skip. The stamp records that you
-looked, never that gates passed. Freeze commits this file and records its SHA as
-freeze_sha. Read-only afterward — any change to Grounds/Specification/Acceptance
-Criteria = automatic iteration FAIL. -->
+# I105 resize-reweave — Acceptance Criteria
 
-> Gate-pass is necessary, not sufficient: the architect also reads the diff against the
-> cited **BRIEF §sections** intent and the §1 cardinal invariant before the verdict.
+**AC1 — every scrollback family re-wraps at the latched dims.** One resize
+event at width W₂ ≠ boot width W₁ re-derives EVERY scrollback family's rows at
+W₂ through the stored builders — messages + reasoning, plain scrollback lines,
+user echoes, skill panels, bash blocks, tool blocks (builder AND generic
+arms), the compaction panel, custom blocks, the status pair, the MOTD header
++ resource sections: no row's content exceeds W₂ cells, word breaks land at
+the new width, nothing clipped (the §4 base capture's `…deliberately lo`
+mid-word clip class is dead). GROW re-wraps too (rows re-merge). Unit-pinned
+per family (pin 1: all families at 40→20; pin 6: 40→80) and end-to-end at
+the Chat harness (pin 7: 120→50). The builders close over raw inputs captured
+at push; enqueue-time decisions (leading blanks, dispatch shapes, bg
+derivations) are captured, never re-derived.
 
-**AC1.** ...
+**AC2 — once per winch, never per frame; byte-identity at constant width.**
+The sweep runs exactly once per resize event (N events → N rebuild
+invocations — pin 5); renders at constant width invoke no builders (the
+materialized-rows architecture stands). A sweep at UNCHANGED width reproduces
+byte-identical rows (pin 4 — the purity law: builders are pure functions of
+(raw inputs, width, toggle state); this is the fixed-width no-regression
+proof's mechanism half). Fixed-width behavior is byte-identical: the goldens,
+the full suite's existing pins, and the rig battery are untouched evidence
+(AC6).
+
+**AC3 — the registry arithmetic under delta.** The sweep carries the row
+DELTA to every later registration (starts shift; sizes update); a subsequent
+ctrl+o walk — BOTH directions — rebuilds every EXPANDING block at the CURRENT
+width with correct start/size, and non-expanding entries never rebuild on a
+flip (pin 3). Items queued-but-unflushed at the winch land at the NEW width
+after the drain (pin 2). The viewport offset clamps on shrink (pin 9 —
+expected to hold at base; a code change there is a PHASE 0 finding). The
+status pair re-wraps and the next status still replaces it in place (pin 10).
+
+**AC4 — the purity law (no re-discovery).** A sweep performs zero filesystem
+re-stats, settings re-reads, or discovery walks: a context/skill source file
+DELETED after boot leaves the section rows unchanged through a resize (pin 8;
+the `File.file?` filter hoisted boot-side per Specification §c). The art
+regime law (re-pick at boot//new/resize only; stable across flips) is
+untouched — the I56 pins stay green unedited.
+
+**AC5 — the instrument.** The `resize_after: [w, h]` knob is load-validated
+(accepts a positive-integer pair, rejects everything else loudly, absent by
+default — the no-knob path byte-frozen; pin 11). `s19_transcript_resize`
+exits 0 cold from the delivered tree — the base 8-candidate work list
+(Grounds §4) reduced to ZERO — and the tart capture carries the rewrapped
+continuations (`long so its echo wraps`, `to wrap here.`). No new registry
+classes. The declared I56 supersessions land exactly (Grounds S1-S3: the
+`resize_live:` parameter retired, the sweep replacing `rebuild_live_
+expandables`, the two I56 half-state pins superseded by pins 3-4).
+
+**AC6 — no-regression quality, measured.** Suite membership 1654 → **1661**
+exactly (+11 new pins: pins 1-6 in transcript_test, 7-10 in chat_test, 11 in
+scenario_test; −4 superseded I56 runs — the two half-state pin names, each
+defined in two class contexts — the gate self-derives `want = 1654 + new −
+(4 − remaining)` from the tree), 0F/0E/exactly 5S BOTH arms,
+serial AND parallel (equivalence literal; serial `rake test` canonical,
+budget ≤450 s; parallel ≤150 s — measured 252 s / 44.2-44.6 s at base under
+load), under the measurement prefix. The McpTest JSON-truncation load class
+(Grounds §5) is the ONE belted class (exact-match retry; anything else
+fatal). Wire digests byte-exact both arms (`BODY=25b2d9e9…c1ced`,
+`TOOLS=af3bf2d7…49a15`, params `d4cc39c6…7b30`, `SESSION_GOLDEN_OK` — the
+I104 literals re-verified at base). The parity sweep green both arms (s16,
+s9, s2, s7, s10 — resize-adjacent + the swept families, private-tmux prefix,
+short out dirs; the s9 lane-worktree artifact judges by canonical-path
+re-prove). Goldens byte-untouched; every existing scenario YAML byte-untouched;
+the diff exactly the 10-path touch set (the frozen-neighbor sha table holds).
+Builders never commit.
 
 ```gates
-# Each gate backs one prose AC above. Remove the comment markers to activate.
-# `cmd` paths resolve against the REPO TREE; `cwd` is relative to the SPACE
-# ROOT. The judge-time remap is asymmetric: a `cwd` under repos/<repo> is
-# remapped into the lane worktree, one outside it passes through unchanged.
-# End a multi-step `cmd` with `echo SENTINEL` + `stdout_match`: /bin/sh (the
-# gate runner's shell) has no `set -e`, so an early branch can exit 0 — the
-# sentinel proves the command reached its end.
-# Draft, then run `architect rehearse resize-reweave` — before the freeze, while
-# a bad gate still costs nothing.
-# - id: suite-green        # unique slug within the iteration (required)
-#   ac: AC1                # which prose AC this gate backs (required)
-#   cwd: repos/my-repo     # run dir, space-root-relative (optional)
-#   cmd: |-                # block style by default — a plain scalar breaks on `: `
-#     bundle exec rake test && echo SUITE_OK
-#   expect:                # at least one of: exit_code, stdout_match, threshold
-#     exit_code: 0
-#     stdout_match: SUITE_OK
+---
+# I105 gate battery — 6 gates, era prefix t105 (mktemp scratch /tmp/t105*;
+# repo-cwd scratch t105cache* under the standing ^t[0-9] exemption; no other
+# repo-local residue). Base literals frozen from this session's measurements
+# at repos/tart @ 438d70f (project/schema-seam-parity, porcelain = t104cache/
+# only; all walls UNDER LOAD, load average 3.2-3.5). THE MEASUREMENT PREFIX
+# (the I102 PATH contract + the I104 TART_* seat scrub): every suite leg runs
+# env -u BUNDLE_GEMFILE PATH=$P TERM=xterm-256color COLORTERM=truecolor with
+# the ambient TART_* namespace scrubbed EXCEPT TART_TEST_JOBS/TART_E2E_SPACE.
+# NEVER -W0; multi-file legs need -rrake/rake_test_loader; /bin/sh no set -e;
+# sentinel echo + stdout_match; NO case inside $( ); shas diff-checked never
+# re-typed; heredoc bodies at cmd-indent; NEVER nohup. RIG LEGS: the
+# private-tmux prefix (TMUX_TMPDIR mktemp + kill-server after) + SHORT --out
+# names (the footer-cwd truncation calibration, Grounds §0). The lever-(b)
+# cache idiom (I104 frozen law) rides the absent arm only; delivered arms
+# always cold; never cross-iteration.
+- id: suite-par
+  ac: AC6
+  cwd: repos/tart
+  timeout: 2400
+  cmd: |-
+    # Parallel-first law + serial canonical (the goldens pin this suite):
+    # BOTH legs, equivalence literals, declared budgets, the membership
+    # self-derivation (want = 1654 + new pins - superseded I56 pins), and
+    # the ONE belted load class (McpTest stderr-chunk JSON truncation,
+    # Grounds §5 — retry on a fresh shuffle ONLY when EVERY failure is
+    # exactly that test + JSON::ParserError; <=3 attempts; anything else
+    # fatal immediately).
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')
+    new=$(grep -hoE 'def test_(resize_sweep_rewraps_every_scrollback_family|resize_sweep_covers_queued_unflushed_items|resize_sweep_carries_the_delta_to_later_blocks_and_the_ctrl_o_walk|resize_sweep_is_byte_identical_at_constant_width|rebuilds_once_per_winch_never_per_frame|grow_rewrap_merges_rows|sigwinch_reweaves_the_whole_transcript_content|resource_sections_survive_resize_without_rediscovery|viewport_offset_clamps_on_shrink|status_row_rewraps_on_resize|resize_after_knob)' test/render/transcript_test.rb test/chat_test.rb gems/tui-split-rig/test/scenario_test.rb | wc -l | tr -d ' ')
+    # The two superseded I56 pin names are each defined TWICE in the file
+    # (two class contexts) = 4 base runs; sup = however many remain in the
+    # tree under test (4 at base, 0 delivered): want = 1654 + new - (4-sup).
+    sup=$(grep -c 'def test_rebuild_live_expandables' test/render/transcript_test.rb)
+    want=$((1654 + new - 4 + sup))
+    arm=absent
+    [ "$new" -gt 0 ] && arm=delivered
+    echo "ARM=$arm new=$new superseded=$sup want=$want"
+    ck_dir=${T105_CACHE:-$PWD/t105cache}
+    mkdir -p "$ck_dir"
+    ck_key() { printf '%s.%s.%s' "$(git rev-parse HEAD)" "$(git status --porcelain | grep -vE '^\?\? t[0-9]' | shasum -a 256 | cut -c1-16)" "$1"; }
+    ck_run() {
+      ck_salt=$1; shift
+      ck_k=$(ck_key "$ck_salt"); ck_t="$ck_dir/$ck_k.log"; ck_e="$ck_dir/$ck_k.ec"
+      if [ -s "$ck_t" ] && [ -f "$ck_e" ]; then
+        echo "CACHE_HIT key=$ck_k"
+        cat "$ck_t"
+        return "$(cat "$ck_e")"
+      fi
+      echo "CACHE_MISS key=$ck_k"
+      "$@" > "$ck_t" 2>&1
+      ck_ec=$?
+      echo "$ck_ec" > "$ck_e"
+      cat "$ck_t"
+      return "$ck_ec"
+    }
+    belt_run() {
+      ck_tag=$1; shift
+      ck_attempt=1
+      while :; do
+        if [ "$arm" = absent ]; then
+          ck_run "$ck_tag-a$ck_attempt" "$@"
+          ck_ec=$?
+          belt_log="$ck_dir/$(ck_key "$ck_tag-a$ck_attempt").log"
+        else
+          "$@" > "/tmp/t105-sp-$ck_tag.log" 2>&1
+          ck_ec=$?
+          belt_log="/tmp/t105-sp-$ck_tag.log"
+        fi
+        if [ "$ck_ec" -eq 0 ]; then return 0; fi
+        # The evidence stream: the leg's own log PLUS the runner's surviving
+        # worker logs (the parallel arm names the failing test ONLY there).
+        ck_ev=$(cat "$belt_log" 2>/dev/null)
+        for wl in $(sed -n 's/^failing worker=[0-9]* log=\(.*\)$/\1/p' "$belt_log"); do
+          ck_ev=$(printf '%s\n%s' "$ck_ev" "$(cat "$wl" 2>/dev/null)")
+        done
+        ck_names=$(printf '%s\n' "$ck_ev" | grep -oE '[A-Za-z:]+#test_[a-z0-9_]+' | sort -u)
+        ck_cnt=$(printf '%s\n' "$ck_names" | grep -c .)
+        if [ "$ck_cnt" -eq 1 ] && printf '%s\n' "$ck_names" | grep -q 'McpTest#test_child_env_stdio_child_gets_the_scrubbed_base_and_config_wins' && printf '%s\n' "$ck_ev" | grep -q 'JSON::ParserError'; then
+          echo "BELT_RETRY class=McpTest-chunk-json attempt=$ck_attempt"
+          ck_attempt=$((ck_attempt + 1))
+          [ "$ck_attempt" -le 3 ] || { echo "FAIL suite-par: belt exhausted"; return 1; }
+          continue
+        fi
+        return "$ck_ec"
+      done
+    }
+    t0=$(date +%s)
+    belt_run serial env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test
+    sec=$?
+    t1=$(date +%s); swall=$((t1 - t0))
+    sout=$(cat "$belt_log")
+    printf '%s\n' "$sout" | tail -3
+    [ "$sec" -eq 0 ] || { echo "FAIL suite-par: serial leg ec=$sec"; exit 1; }
+    ssum=$(printf '%s\n' "$sout" | grep 'runs, ' | tail -1)
+    printf '%s\n' "$ssum" | grep -qE "^$want runs, " || { echo "FAIL suite-par: serial runs drift (want $want): $ssum"; exit 1; }
+    printf '%s\n' "$ssum" | grep -q ' 0 failures, 0 errors, 5 skips' || { echo "FAIL suite-par: serial F/E/S drift: $ssum"; exit 1; }
+    echo "SERIAL_LEG wall=${swall}s (budget 450s)"
+    [ "$swall" -le 450 ] || { echo "FAIL suite-par: serial wall ${swall}s exceeds 450s"; exit 1; }
+    t0=$(date +%s)
+    belt_run par env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par
+    pec=$?
+    t1=$(date +%s)
+    pout=$(cat "$belt_log")
+    printf '%s\n' "$pout" | grep -E '^PARALLEL|^COVERAGE'
+    [ "$pec" -eq 0 ] || { echo "FAIL suite-par: parallel leg ec=$pec"; exit 1; }
+    printf '%s\n' "$pout" | grep -q "^PARALLEL_OK runs=$want " || { echo "FAIL suite-par: parallel runs drift (want $want)"; exit 1; }
+    printf '%s\n' "$pout" | grep -q 'failures=0 errors=0 skips=5 ' || { echo "FAIL suite-par: parallel F/E/S drift"; exit 1; }
+    printf '%s\n' "$pout" | grep -q "^COVERAGE_OK runs=$want enum=$want$" || { echo "FAIL suite-par: coverage audit literal"; exit 1; }
+    pw=$(printf '%s\n' "$pout" | sed -n 's/^PARALLEL_OK .*wall=\([0-9]*\)\.[0-9]*s$/\1/p')
+    [ -n "$pw" ] || { echo "FAIL suite-par: no PARALLEL wall literal"; exit 1; }
+    echo "PARALLEL_LEG runner_wall=${pw}s (budget 150s)"
+    [ "$pw" -le 150 ] || { echo "FAIL suite-par: parallel wall ${pw}s exceeds 150s"; exit 1; }
+    echo "EQUIV runs=$want skips=5 F=0 E=0 serial==parallel"
+    echo "SUITE_PAR_OK arm=$arm want=$want serial_wall=${swall}s parallel_wall=${pw}s"
+  expect:
+    exit_code: 0
+    stdout_match: SUITE_PAR_OK
+- id: resize-units
+  ac: AC1
+  cwd: repos/tart
+  timeout: 300
+  cmd: |-
+    # The 11 declared new pins, name-filtered standalone (the I55 gate
+    # discipline; the filter is grep-verified EMPTY at base — every token
+    # absent from the three files at 438d70f). Absent arm: 0 runs — the
+    # declared RED (the pins are this lane's deliverable). Delivered: EXACTLY
+    # 11 runs, 0F/0E/0S.
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')
+    out=$(env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest -rrake/rake_test_loader test/render/transcript_test.rb test/chat_test.rb gems/tui-split-rig/test/scenario_test.rb -n "/reweave|resize_sweep|once_per_winch|grow_rewrap|clamps_on_shrink|status_row_rewraps|without_rediscovery|resize_after_knob/" 2>&1)
+    ec=$?
+    printf '%s\n' "$out" | tail -3
+    runs=$(printf '%s\n' "$out" | grep -oE '^([0-9]+) runs?' | tail -1 | grep -oE '[0-9]+')
+    [ -n "$runs" ] || runs=0
+    [ "$runs" -eq 11 ] || { echo "FAIL resize-units: want exactly 11 pin runs, got $runs"; exit 1; }
+    [ "$ec" -eq 0 ] || { echo "FAIL resize-units: pins red (ec=$ec)"; exit 1; }
+    printf '%s\n' "$out" | grep -q ' 0 failures, 0 errors, 0 skips' || { echo "FAIL resize-units: F/E/S drift"; exit 1; }
+    echo "RESIZE_UNITS_OK runs=$runs"
+  expect:
+    exit_code: 0
+    stdout_match: RESIZE_UNITS_OK
+- id: s19-rig
+  ac: AC5
+  cwd: repos/tart
+  timeout: 300
+  cmd: |-
+    # The post-turn SIGWINCH instrument: exit 0 cold + the rewrapped
+    # continuations present in the TART capture (the base 8-candidate work
+    # list reduced to zero — the s16 gate form). Private-tmux prefix (the
+    # I104 D9 law); SHORT out dir (the footer-cwd truncation calibration).
+    # Absent arm: the scenario file is the lane's deliverable — the rig
+    # errors loudly; the declared RED.
+    if [ ! -f gems/tui-split-rig/scenarios/s19_transcript_resize.yml ]; then
+      echo "FAIL s19-rig: scenario file absent (declared-new — the delivered arm owns it)"
+      exit 1
+    fi
+    TM=$(mktemp -d /tmp/t105tm.XXXXXX)
+    rm -rf tmp/t105-s19
+    env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$TM" gems/tui-split-rig/bin/tui-split-rig run gems/tui-split-rig/scenarios/s19_transcript_resize.yml --out tmp/t105-s19 >/tmp/t105-s19-rig.log 2>&1
+    ec=$?
+    tmux -S "$TM/default" kill-server 2>/dev/null
+    rm -rf "$TM"
+    [ "$ec" -eq 0 ] || { echo "FAIL s19-rig: rig ec=$ec"; tail -5 /tmp/t105-s19-rig.log; exit 1; }
+    grep -q 'long so its echo wraps' tmp/t105-s19/run-1/tart.capture || { echo "FAIL s19-rig: the echo continuation row missing"; exit 1; }
+    grep -q 'to wrap here.' tmp/t105-s19/run-1/tart.capture || { echo "FAIL s19-rig: the reply continuation row missing"; exit 1; }
+    rm -rf tmp/t105-s19
+    echo "S19_RIG_OK ec=0 continuations=present"
+  expect:
+    exit_code: 0
+    stdout_match: S19_RIG_OK
+- id: wire-golden
+  ac: AC6
+  cwd: repos/tart
+  timeout: 600
+  cmd: |-
+    # The carried I102/I103/I104 wire + session literals (display-side
+    # iteration; the wire must not move). Re-verified byte-exact at base
+    # 438d70f this session. Private-tmux prefix (the I104 D9 law).
+    TM=$(mktemp -d /tmp/t105tm.XXXXXX)
+    rm -rf tmp/t105-wire
+    env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$TM" gems/tui-split-rig/bin/tui-split-rig run gems/tui-split-rig/scenarios/s1_text_turn.yml --out tmp/t105-wire >/dev/null 2>&1
+    ec=$?
+    tmux -S "$TM/default" kill-server 2>/dev/null
+    rm -rf "$TM"
+    [ "$ec" -eq 0 ] || { echo "FAIL wire-golden: rig ec=$ec (unknown-candidate classes present — check the tmux server env leak)"; exit 1; }
+    dig=$(env -u BUNDLE_GEMFILE ruby -rjson -rdigest -e '
+    lines = File.readlines("tmp/t105-wire/run-1/tart-requests.jsonl")
+    b = lines.map { |l| Digest::SHA256.hexdigest(JSON.generate(JSON.parse(l)).gsub("tmp/t105-wire/run-1/sandbox", "<SBX>")) }
+    t = Digest::SHA256.hexdigest(JSON.generate(JSON.parse(lines[0])["body"]["tools"]))
+    puts "BODY=#{b[0]}"
+    puts "NBODY=#{b.size}"
+    puts "TOOLS=#{t}"')
+    rm -rf tmp/t105-wire
+    echo "$dig"
+    printf '%s\n' "$dig" | grep -q 'NBODY=1$' || { echo "FAIL wire-golden: request count"; exit 1; }
+    printf '%s\n' "$dig" | grep -q 'BODY=25b2d9e90c9bbb6f0b359897629a953f66313fc79944c076ed2cb6eab80c1ced$' || { echo "FAIL wire-golden: message-body bytes moved"; exit 1; }
+    printf '%s\n' "$dig" | grep -q 'TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15$' || { echo "FAIL wire-golden: TOOLS literal moved"; exit 1; }
+    decl=$(env -u BUNDLE_GEMFILE ruby -Ilib -e 'require "tart"; require "digest"; require "json"; m = {"read"=>Tart::Tools::Read,"edit"=>Tart::Tools::Edit,"write"=>Tart::Tools::Write,"bash"=>Tart::Tools::Bash,"find"=>Tart::Tools::Find,"grep"=>Tart::Tools::Grep,"ls"=>Tart::Tools::Ls,"web_search"=>Tart::Tools::WebSearch,"web_fetch"=>Tart::Tools::WebFetch,"memory"=>Tart::Tools::Memory,"subagent"=>Tart::Tools::Subagent,"contact_supervisor"=>Tart::Tools::ContactSupervisor,"architect_loop"=>Tart::Tools::ArchitectLoop,"architect_compact"=>Tart::Tools::ArchitectCompact}; puts Digest::SHA256.hexdigest(m.keys.sort.map { |n| "#{n}:#{JSON.generate(m[n].parameters)}" }.join("\n"))')
+    [ "$decl" = "d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30" ] || { echo "FAIL wire-golden: parameters digest moved ($decl)"; exit 1; }
+    S=$(mktemp -d /tmp/t105sg.XXXXXX)
+    cat > "$S/sg.rb" <<'RUBY'
+    require "tart"
+    require "tmpdir"
+    require "json"
+    require "digest"
+    FakeMsg = Struct.new(:role, :attrs) do def to_h = attrs end
+    VOLATILE = %w[id parentId timestamp parentSession cwd firstKeptEntryId].freeze
+    normalize = lambda do |obj|
+      case obj
+      when Hash then obj.each_with_object({}) { |(k, v), h| h[k] = VOLATILE.include?(k) && !v.nil? ? "<#{k}>" : normalize.call(v) }
+      when Array then obj.map { |v| normalize.call(v) }
+      else obj
+      end
+    end
+    digest_lines = lambda { |path| Digest::SHA256.hexdigest(File.readlines(path).map { |l| JSON.generate(normalize.call(JSON.parse(l))) }.join("\n")) }
+    out = {}
+    Dir.mktmpdir do |dir|
+      root = File.join(dir, "agent")
+      plain = Tart::Agent::Session::Recorder.new(cwd: dir, root: root)
+      plain.append_message(FakeMsg.new(:user, {role: "user", content: "list the files"}))
+      plain.append_message(FakeMsg.new(:assistant, {role: "assistant", content: nil, tool_calls: [{id: "call_1", name: "ls", arguments: {path: "."}}]}))
+      plain.append_message(FakeMsg.new(:tool, {role: "tool", tool_call_id: "call_1", content: "fixture.txt"}))
+      plain.append_message(FakeMsg.new(:assistant, {role: "assistant", content: "the listing is above"}))
+      rec = Tart::Agent::Session::Recorder.new(cwd: dir, root: root)
+      rec.append_message(FakeMsg.new(:user, {role: "user", content: "list the files"}))
+      rec.append_message(FakeMsg.new(:assistant, {role: "assistant", content: nil, tool_calls: [{id: "call_1", name: "ls", arguments: {path: "."}}]}))
+      rec.append_message(FakeMsg.new(:tool, {role: "tool", tool_call_id: "call_1", content: "fixture.txt"}))
+      rec.append_message(FakeMsg.new(:assistant, {role: "assistant", content: "the listing is above"}))
+      rec.append_bash_execution(Tart::Agent::Session.bash_execution_message(command: "echo hi", output: "hi", exit_code: 0, cancelled: false, truncated: false, full_output_path: nil))
+      rec.append_compaction(summary: "Earlier turns summarized.", first_kept_entry_id: nil, tokens_before: 15, details: "auto")
+      forked = Tart::Agent::Session::Recorder.new(cwd: dir, root: root, parent_session: rec.path)
+      forked.append_message(FakeMsg.new(:user, {role: "user", content: "after the fork"}))
+      out[:plain] = digest_lines.call(plain.path)
+      out[:plain_context] = Digest::SHA256.hexdigest(JSON.generate(Tart::Agent::Session.context_messages(plain.path)))
+      out[:plain_roles] = Tart::Agent::Session.context_messages(plain.path).map { |m| m[:role] }.inspect
+      out[:primary] = digest_lines.call(rec.path)
+      out[:forked] = digest_lines.call(forked.path)
+      out[:context] = Digest::SHA256.hexdigest(JSON.generate(Tart::Agent::Session.context_messages(rec.path)))
+      out[:fork_roles] = Tart::Agent::Session.context_messages(forked.path).map { |m| m[:role] }.inspect
+    end
+    want = {plain: "928183de7736e9ad59237d6eb4bf7eb0215f8933ac1e1c2c4d8cb0e61ca38728", plain_context: "d3c1574f049f9688309656a21d42100e32b0203025f77f8afbed70819cb228ee", plain_roles: "[:user, :assistant, :tool, :assistant]", primary: "cb29e42e1ba9ecc29e28ce3d833e68fbd8f17ddfa2700b02b1b6bd98b24baa29", forked: "3a5f6d606f5952fd2e0e25bf085d442c386d18bb0d60a4bdd7c43b04b203ae8d", context: "f75f99b4516b3e69f41d847bb5266d7cac897e3fd320190f588d83e26497a029", fork_roles: "[:user, :user]"}
+    bad = want.keys.select { |k| out[k] != want[k] }
+    abort "session bytes moved: #{bad.inspect}" unless bad.empty?
+    puts "SESSION_GOLDEN_OK"
+    RUBY
+    sgout=$(env -u BUNDLE_GEMFILE bundle exec ruby -Ilib "$S/sg.rb" 2>&1); sgec=$?
+    printf '%s\n' "$sgout" | tail -1
+    rm -rf "$S"
+    [ "$sgec" -eq 0 ] || { echo "FAIL wire-golden: session-golden ec=$sgec"; exit 1; }
+    printf '%s\n' "$sgout" | grep -q SESSION_GOLDEN_OK || { echo "FAIL wire-golden: session-golden sentinel"; exit 1; }
+    echo "WIRE_GOLDEN_OK body+tools+params+session=exact"
+  expect:
+    exit_code: 0
+    stdout_match: WIRE_GOLDEN_OK
+- id: parity-sweep
+  ac: AC6
+  cwd: repos/tart
+  timeout: 900
+  cmd: |-
+    # The fixed-width no-regression net over the swept families + the
+    # resize-adjacent scenarios (the gate-economy cut: s16 the I56 resize
+    # path, s9 the sections display, s2 tool blocks, s7 the compaction
+    # panel, s10 the editor wrap; all green at base this session). Private-
+    # tmux prefix + SHORT out dirs (the standing laws). The s9 lane-worktree
+    # layout artifact judges by canonical-path re-prove, never here.
+    ok=1
+    for s in s16_resize_wrap s9_startup_help s2_tool_turn s7_compaction s10_editor_wrap; do
+      TM=$(mktemp -d /tmp/t105tm.XXXXXX)
+      short=$(printf '%s' "$s" | cut -c1-3)
+      rm -rf "tmp/t105-$short"
+      env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$TM" gems/tui-split-rig/bin/tui-split-rig run "gems/tui-split-rig/scenarios/$s.yml" --out "tmp/t105-$short" >"/tmp/t105-$short.log" 2>&1
+      ec=$?
+      tmux -S "$TM/default" kill-server 2>/dev/null
+      rm -rf "$TM"
+      echo "$s ec=$ec"
+      [ "$ec" -eq 0 ] || { ok=0; tail -5 "/tmp/t105-$short.log"; }
+      rm -rf "tmp/t105-$short"
+    done
+    [ "$ok" -eq 1 ] || { echo "FAIL parity-sweep: a scenario red (candidates above)"; exit 1; }
+    echo "PARITY_SWEEP_OK 5/5"
+  expect:
+    exit_code: 0
+    stdout_match: PARITY_SWEEP_OK
+- id: scope
+  ac: AC6
+  cwd: repos/tart
+  timeout: 120
+  cmd: |-
+    # GREEN at the base tree (the *) arm tolerates ONLY the standing
+    # Gemfile.lock self-heal class + the ^t[0-9] scratch exemption (covers
+    # t104cache/ + t105cache/). Lane arm: every porcelain path inside the
+    # 10-path frozen touch set (suffix-tolerant glob, the I96 lesson). The
+    # 13-file frozen-neighbor sha table byte-held at BOTH arms (the I56
+    # editor seam + the render neighbors + the agent/wire surfaces).
+    S=$(mktemp -d /tmp/t105sc.XXXXXX)
+    cat > "$S/want" <<'EOF'
+    f30c3bd18525dd1c062ae6ed5425cdad5ae3720e715ad6b56e7d446782a7e962  lib/tart/render/editor.rb
+    743e42f2e56323f5f19fa8477a887aae814dffd63afbf456a3783ccc4af053ac  lib/tart/render/text.rb
+    e708ddb06d395d54f8596ca7a1ffa1e5fca468a748a703a6a3d1469043c72073  lib/tart/render/panel.rb
+    1f273ec21f416bcb239281c6c135d469f50674a483e5910101a1bf22709463c4  lib/tart/render/markdown.rb
+    27c63c373aad76507af94be8f67088a17b5f2d034061e34c7763bab896ecb19e  lib/tart/render/bash_block.rb
+    e79a9cb39cf91a778f637207f33ad0216652d5e89f2b5d4756fd50bdcf4cfd2e  lib/tart/render/file_blocks.rb
+    1960ba14d68c6c2843bc4672ac322197e2ab9691d76ee36a946e6a798d541bc3  lib/tart/render/tool_block.rb
+    474907872c1dd5d25aba8050f9b398f6682baacc7a676907602afa85d7dfc97b  lib/tart/render/edit_block.rb
+    69e24297900d391ab8325c11a236e7fc1e8f6224e7648a91d0afbc27795f23fc  lib/tart/render/user_bash.rb
+    52993b615c02d42b8eb2fe70de08e15cc1b8863fa04a8801b908a8bc983fadb1  lib/tart/render/selection.rb
+    e3f84849535e6feb3db55110edf08ef413ff6849681ff14d5e44c71615977366  lib/tart/render/viewport.rb
+    1b3a3a1ec702ae3d3c27660f1268699e86f6831a532cd826848d96b150a1a659  lib/tart/tui.rb
+    daac3560bcd00a01f23e693a36702aeba969e70ff4f0a3dc0cf1f4c45032068d  bin/tart
+    EOF
+    shasum -a 256 lib/tart/render/editor.rb lib/tart/render/text.rb lib/tart/render/panel.rb lib/tart/render/markdown.rb lib/tart/render/bash_block.rb lib/tart/render/file_blocks.rb lib/tart/render/tool_block.rb lib/tart/render/edit_block.rb lib/tart/render/user_bash.rb lib/tart/render/selection.rb lib/tart/render/viewport.rb lib/tart/tui.rb bin/tart > "$S/got"
+    diff "$S/want" "$S/got" >/dev/null || { echo "FAIL scope: frozen-neighbor sha drift:"; diff "$S/want" "$S/got"; exit 1; }
+    rm -rf "$S"
+    branch=$(git rev-parse --abbrev-ref HEAD)
+    case "$branch" in
+      lane/*resize-reweave*)
+        allow='^(lib/tart/render/(transcript|chat|motd)\.rb|test/render/(transcript|motd)_test\.rb|test/chat_test\.rb|gems/tui-split-rig/lib/tui_split_rig/(runner|scenario)\.rb|gems/tui-split-rig/scenarios/s19_transcript_resize\.yml|gems/tui-split-rig/test/scenario_test\.rb)$' ;;
+      *)
+        allow='^(Gemfile\.lock)$' ;;
+    esac
+    bad=$(git status --porcelain | sed 's/^...//' | grep -vE "$allow" | grep -vE '^t[0-9]' || true)
+    if [ -n "$bad" ]; then echo "FAIL scope: out-of-touch-set paths (branch $branch):"; echo "$bad"; exit 1; fi
+    echo "SCOPE_OK branch=$branch"
+  expect:
+    exit_code: 0
+    stdout_match: SCOPE_OK
 ```
+
+**Judgment notes.** The rehearsal verdict vector is expected RED on
+`resize-units` (0 pin runs at base — the pins are declared-new) and `s19-rig`
+(the scenario file is declared-new); all other gates GREEN at base as frozen
+(their bodies were pre-verified cold at `438d70f` this session, before
+rehearse — the I95/I96 law). The judge's s9 leg at the lane worktree may show
+the standing layout artifact — canonical-path re-prove (I36/I46/I51), never a
+gate amendment. Any seat-dependent suite behavior is a PHASE 0 finding (the
+I104 scrub is in base; the only belted class is the McpTest chunk race, which
+is load-class, not seat-class).
 
 ## Builder Prompt
 
