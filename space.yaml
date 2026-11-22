@@ -102,7 +102,7 @@ tickets: []
 tags: []
 project:
   status: active
-  current_iteration: resize-reweave
+  current_iteration: resize-sweep-scheduling
   iterations:
   - name: seam-spike
     ordinal: 1
@@ -3876,4 +3876,10 @@ project:
     rehearsal:
       gates_digest: 3941cdc00808863fb3a77ea6e23362900ee6761b2edc58a3bca82e98ca0fa33a
       at: '2026-11-21T20:49:25-07:00'
+  - name: resize-sweep-scheduling
+    ordinal: 108
+    file: architecture/I108-resize-sweep-scheduling.md
+    freeze_sha:
+    verdict: pending
+    lanes: []
   integration_branch: project/test-infra-trilogy
