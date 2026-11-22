@@ -1096,11 +1096,201 @@ deviation itemized-and-defended — never silent.
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I106-grep-idiomatic-async-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence grep-idiomatic-async --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### core
+
+# I106 `grep-idiomatic-async` — lane `core` builder report (raw results)
+
+Builder: relaunched lane `core` session (predecessor died at ~34 s, infra fault, wrote nothing).
+Worktree: `build/I106-grep-idiomatic-async-core/wt` @ `lane/I106-grep-idiomatic-async-core`, base `438d70f`. Builders never commit — everything is left in the working tree.
+
+## 0. Relaunch audit (inherited state)
+
+- `git status --porcelain` at session start: **EMPTY** (clean at `438d70f`). The predecessor died before writing any file; nothing to revert, nothing kept.
+- `git log --oneline -3`: `438d70f Merge lane/I104-gate-velocity-core` / `796b162 lane core: integrate` / `29a0e01 Merge lane/I103-test-determinism-core`.
+- All 12 scope-gate frozen shas verified intact BEFORE any edit (table in §6).
+- Porcelain at session end: exactly `M CHANGELOG.md`, `M lib/tart/tools/grep.rb`, `M test/grep_deadline_test.rb`. No `Gemfile.lock` self-heal fired all session (checked repeatedly around every `bundle exec`).
+- No `git` write commands were run at any time.
+
+## 1. Diffstat vs base `438d70f`
+
+```
+ CHANGELOG.md               |   2 +
+ lib/tart/tools/grep.rb     | 189 ++++++++++++++++++++++++---------------------
+ test/grep_deadline_test.rb |  38 +++++++--
+ 3 files changed, 137 insertions(+), 93 deletions(-)
+```
+
+grep.rb: 310 → 324 lines. Touch set is exactly the three declared paths; nothing else moved.
+
+## 2. The rework (what grep.rb now is)
+
+- One `Sync` gateway wrapping spawn/stream/wait/deadline (socketry `kernel/sync.rb` three-branch semantics — inline task, scheduler task, fresh reactor via `Fiber.blocking` on bare fibers).
+- `Process.spawn(rg_path, *args, out: out_wr, err: err_wr, in: :close, pgroup: true, chdir: @cwd)`; parent write-ends closed immediately after spawn.
+- Stderr drain = `Async::Task.current.async { stderr << err_rd.read }` (a fiber), joined with `#wait`.
+- Deadline = `Async::Task.current.with_timeout(timeout, Async::TimeoutError)` around stream+exit wait (socketry `task.rb:153` → `scheduler.rb:661`).
+- TERM→KILL escalation time-based, no liveness probe: `expire_group` = TERM → `bounded_wait(KILL_GRACE_SECONDS)` → KILL on expiry → `bounded_wait(REAP_BUDGET_SECONDS)`; every wait is ONE evented `Process.waitpid2` under a `with_timeout` timer (`EscalationExpiry`, a private exception class, disambiguates nested timers); `Errno::ECHILD/ESRCH/EPERM` tolerated at every kill/wait; negative-pid group signal with bare-pid fallback (bash.rb's idiom).
+- Limit-hit: TERM to the whole GROUP (OQ3 normalization), then the shared reap path.
+- Cancellation: `rescue Fast::Completions::CancelledError, Async::Cancel` → KILL the group → re-raise (`Async::Cancel < Exception` rides through the StandardError belt un-swallowed).
+- ensure on EVERY unwind: `status ||= expire_group(pid)`; `drain.wait`; pipe closes. (Why: see D2 — a body exception escaping `Sync` with a parked child task permanently wedges the fresh reactor.)
+- Constants unchanged: `DEFAULT_TIMEOUT_SECONDS = 120`, `KILL_GRACE_SECONDS = 2`, `REAP_BUDGET_SECONDS = 5`; `TOOL_TIMEOUT_S` parse law verbatim; `timeout_message` bytes verbatim; execute's signature, cancellation checkpoints, rescue ladder, and the `unless exit_ok` wart untouched; safe_execute.rb byte-frozen.
+
+## 3. Gate battery (era `t106`, extracted gate bodies at `/tmp/t106/gates/*.sh`, measurement prefix inlined per leg)
+
+| # | gate | result | raw sentinel(s) |
+|---|------|--------|-----------------|
+| 1 | suite-par | **GREEN** | `SUITE_PAR_OK arm=absent runs=1654 arm=delivered runs=1655` |
+| 2 | serial-parity | **GREEN** | `SERIAL_PARITY_OK par=1655 ser=1655` |
+| 3 | grep-units | **GREEN** | `GREP_UNITS_OK pins=8` |
+| 4 | wedge-cold | **GREEN** | `WEDGE_COLD_OK arms=absent,delivered modes=honor,ignore` |
+| 5 | census | **GREEN** | `CENSUS_OK grep_rb=0 lib=66` |
+| 6 | wire-golden | **RED at the lane worktree — gate-literal defect, proven NOT the rework** (full proof in §5; passes at `repos/tart`) | `FAIL wire-golden: message-body bytes moved` |
+| 7 | scope | **GREEN** | `SCOPE_OK branch=lane/I106-grep-idiomatic-async-core` |
+
+6 GREEN / 1 RED (external, proven) / 0 BROKEN / 0 EMPTY.
+
+### 3a. suite-par (both arms, cold)
+
+```
+absent:    PARALLEL_OK runs=1654 assertions=11948 failures=0 errors=0 skips=5 workers=8 wall=44.8s
+delivered: PARALLEL_OK runs=1655 assertions=11948 failures=0 errors=0 skips=5 workers=8 wall=43.5s
+```
+
+Delivered = 1655 = 1654 + exactly 1 (the new on-task pin). COVERAGE_OK legs passed inside the gate (it exits non-zero on any coverage mismatch). Assertions varied across the session's three parallel/serial runs (11948, 11948, 11954) — never pinned, per standing law.
+
+### 3b. serial-parity (delivered-only, par then serial, same tree)
+
+```
+par: PARALLEL_OK runs=1655 assertions=11954 failures=0 errors=0 skips=5 workers=8 wall=42.9s
+ser: 1655 runs, 11954 assertions, 0 failures, 0 errors, 5 skips
+```
+
+Identical runs/F/E/S between legs.
+
+### 3c. grep-units (standalone, delivered tree; run twice, second time as the final state)
+
+```
+8 runs, 26 assertions, 0 failures, 0 errors, 0 skips     (wall 8.13 s)
+Finished in 8.126120s, 0.9845 runs/s, 3.1996 assertions/s.
+```
+
+Exactly 8 runs (7 frozen intents + `test_deadline_fires_inside_a_reactor_task`, present by name), 0F/0E/0S.
+
+### 3d. wedge-cold (both TERM modes, `TOOL_TIMEOUT_S=1`, direct execute, bare subprocess)
+
+```
+absent/true:    WEDGE_RETURNED / WEDGE_ELAPSED=3.0 / WEDGE_GROUP_CLEAN=yes
+absent/false:   WEDGE_RETURNED / WEDGE_ELAPSED=3.0 / WEDGE_GROUP_CLEAN=yes
+delivered/true: WEDGE_RETURNED / WEDGE_ELAPSED=1.0 / WEDGE_GROUP_CLEAN=yes
+delivered/false:WEDGE_RETURNED / WEDGE_ELAPSED=3.0 / WEDGE_GROUP_CLEAN=yes
+```
+
+Envelope prefix at all four: `TOOL_TIMEOUT: grep exceeded 1s and was killed (pattern=hello`. Base's thread watchdog had the fixed 1+2 s cadence (3.0 s both modes); the fiber rework returns at 1.0 s when TERM is honored (timer expiry → TERM → grace-wait sees death instantly) and keeps the 1+2 s escalation for TERM-ignoring targets. Only the `< 11` bound is frozen; the delivered arm is strictly faster on the honor path, exactly as the spec digest predicted.
+
+### 3e. census (machine literals, verbatim command form)
+
+```
+grep -cE '\b(Thread|Mutex|ConditionVariable|Queue|WNOHANG)\b|Process\.detach|\bsleep\b' lib/tart/tools/grep.rb  → 0
+grep -q 'Sync'         lib/tart/tools/grep.rb  → present
+grep -q 'with_timeout' lib/tart/tools/grep.rb  → present
+grep -rnE '\b(Thread|Mutex|ConditionVariable)\b' lib/ | wc -l  → 66   (exactly; base 69 − grep.rb's 3)
+```
+
+## 4. The wire battery (gate 6) — full evidence
+
+At the lane worktree (delivered arm) the gate failed ONLY the BODY literal. Every other leg passed at the delivered tree:
+
+```
+NBODY=1            ✓
+TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15   ✓
+params digest = d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30  ✓ (PARAMS_OK)
+SESSION_GOLDEN_OK  ✓
+rig ec=0 (private tmux server + kill-server teardown)  ✓
+BODY=e091155ae995ab9a402059d5abadfab885b11316471f4ba3eea7aa8506c2b72d   ✗ (want 25b2d9e9…c1ced)
+```
+
+The identical gate at the BASE checkout passes completely:
+
+```
+BODY=25b2d9e90c9bbb6f0b359897629a953f66313fc79944c076ed2cb6eab80c1ced
+NBODY=1
+TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15
+SESSION_GOLDEN_OK
+WIRE_GOLDEN_OK private_tmux_server=1
+```
+
+**Root cause (diffed the captured `tart-requests.jsonl` between arms): the ONLY byte difference in the entire request body is the system prompt's `<cwd>` absolute path** — `…/​repos/tart/<SBX>/tart` (base) vs `…/build/I106-grep-idiomatic-async-core/wt/<SBX>/tart` (delivered). The gate's normalizer substitutes only the sandbox suffix (`tmp/t106-wire/run-1/sandbox` → `<SBX>`), not the worktree prefix, so the BODY literal pins the `repos/tart` absolute path **by construction** and is unsatisfiable at ANY lane worktree — for a perfect rework too. The gate was only ever pre-verified at `repos/tart` (spec digest: "then run each at repos/tart @ 438d70f"), where `<cwd>` matches trivially.
+
+Proof that the rework moves zero wire bytes — the delivered body with ONLY the worktree prefix substituted normalizes to the frozen literal exactly:
+
+```
+body_base_norm.jsonl           BODY=25b2d9e90c9bbb6f0b359897629a953f66313fc79944c076ed2cb6eab80c1ced
+body_delivered_norm.jsonl      BODY=e091155ae995ab9a402059d5abadfab885b11316471f4ba3eea7aa8506c2b72d
+body_delivered_patheq.jsonl    BODY=25b2d9e90c9bbb6f0b359897629a953f66313fc79944c076ed2cb6eab80c1ced
+```
+
+(`body_delivered_patheq.jsonl` = delivered body with `…/build/I106-grep-idiomatic-async-core/wt/` → `…/repos/tart/`, nothing else.)
+
+I did NOT edit the gate script, the arch file, or the acceptance fence — the wire battery belongs to the spec/architect side; this needs a one-line spec-side fix (normalize the worktree prefix the way `<SBX>` is normalized, or run the wire gate's body leg at the integration tree, which is where landing happens anyway).
+
+## 5. Stays-intact sha table (all 12, at session end; matches the scope gate's `want` byte-for-byte)
+
+```
+1bbeba35c863f882b49db28957a624a7bc2efbca2c846c9f9599fe0ada2869cd  lib/tart/tools/safe_execute.rb
+4b6741e42d33c2375806c7be5f539795601afbb79835e57a006b3987da91ddc4  lib/tart/tools/bash.rb
+9102b439887a4271bbad96e46fc5173d8af085541ae46a6b4ce88169c314ad47  lib/tart/schemas/tools.rb
+68e8f4fcd1f593f81cd560f90a93aa937fc20dd5c49684a67f94c17a84a191f8  lib/tart/tools/registry.rb
+edc2e9484e7d769cc109d78d0ebc8e9923c335152c2fe40fc8085c49bd89d86d  Gemfile
+00c1bae4b0ff1eb75bb48c26e9a4f9400f42e7960a43a7a6aabbdbc650e00bfd  Gemfile.lock
+d6e1dc9218497f9eb5891d4ae73e234e44b02f6bfd1c7c0825d76711bf8f6bd7  tart.gemspec
+d2bcfe9b3267d0e267c8427c1ad0a7a5ab01441713433cffe4df539234af15bc  test/tools_test.rb
+9b610fc06e4c36032e51b6241d79f4fa48e86eb402680e5d45b9d8b3575b9383  test/schema_seam_test.rb
+c6672e1b7f0c729b6ac00ebd39a1d9ebd258a178668f5d4795d75880677fd71b  test/null_compaction_test.rb
+9cd2569cd72f8ca6d6d3587758521ba83a036a02730eec522ed0bc99da3b992f  test/safe_execute_binding_test.rb
+3a9f7e7dd524b960bdf316f8a0777682569f29683e116c23d4709569efd156aa  test/strict_sampling_test.rb
+```
+
+## 6. CHANGELOG diff (the one new bullet, top of `### Fixed` under `## Unreleased`)
+
+```diff
+ ### Fixed
+
++- **`grep`'s process management is now async/fiber native per the concurrency law.** The deadline, the stderr drain, and the reap all run as reactor fibers: `Kernel#Sync` gates the call (the live tool task runs inline; bare callers get a fresh reactor on their own fiber), pipe reads and `Process.waitpid2` park evented in the scheduler, the deadline is a `with_timeout` fiber timer with time-based TERM→KILL escalation, and the match limit TERMs the whole process group — no threads anywhere. Behavior is unchanged: the `TOOL_TIMEOUT_S` deadline (default 120 s), the teaching-refusal bytes, limit-hit results, and normal greps.
++
+ - **Reading a zero-byte file is empty content, not a crash.** …
+```
+
+No version bump; existing bullets untouched.
+
+## 7. PHASE 0 findings, disagreements, and deviations (itemized, each defended — none silent)
+
+**D1 — `require "async"` added to grep.rb (not in the spec's letter; forced by reality).**
+Probe: under bare `require "tart"` (the wedge gate's seat: `bundle exec ruby -Ilib`, no test_helper), `defined?(Sync)` is **nil** — fast-completions loads `Async::Cancel`/`Async::TimeoutError` constants but not `kernel/sync.rb`. Without the explicit require, the reworked run_rg would NameError on `Sync` in exactly the gate the battery runs. `async ~> 2.46` is already a declared dependency; a `require` line is not a dependency change (Gemfile/Gemfile.lock/gemspec untouched, sha-proven §5).
+
+**D2 — the ensure runs full group hygiene (`status ||= expire_group(pid)` + `drain.wait`), not merely "pipes closed, the drain task settled" (spec point 9's letter).**
+Probe-proven: a body exception escaping `Sync` while the stderr-drain child task is parked **permanently wedges** the fresh reactor — `Scheduler#run`'s loop waits for ALL tasks and a failed root does not cancel children (`Node#consume` moves them up; `Timeout.timeout(4)` fired around `Sync do |t| t.async { sleep 30 }; raise "boom" end` → hang). "The drain task settled" is therefore unreachable without first guaranteeing child death (reap → EOF). This also reproduces base behavior: the I102 ensure TERM'd and bounded-reaped on every unwind. Deviation from the letter, compliance with the intent: no unwind leaves rg behind, observables unchanged.
+
+**D3 — `EscalationExpiry` (private exception class) for the two escalation bounds.**
+Spec point 5 names `with_timeout(timeout, Async::TimeoutError)` for the deadline only; the grace/budget bounds need their own expiry class because with nested `with_timeout` timers a bare `rescue Async::TimeoutError` inside `bounded_wait` could swallow the DEADLINE's expiry (probe-verified failure mode: deadline firing mid-limit-reap would have been eaten by the bound's rescue). Passing the exception class to `with_timeout` is the socketry idiom (`scheduler.rb:661` signature). The deadline itself stays `Async::TimeoutError` verbatim.
+
+**D4 — the limit-path reap reuses `expire_group` (spec point 3's "shared reap path", unbound about the timer).**
+Declared normalization on top of OQ3: at the limit, TERM goes to the whole GROUP, then the same TERM→grace-timer→KILL→budgeted-reap path runs (base's limit path bounded its reap at 5 s and DETACHED a TERM-ignoring rg — a leak the census now bans; escalating to KILL is strictly stronger and cannot wedge). Divergence scenario (TERM-ignoring rg AND a match limit hit AND the deadline expiring mid-reap → ToolTimeout instead of limit results) is exercised by no frozen test: deadline pins use a never-emitting fake rg; limit pins use real rg completing in milliseconds. Side effect of D3: if the deadline fires during the limit reap, the ToolTimeout refusal wins (base parity), because the deadline's `Async::TimeoutError` is no longer swallowable by the bound.
+
+**D5 — `Async::Task.current.async` / `Async::Task.current.with_timeout` used literally** (the spec's own vocabulary) rather than the Sync-yielded task parameter — identical object in all three Sync branches (verified in `kernel/sync.rb`), chosen for byte-level spec conformance.
+
+**D6 — pin 7's method name kept (`test_normal_grep_unaffected_by_watchdog`) with its comment reworded** ("the reactor reaps quietly on completion"); names may clarify, intent frozen — the assertions are untouched.
+
+**D7 — wire-golden is RED at the lane worktree for a reason outside the touch set** (§4: the BODY literal pins the `repos/tart` absolute path via the system prompt's `<cwd>`; delivered body path-normalizes to the frozen bytes EXACTLY; every other wire leg passes at the delivered tree; the identical gate passes at base). Not fixed silently — gate bodies and the acceptance fence are spec-side artifacts. Judge-time note: landing integrates INTO `repos/tart` (`project/test-infra-trilogy`), where this gate passes as written; at any lane-worktree judging it fails for ANY delivered content.
+
+## 8. Concurrency-law audit (the absolute lane law)
+
+grep.rb contains ZERO `Thread`, `Mutex`, `ConditionVariable`, `Queue`, `WNOHANG`, `Process.detach`, `sleep` — word-boundary, case-sensitive, comments included (machine-checked, §3e). No `Async::Process::Child`, no Open3 wait_thr, no hand-rolled reap loop, no poll quantum, no liveness probe; spawn OPTIONS (`pgroup:`, `in: :close`) are data. Every wait parks a fiber (pipe reads via `each_line`, exit via `waitpid2` through `Async::Scheduler#process_wait`, kqueue `EVFILT_PROC`); every bound is a `with_timeout` timer. Lib-wide `\b(Thread|Mutex|ConditionVariable)\b` frozen at exactly 66 (ENTRY 6's recorded scope untouched).
+
+## 9. Machine/contended-run notes
+
+- All suite numbers measured under load with the inlined measurement prefix (mise shims stripped, `TART_*` scrubbed except `TART_TEST_JOBS`/`TART_E2E_SPACE`, `BUNDLE_GEMFILE` unset, never `-W0`).
+- No `Gemfile.lock` heal fired at any `bundle exec` this session (porcelain checked before and after every gate).
+- Observed pre-existing artifact, NOT created by this session (read-only inspection): `git stash list` shows one week-old entry `stash@{0}: WIP on main: 531f4f5 tart 0.2.1 …` dated Nov 14 2026 16:57 (a Gemfile.lock heal, 1 file, from a pre-lane session on `main`). Left untouched — dropping a stash is a destructive git write (banned); it does not touch the lane branch, the working tree, or the judge's `git log 438d70f..` check (count = 0, verified).
+- Probes used during design (throwaway, `/tmp/t106/probe_*.rb`): P1 Sync-hang proof, P2 `Task#stop`-on-finished → nil / `#wait`-on-cancelled → nil (no masking raise), P3 full escalation shape (honor 1.0 s / ignore 3.0 s / group clean). Probe files contain threads (`Timeout.timeout` timer) but are scratch, never shipped.
 
 ## Verdict
 
