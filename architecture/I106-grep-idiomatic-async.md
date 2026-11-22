@@ -436,51 +436,383 @@ commit; the judge's `git -C <worktree> log <repo-base>..` is the proof.
 
 ## Acceptance Criteria
 
-<!-- PROOF. Write the prose conditions of correctness (AC1, AC2, …) that the
-architect judges against. Calibrate precision to the property (SKILL.md §4): a
-property criterion is bounded from the defect's side only — freeze a floor, not
-an equality; exactness is for criteria whose number is itself the deliverable.
-A presence-grep gate on prose is a tripwire, never the proof — its criterion
-should say which. Runnable checks live in the fenced ```gates block below
-(parsed at freeze time — absent or empty is allowed; malformed fails freeze).
-Pre-freeze check — snapshot: no count/name-set/byte-identity frozen at merely
-today's value; control: every baseline actually run this session; mechanism: no
-*how* where the *what* is the requirement; interface: every CLI surface the
-Specification names (verb, flag spelling, subcommand) executed once before it
-freezes; dry-run:
-`architect rehearse grep-idiomatic-async` — RED (clean non-zero) discriminates; GREEN
-is a declared regression guard or a gate that measures nothing; BROKEN is
-advisory (a correct RED can look broken — confirm it); EMPTY is no gates or an
-untouched placeholder.
-`architect freeze grep-idiomatic-async` needs a fresh rehearsal stamp — editing gates
-stales it; `--skip-rehearse REASON` records the skip. The stamp records that you
-looked, never that gates passed. Freeze commits this file and records its SHA as
-freeze_sha. Read-only afterward — any change to Grounds/Specification/Acceptance
-Criteria = automatic iteration FAIL. -->
+# I106 acceptance criteria — grep-idiomatic-async
 
-> Gate-pass is necessary, not sufficient: the architect also reads the diff against the
-> cited **BRIEF §sections** intent and the §1 cardinal invariant before the verdict.
+> Rehearsal expectation (recorded before the freeze): `grep-units` and
+> `census` are DELIVERED-CONFORMANCE gates and red at the base tree for
+> exactly their declared reasons (the 8th on-task pin absent from
+> `test/grep_deadline_test.rb`; the async rework absent from grep.rb — its
+> forbidden-token census still counts the shipped threads). Every other
+> gate is GREEN at base with its absent arm RUNNING the truth it guards:
+> `suite-par`'s absent arm runs the base parallel suite (1654/0/0/5),
+> `wedge-cold`'s absent arm runs the wedge probe against the SHIPPED
+> watchdog and passes (the behavior contract is what both arms must hold),
+> `wire-golden`/`scope`/`serial-parity` run their base forms clean.
+> **5 GREEN / 2 RED / 0 BROKEN / 0 EMPTY is the healthy pre-freeze
+> verdict.** Assertion counts are never pinned; runs/F/E/S are.
 
-**AC1.** ...
+**AC1 — grep.rb is async-native under the law (machine-checked census).**
+`lib/tart/tools/grep.rb` contains ZERO occurrences (word-boundary,
+case-sensitive, comments included) of `Thread`, `Mutex`,
+`ConditionVariable`, `Queue`, `WNOHANG`, `Process.detach`, and `sleep`; it
+DOES use the `Sync` gateway and `with_timeout` timers (positive shape
+markers present); the lib-wide `\b(Thread|Mutex|ConditionVariable)\b` line
+total is EXACTLY 66 (base 69 minus grep.rb's 3 — no other lib file moves;
+the remaining 66 are ENTRY 6's recorded scope, untouched here). PROOF:
+`census` gate.
+
+**AC2 — the behavior contract is byte-preserved.** The `TOOL_TIMEOUT_S`
+parse law (positive integer at call time; absent/non-numeric/non-positive →
+`DEFAULT_TIMEOUT_SECONDS = 120`) with `KILL_GRACE_SECONDS = 2` and
+`REAP_BUDGET_SECONDS = 5` in their shipped roles; the timed-out call raises
+`ToolTimeout` whose message is EXACTLY the frozen teaching bytes (absent
+glob renders `-`); `safe_execute.rb`'s ToolTimeout arm renders it verbatim
+from the BYTE-IDENTICAL file (sha `1bbeba35…`); the exit-status mapping
+(the `unless exit_ok` wart included) and the limit-hit results are
+unchanged; normal greps return byte-identical results through the UNEDITED
+neighbor tests (`tools_test.rb` `d2bcfe9b…`, `schema_seam_test.rb`
+`9b610fc0…`, `null_compaction_test.rb` `c6672e1b…`,
+`safe_execute_binding_test.rb` `9cd2569c…`, `strict_sampling_test.rb`
+`3a9f7e7d…`). PROOF: `grep-units` + `scope` (sha table) + the suite gates.
+
+**AC3 — the wedge scenario is proven cold at BOTH arms, from BOTH seats.**
+A stuck rg (TERM-honoring AND TERM-ignoring), `TOOL_TIMEOUT_S=1`, direct
+`execute` from a bare subprocess: the call RETURNS (`WEDGE_RETURNED`) with
+the envelope prefix `TOOL_TIMEOUT: grep exceeded 1s and was killed
+(pattern=hello`, the whole process group is GONE (`WEDGE_GROUP_CLEAN=yes`),
+and the elapsed bound holds (`< 11 s`) — at the base tree (the shipped
+watchdog, ~3.0 s) AND the delivered tree (the fiber rework). The re-authored
+test file carries exactly the 8 frozen intents standalone (`8 runs / 0F /
+0E / 0S`), including the NEW on-reactor-task deadline pin
+(`test_deadline_fires_inside_a_reactor_task` — the live-path seat, same
+envelope bytes). PROOF: `wedge-cold` + `grep-units`.
+
+**AC4 — no regression anywhere; parallel-first with serial equivalence.**
+The delivered parallel suite is green (`PARALLEL_OK` + `COVERAGE_OK`,
+runs 1654→1655 EXACTLY +1 = the declared on-task pin, 0 failures, 0 errors,
+exactly 5 skips — a 6th skip is a finding); the delivered tree's serial and
+parallel legs report IDENTICAL runs/F/E/S (the serial literal stays the
+canonical `rake test`); the base tree's parallel suite is green under the
+same gate (absent arm, cold). PROOF: `suite-par` + `serial-parity`.
+
+**AC5 — wire/session goldens byte-held (response-body-side).** Under the
+private-tmux-server prefix: rig s1 ec=0; BODY
+`25b2d9e90c9bbb6f0b359897629a953f66313fc79944c076ed2cb6eab80c1ced`; NBODY
+1; TOOLS `af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15`;
+the declared parameters digest
+`d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30`;
+SESSION_GOLDEN_OK. Every literal unchanged from I104's freeze. PROOF:
+`wire-golden`.
+
+**AC6 — scope, stays-intact, CHANGELOG.** The lane branch's porcelain is
+confined to EXACTLY `lib/tart/tools/grep.rb`, `test/grep_deadline_test.rb`,
+`CHANGELOG.md` (suffix-tolerant lane glob; the `*)` arm tolerates only the
+standing `Gemfile.lock` self-heal + `^t[0-9]` scratch); the 12-file
+stays-intact sha table holds at both arms (safe_execute, bash.rb, the five
+neighbor test files, schemas/tools.rb, registry.rb, Gemfile, Gemfile.lock,
+tart.gemspec); `CHANGELOG.md`'s `## Unreleased` gains the async-rework
+bullet in the file's voice. PROOF: `scope`.
 
 ```gates
-# Each gate backs one prose AC above. Remove the comment markers to activate.
-# `cmd` paths resolve against the REPO TREE; `cwd` is relative to the SPACE
-# ROOT. The judge-time remap is asymmetric: a `cwd` under repos/<repo> is
-# remapped into the lane worktree, one outside it passes through unchanged.
-# End a multi-step `cmd` with `echo SENTINEL` + `stdout_match`: /bin/sh (the
-# gate runner's shell) has no `set -e`, so an early branch can exit 0 — the
-# sentinel proves the command reached its end.
-# Draft, then run `architect rehearse grep-idiomatic-async` — before the freeze, while
-# a bad gate still costs nothing.
-# - id: suite-green        # unique slug within the iteration (required)
-#   ac: AC1                # which prose AC this gate backs (required)
-#   cwd: repos/my-repo     # run dir, space-root-relative (optional)
-#   cmd: |-                # block style by default — a plain scalar breaks on `: `
-#     bundle exec rake test && echo SUITE_OK
-#   expect:                # at least one of: exit_code, stdout_match, threshold
-#     exit_code: 0
-#     stdout_match: SUITE_OK
+- id: suite-par
+  ac: AC4
+  cwd: repos/tart
+  timeout: 300
+  cmd: |-
+    # Two-arm parallel suite, both legs cold (economy declared: 42 s legs
+    # sit under the I104 cache law's own 300 s bar). Absent arm = the BASE
+    # checkout (absolute path; at judge time the gate cwd is the lane
+    # worktree, the base checkout stays pristine). Delivered arm = this
+    # tree. The measurement prefix is inlined in EVERY leg (a shell
+    # function cannot be a command prefix — the I104 lesson).
+    BASE=/Users/eric/architect/spaces/20261009-pi-port/repos/tart
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')
+    out=$(cd "$BASE" && env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par 2>&1)
+    pok=$(printf '%s\n' "$out" | grep -E '^PARALLEL_OK ' | tail -1)
+    printf 'absent: %s\n' "$pok"
+    [ -n "$pok" ] || { echo "FAIL suite-par: absent PARALLEL_OK absent"; exit 1; }
+    printf '%s\n' "$pok" | grep -qE 'runs=(1654|1655) ' || { echo "FAIL suite-par: absent runs drift"; exit 1; }
+    printf '%s\n' "$pok" | grep -q 'failures=0 errors=0 skips=5' || { echo "FAIL suite-par: absent F/E/S"; exit 1; }
+    aruns=$(printf '%s\n' "$pok" | sed -n 's/.*runs=\([0-9]*\).*/\1/p')
+    printf '%s\n' "$out" | grep -E '^COVERAGE_OK ' | tail -1 | grep -q "runs=$aruns enum=$aruns" || { echo "FAIL suite-par: absent COVERAGE_OK"; exit 1; }
+    out=$(env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par 2>&1)
+    pok=$(printf '%s\n' "$out" | grep -E '^PARALLEL_OK ' | tail -1)
+    printf 'delivered: %s\n' "$pok"
+    [ -n "$pok" ] || { echo "FAIL suite-par: delivered PARALLEL_OK absent"; exit 1; }
+    printf '%s\n' "$pok" | grep -qE 'runs=(1654|1655) ' || { echo "FAIL suite-par: delivered runs drift"; exit 1; }
+    printf '%s\n' "$pok" | grep -q 'failures=0 errors=0 skips=5' || { echo "FAIL suite-par: delivered F/E/S"; exit 1; }
+    druns=$(printf '%s\n' "$pok" | sed -n 's/.*runs=\([0-9]*\).*/\1/p')
+    printf '%s\n' "$out" | grep -E '^COVERAGE_OK ' | tail -1 | grep -q "runs=$druns enum=$druns" || { echo "FAIL suite-par: delivered COVERAGE_OK"; exit 1; }
+    echo "SUITE_PAR_OK arm=absent runs=$aruns arm=delivered runs=$druns"
+  expect:
+    exit_code: 0
+    stdout_match: SUITE_PAR_OK
+- id: serial-parity
+  ac: AC4
+  cwd: repos/tart
+  timeout: 600
+  cmd: |-
+    # Delivered-only (OQ4): parallel then serial on THIS tree; identical
+    # runs/F/E/S. Serial rake test stays the canonical literal. Base-arm
+    # equivalence is I104's standing proof at this runner.
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')
+    pout=$(env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par 2>&1)
+    pok=$(printf '%s\n' "$pout" | grep -E '^PARALLEL_OK ' | tail -1)
+    printf 'par: %s\n' "$pok"
+    [ -n "$pok" ] || { echo "FAIL serial-parity: PARALLEL_OK absent"; exit 1; }
+    printf '%s\n' "$pok" | grep -qE 'runs=(1654|1655) ' || { echo "FAIL serial-parity: par runs drift"; exit 1; }
+    printf '%s\n' "$pok" | grep -q 'failures=0 errors=0 skips=5' || { echo "FAIL serial-parity: par F/E/S"; exit 1; }
+    pruns=$(printf '%s\n' "$pok" | sed -n 's/.*runs=\([0-9]*\).*/\1/p')
+    sout=$(env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test 2>&1)
+    summ=$(printf '%s\n' "$sout" | grep -E '^ *[0-9]+ runs, ' | tail -1)
+    printf 'ser: %s\n' "$summ"
+    [ -n "$summ" ] || { echo "FAIL serial-parity: serial summary absent"; exit 1; }
+    printf '%s\n' "$summ" | grep -q ' 0 failures, 0 errors, 5 skips' || { echo "FAIL serial-parity: serial F/E/S"; exit 1; }
+    sruns=$(printf '%s\n' "$summ" | sed -n 's/^ *\([0-9]*\) runs,.*/\1/p')
+    [ "$pruns" = "$sruns" ] || { echo "FAIL serial-parity: runs differ par=$pruns ser=$sruns"; exit 1; }
+    echo "SERIAL_PARITY_OK par=$pruns ser=$sruns"
+  expect:
+    exit_code: 0
+    stdout_match: SERIAL_PARITY_OK
+- id: grep-units
+  ac: AC2
+  cwd: repos/tart
+  timeout: 300
+  cmd: |-
+    # DELIVERED-ONLY (declared-RED at base): the re-authored deadline file
+    # standalone — exactly the 8 frozen intents (7 carried + the NEW
+    # on-reactor-task pin, present by name), 0F/0E/0S. The file's real
+    # deadline waits dominate (~13 s at base for 7).
+    if ! grep -q 'test_deadline_fires_inside_a_reactor_task' test/grep_deadline_test.rb 2>/dev/null; then
+      echo "FAIL grep-units: the on-task pin (test_deadline_fires_inside_a_reactor_task) absent (declared-new)"
+      exit 1
+    fi
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')
+    out=$(env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest test/grep_deadline_test.rb 2>&1); ec=$?
+    printf '%s\n' "$out" | tail -2
+    [ "$ec" -eq 0 ] || { echo "FAIL grep-units: pins ec=$ec"; exit 1; }
+    printf '%s\n' "$out" | grep -qE '^ *8 runs, ' || { echo "FAIL grep-units: runs drift (want exactly 8)"; exit 1; }
+    printf '%s\n' "$out" | grep -q ' 0 failures, 0 errors, 0 skips' || { echo "FAIL grep-units: F/E/S"; exit 1; }
+    echo "GREP_UNITS_OK pins=8"
+  expect:
+    exit_code: 0
+    stdout_match: GREP_UNITS_OK
+- id: wedge-cold
+  ac: AC3
+  cwd: repos/tart
+  timeout: 300
+  cmd: |-
+    # Two-arm wedge probe (the I102 defects-gate shape), both TERM modes,
+    # TOOL_TIMEOUT_S=1, direct execute from a bare subprocess. Both arms
+    # must return the envelope, clean the group, and stay bounded — the
+    # ABSENT arm runs the shipped watchdog and passes (~3.0 s), the
+    # delivered arm runs the fiber rework.
+    S=$(mktemp -d /tmp/t106w.XXXXXX)
+    cat > "$S/wedge.rb" <<'RUBY'
+    require "tart"
+    require "tmpdir"
+    require "fileutils"
+    honor = ARGV[0] == "true"
+    Dir.mktmpdir("t106wedge-") do |dir|
+      File.write(File.join(dir, "apple.txt"), "one\n")
+      bin = File.join(dir, "bin"); FileUtils.mkdir_p(bin)
+      fake = File.join(bin, "rg")
+      trap_line = honor ? "trap 'exit 0' TERM" : "trap '' TERM"
+      File.write(fake, <<~SH)
+        #!/bin/bash
+        #{trap_line}
+        sleep 300
+      SH
+      File.chmod(0o755, fake)
+      ENV["PATH"] = "#{bin}:#{ENV['PATH']}"
+      t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      r = Tart::Tools::Grep.new(cwd: dir).execute(pattern: "hello", path: dir, glob: "*.json")
+      dt = Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0
+      leftovers = `pgrep -f "#{bin}/rg" 2>/dev/null`.strip
+      puts "WEDGE_RETURNED"
+      puts "WEDGE_ENVELOPE=#{r.inspect[0, 100]}"
+      puts "WEDGE_ELAPSED=#{dt.round(1)}"
+      puts "WEDGE_GROUP_CLEAN=#{leftovers.empty? ? 'yes' : "no:#{leftovers}"}"
+    end
+    RUBY
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')
+    BASE=/Users/eric/architect/spaces/20261009-pi-port/repos/tart
+    for arm in absent delivered; do
+      if [ "$arm" = absent ]; then WD="$BASE"; else WD="$PWD"; fi
+      for h in true false; do
+        out=$(cd "$WD" && env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color TOOL_TIMEOUT_S=1 bundle exec ruby -Ilib "$S/wedge.rb" $h 2>&1)
+        printf '%s/%s:\n%s\n' "$arm" "$h" "$(printf '%s\n' "$out" | grep '^WEDGE_')"
+        printf '%s\n' "$out" | grep -q '^WEDGE_RETURNED$' || { echo "FAIL wedge-cold: $arm/$h did not return"; exit 1; }
+        printf '%s\n' "$out" | grep -Fq 'TOOL_TIMEOUT: grep exceeded 1s and was killed (pattern=hello' || { echo "FAIL wedge-cold: $arm/$h envelope bytes"; exit 1; }
+        printf '%s\n' "$out" | grep -q '^WEDGE_GROUP_CLEAN=yes$' || { echo "FAIL wedge-cold: $arm/$h group survived"; exit 1; }
+        e=$(printf '%s\n' "$out" | sed -n 's/^WEDGE_ELAPSED=\([0-9]*\).*/\1/p')
+        [ -n "$e" ] && [ "$e" -lt 11 ] || { echo "FAIL wedge-cold: $arm/$h elapsed=$e unbounded"; exit 1; }
+      done
+    done
+    rm -rf "$S"
+    echo "WEDGE_COLD_OK arms=absent,delivered modes=honor,ignore"
+  expect:
+    exit_code: 0
+    stdout_match: WEDGE_COLD_OK
+- id: census
+  ac: AC1
+  cwd: repos/tart
+  timeout: 120
+  cmd: |-
+    # Delivered-conformance (declared-RED at base: grep.rb still ships the
+    # I102 threads). The forbidden-token census is word-boundary,
+    # case-sensitive, comments included; the positive markers pin the
+    # frozen shape (Sync gateway + with_timeout timers); the lib-wide
+    # total freezes exactly 66 (base 69 minus grep.rb's 3 — nothing else
+    # moves; the remaining 66 are ENTRY 6's scope).
+    n=$(grep -cE '\b(Thread|Mutex|ConditionVariable|Queue|WNOHANG)\b|Process\.detach|\bsleep\b' lib/tart/tools/grep.rb || true)
+    if [ "$n" != "0" ]; then
+      echo "FAIL census: grep.rb forbidden tokens ($n lines):"
+      grep -nE '\b(Thread|Mutex|ConditionVariable|Queue|WNOHANG)\b|Process\.detach|\bsleep\b' lib/tart/tools/grep.rb
+      exit 1
+    fi
+    grep -q 'Sync' lib/tart/tools/grep.rb || { echo "FAIL census: Sync gateway marker absent"; exit 1; }
+    grep -q 'with_timeout' lib/tart/tools/grep.rb || { echo "FAIL census: with_timeout marker absent"; exit 1; }
+    t=$(grep -rnE '\b(Thread|Mutex|ConditionVariable)\b' lib/ | wc -l | tr -d ' ')
+    [ "$t" = "66" ] || { echo "FAIL census: lib-wide total=$t (want exactly 66)"; exit 1; }
+    echo "CENSUS_OK grep_rb=0 lib=66"
+  expect:
+    exit_code: 0
+    stdout_match: CENSUS_OK
+- id: wire-golden
+  ac: AC5
+  cwd: repos/tart
+  timeout: 600
+  cmd: |-
+    # The carried I104 wire literals, re-era'd (t106), private-tmux-server
+    # prefix + teardown (the standing rig form). Response-body-side: grep
+    # never moves the wire. Pre-verified cold at base this session (5.7 s).
+    TM=$(mktemp -d /tmp/t106tm.XXXXXX)
+    rm -rf tmp/t106-wire
+    env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$TM" gems/tui-split-rig/bin/tui-split-rig run gems/tui-split-rig/scenarios/s1_text_turn.yml --out tmp/t106-wire >/dev/null 2>&1
+    ec=$?
+    tmux -S "$TM/default" kill-server 2>/dev/null
+    rm -rf "$TM"
+    [ "$ec" -eq 0 ] || { echo "FAIL wire-golden: rig ec=$ec (unknown-candidate classes present — check the tmux server env leak)"; exit 1; }
+    dig=$(env -u BUNDLE_GEMFILE ruby -rjson -rdigest -e '
+    lines = File.readlines("tmp/t106-wire/run-1/tart-requests.jsonl")
+    b = lines.map { |l| Digest::SHA256.hexdigest(JSON.generate(JSON.parse(l)).gsub("tmp/t106-wire/run-1/sandbox", "<SBX>")) }
+    t = Digest::SHA256.hexdigest(JSON.generate(JSON.parse(lines[0])["body"]["tools"]))
+    puts "BODY=#{b[0]}"
+    puts "NBODY=#{b.size}"
+    puts "TOOLS=#{t}"')
+    rm -rf tmp/t106-wire
+    echo "$dig"
+    printf '%s\n' "$dig" | grep -q 'NBODY=1$' || { echo "FAIL wire-golden: request count"; exit 1; }
+    printf '%s\n' "$dig" | grep -q 'BODY=25b2d9e90c9bbb6f0b359897629a953f66313fc79944c076ed2cb6eab80c1ced$' || { echo "FAIL wire-golden: message-body bytes moved"; exit 1; }
+    printf '%s\n' "$dig" | grep -q 'TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15$' || { echo "FAIL wire-golden: TOOLS literal moved"; exit 1; }
+    decl=$(env -u BUNDLE_GEMFILE ruby -Ilib -e 'require "tart"; require "digest"; require "json"; m = {"read"=>Tart::Tools::Read,"edit"=>Tart::Tools::Edit,"write"=>Tart::Tools::Write,"bash"=>Tart::Tools::Bash,"find"=>Tart::Tools::Find,"grep"=>Tart::Tools::Grep,"ls"=>Tart::Tools::Ls,"web_search"=>Tart::Tools::WebSearch,"web_fetch"=>Tart::Tools::WebFetch,"memory"=>Tart::Tools::Memory,"subagent"=>Tart::Tools::Subagent,"contact_supervisor"=>Tart::Tools::ContactSupervisor,"architect_loop"=>Tart::Tools::ArchitectLoop,"architect_compact"=>Tart::Tools::ArchitectCompact}; puts Digest::SHA256.hexdigest(m.keys.sort.map { |n| "#{n}:#{JSON.generate(m[n].parameters)}" }.join("\n"))')
+    [ "$decl" = "d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30" ] || { echo "FAIL wire-golden: parameters digest moved ($decl)"; exit 1; }
+    S=$(mktemp -d /tmp/t106sg.XXXXXX)
+    cat > "$S/sg.rb" <<'RUBY'
+    require "tart"
+    require "tmpdir"
+    require "json"
+    require "digest"
+    FakeMsg = Struct.new(:role, :attrs) do def to_h = attrs end
+    VOLATILE = %w[id parentId timestamp parentSession cwd firstKeptEntryId].freeze
+    normalize = lambda do |obj|
+      case obj
+      when Hash then obj.each_with_object({}) { |(k, v), h| h[k] = VOLATILE.include?(k) && !v.nil? ? "<#{k}>" : normalize.call(v) }
+      when Array then obj.map { |v| normalize.call(v) }
+      else obj
+      end
+    end
+    digest_lines = lambda { |path| Digest::SHA256.hexdigest(File.readlines(path).map { |l| JSON.generate(normalize.call(JSON.parse(l))) }.join("\n")) }
+    out = {}
+    Dir.mktmpdir do |dir|
+      root = File.join(dir, "agent")
+      plain = Tart::Agent::Session::Recorder.new(cwd: dir, root: root)
+      plain.append_message(FakeMsg.new(:user, {role: "user", content: "list the files"}))
+      plain.append_message(FakeMsg.new(:assistant, {role: "assistant", content: nil, tool_calls: [{id: "call_1", name: "ls", arguments: {path: "."}}]}))
+      plain.append_message(FakeMsg.new(:tool, {role: "tool", tool_call_id: "call_1", content: "fixture.txt"}))
+      plain.append_message(FakeMsg.new(:assistant, {role: "assistant", content: "the listing is above"}))
+      rec = Tart::Agent::Session::Recorder.new(cwd: dir, root: root)
+      rec.append_message(FakeMsg.new(:user, {role: "user", content: "list the files"}))
+      rec.append_message(FakeMsg.new(:assistant, {role: "assistant", content: nil, tool_calls: [{id: "call_1", name: "ls", arguments: {path: "."}}]}))
+      rec.append_message(FakeMsg.new(:tool, {role: "tool", tool_call_id: "call_1", content: "fixture.txt"}))
+      rec.append_message(FakeMsg.new(:assistant, {role: "assistant", content: "the listing is above"}))
+      rec.append_bash_execution(Tart::Agent::Session.bash_execution_message(command: "echo hi", output: "hi", exit_code: 0, cancelled: false, truncated: false, full_output_path: nil))
+      rec.append_compaction(summary: "Earlier turns summarized.", first_kept_entry_id: nil, tokens_before: 15, details: "auto")
+      forked = Tart::Agent::Session::Recorder.new(cwd: dir, root: root, parent_session: rec.path)
+      forked.append_message(FakeMsg.new(:user, {role: "user", content: "after the fork"}))
+      out[:plain] = digest_lines.call(plain.path)
+      out[:plain_context] = Digest::SHA256.hexdigest(JSON.generate(Tart::Agent::Session.context_messages(plain.path)))
+      out[:plain_roles] = Tart::Agent::Session.context_messages(plain.path).map { |m| m[:role] }.inspect
+      out[:primary] = digest_lines.call(rec.path)
+      out[:forked] = digest_lines.call(forked.path)
+      out[:context] = Digest::SHA256.hexdigest(JSON.generate(Tart::Agent::Session.context_messages(rec.path)))
+      out[:fork_roles] = Tart::Agent::Session.context_messages(forked.path).map { |m| m[:role] }.inspect
+    end
+    want = {plain: "928183de7736e9ad59237d6eb4bf7eb0215f8933ac1e1c2c4d8cb0e61ca38728", plain_context: "d3c1574f049f9688309656a21d42100e32b0203025f77f8afbed70819cb228ee", plain_roles: "[:user, :assistant, :tool, :assistant]", primary: "cb29e42e1ba9ecc29e28ce3d833e68fbd8f17ddfa2700b02b1b6bd98b24baa29", forked: "3a5f6d606f5952fd2e0e25bf085d442c386d18bb0d60a4bdd7c43b04b203ae8d", context: "f75f99b4516b3e69f41d847bb5266d7cac897e3fd320190f588d83e26497a029", fork_roles: "[:user, :user]"}
+    bad = want.keys.select { |k| out[k] != want[k] }
+    abort "session bytes moved: #{bad.inspect}" unless bad.empty?
+    puts "SESSION_GOLDEN_OK"
+    RUBY
+    sgout=$(env -u BUNDLE_GEMFILE bundle exec ruby -Ilib "$S/sg.rb" 2>&1); sgec=$?
+    printf '%s\n' "$sgout" | tail -1
+    rm -rf "$S"
+    [ "$sgec" -eq 0 ] || { echo "FAIL wire-golden: session-golden ec=$sgec"; exit 1; }
+    printf '%s\n' "$sgout" | grep -q SESSION_GOLDEN_OK || { echo "FAIL wire-golden: session-golden sentinel"; exit 1; }
+    echo "WIRE_GOLDEN_OK private_tmux_server=1"
+  expect:
+    exit_code: 0
+    stdout_match: WIRE_GOLDEN_OK
+- id: scope
+  ac: AC6
+  cwd: repos/tart
+  timeout: 120
+  cmd: |-
+    # GREEN at the base tree (the *) arm: the 12-file stays-intact sha
+    # table holds (the rework must not touch a single frozen neighbor) and
+    # porcelain carries only the standing Gemfile.lock self-heal class +
+    # the ^t[0-9] scratch exemption. Lane arm: every porcelain path inside
+    # the 3-path frozen touch set (glob SUFFIX-TOLERANT, the I96 lesson) +
+    # the CHANGELOG Unreleased bullet naming the async/fiber rework.
+    S=$(mktemp -d /tmp/t106sc.XXXXXX)
+    cat > "$S/want" <<'EOF'
+    1bbeba35c863f882b49db28957a624a7bc2efbca2c846c9f9599fe0ada2869cd  lib/tart/tools/safe_execute.rb
+    4b6741e42d33c2375806c7be5f539795601afbb79835e57a006b3987da91ddc4  lib/tart/tools/bash.rb
+    9102b439887a4271bbad96e46fc5173d8af085541ae46a6b4ce88169c314ad47  lib/tart/schemas/tools.rb
+    68e8f4fcd1f593f81cd560f90a93aa937fc20dd5c49684a67f94c17a84a191f8  lib/tart/tools/registry.rb
+    edc2e9484e7d769cc109d78d0ebc8e9923c335152c2fe40fc8085c49bd89d86d  Gemfile
+    00c1bae4b0ff1eb75bb48c26e9a4f9400f42e7960a43a7a6aabbdbc650e00bfd  Gemfile.lock
+    d6e1dc9218497f9eb5891d4ae73e234e44b02f6bfd1c7c0825d76711bf8f6bd7  tart.gemspec
+    d2bcfe9b3267d0e267c8427c1ad0a7a5ab01441713433cffe4df539234af15bc  test/tools_test.rb
+    9b610fc06e4c36032e51b6241d79f4fa48e86eb402680e5d45b9d8b3575b9383  test/schema_seam_test.rb
+    c6672e1b7f0c729b6ac00ebd39a1d9ebd258a178668f5d4795d75880677fd71b  test/null_compaction_test.rb
+    9cd2569cd72f8ca6d6d3587758521ba83a036a02730eec522ed0bc99da3b992f  test/safe_execute_binding_test.rb
+    3a9f7e7dd524b960bdf316f8a0777682569f29683e116c23d4709569efd156aa  test/strict_sampling_test.rb
+    EOF
+    shasum -a 256 lib/tart/tools/safe_execute.rb lib/tart/tools/bash.rb lib/tart/schemas/tools.rb lib/tart/tools/registry.rb Gemfile Gemfile.lock tart.gemspec test/tools_test.rb test/schema_seam_test.rb test/null_compaction_test.rb test/safe_execute_binding_test.rb test/strict_sampling_test.rb > "$S/got"
+    diff "$S/want" "$S/got" >/dev/null || { echo "FAIL scope: frozen-neighbor sha drift:"; diff "$S/want" "$S/got"; exit 1; }
+    rm -rf "$S"
+    branch=$(git rev-parse --abbrev-ref HEAD)
+    case "$branch" in
+      lane/*grep-idiomatic-async*)
+        allow='^(lib/tart/tools/grep\.rb|test/grep_deadline_test\.rb|CHANGELOG\.md)$'
+        unrel=$(sed -n '/^## Unreleased/,/^## [0-9]/p' CHANGELOG.md)
+        printf '%s\n' "$unrel" | grep -qi 'grep' || { echo "FAIL scope: no Unreleased grep bullet"; exit 1; }
+        printf '%s\n' "$unrel" | grep -qiE 'async|fiber' || { echo "FAIL scope: Unreleased does not name the async/fiber rework"; exit 1; }
+        ;;
+      *)
+        allow='^(Gemfile\.lock)$' ;;
+    esac
+    bad=$(git status --porcelain | sed 's/^...//' | grep -vE "$allow" | grep -vE '^t[0-9]' || true)
+    if [ -n "$bad" ]; then echo "FAIL scope: out-of-touch-set paths (branch $branch):"; echo "$bad"; exit 1; fi
+    echo "SCOPE_OK branch=$branch"
+  expect:
+    exit_code: 0
+    stdout_match: SCOPE_OK
 ```
 
 ## Builder Prompt
