@@ -3924,4 +3924,4 @@ project:
     rehearsal:
       gates_digest: 4490aae023d4d7e3ad7f05f4ccf6a12f645ce9f704513dde33b31ce5ea6dd23a
       at: '2026-11-22T13:09:05-07:00'
-  integration_branch: project/test-infra-trilogy
+  integration_branch: project/ratatui-event-fd-seam
