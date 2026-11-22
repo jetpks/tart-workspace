@@ -463,6 +463,46 @@ exempt by the law); ENTRY 4/7+ (resize, markdown).
 6. The standard hazards acknowledgment (below) + the itemize-and-defend
    ledger for every deviation.
 
+## Lane plan
+
+```lanes
+- name: core
+  repo: tart
+  touch:
+    - lib/tart/hooks.rb
+    - lib/tart/herdr.rb
+    - lib/tart/print.rb
+    - lib/tart/tui.rb
+    - lib/tart/session_sink.rb
+    - lib/tart/models/listing.rb
+    - lib/tart/agent/loop.rb
+    - lib/tart/render/chat.rb
+    - lib/tart/render/transcript.rb
+    - lib/tart/render/user_bash.rb
+    - lib/tart/core/loop.rb
+    - lib/tart/core/poller.rb
+    - lib/tart/mcp/client.rb
+    - lib/tart/mcp/stdio.rb
+    - lib/tart/subagents/manager.rb
+    - lib/tart/subagents/supervisor.rb
+    - lib/tart/tools/bash.rb
+    - lib/tart/tools/find.rb
+    - lib/tart/tools/output_accumulator.rb
+    - lib/tart/tools/support/file_mutation_queue.rb
+    - test/test_helper.rb
+    - test/support/mock_llm_server.rb
+    - test/support/mock_ingest_server.rb
+    - test/**/*_test.rb
+    - CHANGELOG.md
+```
+
+Effort HIGH (the widest single-lane rework in the plan; `test/**/*_test.rb`
+is the OQ5 re-author latitude — every touched file itemized in the Builder
+Report; lib is the CLOSED set above, nothing else). Integration goes `--into
+project/test-infra-trilogy` (the standing I98–I106 convention on the
+checked-out PR-#28 branch). Builders never commit; the judge's `git -C
+<worktree> log <repo-base>..` is the proof.
+
 ## Acceptance Criteria
 
 ## Acceptance Criteria — I107 fiber-concurrency-migration
