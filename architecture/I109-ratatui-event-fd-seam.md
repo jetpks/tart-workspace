@@ -301,34 +301,225 @@ after that landing is the recorded exception, adjudicated then).
 
 ## Specification
 
-<!-- WHAT / HOW — the full, self-contained delegation contract.
-Write + commit: `architect section ratatui-event-fd-seam specification --from <file>`. -->
+## Specification — I109 ratatui-event-fd-seam
 
-- **Objective** — what to build and why; cite **BRIEF §N** for durable context (e.g. `(BRIEF §3.1)`).
-- **Output format** — raw tables, numbers, commit SHAs, test output paths.
-- **Tool guidance** — exact verification commands for the target repo; the
-  APIs/formats/versions to verify against live dependencies before writing code.
-- **Boundaries** — may-touch / must-not-touch / out-of-scope; no placeholders;
-  no refactors beyond the task. (Frozen stack: cite `BRIEF §2`.)
-- **Lane plan** — 1–4 lanes, each declaring: target repo `repos/<repo>`,
-  file-touch set (overlap-checked), objective, output format, boundaries. The
-  machine-readable declaration lives in the fenced ```lanes block below — the single
-  frozen source of truth `architect freeze` records and `architect provision`
-  materializes.
-- **Effort** — per lane, set at dispatch: `architect dispatch --effort <level>`,
-  translated + clamped to the lane's harness, with one line of why (the
-  escalation keywords `think hard` … `ultrathink` still work in-prompt).
+### Objective
+
+Kill the last Thread in `lib/`: the jetpks fork (branch `event-fd-seam`, cut
+from stable `10dd180`, LOCAL-ONLY during the loop) exposes an fd-based
+event seam — the input-wait fds as selector-awaitable Integers — so tart's
+own reactor (io-event, via the in-tree `IO#wait_readable` idiom) does the
+waiting and crossterm's read runs GVL-free only when ready. The poller
+Thread is deleted, its consumer becomes fiber-native end to end, the I107
+census exemption retires (SPAWN 1 → 0), and tart's gem dependency moves to
+the fork pin (the plan's owner-ratified no-new-deps carve-out: same gem,
+git source). Input latency and SIGWINCH delivery are at least as fast as
+the poller shape (measured, declared budgets — the report's table, not a
+gate equality).
+
+### a. The fork seam — the CONTRACT (names builder-chosen, frozen observables)
+
+On the fork branch `event-fd-seam` (repo `repos/RatatuiRuby`, worked
+in-place; NEVER pushed, never any upstream engagement):
+
+1. **fd exposure.** A public Ruby-side entry (e.g. an
+   `input_wait_fds`-shaped module function on `RatatuiRuby`, or an
+   equivalent documented surface) returns the fds a selector must await:
+   the **tty fd** (an fd referring to the SAME tty device crossterm's
+   event source reads — the fork's own opened/duped fd is acceptable; the
+   device-queue readiness equivalence is the contract, and the exposed fd
+   is never READ) and the **wake fd** (the read end of a fork-owned pipe).
+   In the gem's headless/test mode the tty fd is NOT exposed (no tty
+   exists); the wake fd IS (a pipe works at every seat). Returned fds are
+   Integers; the exact returned shape (array/hash) is documented in the
+   Builder Report and the fork CHANGELOG.
+2. **The wake pipe's writers.** Exactly two, both fork-side: (i)
+   `SyntheticEvents.push` writes a wake byte on EVERY push (the synthetic
+   rail becomes self-waking — the poller's frame-cadence pump is
+   replaced); (ii) a fork-side SIGWINCH watcher (its own signal-hook
+   registration — crossterm's internal Signals set is untouchable;
+   signal-hook supports independent registrations) writes a wake byte per
+   delivered SIGWINCH. A public drain/read entry (or a documented
+   read-the-byte protocol on the fd) re-arms the pipe; the drain NEVER
+   blocks.
+3. **The ready-read + the eager init.** `RatatuiRuby.poll_event(timeout:
+   0.0)` — unchanged public semantics — is the non-blocking drain (the
+   crossterm poll/read under `rb_thread_call_without_gvl`, exactly today's
+   path, invoked only when a selector reports readiness). The seam
+   EAGERLY initializes crossterm's global event source at first exposure
+   (a warm-up `poll_event(timeout: 0.0)`): the source's signals pipe is
+   lazily registered at first poll, and a SIGWINCH delivered before that
+   registration is lost (the lazy-init race) — a seam that exposes the
+   wake fd without warming the source is a DEFECT. The fork adds NO
+   GVL-held blocking wait anywhere on the input path; the existing no-ubf
+   GVL-free call (events.rs:391-396) is not weakened.
+4. **Degrade safely.** Headless/test mode: no tty fd, no raise, the wake
+   path functional; a dead/EOF'd tty must surface as a returning
+   (readable-with-EOF or erroring) wait, never a wedge — the I75 wedge
+   class dies structurally.
+5. **Fork hygiene.** The fork's own suite green (`rake test` = compile +
+   test:ruby + test:rust; the base arm measured 1460 runs / 0F / 0E / 2S
+   + cargo 64); new fork tests prove §a1-§a4 (the SIGWINCH→wake→Resize
+   round-trip via `Process.kill("WINCH", Process.pid)` is the
+   deterministic instrument); a fork CHANGELOG "Unreleased" entry names
+   the seam; no upstream files touched beyond the fork's own tree; any
+   Rust-dependency addition is limited to re-using crates ALREADY in the
+   fork's lock (signal-hook et al.) and is itemized in the report.
+6. **Never pushed.** The branch exists locally only; the Gemfile pin's
+   remote resolution is the owner's at landing. Fork porcelain may carry
+   only the fork touch set + gitignored build artifacts.
+
+### b. The tart input seam — `lib/tart/core/loop.rb` + the session contract
+
+1. `Poller` is deleted from the boot path; in its place an **fd-driven
+   input producer** on the reactor: task(s) that `IO#wait_readable`-park
+   on the session's exposed fds and, on readiness, (i) for the wake fd —
+   drain the byte(s) and push the existing `:wake` sentinel onto `@events`
+   when `synthetic_pending?` (the poller's rail, preserved); (ii) for the
+   tty fd — call `session.poll_event(timeout: 0)` and push each returned
+   event onto `@events`. The idle park (`@events.pop`), `process`, the
+   dirty gate, the animation pacing, and the `@ready`/state-signal rail
+   are UNTOUCHED observables.
+2. **The session contract** (the `Session` duck in `lib/tart/tui.rb`):
+   gains an optional `input_wait_fds` (forwards to the gem seam; EMPTY
+   when no real terminal — the input producer no-ops, synthetic events
+   remain the test rail, and there is NO hot-spin: no polling timer
+   replaces the poller). `Loop` asks
+   `session.input_wait_fds if session.respond_to?(:input_wait_fds)` —
+   non-exposing doubles keep working unchanged.
+3. **Teardown**: the input producer is a task — stopped with the reactor's
+   task stop at loop teardown (no join, no linger class). The I103
+   boot/teardown `signal_state_change` broadcasts keep their exact seats,
+   re-seated on the input producer's lifecycle. `Loop` exposes the
+   producer (an `input_seam`-shaped reader) with a `stopped?`-observable
+   for the re-derived pins.
+4. `lib/tart/core/poller.rb` is DELETED (the class, `PollerLingerError`,
+   and the I107 exemption comment die with it). No other lib file's
+   behavior changes; `tui.rb`'s diff is confined to the Session seam
+   (§a of the touch set) — the I75 SignalGuard body is byte-untouched.
+5. **ScriptedSession** (`test/test_helper.rb`): gains a pipe-backed
+   `input_wait_fds` + wake writes on `push_native`/`push_event` (and its
+   `poll_event(timeout: 0)` pops without the modeled sleep when the
+   timeout is 0) — the kernel tests keep driving native + synthetic
+   events through the REAL input path, not a bypass.
+
+### c. The dependency move
+
+`tart.gemspec`'s `spec.add_dependency "ratatui_ruby", "1.5.0"` (+ its
+two-line I01 comment) is REMOVED; the Gemfile carries
+`gem "ratatui_ruby", github: "jetpks/RatatuiRuby", branch: "event-fd-seam"`
+with a comment recording the carve-out and the owner-side
+restore-at-upstreaming follow-up; `Gemfile.lock` regenerates (the GIT
+source + the version move 1.5.0 → 1.5.2-from-fork). NO other dependency
+changes (the lock's only movement is the ratatui_ruby source/version +
+the standing self-heal class). The pin jump is behavior-neutral by the
+§1c evidence; the delivered suite green under the fork pin is the
+end-proof.
+
+### d. Untouched laws (the no-regression frame)
+
+Wire/session bytes, all goldens, the rig scenarios, and every frozen
+neighbor (§4 of Grounds) byte-held; the I103 determinism properties
+(C1 stays 0; C2/C3 echoed with any delta itemized — the re-derived
+kernel pins may legitimately reshape the modeled-poll sleep); the I105/I108 render surfaces byte-held (I108
+itself is NOT in this base — its landing is the owner's); the
+file_mutation_queue Mutex exemption intact; the six-leg signal-hygiene
+harness runs unedited; no new runtime deps beyond the source pin of the
+same gem; no wall-clock synchronization asserts in any test.
+
+### e. Unit pins (name-filtered; the AC freezes the exact enumeration)
+
+SEVEN superseded names (defs gone at delivered; 7 defs at base — the
+membership term):
+`test_raising_event_handler_terminates_poller_and_reraises`,
+`test_raising_renderer_terminates_poller_and_reraises`,
+`test_raising_work_terminates_poller_and_reraises`,
+`test_native_events_round_trip_through_poller_and_queue` (all four
+RE-DERIVED under new names),
+`test_poller_stop_surfaces_missed_join` (kernel_carryin_test.rb:94),
+`test_teardown_poller_linger_error_is_contained_on_the_signal_path`
+(signal_hygiene_test.rb:185),
+`test_teardown_poller_linger_error_still_surfaces_off_the_signal_path`
+(signal_hygiene_test.rb:210) (these three RETIRED — their classes die
+with the thread; NOT re-derived).
+
+FIVE new/re-derived pins (delivered defs):
+`test_raising_event_handler_stops_the_input_seam_and_reraises`,
+`test_raising_renderer_stops_the_input_seam_and_reraises`,
+`test_raising_work_stops_the_input_seam_and_reraises` (kernel_carryin —
+the I02 observables, re-seated on the seam's `stopped?`),
+`test_native_events_round_trip_through_the_fd_input_seam` (loop_test —
+ScriptedSession's pipe: push_native → wake byte → input producer →
+dispatch, deterministic, no wall),
+`test_synthetic_push_wakes_the_idle_loop_over_the_wake_fd` (loop_test —
+a foreign-thread `push_event` surfaces without any timer: the §1d law).
+Membership: **1664 → 1662** (want = 1664 + new − 7 + sup; sup = remaining
+defs of the seven superseded names = 7 at base, 0 delivered).
+
+### f. Boundaries
+
+**MAY touch — tart (the lane's 11 paths, exactly):**
+`lib/tart/core/poller.rb` (deleted), `lib/tart/core/loop.rb`,
+`lib/tart/tui.rb` (the Session seam only), `tart.gemspec`, `Gemfile`,
+`Gemfile.lock`, `CHANGELOG.md`, `test/test_helper.rb`,
+`test/kernel_carryin_test.rb`, `test/loop_test.rb`,
+`test/signal_hygiene_test.rb`.
+
+**MAY touch — fork (repo `repos/RatatuiRuby`, branch `event-fd-seam`,
+worked in-place; enumerated for the judge's confinement check):**
+`ext/ratatui_ruby/src/` (events.rs + the registration surface +
+Cargo.toml/Cargo.lock if an already-locked crate is re-used),
+`lib/ratatui_ruby.rb` and/or a new `lib/ratatui_ruby/` seam file,
+`lib/ratatui_ruby/synthetic_events.rb`, `test/` (new seam tests),
+`CHANGELOG.md`.
+
+**MUST NOT:** any upstream repo engagement (no push/issue/PR anywhere;
+the fork branch stays local); any file outside the two touch sets (the
+12 frozen neighbors §4; `test/support/signal_hygiene_harness.rb`
+UNTOUCHED; `bin/tart` untouched); any new RUNTIME ruby dependency; any
+Thread/Mutex/CV/Queue introduction anywhere in lib/ (the census tightens,
+never loosens); any change to `poll_event`'s public timeout semantics; any
+serial-suite or wall-clock-sync test arm; any commit in EITHER repo
+(builders never commit — the judge's `git log <base>..` at both repos is
+the proof; base = `dd178bc` tart / `10dd180` fork).
+
+### g. Output format (the Builder Report carries)
+
+Raw tables only: (§seam) the exact exposed Ruby API names + returned
+shapes + the fork CHANGELOG excerpt; (§fork-suite) the rake test output
+tail (runs/assertions/F/E/S + cargo line); (§census) the seven probe
+outputs at the delivered tree; (§suite) both suite-par arms' PARALLEL_OK/
+COVERAGE_OK lines with walls; (§measurements) the latency table —
+key→dispatch and SIGWINCH→dispatch, base (poller, measured at `dd178bc`
+BEFORE the deletion) vs delivered (seam), medians + p95 over ≥20 samples
+each, the declared budgets, and the method (tmux pty + the loop's
+dispatch counter); (§pins) the 5 new pin names with their file:line;
+(§diff-map) per-file diff summaries for BOTH repos; (§PHASE 0) any
+contract disagreement, itemized; STATUS line.
+
+## Lane plan
+
+ONE lane, `core`, repo `tart` (the fork work rides the same lane's letter
+— the builder works `repos/RatatuiRuby` in-place on the local branch; the
+lane worktree + branch materialize for tart only; the judge's post-flight
+covers both repos). Effort: HIGH (the standing dispatch routing; the
+spawn pin is the driver's).
 
 ```lanes
-# One entry per lane (1–4). The frozen out-of-bounds contract: `architect freeze`
-# writes each into space.yaml (name, repo, touch_set); `architect provision ratatui-event-fd-seam`
-# materializes the worktrees + lane branches. Remove the comment markers to activate.
-# - name: lane-a            # lane name (required)
-#   repo: my-repo           # target repo under repos/ (required)
-#   touch:                  # every file this lane may write, enumerated — no globs (required, non-empty)
-#     - lib/my_repo/foo.rb
-#     - lib/my_repo/bar.rb
-#     - test/my_repo_test.rb
+- name: core
+  repo: tart
+  touch:
+    - lib/tart/core/poller.rb
+    - lib/tart/core/loop.rb
+    - lib/tart/tui.rb
+    - tart.gemspec
+    - Gemfile
+    - Gemfile.lock
+    - CHANGELOG.md
+    - test/test_helper.rb
+    - test/kernel_carryin_test.rb
+    - test/loop_test.rb
+    - test/signal_hygiene_test.rb
 ```
 
 ## Acceptance Criteria
