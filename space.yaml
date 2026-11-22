@@ -3801,7 +3801,10 @@ project:
   - name: fiber-concurrency-migration
     ordinal: 107
     file: architecture/I107-fiber-concurrency-migration.md
-    freeze_sha:
+    freeze_sha: da68e768d656503d9289eadc8bbad5c4b2ed8101
     verdict: pending
     lanes: []
+    rehearsal:
+      gates_digest: 3941cdc00808863fb3a77ea6e23362900ee6761b2edc58a3bca82e98ca0fa33a
+      at: '2026-11-21T20:49:25-07:00'
   integration_branch: project/test-infra-trilogy
