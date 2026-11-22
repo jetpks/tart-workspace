@@ -1085,10 +1085,326 @@ finding (the sha-frozen frame machinery).
 
 ## Builder Prompt
 
-<!-- The exact lane-prompt(s) dispatched, recorded as provenance. One ###
-subsection per lane. A copy is written to build/I108-resize-sweep-scheduling-<lane>/prompt.md
-for stdin dispatch. Record + commit:
-`architect section resize-sweep-scheduling prompt --append --lane <lane> --from build/I108-resize-sweep-scheduling-<lane>/prompt.md`. -->
+### core
+
+# Lane `core` — iteration I108 resize-sweep-scheduling (repo: tart; effort: HIGH)
+
+You are the builder for lane `core` of architecture/I108-resize-sweep-scheduling.md.
+The Grounds and Acceptance Criteria sections of that file are your co-evidence —
+read them from the arch file. The COMPLETE frozen Specification is embedded
+below (verbatim, headings downshifted). Everything it says is binding; the
+Boundaries block is the contract for PHASE 0.
+
+## Hazards (read first)
+
+- **Your seat may be TART-laden.** Every suite-bearing command runs under
+  the measurement prefix (the PATH contract + the TART_* scrub) — exact
+  forms in Specification §g. A seat-dependent red is a PHASE 0 finding,
+  never a code change.
+- **NO wall-clock anywhere — in lib/ OR in the tests you write.** The owner
+  law (I37/I103): tests measure the thing via deterministic observables —
+  the injected slice budget, builder-invocation counters, the pending flag.
+  A sleep/deadline/wait_until in a new pin is a defect.
+- **Builders never commit.** The lane worktree stays dirty; the judge's
+  `git -C <worktree> log <repo-base>..` is the proof. The standing
+  Gemfile.lock self-heal at first `bundle exec` is adjudicated by restoring
+  base bytes — never commit it.
+- **Fixed-width bytes are the no-regression bar.** At constant width
+  nothing may change byte-wise: goldens, the 1664 existing runs, the rig
+  scenarios. The schedule change must be byte-neutral at end state by
+  construction (AC3's byte-identity is the strongest pin).
+- **core/loop.rb + core/poller.rb are sha-frozen** (the scope gate's
+  15-file table — the frame machinery this iteration sits ON). The sweep
+  runs INSIDE chat.rb's render_frame; the loop needs NO change. If the work
+  forces a change there, PHASE 0 with file:line — never a silent edit.
+- **The stray `end` at transcript_test.rb:763 and the five dead defs
+  (:767+) are DRIVER-OWNED** (the I105 judge ledger). Do not repair, do not
+  delete, do not resurrect — the suite-par gate's self-derived `sup` term
+  and the base literal 1664 depend on the dead defs staying dead.
+- **Name-filtered multi-file runs use the EXECUTABLE form** (the I105 F9
+  cure): `bundle exec ruby -Ilib -Itest -e 'ARGV.replace(["-n", "/PATTERN/"]);
+  require_relative "test/render/transcript_test"; require_relative
+  "test/chat_test"'` — rake's loader aborts on bare pattern tokens (never
+  `-n` after file args on the rake_test_loader path).
+- **Rig legs need the private-tmux prefix + SHORT --out names**
+  (Specification §g). Long out-dir names red the footer cwd rows by
+  escaping the parity-run-path anchor — measured, not theory.
+- **Rebuilds never re-discover** (Specification §d — the purity law
+  survives the schedule change whole).
+
+## Touch set (exactly; the scope gate enforces it)
+
+May touch: `lib/tart/render/chat.rb`, `lib/tart/render/transcript.rb`,
+`test/render/transcript_test.rb`, `test/chat_test.rb`.
+
+Must NOT touch: everything else — the full frozen list is in the
+Specification §f Boundaries block below.
+
+---
+
+## The frozen Specification (verbatim, headings downshifted)
+
+**Objective.** Make the I105 re-wrap usable at very long scrollback: the
+screen responds to a SIGWINCH within one frame even while a drag streams
+events, and the full-transcript re-wrap completes incrementally without ever
+freezing a frame. Two owner-ruled deliverables: frame-boundary coalescing
+(NOT a time-debounce) and an incremental window-first sweep. The
+materialized-rows architecture stands — this is SCHEDULING, not a per-frame
+re-render of everything; the I105 semantics are preserved EXACTLY (every
+registration still reaches the new-width rows; both toggle states; byte
+end-state identity) — only the schedule changes.
+
+**Ground truth (re-verified this session — re-verify per Tool guidance, never
+trust this file's copies alone).** chat.rb: `handle_resize` :618-626 (latch →
+art re-pick under `@header_enqueued` → `flush_scrollback` →
+`rebuild_scrollback` → `signal_state_change` → `request_draw if rebuilt`),
+`render_frame` :556-583 (escalate guard → motd → `flush_scrollback` →
+`build_widget` → latch clear — THE SWEEP'S NEW SEAT), `on_event` :591,
+`viewport_width` :1045 (latch-first), `screen_height` :1656, `enqueue_motd`
+:950, `transcript_area_rows` :1669, `build_widget` :1892; transcript.rb:
+`flush_scrollback` :397 (registers `{start:, size:, builder:, expands:}`),
+`enqueue_status` :434, `set_tool_output_expanded` :450 (the ascending
+delta-carrying walk + the shift-only branch for non-`expands` entries),
+`rebuild_scrollback` :481 (the one-shot sweep; its ONLY caller is
+handle_resize :624), `reset` :509, `flush_status` :604, `status_at_tail?`
+:638, `push_plain_region` :952, `push_expandable` :963; loop.rb:
+`frame_loop` :382 (drain_synthetic → `drain_native` → `draw_frame`),
+`drain_native` :409 (back-to-back, draw only after), `process` :421 (the
+per-event `@dirty` mark), `draw_frame` (the `@dirty || animating?` gate);
+core/poller.rb :67-82 (one native event per intermediate size); viewport.rb
+:123-126 (`window` — follow parks at `max_offset`; the clamp). pi oracle:
+`tui.ts:916-921`, `terminal.ts:195-209` (the batched re-render being
+matched). Bench: `build/i105-bench/{sweep_bench,burst_bench}.rb` (the
+Grounds §1 numbers).
+
+### a. The cheap winch arm — `lib/tart/render/chat.rb` `handle_resize`
+
+The handler becomes O(1)-in-scrollback — NO builder work:
+
+1. latch `[event.width, event.height]` (UNCHANGED — the I56 law survives;
+   the first composed frame runs under the latch, and with it the FIRST
+   slice);
+2. re-pick the header art at the latched width under `@header_enqueued`
+   (UNCHANGED);
+3. `flush_scrollback` — the drain (UNCHANGED: queued items materialize at the
+   latched width and register — the I105 pin-2 property survives; new
+   registrations arrive CLEAN per §c);
+4. MARK the sweep pending — every registration stale (the new Transcript
+   seam, §c);
+5. `request_draw` — unconditional (the frame is where the sweep runs; the
+   kernel's per-event dirty mark is the second rail).
+
+The `rebuild_scrollback` call at :624 dies (its only base caller). A resize
+at constant dims still marks + sweeps (byte-identical no-op by purity).
+`signal_state_change` keeps firing (the I103 stat discipline).
+
+### b. The sweep's seat — `render_frame`, at the frame boundary
+
+After the flush, BEFORE `build_widget`, gated on the pending flag:
+
+- **First slice (window-first):** the contiguous stale range intersecting the
+  current viewport window — the row window `Viewport#window` yields at the
+  rows `transcript_area_rows` affords (follow parks at the buffer tail — the
+  common case; a detached offset's window otherwise; the existing clamp, no
+  viewport.rb change). Runs INSIDE the latch — the latched dims drive this
+  compose (Grounds §3 c).
+- **Continuation slices:** ascending from the front (lowest start first —
+  the delta-carrying walk's order), budget-bounded, across subsequent frames
+  (the latch already cleared; the builders' width reads resolve through the
+  live seam — on a real terminal the drawn frame's autoresize has refreshed
+  the area; a later winch re-marks everything stale, so quiescence ends at
+  the newest dims).
+- **At most ONE slice pass per frame.** Each frame that leaves work pending
+  REQUESTS ITS OWN SUCCESSOR DRAW (the self-pumping continuation —
+  event-driven, no timers, no threads; the spinner/input rails keep firing
+  meanwhile: bounded per-frame work IS the liveness mechanism).
+- The status-pair re-point and `signal_state_change` ride the slice path (a
+  slice that rebuilt signals).
+
+### c. The stale-flag registry + the slice walk — `lib/tart/render/transcript.rb`
+
+- The registration hash gains `stale`: `{start:, size:, builder:, expands:,
+  stale:}`. NEW registrations (the flush, every enqueue path) register CLEAN
+  — they were built at the current width.
+- `mark_sweep_pending` — every registration stale + the pending flag armed
+  (the winch's mark; idempotent).
+- `sweep_pending?` — the public observable (Chat delegates it:
+  `Chat#sweep_pending?`; completion is observable, the AC3 letter).
+- `sweep_slice(budget:, window: nil)` — ONE bounded pass:
+  `set_tool_output_expanded`'s arithmetic (ascending, delta-carrying) where a
+  registration rebuilds ONLY if stale AND (window nil OR intersecting the
+  window — the first pass); already-clean registrations take the SHIFT-ONLY
+  branch (`start += delta`, builder NOT invoked). The budget is an INTEGER
+  count of registrations rebuilt per slice, injected via the
+  `sweep_slice_budget` seam (a Transcript accessor + a Chat constructor
+  kwarg `sweep_slice_budget:`, threaded through; default a named constant,
+  measured at the Grounds §1 bench shape, declared in the report). Returns
+  the count rebuilt (0 when nothing stale); clears the pending flag when no
+  stale registration remains.
+- `rebuild_scrollback` REMAINS the synchronous one-shot API (mark-all +
+  drain-all-slices, or the direct walk — either, BYTE-IDENTICAL, each
+  registered builder invoked exactly once per call, leaving the sweep state
+  CLEAN). The I105 unit pins 1-4/6 drive it UNEDITED; the byte-identity
+  property uses it as the comparator.
+- `reset` clears the sweep state with the registry (no stale residue —
+  `/new` mid-sweep).
+- **Interleavings** (fiber-synchronous: the slice runs at the frame boundary;
+  enqueues/flips happen between frames, never mid-walk — no registry
+  mutation during an ascending walk): enqueue/drain mid-sweep registers CLEAN
+  and lands at the current width without corrupting the walk; ctrl+o
+  mid-sweep (`set_tool_output_expanded`) rebuilds touched registrations at
+  the CURRENT width, leaves them CLEAN (the flip's own delta arithmetic
+  unchanged); the status pair's replace-in-place survives slices
+  (`@status_pair` re-pointed after each slice that moved its range).
+
+### d. Untouched laws (the parity + purity frame)
+
+The purity law survives whole: no slice re-discovers ANYTHING (zero
+filesystem re-stats, settings re-reads, ladder re-picks outside the header's
+own regime, discovery walks — boot-gathered raw inputs only; a
+constant-width staged sweep is byte-identical by construction). The I56
+latch/editor seam untouched (the editor composes from the latch — the first
+frame's chrome correct). Viewport offset semantics unchanged. NO timers, NO
+new threads/mutexes/CVs/Queues, NO wall-clock anywhere in the schedule or
+the tests (the budget is a counter; the I37/I103 owner law).
+
+### e. Unit pins (name-filtered; the AC freezes the exact enumeration)
+
+`test/render/transcript_test.rb` (the mutable-width seam — the
+`width_reader` closure over a local, flipped between flush and slice):
+
+1. `test_sweep_slices_are_bounded_and_eventually_complete` — budget B,
+   R > B stale registrations: each slice rebuilds ≤ B; the drain completes in
+   ≤ ceil(R/B)+1 slices; every registration at the new width; pending false;
+   exactly R builder invocations total (once each; clean registrations never
+   re-invoked).
+2. `test_staged_sweep_is_byte_identical_to_one_shot` — staged (a window-first
+   slice + budget-bounded continuation) == one-shot `rebuild_scrollback`:
+   buffer bytes, registry starts/sizes/expands, status-pair identity — BOTH
+   toggle states.
+3. `test_winch_marks_all_stale_and_the_first_slice_covers_the_window` — the
+   mark arms pending + all stale; the first slice rebuilds exactly the
+   window-intersecting stale range (out-of-window registrations untouched,
+   builders uninvoked); clean registrations take the shift-only branch
+   (builder uninvoked, start moves by the delta).
+4. `test_enqueue_mid_sweep_registers_clean_at_current_width` — mid-drain
+   enqueue + flush: registers clean, lands at the current width, walk
+   uncorrupted, completion exact.
+5. `test_ctrl_o_mid_sweep_rebuilds_at_current_width_and_keeps_deltas` — the
+   flip while pending: expanding blocks rebuilt at the CURRENT width, left
+   clean; the remaining stale complete exactly; starts/sizes consistent
+   through the interleaving.
+6. `test_new_mid_sweep_clears_all_sweep_state` — `reset` mid-sweep: registry,
+   pending, stale all clear.
+7. `test_constant_width_staged_sweep_is_byte_identical_no_op` — mark + drain
+   at the SAME width: bytes identical (the staged purity no-op).
+
+`test/chat_test.rb` (the I56 synthetic-event harness):
+
+8. `test_winch_burst_collapses_to_one_sweep_at_the_frame_boundary` —
+   (SUPERSEDES pin 5, Grounds S3) K=3 queued winches (a drag shape), NO
+   draws between: the handlers invoke ZERO builders; the first post-burst
+   frame presents at the newest dims; after the pending drain each counting
+   registration invoked EXACTLY ONCE total across the burst; renders at
+   constant width invoke nothing.
+9. `test_first_post_winch_frame_presents_the_window_at_new_dims` — large
+   scrollback, ONE winch: the FIRST frame's viewport window rows at the
+   latched width (nothing over), the chrome (editor/header/footer) correct
+   in the same frame (I56 parity held); the far out-of-window registration
+   UNTOUCHED at that draw; completion reaches it exactly once.
+10. `test_resize_sweep_completion_observable_and_input_liveness_holds` — the
+    pending observable drains within the deterministic slice bound (the
+    budget arithmetic); every frame's render returns during the sweep; the
+    editor accepts input mid-sweep (a key event between frames processes
+    without error).
+
+Plus the S4 mechanics re-derivation, IN PLACE, name kept: chat pin
+`test_sigwinch_reweaves_the_whole_transcript_content` drives frames to
+completion (the pending drain) before its whole-transcript ≤50 assertions;
+the second-frame stability assert kept; count-neutral.
+
+### f. Boundaries
+
+**May touch:** `lib/tart/render/chat.rb`, `lib/tart/render/transcript.rb`,
+`test/render/transcript_test.rb`, `test/chat_test.rb`.
+
+**Must NOT touch:** `lib/tart/core/loop.rb` and `lib/tart/core/poller.rb`
+(the frame machinery this iteration sits ON — sha-frozen neighbors; a forced
+change there is a PHASE 0 with file:line), `lib/tart/render/{editor,viewport,
+motd,text,panel,markdown,bash_block,file_blocks,tool_block,edit_block,
+user_bash,selection}.rb`, `lib/tart/tui.rb`, `lib/tart/agent/**`,
+`lib/tart/{models,settings,identity,herdr,commands,skills,prompts,session,
+print}.rb`, `bin/tart`, `gems/**` (NO new rig scenarios — s19 is the net;
+registry.yml untouched), goldens (`test/fixtures/**`,
+`test/golden_parity_test.rb`), the wire/session surfaces. No new deps; no
+timers; no threads/mutexes/CVs; no wall-clock asserts; no per-frame
+re-render architecture change; no refactors beyond the task. The stray
+`end` repair (transcript_test.rb:763) and the dead-def resurrect-vs-delete
+stay DRIVER-OWNED (the I105 judge ledger) — out of this lane EVEN THOUGH the
+file is in the touch set (the membership arithmetic depends on the dead defs
+staying dead; touching them is a PHASE 0). If the frame-boundary seat or the
+stale bookkeeping forces a seam this spec mis-shapes, PHASE 0 with
+file:line — never a silent redesign.
+
+**Effort call.** high — the schedule restructure moves the I105 sweep's
+execution point and adds interleaved-state machinery (stale/delta/pending)
+to a registry every transcript family rides on, while the fixed-width bar
+stays byte-level (goldens + 1664 runs + the rig battery) and the I105 pins
+must survive unedited; unattended default.
+
+### g. Verification tooling (exact, pre-verified cold at base this session)
+
+The measurement prefix (every suite-bearing leg — the I105 digest form):
+`P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd:
+-)` and `U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE
+'^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')`, then
+`env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor
+bundle exec rake test:par` (measured 35.6–36.1 s cold at base; budget
+≤150 s). NEVER `-W0`. Multi-file name-filtered legs use the EXECUTABLE form
+(the I105 F9 cure, measured at base this session — 0 runs, no loader abort):
+`bundle exec ruby -Ilib -Itest -e 'ARGV.replace(["-n", "/PATTERN/"]);
+require_relative "test/render/transcript_test"; require_relative
+"test/chat_test"'`. Rig legs: the private-tmux prefix
+(`TMUX_TMPDIR=$(mktemp -d /tmp/t108tm.XXXXXX)` + `tmux -S "$TM/default"
+kill-server` after) + SHORT `--out` names. Gate bodies are pre-verified cold
+BEFORE rehearse (the I95/I96 law) — all nine ran at `0d93c61` this session:
+five GREEN, four RED on exactly their declared-new discriminating legs.
+
+**Output format.** Raw evidence only: STATUS line; per-verification command
++ exit code (the suite leg with the self-derived want; each new pin
+standalone via the executable filter form; the burst/window/identity probe
+outputs verbatim; the parity sweep; wire/session digests); the
+slice/frame transcript (builder-invocation counts per frame, per-slice
+rebuild counts, the completion frame index under the injected budget); the
+staged-vs-one-shot byte tables at both toggle states; files changed with
+line counts; any PHASE 0 disagreements with file:line citations.
+
+### Lane plan
+
+```lanes
+- name: core
+  repo: tart
+  touch:
+    - lib/tart/render/chat.rb
+    - lib/tart/render/transcript.rb
+    - test/render/transcript_test.rb
+    - test/chat_test.rb
+```
+
+---
+
+## Report (the judge transcribes this verbatim)
+
+Write your scratch report to `build/I108-resize-sweep-scheduling-core/report.md`.
+Raw evidence only, per Specification §g's Output format: STATUS line
+(COMPLETE / COMPLETE_WITH_CONCERNS / BLOCKED); per-verification command +
+exit code (the suite leg with the self-derived want; each new pin standalone
+via the executable filter form; the burst/window/identity probe outputs
+verbatim; the parity sweep; wire/session digests); the slice/frame transcript
+(builder-invocation counts per frame, per-slice rebuild counts, the completion
+frame index under the injected budget); the staged-vs-one-shot byte tables at
+both toggle states; files changed with line counts; any PHASE 0 disagreements
+with file:line citations; any declared deviations itemized with evidence.
 
 ## Builder Report
 
