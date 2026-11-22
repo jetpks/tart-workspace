@@ -35,6 +35,10 @@ around it.
   `WIRE_BODIES_OK` + `SESSION_GOLDEN_OK` pins — exact commands in the latest
   `notes/spec-digest-*.md` (I101's digest is the freshest handoff; carry its
   conventions forward).
+- **Owner law — parallel-only suite (2026-11-22).** Serial suite runs
+  are RETIRED everywhere — local batteries, judges, CI. The parallel
+  runner (`rake test:par`) is the single suite shape; the I103/I104-era
+  serial-canonical arm is dead. (CI switched in `232eae0`.)
 - **Owner law — fork discipline (2026-11-22).** The RatatuiRuby fork is
   `jetpks/RatatuiRuby` (default branch `stable`). NEVER push issues or pull
   requests to the UPSTREAM repo — that is the owner's sole prerogative.
