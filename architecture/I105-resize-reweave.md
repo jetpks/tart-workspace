@@ -1240,3 +1240,19 @@ Write + commit: `architect section resize-reweave verdict --from <file>`. -->
 |     |            |         | PASS/FAIL/INVALID |
 
 - **Iteration** — KILL / CONTINUE + the single decisive reason (e.g. "diff vs BRIEF §1/§3.3 faithful — CONTINUE").
+
+```lanes
+- name: core
+  repo: tart
+  touch:
+    - lib/tart/render/transcript.rb
+    - lib/tart/render/chat.rb
+    - lib/tart/render/motd.rb
+    - test/render/transcript_test.rb
+    - test/render/motd_test.rb
+    - test/chat_test.rb
+    - gems/tui-split-rig/lib/tui_split_rig/runner.rb
+    - gems/tui-split-rig/lib/tui_split_rig/scenario.rb
+    - gems/tui-split-rig/scenarios/s19_transcript_resize.yml
+    - gems/tui-split-rig/test/scenario_test.rb
+```

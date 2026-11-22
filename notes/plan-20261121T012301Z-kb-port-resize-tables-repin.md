@@ -2,13 +2,15 @@
 
 Operator plan 2026-11-21 (owner rulings in `/architect-discuss`, same session;
 markdown-scope revisal later the same session; test-philosophy and
-gate-economy rulings also 2026-11-21). Eight
-ENTRYs worked in order; ENTRY 8 is deliberately LAST (owner ruling: the
+gate-economy rulings also 2026-11-21; **concurrency law 2026-11-21
+(PR-#28 review — ENTRYs 5–6 are its rework)**). Ten
+ENTRYs worked in order; ENTRY 10 is deliberately LAST (owner ruling: the
 near-term queue ships first — including the two test-infrastructure entries
-that pay for every iteration after them; the 1.6.0 work is a likely rabbit
-hole and starts only after they land). Repos in scope: **tart** (ENTRYs 1–7),
-**pi + fast-llm + pi-extensions** (ENTRY 8 — measurement/reference until its
-Phase B decision).
+and the two concurrency-law rework entries that pay for every iteration
+after them; the 1.6.0 work is a likely rabbit hole and starts only after
+they land). Repos in scope: **tart** (ENTRYs 1–9),
+**pi + fast-llm + pi-extensions** (ENTRY 10 — measurement/reference until
+its Phase B decision).
 
 **First tart-driven loop.** The driver runs from the tart harness: spec/judge are
 fresh subagent spawns on the `~/.tart/agents/architect-{spec,judge}.md` playbooks
@@ -28,6 +30,18 @@ around it.
   `WIRE_BODIES_OK` + `SESSION_GOLDEN_OK` pins — exact commands in the latest
   `notes/spec-digest-*.md` (I101's digest is the freshest handoff; carry its
   conventions forward).
+- **Owner law — concurrency model (2026-11-21, PR-#28 review).**
+  Async/Fibers are the project's concurrency model, essentially
+  exclusively. Mutexes are defensible ONLY with a named, specific
+  reentrancy concern. ConditionVariables and Threads are NOT viable
+  strategies in product code (`lib/`). Tools must be idiomatic Ruby
+  (stdlib/eco idioms — Open3/popen, async-native process waits — not
+  hand-rolled process-management machinery). minitest's own parallel
+  executor is framework machinery, exempt. **This law retroactively
+  rules much of I102's grep port and I103's seam/belt primitives not
+  viable as shipped** — ENTRYs 5–6 rework them; the standing PR branch
+  (`project/test-infra-trilogy`, PR #28) absorbs the corrections and the
+  owner re-reviews.
 - **Owner law — tests measure the thing (2026-11-21).** Wall-clock
   synchronization budgets in tests are a defect class, not a technique (the
   measured surface: 170 `wait_until` walls / 21 files + 173 bare sleeps;
@@ -54,7 +68,7 @@ around it.
   graph tool everywhere).
 - **The parity oracle.** `repos/pi` checked out on branch `oracle-v1.1.0` = tag
   v1.1.0 (the standing 2026-10-17 ruling: the rig oracle is the pinned clone;
-  the system pi is never downgraded). ENTRYs 1–7 target this pin. ENTRY 8
+  the system pi is never downgraded). ENTRYs 1–9 target this pin. ENTRY 10
   measures the distance to v1.6.0 (a `git fetch origin` is required first — the
   clone's origin/main predates v1.6.0).
 - **Process carry-ins (binding).** Lane prompts carry the lane name + explicit
@@ -69,7 +83,7 @@ around it.
 - **Post-landing follow-ups (deliberately outside the loop).** (1) The owner
   lands each PR. (2) After ENTRY 1 lands, the KB space's tart fork rebases onto
   the new main (owner-side; keeps graph work building on the shared fixes).
-  (3) After ENTRY 8 Phase B, the BRIEF §8 decision log gets the pin ruling.
+  (3) After ENTRY 10 Phase B, the BRIEF §8 decision log gets the pin ruling.
   (4) **I102 post-integrate re-gate — RESOLVED 2026-11-21 by evidence**
   (`notes/narrative-20261121T2350Z-*`: the battery is era-pinned and not
   re-runnable at successor tips without drift-by-construction; the
@@ -78,13 +92,13 @@ around it.
 - **Markdown scope ledger (owner revisal 2026-11-21, rounds 2+3).** The I68
   frozen exclusion list ("tables, setext headings, autolinks `<…>`, images,
   OSC-8 hyperlinks, latex") is fully consumed: tables + task checkboxes +
-  setext headings + autolinks → ENTRY 5; OSC-8 hyperlinks (incl. the I18
-  tool-path cut) → ENTRY 6; terminal images (kitty family incl. ghostty +
-  iterm2, per pi's own detection matrix) → ENTRY 7; **latex CUT to backlog**
-  (priced again only if the ENTRY 8 triage makes it free). Link titles
-  ACCEPT-AND-IGNORE → ENTRY 5 (owner ruling round 4: parse the titled form,
+  setext headings + autolinks → ENTRY 7; OSC-8 hyperlinks (incl. the I18
+  tool-path cut) → ENTRY 8; terminal images (kitty family incl. ghostty +
+  iterm2, per pi's own detection matrix) → ENTRY 9; **latex CUT to backlog**
+  (priced again only if the ENTRY 10 triage makes it free). Link titles
+  ACCEPT-AND-IGNORE → ENTRY 7 (owner ruling round 4: parse the titled form,
   render the link, never print the title). Terminal-image scroll lifetime:
-  erase/redraw ruled IN (ENTRY 7).
+  erase/redraw ruled IN (ENTRY 9).
   Standing deviations REAFFIRMED by owner: CommonMark delimiter-run predicates
   KEPT (the I72 fast form — already the shipped law, no action); codespans
   line-bound KEPT; streaming-markdown-live-region SKIPPED (owner: the
@@ -261,7 +275,85 @@ stay; rebuild on winch only); the already-correct editor/composer seam (I56)
 untouched; scope gates cut from the pre-iteration integrated tip; the s9
 lane-worktree layout artifact judged by canonical-path re-prove.
 
-## ENTRY 5 — iteration `gfm-tables` (repo: tart, 1 lane `core`)
+## ENTRY 5 — iteration `grep-idiomatic-async` (repo: tart, 1 lane `core`)
+
+**Objective.** Owner ruling 2026-11-21 (PR-#28 review): the grep tool is
+not idiomatic Ruby, and Threads are absolutely not viable in a tool.
+Reimplement `lib/tart/tools/grep.rb` as idiomatic, async/fiber-native
+Ruby: no Threads, no hand-rolled watchdog/reap machinery — stdlib/eco
+idioms (Open3 or spawn + the reactor's process wait; the deadline as a
+fiber timer; TERM→KILL escalation via timers, not watcher threads).
+Behavior contract preserved: the `TOOL_TIMEOUT_S` env (120/2/5
+as-shipped), the verbatim `ToolTimeout` teaching refusal bytes, the
+exit-status pedagogy, and every frozen grep test's observable outcome
+(tests may be re-authored idiomatically but their assertions' intent is
+frozen).
+
+**Grounds to read.** `lib/tart/tools/grep.rb` (the current watchdog —
+what to replace); `lib/tart/tools/safe_execute.rb` (the `ToolTimeout`
+arm — stays byte-identical); how tool calls execute today (fiber
+context? the reactor's process-wait surface — ground it precisely);
+async-ecosystem process idioms (`Async::Process`, `IO.pipe` + popen,
+`Process.spawn` opts incl. `pgroup` — a spawn option is not a thread);
+`test/grep_deadline_test.rb` (the frozen outcomes); the concurrency law
+(standing context).
+
+**Acceptance direction (spec refines into frozen AC).** grep.rb contains
+zero `Thread`, zero `Mutex`, zero `ConditionVariable`, zero hand-rolled
+reap loops (machine-checked census literals); the implementation reads
+as idiomatic Ruby to the owner (the spec freezes a short style letter —
+Open3/async-native shapes, no ceremony); the deadline/refusal behavior
+is byte-preserved (existing pins green, possibly re-authored); the
+wedge scenario (blocked rg killed at the deadline, teaching refusal
+returned) proven cold; no OTHER tool regresses (full suite + defect
+gates).
+
+**Constraints.** Only `grep.rb` + its test file (+ CHANGELOG note) in
+the touch set; `safe_execute.rb`'s ToolTimeout arm untouched; no new
+deps unless the async idiom requires one the tree already carries
+(async is already a dependency — verify, don't add); wire/session
+goldens untouched (response-body-side).
+
+## ENTRY 6 — iteration `fiber-concurrency-migration` (repo: tart, 1 lane `core`)
+
+**Objective.** The concurrency law's sweep: migrate the tree's
+remaining Thread/Mutex/ConditionVariable usage to async/fiber
+primitives. Prime targets from PR #28's review: I103's six state-signal
+seams and the test belt vocabulary (`await`/`Gate` in test_helper,
+`RequestGate` in MockLLMServer) — synchronize via fiber-native
+primitives (the async ecosystem's condition/notification/queue shapes)
+or pure event state, not cross-thread Mutex/CondVar. A full census of
+`lib/` + `test/support/` classifies every remaining site: fiber-native
+migrate / named-reentrancy mutex exemption (each exemption names the
+concern, owner-ratified) / test-framework machinery (exempt).
+
+**Grounds to read.** The concurrency law (standing context);
+`rg -n 'Thread|Mutex|ConditionVariable|Queue' lib/ test/` census (the
+spec re-runs it — classify every site); I103's arch file (the six seams'
+design and what they synchronize); `test/test_helper.rb` +
+`test/support/mock_llm_server.rb` (the belt + gate primitives); the
+async ecosystem's synchronization primitives (Condition/Notification/
+Semaphore/Queue over fibers — and how thread↔fiber boundaries are
+bridged where minitest threads drive fiber code); I75 (signal hygiene —
+SignalGuard's trap-context law) for the trap-boundary exemption shape.
+
+**Acceptance direction (spec refines into frozen AC).** The census table
+frozen in the Specification with per-site dispositions; `lib/` contains
+zero Thread/ConditionVariable and zero Mutex without a frozen named
+exemption; the test belt reworked to fiber-native primitives (or a
+frozen justification for thread-context coordination in test support —
+minitest threads drive the code under test, so the bridge shape is a
+NAMED design decision the spec freezes); determinism properties from
+I103 all hold (load-probe green, no wall-clock regressions — the owner
+test law is NOT relaxed); suite green parallel+serial, laden+scrubbed;
+goldens/wire/session pins byte-held or explicitly re-pinned.
+
+**Constraints.** No behavior changes beyond synchronization mechanics
+(the seams' observable events are the same); frozen I43/I94/I97
+surfaces byte-intact; no new deps beyond what async already provides;
+scope cut from the pre-iteration integrated tip.
+
+## ENTRY 7 — iteration `gfm-tables` (repo: tart, 1 lane `core`)
 
 **Objective.** Markdown tables currently render as raw pipe-lines; reading
 them is a poor experience (owner). pi renders GFM tables at our pinned oracle —
@@ -295,12 +387,12 @@ numbers; all other converter output byte-unchanged (goldens). A new rig table sc
 — if added, it baselines exit-1-as-designed per the I18/I20 pattern.
 
 **Constraints.** The 1.1.0 letter ONLY — origin/main's evolved table code
-(delimiter-row regex, CJK tokenizer) belongs to the ENTRY 8 re-diff, not here;
+(delimiter-row regex, CJK tokenizer) belongs to the ENTRY 10 re-diff, not here;
 no new deps; wire/session goldens untouched (display-side only); the
-capability seam is NOT this entry's work (ENTRY 6 owns it — autolinks here are
+capability seam is NOT this entry's work (ENTRY 8 owns it — autolinks here are
 syntax-level, OSC-8 emission there).
 
-## ENTRY 6 — iteration `osc8-hyperlinks` (repo: tart, 1 lane `core`)
+## ENTRY 8 — iteration `osc8-hyperlinks` (repo: tart, 1 lane `core`)
 
 **Objective.** Clickable links (owner ruling 2026-11-21): markdown links and
 tool file paths render as OSC-8 hyperlinks when the terminal supports them,
@@ -334,16 +426,16 @@ degrades to the fallback exactly as pi's probe dictates.
 name; capability-off is the default-safe posture for every frozen golden and
 rig scenario; no per-frame escape churn (static emission at row build). The
 capability seam lands HERE with its hyperlink arm (pi's detection module is
-`terminal-image.ts` — the SAME module owns image-protocol detection); ENTRY 7
+`terminal-image.ts` — the SAME module owns image-protocol detection); ENTRY 9
 extends this seam with the image arms rather than building a second one.
 
-## ENTRY 7 — iteration `terminal-images` (repo: tart, 1 lane `core`)
+## ENTRY 9 — iteration `terminal-images` (repo: tart, 1 lane `core`)
 
 **Objective.** Inline terminal images in tart's transcript (owner ruling
 2026-11-21: kitty/iterm2/ghostty — and pi's own matrix maps ghostty, wezterm,
 and warp onto the kitty protocol, terminal-image.ts:95-113, so the kitty
 family + iterm2 IS the full ask). Ports pi v1.1.0's `terminal-image.ts`
-subsystem onto ENTRY 6's capability seam: image transmission (kitty APC +
+subsystem onto ENTRY 8's capability seam: image transmission (kitty APC +
 iterm2 OSC 1337), placement in tool-result rendering (the read/write image
 previews pi shows the user), and the markdown `isImageLine` passthrough
 (markdown.ts:328/:344 — lines already carrying an image escape sequence ride
@@ -355,7 +447,7 @@ outside this entry's letter unless the spec's grounds prove otherwise.
 lines — detection matrix, ImageProtocol kitty|iterm2|null, transmission,
 Kitty image ID/cursor-movement flags, placement/erase); the coding-agent call
 sites that render images to the user (the spec grounds them — read/write tool
-result rendering); `markdown.ts:328/:344` isImageLine; ENTRY 6's landed
+result rendering); `markdown.ts:328/:344` isImageLine; ENTRY 8's landed
 capability seam; RatatuiRuby `Draw::CellCmd` (escape emission — the OSC-8
 mechanism's sibling); tart's read-tool image handling
 (`lib/tart/tools/read.rb` + `support/mime.rb` — the sniff this entry reuses).
@@ -371,13 +463,13 @@ pi's exact erase/redraw mechanics and freezes them in the AC; alternative
 lifetimes are out); no new deps; transmission is allocation-bounded (no
 base64 of unbounded payloads on the render path).
 
-**Constraints.** Detection extends ENTRY 6's seam (no second matrix);
+**Constraints.** Detection extends ENTRY 8's seam (no second matrix);
 gem-neutrality discipline holds (escape emission in the TUI layer); the
 system's daily-driver terminals are the test surface (kitty + ghostty
 owner-side; iterm2 via CI/probe where feasible); wire/session goldens and
 ENTRY 1's mime sniff untouched.
 
-## ENTRY 8 — iteration `pi-1.6-repin-feasibility` (repos: pi + tart + fast-llm + pi-extensions; 1 lane `core`; SPIKE — investigate-only)
+## ENTRY 10 — iteration `pi-1.6-repin-feasibility` (repos: pi + tart + fast-llm + pi-extensions; 1 lane `core`; SPIKE — investigate-only)
 
 **Objective.** Decide the parity-pin question by measurement, not preference.
 Owner ruling: the mapped-surface fix list below is wanted regardless of the
