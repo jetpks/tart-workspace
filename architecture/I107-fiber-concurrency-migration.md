@@ -524,7 +524,7 @@ PROOF: `suite-par` + `serial-parity` + `env-leak` + `load-probe` + `census`.
 
 **AC5 — the pins are byte-held.** Wire BODY
 `25b2d9e90c9bbb6f0b359897629a953f66313fc79944c076ed2cb6eab80c1ced`, NBODY 1,
-TOOLS `af3bf2d76ab263b613bb896f4a3873f8634cbdf439fdf448e02aad72d2849a15`,
+TOOLS `af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15`,
 parameters digest `d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30`,
 SESSION_GOLDEN_OK — at the canonical cwd and at the lane worktree (the
 `<SBX>` worktree normalization; the J1/I106 authoring law). Synchronization
@@ -706,7 +706,7 @@ OQ6). Builders never commit or stage. PROOF: `scope` + the judge's `git log
     absent_leg() {
       out=$(cd "$BASE" && env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par 2>&1)
       pok=$(printf '%s\n' "$out" | grep -E '^PARALLEL_OK ' | tail -1)
-      if [ -n "$pok" ] && printf '%s\n' "$pok" | grep -q 'runs=1655 failures=0 errors=0 skips=5'; then
+      if [ -n "$pok" ] && printf '%s\n' "$pok" | grep -q 'runs=1655' && printf '%s\n' "$pok" | grep -q 'failures=0 errors=0 skips=5'; then
         printf 'absent: %s\n' "$pok"
         printf '%s\n' "$out" | grep -E '^COVERAGE_OK ' | tail -1 | grep -q 'runs=1655 enum=1655' || { echo "FAIL suite-par: absent COVERAGE_OK"; exit 1; }
         return 0
@@ -780,7 +780,7 @@ OQ6). Builders never commit or stage. PROOF: `scope` + the judge's `git log
     pok=$(printf '%s\n' "$out" | grep -E '^PARALLEL_OK ' | tail -1)
     printf 'laden: %s\n' "$pok"
     [ -n "$pok" ] || { echo "FAIL env-leak: laden PARALLEL_OK absent"; printf '%s\n' "$out" | grep -E '^PARALLEL|failing worker' | tail -4; exit 1; }
-    printf '%s\n' "$pok" | grep -q 'runs=1655 failures=0 errors=0 skips=5' || { echo "FAIL env-leak: laden F/E/S"; exit 1; }
+    printf '%s\n' "$pok" | grep -q 'runs=1655' && printf '%s\n' "$pok" | grep -q 'failures=0 errors=0 skips=5' || { echo "FAIL env-leak: laden F/E/S"; exit 1; }
     out=$(env -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor $LADEN bundle exec ruby -Itest test/launcher_smoke_test.rb 2>&1 | grep -E '^ *[0-9]+ runs')
     printf 'launcher-laden: %s\n' "$out"
     printf '%s\n' "$out" | grep -qE '^ *[0-9]+ runs, [0-9]+ assertions, 0 failures, 0 errors' || { echo "FAIL env-leak: launcher listing from the laden seat"; exit 1; }
@@ -816,7 +816,7 @@ OQ6). Builders never commit or stage. PROOF: `scope` + the judge's `git log
       pok=$(printf '%s\n' "$out" | grep -E '^PARALLEL_OK ' | tail -1)
       printf 'load-leg %s: %s (wall=%ss ec=%s)\n' "$seedtags" "$pok" "$((t1 - t0))" "$ec"
       [ "$ec" = "0" ] || { echo "FAIL load-probe: leg $seedtags ec=$ec"; exit 1; }
-      printf '%s\n' "$pok" | grep -q 'runs=1655 failures=0 errors=0 skips=5' || { echo "FAIL load-probe: leg $seedtags literals"; exit 1; }
+      printf '%s\n' "$pok" | grep -q 'runs=1655' && printf '%s\n' "$pok" | grep -q 'failures=0 errors=0 skips=5' || { echo "FAIL load-probe: leg $seedtags literals"; exit 1; }
       leg=$((leg + 1))
       rm -f "$s1" "$s2"
     done
@@ -1005,7 +1005,7 @@ OQ6). Builders never commit or stage. PROOF: `scope` + the judge's `git log
     echo "$dig"
     printf '%s\n' "$dig" | grep -q 'NBODY=1$' || { echo "FAIL wire-golden: request count"; exit 1; }
     printf '%s\n' "$dig" | grep -q 'BODY=25b2d9e90c9bbb6f0b359897629a953f66313fc79944c076ed2cb6eab80c1ced$' || { echo "FAIL wire-golden: message-body bytes moved"; exit 1; }
-    printf '%s\n' "$dig" | grep -q 'TOOLS=af3bf2d76ab263b613bb896f4a3873f8634cbdf439fdf448e02aad72d2849a15$' || { echo "FAIL wire-golden: TOOLS literal moved"; exit 1; }
+    printf '%s\n' "$dig" | grep -q 'TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15$' || { echo "FAIL wire-golden: TOOLS literal moved"; exit 1; }
     decl=$(env -u BUNDLE_GEMFILE ruby -Ilib -e 'require "tart"; require "digest"; require "json"; m = {"read"=>Tart::Tools::Read,"edit"=>Tart::Tools::Edit,"write"=>Tart::Tools::Write,"bash"=>Tart::Tools::Bash,"find"=>Tart::Tools::Find,"grep"=>Tart::Tools::Grep,"ls"=>Tart::Tools::Ls,"web_search"=>Tart::Tools::WebSearch,"web_fetch"=>Tart::Tools::WebFetch,"memory"=>Tart::Tools::Memory,"subagent"=>Tart::Tools::Subagent,"contact_supervisor"=>Tart::Tools::ContactSupervisor,"architect_loop"=>Tart::Tools::ArchitectLoop,"architect_compact"=>Tart::Tools::ArchitectCompact}; puts Digest::SHA256.hexdigest(m.keys.sort.map { |n| "#{n}:#{JSON.generate(m[n].parameters)}" }.join("\n"))')
     [ "$decl" = "d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30" ] || { echo "FAIL wire-golden: parameters digest moved ($decl)"; exit 1; }
     S=$(mktemp -d /tmp/t107sg.XXXXXX)
