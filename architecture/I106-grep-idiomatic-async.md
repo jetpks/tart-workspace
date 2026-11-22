@@ -1340,3 +1340,11 @@ CLI run 1: grep-units/wedge-cold/census/scope PASS; suite-par + serial-parity FA
 4. Handoff to ENTRY 6: census table 66 lines + the D2 reactor-wedge precedent (Sync + parked child on root failure) are its two key inputs.
 
 Verdict: **continue**. Integration (driver's): `--into project/test-infra-trilogy` per the lane plan; the wire gate passes as written at the landing tree.
+
+I106-POST-INTEGRATE-PROOF (law c, second application; driver, 2026-11-22):
+(i) single lane: core
+(ii) merge-base --is-ancestor 438d70f b72095d -> 0
+(iii) throwaway at 438d70f + git diff 438d70f bb64180 applied; git diff --cached --exit-code b72095d -> EMPTY
+(iv) this record + judge verdict eb172b4 (CONTINUE, 6/6 AC PASS, OQ1-4 RATIFIED, D1-D7 ACCEPT)
+NOTE: integrate initially targeted the stale recorded branch (schema-seam-parity); corrected to project/test-infra-trilogy per the owner rename (config e639fc6) — proof shas unaffected (same commits).
+RESULT: post-integrate SATISFIED BY PROOF.
