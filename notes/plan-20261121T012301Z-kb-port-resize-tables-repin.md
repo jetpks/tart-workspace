@@ -91,7 +91,12 @@ around it.
   lane onto the checked-out branch and resets it to the integrated base
   (the I98–I104 convention; PRs #24/#26/#28 precedent). After landing, the
   owner may re-rename. **No push, no `gh` beyond owner-ordered PR steps** —
-  the owner lands PRs.
+  the owner lands PRs. **Owner delegation 2026-11-22 (I108 session): after
+  I108 lands, the DRIVER merges the then-open PR #29 itself** (matching
+  PR #28's merge method), **then continues the queue without waiting** —
+  ENTRY 11 → ENTRY 7 → ENTRY 8 → ENTRY 9 → ENTRY 10, per the amended
+  order. Post-merge integration-branch convention for subsequent entries:
+  follow the PR-#28 precedent (fresh standing branch off landed main).
 - **The KB fork (ENTRY 1's source).** Reference checkout:
   `/Users/eric/architect/spaces/20261110-knowledge-builder/repos/tart` @
   `1ddf091` on branch `project/knowledge-builder`. Shared fork point with our
