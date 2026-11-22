@@ -3788,7 +3788,7 @@ project:
       - test/grep_deadline_test.rb
       - CHANGELOG.md
       base_sha: 438d70fc8be78317c972c03f06cabf7def54d9ed
-      worktree: build/I106-grep-idiomatic-async-core/wt
+      worktree:
       integration_branch: project/test-infra-trilogy
       harness: pi
       model: zai/glm-5.3-flash
