@@ -3769,7 +3769,10 @@ project:
   - name: resize-reweave
     ordinal: 105
     file: architecture/I105-resize-reweave.md
-    freeze_sha:
+    freeze_sha: 82dc1d2adf7bef04f8867cca1705d602a26f434a
     verdict: pending
     lanes: []
+    rehearsal:
+      gates_digest: 56786f5ba74a340dd7ed92510b65ddb1ae89ec8217fa0357783f392cfc1e3f8d
+      at: '2026-11-21T17:17:34-07:00'
   integration_branch: project/schema-seam-parity
