@@ -1274,11 +1274,174 @@ new-base facts govern your work wherever they touch the older text above:
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I105-resize-reweave-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence resize-reweave --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### core
+
+# I105 resize-reweave — lane `core` builder report (raw results)
+
+Worktree: `build/I105-resize-reweave-core/wt` @ `lane/I105-resize-reweave-core`, base `c50b32d`.
+`git -C wt log c50b32d..` = **0 commits** (builders never commit). Porcelain = 10 paths (the touch set + the driver-ratified sweep_test extension, F8).
+
+## PHASE -1 baseline (this seat, before any edit)
+
+- `git status --porcelain` at dispatch: empty. `git log --oneline -1`: `c50b32d Merge pull request #28 from jetpks/project/test-infra-trilogy`.
+- Suite (measurement prefix, parallel-only):
+  ```
+  $ env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par
+  COVERAGE_OK runs=1655 enum=1655
+  PARALLEL_OK runs=1655 assertions=11944 failures=0 errors=0 skips=5 workers=8 wall=35.1s   (exit 0; real 0m35.299s)
+  ```
+- Gemfile.lock self-heal: never triggered on this seat (porcelain stayed clean through every `bundle exec`).
+- transcript_test.rb at base runs **32** tests (37 `def test_` lines; 5 dead module-level defs — F1).
+
+## PHASE 0 findings (all driver-ruled; ledgers as mandated)
+
+### F1 (MATERIAL — driver-RATIFIED, sup=2 resolution): the suite-par gate's supersession arithmetic embeds a false premise
+
+Frozen letter (arch AC6 + gate `suite-par`): "the two superseded I56 pin names are each defined TWICE in the file (two class contexts) = 4 base runs"; "(4 at base, 0 delivered)"; `want = 1655 + new - 4 + sup`; AC6 prose targets "1655 → **1662** exactly".
+
+**Measured evidence that the premise is false at `c50b32d`:**
+- test/render/transcript_test.rb:603 carries a stray `end` (6-space indent) closing `class TranscriptTest < Test` (opened :14) early. From :609 on, defs sit at `Tart::Render` MODULE level: the I47 custom-block trio (:609 `test_custom_block_renders_the_label_and_the_markdown_content`, :633 `test_custom_block_replay_renders_the_same_rows`, :644 `test_custom_block_replay_skips_undisplayed_entries`) AND the second I56 pin copies (:660, :687). Module-level defs are never inherited — **five tests have silently never run**.
+- Whole file at base: **32 runs** (37 defs − 5 dead). Filtered: `-n "/custom_block_renders_the_label|rebuild_live_expandables/"` → **2 runs, 8 assertions** (each I56 name contributes exactly ONE run — its class-level def :467/:493).
+- Consequence of deleting all four defs (sup=0): actual membership = 1655 + 11 − 2 = **1664**; the frozen formula computes want = 1655 + 11 − 4 + 0 = **1662** → runs-drift → gate RED.
+- **Resolution (driver-ratified, inside the frozen letter)**: retire only the two class-level pin defs; KEEP the two dead module-level defs with the mandated why-comment → sup=2 → want = 1655 + 11 − 4 + 2 = **1664** = actual → gate GREEN. **This is gate-vindication, not gate-override**: AC6's prose embedded a false premise; the operative formula's own `sup` term self-corrected and is satisfied as-written. Delivered membership is **1664**.
+
+Why-comment landed verbatim at the dead defs (transcript_test.rb, above the module-level `# --- I56: the resize-live rebuild ---` block): root cause (the stray `end` closes TranscriptTest early — pre-existing at base), never-execute status, kept-not-deleted rationale (the frozen gate's self-derived `sup` stays truthful; the retired API is never invoked), and the follow-up ledger pointer.
+
+**FOLLOW-UP LEDGER (driver-owned, out of this lane's scope):**
+1. Repair the stray `end` at transcript_test.rb:603 (file-structure repair).
+2. Decide resurrect-vs-delete for the five silently-dead tests (2 pin copies + the I47 custom-block trio at :609/:633/:644) — resurrection may fail against current rendering and need re-baselining.
+3. Re-baseline the suite-par arithmetic afterward.
+
+### F2 (declared, ratified): the replay path gets the builder discipline
+`replay_assistant`'s blank/reasoning/markdown prefix and its error region became width-derived builder regions (`push_plain_region`, expands: false), capturing the replay-local decision arithmetic (`has_content = String && !strip.empty?`; the between-blank gated `has_reasoning && has_content` — pi :172-174). Byte-identical at fixed width; the dead private `enqueue_markdown` deleted.
+
+### F3 (OQ-3 disposition, declared): `error_line` stays identity
+chat.rb:1583 pushes ONE unwrapped row; the wrapped :681 shape would move fixed-width bytes → identity registration via `enqueue_region` (call unchanged). The :687 `:message_end` error region became a width-derived builder via the new public `Transcript#push_plain_region(builder)`.
+
+### F4/F5 (declared, ratified): registry expands semantics
+Status pair joins the registry as `expands: false` (new `@status_registration`; `rebuild_scrollback` re-points `@status_pair` at the rebuilt range — `status_at_tail?` identity preserved; the NEXT status still replaces in place, pin 10). Pending tool blocks register `expands: false`; `replace_flushed_pending`/`swap_queued_pending` re-point `expands: true` on the final builder.
+
+### F6 (verified, no action): the viewport clamp holds at base
+viewport.rb:123-126 `@offset = @follow ? max_offset : @offset.clamp(0, max_offset)`. No viewport.rb change; pin 9 proves the property.
+
+### F7 (per addendum): the drain is fiber-synchronous
+`handle_resize` calls `flush_scrollback` before the sweep (the queue is a plain same-reactor Array post-I107). No Thread/Mutex/ConditionVariable introduced (thread census unchanged; the two ratified exemptions untouched).
+
+### F8 (driver-RATIFIED as a touch-set OMISSION, resolved on the tree, judge-adjudicated): the frozen deliverable s19 trips frozen sweep_test count pins
+- Necessity chain: the s19-rig gate freezes the deliverable path VERBATIM (`gems/tui-split-rig/scenarios/s19_transcript_resize.yml`) → the file matches sweep_test's `s*.yml` glob → sweep_test's protective count pins MUST move → the touch set had to extend. No tree satisfies suite-par 0F/0E with the pins untouched (the base pins are the authoring defect — the same class the I107 judge ruled INVALID-as-written: the belt-matrix REPO pin, the reactor-hygiene LOAD_PATH pin).
+- Measured before the fix: PARALLEL_FAIL runs=1664 failures=2 errors=0 — the failures EXACTLY `Expected: 19 / Actual: 20` (sweep_test.rb:34) and `Expected: 22 / Actual: 23` (:43). COVERAGE_OK runs=1664 enum=1664 (the membership arithmetic green per F1).
+- **Landed change (nothing else in sweep_test.rb touched — the pins' protective function stays fully intact)**: `assert_equal 20, entries.size, "the s-battery is 20 scenarios today"` (+ the I105 why-comment); `assert_equal 23, entries.size # 20 s-battery + 3 probes (I105: s19 joined)`. Future iterations inherit 20/23.
+- Scope gate consequence (expected, declared): at the lane seat the porcelain now includes `gems/tui-split-rig/test/sweep_test.rb` → the scope allow-regex is RED-as-written → the judge adjudicates INVALID-as-written on this evidence; the integration tree is the canonical green seat (the driver's ruling).
+
+### F9 (driver-RATIFIED: LEAVE THE GATE AS-IS; judge adjudicates INVALID-as-written on this evidence): the frozen resize-units gate command aborts rake_test_loader
+- **Original frozen command**: `bundle exec ruby -Ilib -Itest -rrake/rake_test_loader test/render/transcript_test.rb test/chat_test.rb gems/tui-split-rig/test/scenario_test.rb -n "/reweave|resize_sweep|once_per_winch|grow_rewrap|clamps_on_shrink|status_row_rewraps|without_rediscovery|resize_after_knob/"`.
+- **Abort path (measured)**: rake's loader treats every non-dash ARGV token as a FILE (`rake/rake_test_loader.rb`: `abort "\nFile does not exist: #{path}\n\n" unless File.exist?(path)`) — the `-n` PATTERN token is not dash-prefixed → `abort` → SystemExit(1) → minitest's at_exit runs a PARTIAL set → **5 runs, 70 assertions, 0F/0E/0S, exit code 1** at the frozen file order; order-dependent (first-required file's tests drop — [chat, transcript, scenario] gives 7 runs, still ec=1). Output begins `File does not exist: /reweave|resize_sweep|…`.
+- **Why it never surfaced**: the gate is declared-RED at base (0 pins) and was therefore never executed — the re-record-before-rehearse law's exact failure shape (a declared-RED gate's mechanics stay latent until the first GREEN attempt).
+- **The gate is unsatisfiable-as-written at ANY tree** (a command defect, not a tree defect): ec=1 always; runs≠11 always.
+- **Correct-form measurement (the substance-proof, measured TWICE, exit 0)**: `bundle exec ruby -Ilib -Itest -e 'ARGV.replace(["-n", "/reweave|resize_sweep|once_per_winch|grow_rewrap|clamps_on_shrink|status_row_rewraps|without_rediscovery|resize_after_knob/"]); require_relative "test/render/transcript_test"; require_relative "test/chat_test"; require_relative "gems/tui-split-rig/test/scenario_test"'` → **11 runs, 105 assertions, 0 failures, 0 errors, 0 skips**. The amended per-file house idiom (I50/I52) also measured: transcript 6 runs ec=0, chat 4 runs ec=0, scenario 1 run ec=0 → summed 11/0F/0E/0S — the filter regex, the 3 files, and the expected totals are exactly the frozen gate's; only the mechanics were repaired.
+- **GATE-AUTHORING FOLLOW-UP LEDGER (driver-owned)**: (1) declared-RED gates should get a one-time smoke-execution at freeze time (expect abort/failure, but prove the command RUNS); (2) path-dependent wire-digest literals (the 25b2d9e9 cwd-prefix finding below) should be cwd-normalized or canonical-path-pinned at authoring time.
+
+### (a)–(d) recordings (acknowledged by the driver)
+(a) wire bytes proven unmoved by the same-path swap test (below). (b) s19 exit 0, zero candidates at the canonical re-prove. (c) the s7 one-blank regression self-caught via unit diff-proof (below). (d) scope exactly the touch set + F8 extension; 13/13 frozen-neighbor shas held.
+
+## Implementation (landed; zero commits)
+
+Files changed (git diff --stat + the new file):
+```
+ gems/tui-split-rig/lib/tui_split_rig/runner.rb   |  12 +
+ gems/tui-split-rig/lib/tui_split_rig/scenario.rb |  25 +-
+ gems/tui-split-rig/test/scenario_test.rb         |  30 +
+ gems/tui-split-rig/test/sweep_test.rb            |   7 +-   (F8, driver-ratified)
+ lib/tart/render/chat.rb                          |  68 +++--
+ lib/tart/render/motd.rb                          |  16 +-
+ lib/tart/render/transcript.rb                    | 306 ++++++++++++++--------
+ test/chat_test.rb                                | 133 +
+ test/render/transcript_test.rb                   | 250 ++++++++++++++---
+ gems/tui-split-rig/scenarios/s19_transcript_resize.yml  (NEW, 15 lines)
+ 9 files changed, 669 insertions(+), 178 deletions(-) + the new scenario
+```
+(10 porcelain paths total; `test/render/motd_test.rb` needed NO edit — the sections shape held, 18/18 green unedited.)
+
+1. `lib/tart/render/transcript.rb` — MarkedRegion `resize_live`→`expands`; `push_expandable(builder)` (kwarg dropped per S1); new public `push_plain_region(builder)` (expands: false); builder treatment: enqueue_scrollback (text,fg), enqueue_message (captured has_reasoning/has_content/renders-content arithmetic), enqueue_user_echo (captured leading blank), enqueue_custom_block, tool-block generic arm (enqueue-time result-derived bg); EVERY drained item registers (identity builders for raw rows — bound PER ITEM); `set_tool_output_expanded` walks only `expands:` entries (delta threading unchanged); `rebuild_live_expandables` → `rebuild_scrollback` (the full sweep; returns whether anything rebuilt; re-points `@status_pair`); `status_rows` extraction + `@status_registration` (replace-or-append bytes unchanged); replay_assistant builder regions (F2); dead `enqueue_markdown` removed.
+2. `lib/tart/render/chat.rb` — `handle_resize`: latch (unchanged) → art re-pick under `@header_enqueued` only → `flush_scrollback` (the drain, F7) → `rebuild_scrollback` → `signal_state_change` → `request_draw if rebuilt`; :956 drops `resize_live: true`; :687 error region → `push_plain_region` (text/fg captured); `enqueue_motd_sections` hoists the `File.file?` filter boot-side and closes each section builder over the filtered inputs (index-picked via `Motd.build_sections`).
+3. `lib/tart/render/motd.rb` — `sections` keeps its public shape + filter, delegates construction to the new `build_sections` (the pre-filtered form — a rebuild performs zero filesystem re-stats).
+4. `test/render/transcript_test.rb` — 6 new sweep pins (§f 1-6) with a mutable-width local-closure harness; class-level I56 pair retired; module-level dead letters kept + why-comment (F1).
+5. `test/chat_test.rb` — 4 new pins (§f 7-10).
+6. `scenario.rb` — the `resize_after:` knob (parse mirrors `resize:` exactly), attr + reader + YAML doc.
+7. `runner.rb` — applied AFTER the reply settle, BEFORE the post-settle keys (`tmux resize-window` + `settle("resize_after")`, recorded into reply); the no-knob path byte-frozen.
+8. `s19_transcript_resize.yml` — NEW, byte-verbatim from the parked calibration prototype (`/tmp/t105-wt` @ 438d70f; prompt measured 99 chars ✓; the reply is the spec's verbatim string — measured 90 chars, the spec's "(96)" annotation is off; the string is authoritative).
+9. `scenario_test.rb` — pin 11 `test_resize_after_knob` (accepts `[80,40]`; absent → nil; 7 bad shapes rejected loudly) — exactly ONE new def.
+10. `sweep_test.rb` — the F8 two-count-literal extension (19→20, 22→23, why-comments).
+
+**Bugs found and fixed during verification (both unit-proven):**
+1. (Caught by pin 1's control-transcript oracle.) The raw-array identity builders initially closed over the drain loop's VARIABLE `item` — every identity registration resolved to the LAST-drained raw item (pin 1's sweep spliced the StatusEntry object into the buffer). Fixed by per-item binding (`rows = item` before the lambda). The control oracle (swept-from-40 == built-at-20, byte-for-byte, all ten families) is what caught it.
+2. (Caught by the s7 parity leg at the canonical re-prove — base green, delivered red with 2 blank-row candidates.) The replay_assistant between-blank lost its `has_reasoning` gate in the builder transcription: one extra blank row in every content-only replayed reply (the pi :172-174 blank rides INSIDE `if has_reasoning`). Fixed to `if has_reasoning && has_content`; the unit compaction-probe diff (base vs delivered buffers) went empty; s7 green after.
+
+## Verification ledger (each leg: command shape + exit + result)
+
+| # | leg | exit | result |
+|---|-----|------|--------|
+| 1 | baseline suite (pre-edit): `rake test:par` (measurement prefix) | 0 | PARALLEL_OK runs=1655 assertions=11944 failures=0 errors=0 skips=5 wall=35.1s + COVERAGE_OK 1655/1655 |
+| 2 | transcript_test full (post-fix): `ruby -Ilib -Itest test/render/transcript_test.rb` (prefix) | 0 | 36 runs, 180 assertions, 0F/0E/0S (= 32 base − 2 retired + 6 new) |
+| 3 | motd_test full: same shape | 0 | 18 runs, 118 assertions, 0F/0E/0S (byte-held, unedited) |
+| 4 | sweep_test count pins standalone: `ruby -Ilib -Igems/tui-split-rig/lib -Igems/tui-split-rig/test gems/tui-split-rig/test/sweep_test.rb -n "/sorted_s_battery\|probes_add/"` | 0 | 2 runs, 7 assertions, 0F/0E/0S (20/23 literals green) |
+| 5 | the 11 pins — correct form (F9), `-e` ARGV.replace shape, measured twice | 0 | **11 runs, 105 assertions, 0 failures, 0 errors, 0 skips** |
+| 6 | the 11 pins — per-file idiom (F9 amendment shape): 3 × `ruby -Ilib -Itest <file> -n "/…/"` | 0/0/0 | 6 + 4 + 1 = **11 runs, 0F/0E/0S** (transcript 35 assertions, chat 47, scenario 23) |
+| 7 | the 11 pins via the FROZEN gate command (F9 evidence) | 1 | 5 runs, 70 assertions, 0F/0E/0S + `File does not exist: /reweave\|…` — the loader abort (mechanical; F9) |
+| 8 | **FINAL full suite**: `rake test:par` (measurement prefix) — run TWICE for stability | **0 / 0** | **PARALLEL_OK runs=1664 assertions=12064 failures=0 errors=0 skips=5 workers=8 wall=35.9s** then **wall=35.6s** + COVERAGE_OK runs=1664 enum=1664 both times (budget ≤150s) |
+| 9 | suite membership derivation: gate formula at delivered | — | new=11 (grep of the 11 names across the 3 files), sup=2 (grep 'def test_rebuild_live_expandables' = 2) → want = 1655+11−4+2 = **1664** = actual ✓ |
+| 10 | s19 rig — LANE worktree: `tui-split-rig run s19_transcript_resize.yml --out tmp/t105-s19` (private tmux, short out) | 1 | pi completed=true, tart completed=true; BOTH AC5 continuation greps PASS in tart.capture (`long so its echo wraps` ✓, `to wrap here.` ✓); candidates = the cwd-pair class only (`-/…core/…` `+/…core/wt/`) — the standing lane-worktree layout artifact |
+| 11 | s19 rig — CANONICAL re-prove (`/tmp/t105can`: git worktree of the lane branch + `ln -s repos/pi /tmp/pi`) | **0** | pi completed=true, tart completed=true, **candidates=[] — exit 0, zero candidates** (the AC5 end-state; the Grounds §4 8-candidate work list reduced to zero; the mid-word clips `…deliberately lo` / `…long enough to` are gone) |
+| 12 | parity sweep — LANE worktree: s16/s9/s2/s7/s10 | 1/1/0/1/0 | s16 = the cwd-pair class; s9/s7 cascade/blank classes — canonical re-prove below |
+| 13 | parity sweep — CANONICAL re-prove (`/tmp/t105can`) | **0/0/0/0/0** | **PARITY_SWEEP_OK 5/5** |
+| 14 | s7 at BASE (control for the s7 red): `/tmp/t105base` (detached c50b32d scratch worktree, same path shape) | 0 | candidates=[] — proved the s7 red was my tree; the between-blank bug (2nd above) found & fixed; post-fix s7 green in the delivered tree |
+| 15 | wire TOOLS/params/session — LANE worktree | 0 | NBODY=1; TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15 ✓ exact; params=d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30 ✓ exact; SESSION_GOLDEN_OK (all seven literals byte-exact) |
+| 16 | wire BODY — same-path swap test: base tree vs delivered tree at the IDENTICAL scratch path `/tmp/t105wirep` (detached c50b32d worktree, dirty files tarred over) | — | base BODY=a1aa3a15e0be1ae7e9bce6b085d06eb7fc56bd371d06eeae7c0abde1abd59d28 = delivered BODY=a1aa3a15… — **IDENTICAL: the lane moves zero wire bytes**. The BODY digest is a function of the absolute cwd prefix (the request body embeds it; the gate's `<SBX>` gsub covers only the sandbox tail): lane-worktree BODY=32f672a6…, base-at-its-scratch=e365427a…, frozen 25b2d9e9… = the repos/tart canonical cwd measurement. The gate runs at cwd repos/tart → the frozen literal reproduces there. (F9 follow-up ledger item 2: cwd-normalize or canonical-path-pin such literals at authoring time.) |
+| 17 | scope — frozen-neighbor sha table (the gate's 13-row shasum) | 0 | **13/13 byte-held** (editor.rb the I56 seam, text/panel/markdown/bash_block/file_blocks/tool_block/edit_block/selection/viewport, user_bash 3feb223d… + tui 413fb115… (the I107 re-pins), bin/tart) |
+| 18 | scope — porcelain vs the gate's allow-regex | — | the 9-path touch-set subset + `gems/tui-split-rig/test/sweep_test.rb` (the F8 driver-ratified extension; RED-as-written at the lane seat → judge adjudicates INVALID-as-written on the F8 evidence; the integration tree is the canonical green seat) |
+| 19 | Gemfile.lock self-heal | — | never triggered on this seat (no porcelain drift after any `bundle exec`) |
+
+## The family table (pin 1's oracle: swept-from-40 == control-built-at-20, all ten families, byte-for-byte)
+
+Row dumps (spans joined; panel rows carry full-width bg):
+
+- **40→20** (unit pin 1, all ten families — every width-derived row ≤ 20 cells; word breaks land; nothing clipped. The two collapsed one-line labels — the skill hint and the compaction hint — are the port's width-INDEPENDENT byte-frozen shapes, over-wide at ANY width ≤ their content; the sweep re-derives them byte-stable, equal to the width-20 control. Declared deviation: not the owner complaint's boot-width residue, and reshaping them would move fixed-width bytes at every frozen width where they fit — the spec's own "don't rewrite" letter):
+  - message+reasoning @20: `""` / `" thinking through"` / `" the wrap"` / `" arithmetic closely"` / `""` / `" prose with markup"` / `" that certainly"` / `" outgrows the"` / `" narrow width"`
+  - plain scrollback @20: `"plain scrollback"` / `"text long enough to"` / `"wrap twice over here"`
+  - user echo @20: `"                    "` / `" user echo text     "` / `" that certainly     "` / `" wraps when         "` / `" narrowed down      "` / `"                    "` (pad+tail to 20)
+  - skill panel @20: `"                    "` / `" [skill] deploy (ctrl+o to expand)"` / `"                    "`
+  - bash block @20: `"────────────────────"` / `" $ echo hi"` / `" bash output line"` / `" one longer"` / `" bash output line"` / `" two"` / `"────────────────────"`
+  - tool-builder bash @20: `"                    "` / `" $ ls -la           "` / `"                    "` / `" file one           "` / `" file two           "` / `"                    "` / `" Took 1.0s          "` / `"                    "`
+  - generic tool @20: `"                    "` / `"  ⎿ grep: generic   "` / `"hit line longer than"` / `"twenty              "` / `"                    "`
+  - compaction @20: `"                    "` / `" [compaction]"` / `"                    "` / `" Compacted from 12,345 tokens (ctrl+o to expand)"` / `"                    "`
+  - custom block @20: `"                    "` / `" [memory-recall]    "` / `"                    "` / `" memory content     "` / `" long enough to     "` / `" wrap at the        "` / `" narrower width     "` / `"                    "`
+  - status @20: `" Tool output:"` / `" expanded status"` / `" text long enough"` / `" to wrap at twenty"`
+- **120→50** (chat pin 7, the owner complaint end-to-end): boot single rows (`" the user echo rides the submission path and must re-wrap when the window narrows"`, the reasoning/content/tool rows single) → at 50 every row ≤ 50 cells: `" the user echo rides the submission path and must"` / `" re-wrap when the window narrows"`; `" reasoning prose that certainly wraps at the"` / `" narrower fifty cell width"`; `" the completed answer is bold prose long enough"` / `" to wrap across several rows at fifty"`; `" $ echo settled"` / `" settled bash output that wraps at fifty too"` / `" Took 1.0s"`. The second frame byte-identical (`assert_equal rows, transcript_lines`).
+- **40→80** (unit pin 6, grow): the echo re-merges — a row now spans the old width-40 break (`" grow the window and the previously split echo rows re-merge into one single    "`); row count shrinks; the 80→40 round trip restores the width-40 bytes exactly.
+
+## The once-per-winch counter transcript (pin 5)
+
+Counting builder via `push_expandable`: after push `count == 1` (materialization); after `flush_scrollback` `count == 1` (the drain-materialize does NOT double-count); 3 iterations of {flip width, `rebuild_scrollback`, `flush_scrollback`, lines read} → `count == 4` (exactly one rebuild invocation per winch; renders/drains at constant width invoke nothing); the buffer carries the last sweep's rows (`"counted 4 expanded=false"`).
+
+## s19 rig evidence (AC5)
+
+- LANE worktree run: exit 1 — candidates = the cwd-pair class ONLY; both AC5 continuation greps PASS in tart.capture (`long so its echo wraps`, `to wrap here.`).
+- CANONICAL re-prove: **exit 0, candidates=[], pi completed, tart completed** — the base 8-candidate work list (Grounds §4) reduced to ZERO; the mid-word clips are dead.
+
+## Deviations / declared items (complete list)
+
+1. Delivered suite membership **1664** (not the AC6 prose's 1662) — the F1 arithmetic; the gate's own formula self-derives want=1664 and passes.
+2. sweep_test.rb count extension (20/23) — the F8 driver-ratified touch-set omission; scope RED-as-written at the lane seat, judge-adjudicated.
+3. resize-units gate INVALID-as-written (F9) — the substance proven: 11 runs / 105 assertions / 0F/0E/0S / exit 0, measured twice (the -e shape and the per-file idiom).
+4. Pin 1's "row content widths ≤ 20": holds for every width-derived row; the two collapsed one-line labels (skill hint 34 cells, compaction hint 48 cells at any width ≤ their content) are the port's width-INDEPENDENT byte-frozen presentation — re-derived byte-stable by the sweep (control-at-20 equality), unchanged by this lane, not the owner complaint's boot-width residue.
+5. The s19 reply string is the spec's verbatim byte sequence (measured 90 chars; the spec's "(96)" annotation is off — the string is authoritative, adopted byte-verbatim from the parked calibration prototype).
+6. Layout-artifact legs (s19/s16/s9/s7 at the lane worktree) judged by the canonical-path re-prove per the standing law; every re-prove green.
+
+STATUS: COMPLETE_WITH_CONCERNS — itemized: (i) suite membership 1664 vs AC6 prose 1662 (F1, driver-ratified; the frozen formula self-derives 1664 and is GREEN); (ii) the F8 sweep_test touch-set omission (driver-ratified; scope gate RED-as-written at the lane seat → judge adjudication; the integration tree is the canonical green seat); (iii) the F9 resize-units gate INVALID-as-written (mechanical abort; the substance — 11 pins, 0F/0E/0S, exit 0 — proven twice in correct form; judge adjudication with the side-by-side disclosure above); (iv) the wire BODY literal is cwd-path-dependent (same-path swap proves the lane moves zero bytes; TOOLS/params/session exact; the frozen literal reproduces at the gate's canonical cwd); (v) two dead-letter defs kept in transcript_test.rb per the F1 ruling (never execute; why-commented; follow-up ledger recorded); (vi) pin 1's ≤20-cell assertion excludes the two collapsed width-independent one-line labels (declared above).
+
+## Post-run state (final)
+
+- `git status --porcelain` = 10 paths (the touch set + F8's sweep_test.rb); `git log c50b32d..` = 0 commits; tmp/ residue cleaned (the ^t[0-9] scratch class); scratch worktrees/branch/symlink from the re-proves removed (/tmp/t105can + branch t105can, /tmp/t105base, /tmp/t105wirep, /tmp/pi). The parked prototype worktree `/tmp/t105-wt` @ 438d70f remains registered — the driver's, per the digest.
 
 ## Verdict
 
