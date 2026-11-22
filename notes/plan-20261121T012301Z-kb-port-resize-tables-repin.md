@@ -26,9 +26,20 @@ its Phase B decision).
 
 **First tart-driven loop.** The driver runs from the tart harness: spec/judge are
 fresh subagent spawns on the `~/.tart/agents/architect-{spec,judge}.md` playbooks
-(frontmatter pins zai/glm-5.3 · high, matching architect.yaml); builders ride the
-canonical `architect dispatch` path unchanged (guard injection, run.jsonl
-streaming, looplog/cost accounting all intact). If any tart-side driving mechanic
+(frontmatter pins zai/glm-5.3 · high, matching architect.yaml). **Owner
+ruling 2026-11-22 (the I108 dispatch correction): builders are tart
+subagents TOO — `architect dispatch` is RETIRED from the tart harness.**
+Its detached pi spawn is invisible to `architect looplog` from this seat
+and off the subagent tend/notify path (the I105 drive already ran the
+builder as a subagent — the "canonical dispatch" letter was dead in
+practice). The spawn pins the model explicitly (zai/glm-5.3-flash · high,
+per architect.yaml — the builder playbook frontmatter's non-flash pin is
+stale; the spawn pin overrides). Discipline the CLI dispatch used to
+enforce is carried by the playbook + the task letter (never-commit,
+incremental report) and audited post-flight (the empty `git -C <worktree>
+log <base>..` check). Superseded letter, kept for the record: builders
+ride the canonical `architect dispatch` path unchanged (guard injection,
+run.jsonl streaming, looplog/cost accounting all intact). If any tart-side driving mechanic
 misbehaves, the escalation path is the normal one — park it, don't improvise
 around it.
 
