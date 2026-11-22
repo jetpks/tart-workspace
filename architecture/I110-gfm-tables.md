@@ -1311,11 +1311,448 @@ COMPLETE.
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I110-gfm-tables-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence gfm-tables --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### core
+
+# I110 gfm-tables — lane `core` builder report
+
+Worktree: `build/I110-gfm-tables-core/wt` (branch `lane/I110-gfm-tables-core`),
+base `114ea3f` (= `8ec7510` + the one-line lock refresh; the lane's only
+pre-existing delta). No commits anywhere — `git log 114ea3f..` is empty
+(verified below). Porcelain = exactly the 3 declared touch paths.
+
+## §status
+
+COMPLETE_WITH_CONCERNS — the four ENTRY-7 constructs are implemented,
+oracle-verified, and pinned (22/22 §g names verbatim, all green); the full
+parallel suite is 1684 = 1662 + 22 with 0F/0E/0S; battery sha-held; scope
+green. Concerns (all PHASE 0 docketed, all frozen-letter defects, none in
+the delivered code):
+
+1. The frozen `converter-units` gate filters out the §g-frozen hold-pin
+   NAME (`task_list_marker_hold` is not a substring of
+   `test_task_list_marker_folds_into_the_bullet_span_hold`) → it measures
+   21 runs against its own `want exactly 22`. RED at the delivered arm for
+   a filter/pin-name contradiction inside the frozen contract; the pins
+   themselves are 22/22 green (corrected-token proof in §pins).
+2. The frozen `suite-par` gate's def-grep cannot count any
+   `def test_table_*` line (`def test_[a-z_]*(_table_|…)` can never match —
+   the literal `test_` consumes the underscore `_table_` needs) → it
+   self-derives `want = 1662 + 10 = 1672` while the delivered suite is
+   1684 = 1662 + 22. RED for a grep/arithmetic defect in the frozen gate
+   body; the digest's own OQ-6 binding ("want = 1684 EXACTLY") confirms the
+   author's intended value.
+3. The three rig-bearing gates (`s19-rig`, `parity-sweep`'s s16 leg,
+   `wire-golden`'s BODY literal) RED at the LANE WORKTREE seat on the
+   digest's own recorded seat-artifact class (the cwd path is longer at
+   `build/I110-gfm-tables-core/wt` than at `repos/tart` and enters the
+   footer render / request body). Proven not-mine three ways (§suite):
+   base-converter lane-seat RED (identical candidates), canonical-seat
+   GREEN, wire BODY byte-exact-after-seat-path-swap.
+
+## §phase0 — the docket
+
+### D1 — the converter-units gate is unsatisfiable against the §g-frozen pin names (unsatisfiable gate)
+
+- §g freezes the hold pin's name VERBATIM:
+  `test_task_list_marker_folds_into_the_bullet_span_hold`
+  (prompt §g, "HOLD (1)").
+- The frozen gate filters minitest with
+  `-n "/_table_|setext|autolink|titled|angle_wrapped|task_list_marker_hold/"`
+  (arch file gates fence, converter-units body) and requires
+  `[ "$runs" -eq 22 ]`.
+- The name contains `task_list_marker_FOLDS_into_the_bullet_span_hold` —
+  the literal token `task_list_marker_hold` is NOT a substring; no other
+  alternative matches either. Empirical: the frozen filter yields
+  **21 runs** (the hold pin absent); a corrected token
+  (`task_list_marker`) yields **22 runs, 0F/0E/0S** (§pins).
+- Underlying property proven: all 22 §g pins exist at the §g names, all
+  green, and the 22nd is the hold pin
+  (`test/markdown_test.rb:548`). Evidence: §pins.
+- Adjudication options: (a) amend the gate token to
+  `task_list_marker` (a one-word fence amendment, the HERDR-class
+  pre-dispatch amendment); or (b) ratify renaming the pin to carry the
+  token (spec-side change). I did NOT silently take either.
+
+### D2 — the suite-par gate's def-grep cannot count `def test_table_*` defs (frozen-gate arithmetic defect)
+
+- The frozen gate derives membership with
+  `new=$(grep -cE 'def test_[a-z_]*(_table_|setext|autolink|titled|angle_wrapped|task_list_marker_hold)' test/markdown_test.rb)`,
+  `want=$((1662 + new))`.
+- ERE mechanics: in `def test_[a-z_]*(_table_|…)`, the literal `test_`
+  consumes the underscore, so the alternative `_table_` needs a SECOND
+  underscore adjacent to the name's head — `def test_table_basic_…` (the
+  §g-frozen table-pin spelling) can never match; same for
+  `task_list_marker_hold` vs the §g hold name. Empirical at my tree:
+  `grep -cE '…'` = **10** (4 setext + 3 autolink + 2 titled + 1
+  angle_wrapped; 0 of the 11 `_table_` pins; 0 hold).
+- The gate at my tree therefore printed `ARM=delivered new=10 want=1672`
+  and failed `PARALLEL_OK runs=1684` against it, while the digest binds
+  the delivered want to "1684 EXACTLY (1662 + 22)" (spec-digest OQ-6) —
+  the author's intent is unambiguous; the grep is the defect.
+- Underlying property proven: the delivered suite IS 1662 + 22 = 1684
+  (§suite), i.e. exactly the 22 §g pins added, 0 superseded.
+- Adjudication options: (a) amend the gate's def-grep to a form that
+  counts the §g names (e.g. drop the leading `test_` literal anchor:
+  `grep -cE '^    def test_[a-z_]*(table|setext|autolink|titled|angle_wrapped|task_list_marker_hold)'`
+  — verified counts 22 at my tree); or (b) rename pins to match the
+  broken grep. I did NOT silently take either. (Option (a)'s verified
+  count: `grep -cE '^    def test_[a-z_]*(table|setext|autolink|titled|angle_wrapped|task_list_marker_hold)'`
+  → 22.)
+
+### D3 — spec §a's table-body stoppers enumerate fewer interrupters than marked's pattern (spec-vs-reality note, frozen enumeration implemented)
+
+- §a: "Body rows: every following line until a blank line or a line
+  opening another block (fence, ATX heading, hr, quote, list)."
+- marked's gfmTable body capture also stops at indented code
+  (`(?: {4}| {0,3}\t)[^\n]`) and type-6 html (rules.ts, the `code`/`html`
+  replacements). Live probe J
+  (`| a |\n| --- |\n| 1 |\n    code\n`) → `["table","code"]` in marked.
+- I implemented the FROZEN enumeration verbatim (blank + fence/ATX/hr/
+  quote/list): a 4-space-indented body line stays a body row in the house.
+  The deviation is unobservable on all frozen content (the §2 audit is
+  clean — no battery case, rig scenario, or fixed-format caller carries a
+  table shape) and on every pin. Also note the house has no indented-code
+  block class, so marked's downstream shape (table ∥ code) is not
+  representable here anyway.
+
+### D4 — §b3's row list omits the between-body-row separators the oracle emits (spec-abridgment note, oracle implemented)
+
+- §b3 lists "top border; header rows; separator; body rows; bottom
+  border" without mentioning separators BETWEEN body rows.
+- pi v1.1.0 renderTable pushes `separatorLine` between consecutive body
+  rows (markdown.ts:1004-1006,
+  `if (rowIndex < token.rows.length - 1)`). §b's own header names the
+  oracle as the letter ("pi v1.1.0 renderTable :852-1015"), so I
+  implemented the separators; pin 7 freezes them
+  (`test_table_body_rows_run_until_a_blank_line`).
+
+### D5 — marked's lheading lacks an hr content-stopper (marked-quirk note, frozen §c letter implemented)
+
+- marked's lheadingCore content stopper is
+  `bull |blockCode |fences |blockquote |heading |html |pipe-row` — NO hr
+  alternative, so live probe BD `para\n***\n---` → marked absorbs BOTH
+  lines into one h2 ("para\n***"); the frozen §c letter ("immediately
+  following a PARAGRAPH block"; "after a quote or a list block is an hr")
+  makes `***` an hr and the `---` that follows it an hr, NOT an underline.
+  House: paragraph ∥ hr ∥ hr. The house letter governs; zero frozen
+  content carries the shape.
+
+### D6 — standing list-continuation posture deviation surfaced by the setext letter (standing-law note, minimal marked-faithful tightening implemented)
+
+- The I68-era `list_block` swallowed ANY unindented non-marker line as
+  item continuation. marked ends the item at unindented block-openers
+  (live probe BA: `- item\n---` → `["list","hr"]`; BC `- item\n***` same;
+  BE `- item\n| --- |` → the table pair DOES continue into the item).
+  Pin 15's frozen demand ("after list → hr") requires the marked shape, so
+  I tightened the continuation branch: a line matching BLOCK_START at
+  indent ≤ base indent ends the list; table-pair lines and deeper-indented
+  lines still continue (BE + the battery's `list_code_item` indented-fence
+  case stay byte-green — verified by the 48-case battery + full suite).
+  Marked's hr-is-not-a-lheading-stopper quirk (D5) does NOT extend here:
+  marked's list tokenizer itself ends the item at the hr.
+
+### D7 — the angle-dest arm keeps escapes raw (letter-consistency note)
+
+- marked's angle href arm allows `\\.` escapes inside `<…>`
+  (`<(?:\\.|[^\n<>\\])+>`) and keeps them raw post-strip; the house bare
+  dest keeps escapes raw too (the frozen R6 posture). House angle-dest
+  skips escapes when scanning for the closer and keeps the raw bytes as
+  href. No pin or frozen content carries an escaped angle-dest; noted for
+  the record.
+
+## §recognition — the marked oracle at my tree
+
+The frozen gate `marked-oracle` (vendored marked 18.0.11,
+`repos/pi/node_modules/marked`, pi v1.1.0's pin) re-run at my worktree:
+
+```
+MARKED_ORACLE_OK version=18.0.11 cases=19
+(ec=0)
+```
+
+Additional probes executed live against the same vendored module
+(`node --input-type=module`, marked 18.0.11 — outputs verbatim):
+
+```
+--- FROZEN 19-CASE DECISION TABLE ---
+1  Title\n---        : ["heading:d2:\"Title\""]
+2  Title\n===        : ["heading:d1:\"Title\""]
+3  foo\nbar\n===      : ["heading:d1:\"foo\\nbar\""]
+4  > quote\n---      : ["blockquote","hr"]
+5  mismatch 2v1      : ["paragraph"]
+6  para+table        : ["paragraph","table"]
+7  align cells       : {"type":"table","align":["center","right"],"header":["a","b"],"rows":[["c","d"]],…}
+8  pipeless header   : {"type":"table","align":[null,null],"header":["a","b"],"rows":[["1","2"]],…}
+9  escaped pipe      : {"type":"table","align":[null],"header":["a"],"rows":[["| x"]],…}
+10 body until blank  : [["row2",""],["row3",""]]
+11 quote table       : ['blockquote', 'table']
+12 titled dquote     : [["a","url"]]
+13 titled squote     : [["a","url"]]
+14 titled paren      : [["a","url"]]
+15 ws parens         : [["a","url"]]
+16 angle dest        : [["a","url with space"]]
+17 uri autolink      : [["https://example.com/a?b=c","https://example.com/a?b=c"]]
+18 email autolink    : [["foo@bar.com","mailto:foo@bar.com"]]
+19 no autolink       : []
+
+--- EXTRA PROBES ---
+A  Title\n| --- |     (table beats setext?): ["table"]
+B  Title\n:---        (colon delim = table?): {"type":"table","align":["left"],"header":["Title"],"rows":[],…}
+C  para\nTitle\n---    (setext absorbs the whole para): ["heading:d2:\"para\\nTitle\""]
+D  para mismatch int : ["paragraph","paragraph"]
+E  1-col guard pipe  : {"type":"table","align":[null],"header":["a"],"rows":[["1"]],…}
+F  Title\n--- x       (trailing text): ["paragraph"]
+G  Title\n- - -       (dashed hr): ["paragraph","hr"]
+H  para\n---          : ["heading:d2:\"para\""]
+I  pipeless interrupt: ["paragraph","table"]
+J  body stops at indented code: ["table","code"]   → see docket D3
+K  body stops at list: ["table","list"]
+L  body stops at ATX : ["table","heading"]
+M  pad/truncate rows : {"header":["a","b"],"rows":[["1",""],["1","2"]],…}
+N  escaped pipe hdr  : {"header":["| a","b"],…}
+O  no leading pipe d : {"header":["a","b"],"rows":[["1","2"]],…}
+P  Title\n=          (single =): ["heading:d1:\"Title\""]
+Q  in-list setext    : ["heading:d1:\"item\""]
+R  table+trailing blanks: ["table","space","paragraph"]
+S  delim interior ws  : "paragraph"          (`| --- : |` — the space before `:` kills it)
+T  4-space header     : ["code"]             (marked; the house has no code class → paragraph text)
+U  <a:1> one-char scheme: []
+V  <foo@bar> no dot   : []
+W  <http://a b> ws    : [["http://a","http://a"]]   (marked's gfm BARE-url autolink — D-bare-URL, OUT)
+X  [a]() empty dest   : [["a",""]]           (marked links it; the house R6 letter keeps it literal — frozen)
+Y  <foo@bar.com-_>    : [["foo@bar.co","mailto:foo@bar.co"]]  (marked's gfm bare-email machinery — D-bare-URL, OUT)
+Z  Title\n\t---       : ["paragraph"]        (marked sees no tab preprocessing; pi's markdown.ts:261 tab→3-space law runs FIRST in the house → h2, as pi)
+AA - a | b + pipe delim  : ["list:items=[[\"text\"]]"]      (list beats table — house dispatch order ✓)
+AB > a + > --- (in-quote setext): ["heading:d2"]           (house quote re-parse ✓)
+AC para+pair+underline   : ["paragraph","table","hr"]       (the pipe-row blocker at work)
+AD para+VALIDpair+underline: ["paragraph","table","hr"]
+AE para+pair+blank+underline: ["paragraph","table","space","hr"]
+AF para+pair+ATX+underline: ["paragraph","table","heading:d1:\"h\"","hr"]
+AG para+pair+pseudo-underline: ["paragraph"]
+BA - item\n---        : ["list:items=[[\"text\"]]","hr"]     → docket D6
+BB - item\n  ---      : ["list:items=[[\"heading\"]]"]
+BC - item\n***        : ["list:items=[[\"text\"]]","hr"]
+BD para\n***\n---     : ["heading:d2:\"para\\n***\""]        → docket D5
+BE - item\n| --- |    : ["list:items=[[\"table\"]]"]         (the pair continues INTO the item; house ✓)
+BF quote item\n ---   : ["blockquote:inner=[\"list\",\"hr\"]"]
+```
+
+Mechanics sourced from the vendored module's sourcemap (rules.ts /
+Tokenizer.ts / helpers.ts — the minified lib is unreadable, the .map's
+`sourcesContent` is the authored source): `gfmTable` pattern,
+`lheadingGfm` (incl. the `table` content-blocker
+` {0,3}\|?(?:[:\- ]*\|)+[\:\- ]*\n` — the house PIPE_ROW), the
+`[:|]` guard (`other.tableDelimiter`), `splitCells` (helpers.ts: space-
+before-unescaped-pipe, `" |"` split, edge drops, trim, `\|` unescape,
+count pad/truncate), the align read
+(`cap[2].replace(/^\||\| *$/g,'').split('|')` + right/center/left/none),
+the inline `autolink` rule, the inline `link` rule with the
+`(title)?` arm, and `Tokenizer.autolink` (one plain-text child).
+
+The lheading-blocker discovery (probes AC–AF) is load-bearing: setext
+content may neither START on nor CROSS a pipe-row line, which is why
+`para\nTitle\n---` is ONE h2 while `para\n| a |\n| --- |\n---` is
+paragraph ∥ table ∥ hr. Implemented as `setext_extent` (a dispatch-time
+scan before the paragraph build) + `PIPE_ROW`.
+
+## §pins — the 22 delivered pins
+
+All in `test/markdown_test.rb` (§g names VERBATIM, 0 superseded). File:line:
+
+| # | pin | line |
+|---|-----|------|
+| 1 | test_table_basic_renders_the_bordered_shape | 284 |
+| 2 | test_table_recognizes_a_pipeless_header_row | 299 |
+| 3 | test_table_delimiter_without_colon_or_pipe_is_not_a_table | 313 |
+| 4 | test_table_cell_count_mismatch_renders_the_source_raw | 320 |
+| 5 | test_table_alignment_syntax_is_recognized_and_rendered_left | 329 |
+| 6 | test_table_escaped_pipe_unescapes_within_the_cell | 343 |
+| 7 | test_table_body_rows_run_until_a_blank_line | 357 |
+| 8 | test_table_interrupts_a_paragraph | 375 |
+| 9 | test_table_wraps_cells_to_the_available_width | 383 |
+| 10 | test_table_too_narrow_renders_the_raw_source_wrapped | 430 |
+| 11 | test_table_inside_a_blockquote_renders | 441 |
+| 12 | test_setext_equals_underline_renders_the_h1_shape | 457 |
+| 13 | test_setext_dashes_underline_renders_the_h2_shape | 464 |
+| 14 | test_setext_covers_a_multi_line_paragraph | 471 |
+| 15 | test_setext_requires_an_immediately_preceding_paragraph | 480 |
+| 16 | test_angle_autolink_uri_renders_a_styled_link_without_url_suffix | 496 |
+| 17 | test_angle_autolink_email_renders_a_mailto_link | 505 |
+| 18 | test_angle_brackets_that_do_not_autolink_stay_literal | 514 |
+| 19 | test_titled_link_parses_and_ignores_the_title | 523 |
+| 20 | test_titled_link_accepts_every_title_shape_and_inner_whitespace | 531 |
+| 21 | test_link_angle_wrapped_destination_parses | 539 |
+| 22 | test_task_list_marker_folds_into_the_bullet_span_hold | 548 |
+
+Every assertion message cites its markdown.ts/marked source.
+
+Standalone name-filtered runs:
+
+- The FROZEN gate filter (converter-units body verbatim):
+```
+$ env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color bundle exec ruby -Ilib -Itest \
+    -e 'ARGV.replace(["-n", "/_table_|setext|autolink|titled|angle_wrapped|task_list_marker_hold/"]); require_relative "test/markdown_test"'
+21 runs, 134 assertions, 0 failures, 0 errors, 0 skips
+→ the gate fails: FAIL converter-units: want exactly 22 pin runs, got 21  (docket D1)
+```
+- The corrected-token run (the same filter with the hold token broadened to
+  `task_list_marker` — the underlying-property proof):
+```
+$ env -u BUNDLE_GEMFILE bundle exec ruby -Ilib -Itest \
+    -e 'ARGV.replace(["-n", "/_table_|setext|autolink|titled|angle_wrapped|task_list_marker/"]); require_relative "test/markdown_test"'
+22 runs, 135 assertions, 0 failures, 0 errors, 0 skips
+```
+- The whole markdown family at my tree: `101 runs, 283 assertions, 0
+  failures, 0 errors, 0 skips` (79 pre-existing + 22 new, none edited).
+
+## §suite
+
+Delivered arm (the frozen measurement prefix, parallel-only, at my
+worktree):
+
+```
+$ P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+$ U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')
+$ env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par
+worker=6 files=72 shard=210 runs=210 seed=12351 ec=0 ok
+worker=7 files=72 shard=210 runs=210 seed=12352 ec=0 ok
+COVERAGE_OK runs=1684 enum=1684
+PARALLEL_OK runs=1684 assertions=12235 failures=0 errors=0 skips=5 workers=8 wall=32.4s
+```
+
+1684 = 1662 (the cold base membership, digest-recorded) + 22 (the §g pins,
+0 superseded) — the digest's OQ-6 binding satisfied exactly. Assertion
+counts never pinned.
+
+The frozen suite-par GATE body at my tree (its own grep-derived want):
+
+```
+ARM=delivered new=10 want=1672
+COVERAGE_OK runs=1684 enum=1684
+PARALLEL_OK runs=1684 assertions=12235 failures=0 errors=0 skips=5 wall=32.3s
+FAIL suite-par: parallel runs drift (want 1672)
+(ec=1 — docket D2: the gate's def-grep counts 10 of the 22)
+```
+
+Absent arm not re-run: the cache idiom (T110_CACHE/t110cache) applies to
+the base arm only; the delivered arm above is the required leg.
+
+## §battery-hold
+
+```
+BATTERY_SHA=4ecd9cc2a5937dda7254c6553c6b9927b7af725e111ea02acf9226c2e01ac883
+48 runs, 48 assertions, 0 failures, 0 errors, 0 skips
+MD_BATTERY_HOLD_OK sha=4ecd9cc2 runs=48
+(ec=0 — the frozen gate body verbatim at my tree)
+```
+
+Fixture UNEDITED (the sha is the gate's programmatic check against the
+frozen literal). Converter gem-neutrality holds (the gate greps
+`RatatuiRuby` in markdown.rb — absent). Every existing test green
+UNEDITED (101-run family above; full suite 1684 with the same 1662 base
+population + 22).
+
+## §diff-map
+
+Porcelain at report time (prefix-stripped):
+
+```
+ M CHANGELOG.md
+ M lib/tart/render/markdown.rb
+ M test/markdown_test.rb
+```
+
+NO other path moved (the scope gate's 20-file frozen-neighbor sha table is
+byte-held — `SCOPE_OK arm=lane neighbors=20 porcelain=clean`, ec=0; the
+fence's `want` table diffed clean against live shasum output).
+`git log 114ea3f..` is EMPTY (no commits — verified:
+
+```
+$ git log 114ea3f.. --oneline | head -3
+(no output)
+```
+).
+
+Per-file numstat:
+
+```
+CHANGELOG.md                |   2 +
+lib/tart/render/markdown.rb | 461 +++++++++++++++++++++++++++++++++++++++++---
+test/markdown_test.rb       | 279 +++++++++++++++++++++++++++
+3 files changed, 715 insertions(+), 27 deletions(-)
+2	0	CHANGELOG.md
+434	27	lib/tart/render/markdown.rb
+279	0	test/markdown_test.rb
+```
+
+markdown.rb (729 → 1136 lines) — what moved, by region:
+
+- class doc comment: the construct list extended (tables, setext,
+  task markers, titled/angle links, autolinks).
+- constants: `MAX_UNBROKEN_WORD_WIDTH = 30`, `TABLE_DELIM`, `SETEXT`,
+  `PIPE_ROW`, `AUTOLINK_URI`, `AUTOLINK_EMAIL` added.
+- `BORING_RUN`: `<` added to the exclusion set (the autolink probe
+  pre-gates on it; merge_adjacent re-coalesces, byte-neutral).
+- `tokenize_inline`: one `<` probe added (StringScanner-anchored like
+  del_token).
+- `autolink_token` added; `link_token` re-seated on `link_href`;
+  `link_dest_end` replaced by `bare_dest` (the R6 walker, stop-at-ws
+  variant for the title arm) + `angle_dest` + `skip_title` added.
+- `parse_blocks`: the `else` arm became `table_block(line, lines) ||
+  paragraph_block(line, lines)`.
+- `paragraph_block`: the lheading claim (`setext_extent`) + the
+  table-pair interrupt peek.
+- `setext_extent`, `table_shape?`, `table_block`, `split_cells`,
+  `slash_run_odd?`, `table_aligns` added.
+- `list_block`: the continuation branch gained the unindented
+  block-opener break (docket D6).
+- `render_block`: the `:table` case.
+- `table_rows`, `table_widths`, `note_cell`, `regrown_minimums`,
+  `shrunk_columns`, `bordered_cell_rows`, `table_cell_lines`,
+  `raw_fallback_rows` added (the renderTable port).
+- No neighbor file touched; `Render::Markdown`'s public surface
+  (`Markdown.rows(text, width:)`, the Span/FG vocabulary) unchanged.
+
+## §changelog
+
+The Unreleased → Added entry, verbatim (prepended to the existing Added
+list):
+
+```markdown
+- **Markdown gains GFM tables, setext headings, angle autolinks, and titled links (I110 — the last markdown-scope gap of the owner's revisal).** `Render::Markdown` recognizes tables under marked 18.0.11's letter (header + `[:|]`-guarded delimiter row, equal cell counts, `\|` escapes, pipeless headers, body rows to the blank/block boundary, paragraph interruption, in-quote/list recursion) and renders them per pi v1.1.0's `renderTable`: bordered `┌─┬─┐/├─┼─┤/└─┴─┘` rows in the Span vocabulary sized against the content width (natural/min-word ≤ 30/proportional-shrink arithmetic, bold nil-fg header cells, cell wrapping via `Text.wrap_row`, the too-narrow raw-source fallback; alignment is recognized but rendered left — pi v1.1.0 never reads `token.align`). Setext underlines (`===`/`---` immediately after a paragraph) convert to the ATX-identical h1/h2 shapes. Angle autolinks (`<scheme:…>`, `<user@host.tld>` → mailto) render through the existing link letter with the URL suffix suppressed; titled links (`[a](url "title")`, all three title shapes + whitespace-tolerant parens + angle-wrapped destinations) parse with the title discarded. Task-list markers hold byte-for-byte (I68 R8). All of it lands inside the pure converter — zero per-site work for messages, reasoning, and panels; bare URLs stay plain text (deferred to the origin/main-era entry).
+```
+
+## Appendix — the rig-bearing gates at the lane seat (evidence for concern 3)
+
+All runs used the frozen gate bodies verbatim (extracted from the arch
+fence, `sh -n` clean). Lane seat = `build/I110-gfm-tables-core/wt`;
+canonical seat = `repos/tart` @ `114ea3f` (identical content base; my
+3-file delta does not touch any rig-rendered path).
+
+```
+s19-rig        (lane seat):   FAIL rig ec=1 — footer cwd candidate
+   candidates: ["-…/wt/t...", "+…/wt/tmp/"]   (line 39 of both captures: the cwd)
+   capture diff (FULL): only lines 39-40 differ (footer path + squeezed model cell)
+   lane seat with the BASE converter (git show 114ea3f:… swapped in): FAIL ec=1, IDENTICAL candidates
+   canonical seat (repos/tart): ec=0; both continuation rows present (greps hit 1/1)
+parity-sweep   (lane seat):   s16_resize_wrap ec=1 (footer cwd candidate, same pair);
+                              s9_startup_help ec=0; s2_tool_turn ec=0; s7_compaction ec=0; s10_editor_wrap ec=0
+   s16 lane seat with the BASE converter: FAIL ec=1 (same candidate)
+   s16 canonical seat: ec=0
+wire-golden    (lane seat):   FAIL "message-body bytes moved": BODY=bfd36fbb… vs frozen 25b2d9e9…
+                              TOOLS=af3bf2d7… ✓  NBODY=1 ✓  params d4cc39c6… ✓ (rerun separately)
+   SAME-DAY SWAP PROOF: normalizing the request with the lane worktree path replaced by
+   /Users/eric/architect/spaces/20261009-pi-port/repos/tart yields
+   BODY=25b2d9e90c9bbb6f0b359897629a953f66313fc79944c076ed2cb6eab80c1ced — the FROZEN literal,
+   byte-exact ("swap matches frozen: true").
+   session-golden probe (seat-independent): SESSION_GOLDEN_OK (ec=0)
+```
+
+The digest's own recorded law covers this class: "the s9 lane-worktree
+layout artifact judges by canonical-path re-prove" and "the lane-seat BODY
+judges by the same-path swap" — both re-proves executed above, both green.
+
+STATUS: COMPLETE_WITH_CONCERNS
 
 ## Verdict
 
