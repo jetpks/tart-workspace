@@ -846,8 +846,9 @@ post-flight log check).
       bundle config set --local local.ratatui_ruby "$FORK" >/dev/null 2>&1
     fi
     TM=$(mktemp -d /tmp/t110tm.XXXXXX)
+    H=$(env | grep '^HERDR_' | cut -d= -f1 | sed 's/^/-u /' | tr '\n' ' ')
     rm -rf tmp/t110-s19
-    env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$TM" gems/tui-split-rig/bin/tui-split-rig run gems/tui-split-rig/scenarios/s19_transcript_resize.yml --out tmp/t110-s19 >/tmp/t110-s19-rig.log 2>&1
+    env $H -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$TM" gems/tui-split-rig/bin/tui-split-rig run gems/tui-split-rig/scenarios/s19_transcript_resize.yml --out tmp/t110-s19 >/tmp/t110-s19-rig.log 2>&1
     ec=$?
     tmux -S "$TM/default" kill-server 2>/dev/null
     rm -rf "$TM"
@@ -874,9 +875,10 @@ post-flight log check).
     ok=1
     for s in s16_resize_wrap s9_startup_help s2_tool_turn s7_compaction s10_editor_wrap; do
       TM=$(mktemp -d /tmp/t110tm.XXXXXX)
+      H=$(env | grep '^HERDR_' | cut -d= -f1 | sed 's/^/-u /' | tr '\n' ' ')
       short=$(printf '%s' "$s" | cut -c1-3)
       rm -rf "tmp/t110-$short"
-      env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$TM" gems/tui-split-rig/bin/tui-split-rig run "gems/tui-split-rig/scenarios/$s.yml" --out "tmp/t110-$short" >"/tmp/t110-$short.log" 2>&1
+      env $H -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$TM" gems/tui-split-rig/bin/tui-split-rig run "gems/tui-split-rig/scenarios/$s.yml" --out "tmp/t110-$short" >"/tmp/t110-$short.log" 2>&1
       ec=$?
       tmux -S "$TM/default" kill-server 2>/dev/null
       rm -rf "$TM"
@@ -903,8 +905,9 @@ post-flight log check).
       bundle config set --local local.ratatui_ruby "$FORK" >/dev/null 2>&1
     fi
     TM=$(mktemp -d /tmp/t110tm.XXXXXX)
+    H=$(env | grep '^HERDR_' | cut -d= -f1 | sed 's/^/-u /' | tr '\n' ' ')
     rm -rf tmp/t110-wire
-    env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$TM" gems/tui-split-rig/bin/tui-split-rig run gems/tui-split-rig/scenarios/s1_text_turn.yml --out tmp/t110-wire >/dev/null 2>&1
+    env $H -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$TM" gems/tui-split-rig/bin/tui-split-rig run gems/tui-split-rig/scenarios/s1_text_turn.yml --out tmp/t110-wire >/dev/null 2>&1
     ec=$?
     tmux -S "$TM/default" kill-server 2>/dev/null
     rm -rf "$TM"
