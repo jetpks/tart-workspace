@@ -38,12 +38,14 @@ around it.
   env beats the staged mock in test-booted TUIs; scrubbed delegate children
   pass), not machine load — load may widen wall windows but was never the
   deterministic mechanism.
-- **Base state.** `repos/tart` sits on the owner's standing PR branch
-  `project/schema-seam-parity`, reset to the integrated base each iteration
-  (the I98–I102 convention; PRs #24/#26 precedent — integrate squashes the
-  lane onto it; the spec-side custom `project/<slug>` integration branch of
-  rev1–rev4 is obsolete). After I102: base `3e3b8a2` + squash `72e7209` (PR
-  pending owner). **No push, no `gh`, ever** — the owner lands PRs.
+- **Base state.** `repos/tart` sits on the owner's standing PR branch —
+  now `project/test-infra-trilogy` @ `438d70f` (renamed from the stale
+  `project/schema-seam-parity` 2026-11-21 when the owner ordered the PR;
+  **PR #28 open, owner reviewing**). Per-iteration integrate squashes the
+  lane onto the checked-out branch and resets it to the integrated base
+  (the I98–I104 convention; PRs #24/#26/#28 precedent). After landing, the
+  owner may re-rename. **No push, no `gh` beyond owner-ordered PR steps** —
+  the owner lands PRs.
 - **The KB fork (ENTRY 1's source).** Reference checkout:
   `/Users/eric/architect/spaces/20261110-knowledge-builder/repos/tart` @
   `1ddf091` on branch `project/knowledge-builder`. Shared fork point with our
