@@ -912,10 +912,311 @@ is load-class, not seat-class).
 
 ## Builder Prompt
 
-<!-- The exact lane-prompt(s) dispatched, recorded as provenance. One ###
-subsection per lane. A copy is written to build/I105-resize-reweave-<lane>/prompt.md
-for stdin dispatch. Record + commit:
-`architect section resize-reweave prompt --append --lane <lane> --from build/I105-resize-reweave-<lane>/prompt.md`. -->
+### core
+
+# Lane `core` — iteration I105 resize-reweave (repo: tart; effort: HIGH)
+
+You are the builder for lane `core` of architecture/I105-resize-reweave.md
+(frozen at 82dc1d2). The Grounds and Acceptance Criteria sections of that
+file are your co-evidence — read them from the arch file. The COMPLETE frozen
+Specification is embedded below (verbatim). Everything it says is binding;
+the Boundaries block is the contract for PHASE 0.
+
+## Hazards (read first)
+
+- **Your seat may be TART-laden.** Every suite-bearing command runs under
+  the measurement prefix (the PATH contract + the TART_* scrub) — exact
+  forms in Specification §h. A seat-dependent red is a PHASE 0 finding,
+  never a code change.
+- **The one belted load class:** `McpTest#test_child_env_stdio_child_gets_
+  the_scrubbed_base_and_config_wins` intermittently errors with
+  `JSON::ParserError` under 8-way load (the >4096-byte env dump splits
+  across the pipe boundary and the await condition returns on the first
+  chunk — I105 Grounds §5). It is NOT yours to fix (out of touch set);
+  re-run once if you hit exactly that class, and record it if you do.
+- **Builders never commit.** The lane worktree stays dirty; the judge's
+  `git -C <worktree> log <repo-base>..` is the proof. The standing
+  Gemfile.lock self-heal at first `bundle exec` is adjudicated by
+  restoring base bytes — never commit it.
+- **Fixed-width bytes are the no-regression bar.** At constant width
+  nothing may change byte-wise: goldens, the 1654 existing runs, the rig
+  scenarios. The registry restructure must be byte-neutral by
+  construction (identity builders reproduce rows exactly).
+- **Rig legs need the private-tmux prefix + SHORT --out names**
+  (Specification §h). Long out-dir names red the footer cwd rows by
+  escaping the parity-run-path anchor — measured, not theory.
+- **Rebuilds never re-discover** (Specification §c — the purity law). The
+  deleted-source pin is load-bearing: no File.file? re-stats inside any
+  rebuild path.
+- **editor.rb and the render neighbors are sha-frozen** (the scope gate's
+  13-file table). If the work forces a change there, PHASE 0 with
+  file:line — never a silent edit.
+
+## Touch set (exactly; the scope gate enforces it)
+
+May touch: lib/tart/render/{transcript,chat,motd}.rb,
+test/render/{transcript,motd}_test.rb, test/chat_test.rb,
+gems/tui-split-rig/lib/tui_split_rig/{runner,scenario}.rb,
+gems/tui-split-rig/scenarios/s19_transcript_resize.yml (NEW),
+gems/tui-split-rig/test/scenario_test.rb.
+
+Must NOT touch: everything else — the full frozen list is in the
+Specification §g Boundaries block below.
+
+---
+
+## The frozen Specification (verbatim, headings downshifted)
+
+**Objective.** Close the owner's live-run complaint and the I56-parked half-state:
+after a SIGWINCH, EVERY scrollback item re-wraps at the latched dims — one full
+sweep per winch, never per frame. Every push site becomes width-rebuildable
+(the builder discipline extended transcript-wide); fixed-width behavior is
+byte-identical (resize never fires at constant width — the no-regression
+proof). The materialized-rows architecture stands (the plan's constraint); the
+sweep is the port's realization of pi's render-from-source parity (Grounds §2).
+
+**Ground truth (verified this session — re-verify per Tool guidance, never
+trust this file's copies alone).** The push-site table and cites: Grounds §1.
+The I56 mechanics (latch, `rebuild_live_expandables` arithmetic, the ladder):
+chat.rb:545-614/:949-967/:1017-1021/:1622-1628, transcript.rb:410-459/:877-881.
+The live-oracle candidate list for s19: Grounds §4. pi's render-from-source:
+tui.ts:916-921, terminal.ts:195-209, text.ts:60-90, markdown.ts:281,
+assistant-message.ts:95-130.
+
+### a. The region registry generalization — `lib/tart/render/transcript.rb`
+
+The ctrl+o registry becomes the registry of EVERY scrollback item:
+
+- Every push site ends as a BUILDER-CARRYING region (`MarkedRegion` shape:
+  rows + builder). The registration hash gains the expands distinction:
+  `{start:, size:, builder:, expands:}` — `expands:` true only for the
+  ctrl+o-participating blocks (today's `push_expandable` callers: the MOTD
+  header + sections, skill panels, bash blocks, the tool-block builder arm,
+  the compaction panel). Plain families (messages, echoes, scrollback lines,
+  custom blocks, generic tool blocks, status rows, spacer regions) register
+  with `expands: false` — their builders ignore the toggle state.
+- `flush_scrollback` (:369-394) registers EVERY drained item (not just
+  expandables); raw-array pushes (the `enqueue_region` legacy callers, the
+  tests' direct pushes) register an IDENTITY builder (`->(_expanded) { rows }`).
+  `push_expandable` DROPS the `resize_live:` parameter (Grounds S1) — every
+  block sweeps; `enqueue_motd_header`'s call-site kwarg goes with it.
+- `set_tool_output_expanded` (:410-433) walks ONLY `expands:` entries (the
+  byte-restore and delta arithmetic unchanged — non-expanding entries never
+  change size on a flip, so the delta math is untouched).
+- `rebuild_live_expandables` (:435-459) is REPLACED by the winch sweep
+  (Grounds S2), e.g. `rebuild_scrollback`: the same ascending-start walk
+  carrying the row DELTA, re-invoking EVERY registered builder at the CURRENT
+  toggle state, under the resize latch (the builders' `viewport_width` reads
+  resolve to the latched width through the existing seam — no width plumbing
+  changes). Returns whether anything rebuilt. The status pair re-wraps with
+  the sweep (below) and `@status_pair` re-points at the rebuilt rows (the
+  replace-in-place identity check must keep working).
+
+### b. The per-site builders (every family, raw inputs named)
+
+Each family's rows become a pure function of (raw inputs, width, toggle
+state), closed over at push time. ENQUEUE-TIME DECISIONS ARE CAPTURED, never
+re-derived: the `@chat_started` leading-blank choices, the has_reasoning/
+has_content arithmetic, the pending-vs-final dispatch shape.
+
+- `enqueue_scrollback(text, fg:)` — builder over `(text, fg)`:
+  `Text.wrap(text, width)` → fg rows. The `@chat_started` arming stays an
+  enqueue-time side effect.
+- `enqueue_message(content, reasoning:)` — builder over `(content,
+  reasoning)`: the leading blank, `reasoning_lines`, the between blank,
+  `markdown_lines` — the whole region recomposed per width.
+- `enqueue_user_echo(text)` — builder over `(text, captured leading blank)`;
+  the panel bg rows re-pad to the new width (`panel_tail` to width).
+- `enqueue_custom_block(custom_type, content)` — builder over `(custom_type,
+  content)` through `markdown_lines`/`Panel` at the invoked width.
+- `enqueue_tool_block` generic arm — builder over `(name, result)` through
+  `generic_panel_rows` at the invoked width (the `bg:` default derivation
+  stays enqueue-time — it is result-derived, not width-derived).
+- `enqueue_status`/`flush_status` — the pair's TEXT is retained; the sweep
+  rebuilds its rows at the new width (the replace-or-append semantics
+  unchanged; the rebuilt pair becomes the new `@status_pair`).
+- The tool-block/bash/skill/compaction/header families ALREADY close over
+  raw inputs and read width fresh — they need ONLY the sweep (no builder
+  changes; verify by the pins, don't rewrite).
+- `enqueue_region` stays rows-tolerant (identity registration); the two
+  chat.rb sites route per Grounds §6: :681 becomes the width-derived builder
+  (`padded_fg_rows` at the invoked width); :1574 (`error_line`) either adopts
+  the wrapped :681 shape (ONLY if fixed-width bytes provably never move) or
+  registers identity — declared either way (OQ-3).
+
+### c. The purity law (standing rebuild discipline — OQ-4)
+
+Rebuilds NEVER RE-DISCOVER: builders close over boot-gathered raw inputs; a
+sweep performs zero filesystem re-stats, settings re-reads, ladder re-picks
+(outside the header's own regime law), or discovery walks. Concretely:
+
+- `enqueue_motd_sections` (chat.rb:970) closes over the BOOT-GATHERED,
+  ALREADY-FILTERED inputs (the context list post `File.file?`, the loaded
+  Skill/prompt structs, the extension names, the roots) and re-derives rows
+  at the invoked width. `Motd.sections`' internal `File.file?` filter
+  (motd.rb:268) is HOISTED to the caller (motd.rb may grow a pre-filtered
+  form; the public `sections` shape may keep filtering for its direct
+  callers — the pin proves no re-stat: a context file DELETED after boot
+  still renders its row after a resize).
+- The header's art regime is untouched: `@logo_lines` re-picked ONLY by the
+  ladder law (boot//new/resize-rebuild — I56 AC3), stable across flips.
+- The ladder, identity, and theme reads inside builders are enqueue-captured
+  or width-pure; nothing reads mutable surface state that a rebuild could
+  race.
+
+### d. The resize arm — `lib/tart/render/chat.rb`
+
+`handle_resize` (:601-614) generalizes (the latch mechanism is UNTOUCHED —
+I56's frozen seam):
+
+1. latch `[event.width, event.height]` (unchanged);
+2. DRAIN the scrollback queue under the mutex (queued items materialize,
+   register, and join the sweep — an item enqueued at the old width but
+   unflushed at the winch lands at the NEW width);
+3. re-pick the header art at the latched width when a header is enqueued
+   (unchanged — the I56 law);
+4. THE SWEEP: `rebuild_scrollback` (every registration, at the latched dims);
+   the viewport offset clamps on shrink (`Viewport#window`'s existing
+   `clamp(0, max_offset)` — verify by pin, no viewport.rb change expected);
+5. `@kernel.request_draw` (unchanged: one draw per winch; the sweep never
+   runs per frame — builders are invoked only at push, drain-materialize,
+   toggle, and winch).
+
+The `@header_enqueued` guard now gates ONLY the art re-pick; the sweep runs
+whenever any registration exists (the /resume screens re-wrap too). One
+resize event = one sweep (repeated events sweep repeatedly — per winch, never
+per frame; a resize at CONSTANT dims still sweeps, byte-identically — the
+purity law makes it a no-op by construction).
+
+### e. The instrument — `gems/tui-split-rig`
+
+- Scenario knob `resize_after: [w, h]` (`scenario.rb`: parse exactly the
+  `resize:` shape — positive-integer pair or a loud scenario Error; absent by
+  default; `runner.rb`: apply AFTER the reply settle, BEFORE the post-settle
+  keys — `tmux resize-window` + `settle("resize_after")`; the no-knob path
+  byte-frozen).
+- Scenario `s19_transcript_resize.yml` (NEW): name, prompt "please answer
+  with the fixed sentence then stop; this prompt is deliberately long so its
+  echo wraps" (99), expected_requests 1, `resize_after: [80, 40]`, the reply
+  "The mock reply is fixed and short for the spike but deliberately long
+  enough to wrap here." (96) — the Grounds §4 calibration verbatim.
+- `scenario_test.rb`: the knob's parse/validation/default pins.
+
+### f. Unit pins (name-filtered; the AC freezes the exact enumeration)
+
+`test/render/transcript_test.rb` (mutable width seam in the harness — the
+`width_reader` closure over a local, flipped between flush and sweep):
+
+1. `test_resize_sweep_rewraps_every_scrollback_family` — one region per
+   family (message+reasoning, plain scrollback, user echo, skill panel, bash
+   block, tool-block builder family, generic tool block, compaction panel,
+   custom block, status row) at width 40, sweep at 20: EVERY family's rows
+   re-wrap (row content widths ≤ 20, word breaks land, nothing clipped), the
+   row set consistent (no lost/blank-alignment residue).
+2. `test_resize_sweep_covers_queued_unflushed_items` — an enqueued-but-
+   unflushed item at the winch lands at the NEW width after the drain.
+3. `test_resize_sweep_carries_the_delta_to_later_blocks_and_the_ctrl_o_walk`
+   — a block above grows/shrinks on the sweep: later starts shift by the
+   delta; a subsequent ctrl+o walk (both directions) rebuilds EVERY
+   expanding block at the CURRENT width correctly (start/size arithmetic
+   under delta — supersedes the I56 live-block pin, Grounds S3).
+4. `test_resize_sweep_is_byte_identical_at_constant_width` — sweep at the
+   SAME width: rows byte-identical (the purity law's no-op proof; supersedes
+   the I56 no-live-blocks pin).
+5. `test_rebuilds_once_per_winch_never_per_frame` — a counting builder: N
+   resize events → exactly N rebuild invocations; renders at constant width
+   invoke nothing; the drain-materialize does not double-count.
+6. `test_grow_rewrap_merges_rows` — 40→80: previously-split rows re-merge.
+
+`test/chat_test.rb` (the I56 synthetic-event harness):
+
+7. `test_sigwinch_reweaves_the_whole_transcript_content` — the owner
+   complaint end-to-end: boot 120, a completed assistant message (markdown +
+   reasoning), a user echo, a settled tool block at 120; resize to 50; every
+   content row re-wraps at 50 (≤ 50 cells, breaks land); the second frame
+   keeps the rebuilt rows.
+8. `test_resource_sections_survive_resize_without_rediscovery` — a staged
+   context/skill file DELETED after boot: the section rows re-wrap on
+   resize and the deleted source's row set is unchanged (no re-discovery).
+9. `test_viewport_offset_clamps_on_shrink` — scrolled-up (detached) offset,
+   shrink height/width: the rendered window clamps to the new max offset,
+   rows valid, follow semantics intact.
+10. `test_status_row_rewraps_on_resize` — the tail status pair re-wraps at
+    the new width and the NEXT status still replaces it in place.
+
+`gems/tui-split-rig/test/scenario_test.rb`:
+
+11. `test_resize_after_knob` — accepts `[80, 40]`; rejects non-pair/
+    non-positive; absent by default.
+
+### g. Boundaries
+
+**May touch:** `lib/tart/render/transcript.rb`,
+`lib/tart/render/chat.rb`, `lib/tart/render/motd.rb` (the §c filter hoist +
+any Section re-derivation shape), `test/render/transcript_test.rb`,
+`test/chat_test.rb`, `test/render/motd_test.rb` (the sections shape pins),
+`gems/tui-split-rig/lib/tui_split_rig/runner.rb`,
+`gems/tui-split-rig/lib/tui_split_rig/scenario.rb`,
+`gems/tui-split-rig/scenarios/s19_transcript_resize.yml` (NEW),
+`gems/tui-split-rig/test/scenario_test.rb`.
+
+**Must NOT touch:** `lib/tart/render/editor.rb` (the I56 frozen seam — the
+latch supplies the width), `lib/tart/render/{text,panel,markdown,bash_block,
+file_blocks,tool_block,edit_block,user_bash,selection,viewport}.rb`,
+`lib/tart/tui.rb`, `lib/tart/agent/**`, `lib/tart/{models,settings,identity,
+herdr,commands,skills,prompts,session,print}.rb`, `bin/tart`,
+`gems/tui-split-rig/registry.yml` (no new classes without an owner ruling),
+every existing scenario YAML (s1–s18 byte-untouched), goldens
+(`test/fixtures/**`, `test/golden_parity_test.rb`), the wire/session
+surfaces. A viewport-clamp CODE change is a PHASE 0 finding (the property is
+expected to hold at base — pin proves it). No per-frame re-render
+architecture change; no new deps; no refactors beyond the task. If the
+`expands:` distinction or the drain-first ordering forces a seam this spec
+mis-shapes, PHASE 0 with file:line — never a silent redesign.
+
+**Effort call.** high — the drain/registry restructure touches every
+transcript family at once, the purity law must hold across all of them, and
+the fixed-width no-regression bar is byte-level (goldens + 1654 runs + the
+rig battery); unattended default.
+
+### h. Verification tooling (exact, pre-verified this session at base)
+
+The measurement prefix (every suite leg — the I104 frozen form): `P=$(printf
+'%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)` and
+`U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE
+'^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')`, then
+`env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor
+bundle exec rake test` (serial, measured 252 s) / `… rake test:par`
+(parallel, 44.2-44.6 s). NEVER `-W0`. Rig legs: the private-tmux prefix
+(`TMUX_TMPDIR=$(mktemp -d /tmp/t105tm.XXXXXX)` + `tmux -S "$TM/default"
+kill-server` after) + SHORT `--out` names (the §0 calibration lesson). The
+s19 baseline at base: exit 1, the 8-candidate work list (Grounds §4). Gate
+bodies are pre-verified cold BEFORE rehearse (the I95/I96 law) via the
+extractor (`/tmp/t105-gates/extract.py`, the I102–I104 shape; YAML-parse the
+fence with `ruby -ryaml` — the system python3 has no yaml module).
+
+**Output format.** Raw evidence only: STATUS line; per-verification command
++ exit code (serial + parallel suite legs with the equivalence literals,
+each new pin standalone, s19 base-run candidate list + final, the parity
+sweep, wire/session digests); the family table's before/after rows at the
+pinned widths (40→20, 120→50, 40→80); the once-per-winch counter transcript;
+files changed with line counts; any PHASE 0 disagreements with file:line
+citations.
+
+
+---
+
+## Report (the judge transcribes this verbatim)
+
+Write your scratch report to `build/I105-resize-reweave-core/report.md`.
+Raw evidence only, per Specification §h's Output format: STATUS line
+(COMPLETE / COMPLETE_WITH_CONCERNS / BLOCKED); per-verification command +
+exit code (both suite legs with the equivalence literals, each new pin
+standalone, s19 base-run candidate list + final, the parity sweep,
+wire/session digests); the family table's before/after rows at 40->20,
+120->50, 40->80; the once-per-winch counter transcript; files changed with
+line counts; any PHASE 0 disagreements with file:line citations; any
+declared deviations itemized with evidence.
 
 ## Builder Report
 
