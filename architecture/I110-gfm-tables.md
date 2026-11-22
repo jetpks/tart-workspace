@@ -523,51 +523,461 @@ width arithmetic — the I68 lane's class).
 
 ## Acceptance Criteria
 
-<!-- PROOF. Write the prose conditions of correctness (AC1, AC2, …) that the
-architect judges against. Calibrate precision to the property (SKILL.md §4): a
-property criterion is bounded from the defect's side only — freeze a floor, not
-an equality; exactness is for criteria whose number is itself the deliverable.
-A presence-grep gate on prose is a tripwire, never the proof — its criterion
-should say which. Runnable checks live in the fenced ```gates block below
-(parsed at freeze time — absent or empty is allowed; malformed fails freeze).
-Pre-freeze check — snapshot: no count/name-set/byte-identity frozen at merely
-today's value; control: every baseline actually run this session; mechanism: no
-*how* where the *what* is the requirement; interface: every CLI surface the
-Specification names (verb, flag spelling, subcommand) executed once before it
-freezes; dry-run:
-`architect rehearse gfm-tables` — RED (clean non-zero) discriminates; GREEN
-is a declared regression guard or a gate that measures nothing; BROKEN is
-advisory (a correct RED can look broken — confirm it); EMPTY is no gates or an
-untouched placeholder.
-`architect freeze gfm-tables` needs a fresh rehearsal stamp — editing gates
-stales it; `--skip-rehearse REASON` records the skip. The stamp records that you
-looked, never that gates passed. Freeze commits this file and records its SHA as
-freeze_sha. Read-only afterward — any change to Grounds/Specification/Acceptance
-Criteria = automatic iteration FAIL. -->
+## Acceptance Criteria — I110 gfm-tables
 
-> Gate-pass is necessary, not sufficient: the architect also reads the diff against the
-> cited **BRIEF §sections** intent and the §1 cardinal invariant before the verdict.
+> Calibrated to the property (SKILL.md §4): exactness only where the bytes
+> ARE the deliverable (the bordered-shape pin, the battery sha, the wire
+> literals); floors elsewhere. Gate-pass is necessary, not sufficient — the
+> judge reads the diff against BRIEF §2/§8 and the plan's ENTRY-7 letter.
 
-**AC1.** ...
+**AC1 — Recognition letter (oracle-pinned).** The converter recognizes GFM
+tables EXACTLY as the vendored marked 18.0.11 does (Grounds §1's
+live-verified decision table): header+delimiter pair with equal cell counts,
+the `[:|]` delimiter guard (a bare `---`/`===` underline is NEVER a
+delimiter row), pipeless headers, escaped `\|` in cells, alignment cells
+recognized, body rows to the blank/block boundary, table-interrupts-paragraph,
+tables inside blockquotes — and NON-tables stay non-tables (count mismatch →
+raw paragraph). Proven by `marked-oracle` (the live oracle re-decides the
+frozen cases at judge time) + the recognition pins (`converter-units`).
+
+**AC2 — Table rendering letter (v1.1.0 renderTable).** A recognized table
+renders through the Span vocabulary per pi v1.1.0 `renderTable`
+(markdown.ts :852-1015): the 3n+1 border arithmetic, the
+natural/min-word(≤30)/proportional-shrink column sizing against the content
+width, cell wrapping to the column, `┌─┬─┐`/`├─┼─┤`/`└─┴─┘` borders as
+default-styled spans, bold nil-fg header cells, plain body cells, inline
+markup live inside cells, `""` spacing after, and the too-narrow fallback
+(raw source, wrapped, plain). The exact small-table shape is PINNED
+byte-exact; the wide-table behavior is property-pinned (bounded from the
+defect side: no row exceeds the width, `│` columns align, every cell byte
+present in order, header bold). Proven by `converter-units`.
+
+**AC3 — Setext + autolinks + titled links + the hold.** Setext underlines
+(`=+`→h1, `-+`→h2) convert ONLY an immediately-preceding paragraph (byte-
+identical to the ATX render; multi-line content per the standing soft-break
+law; after blank/quote/list the underline is an hr/text — marked-verified).
+Angle autolinks (`<scheme:…>`, `<email>`) render as styled links with the
+standing no-suffix comparison (mailto stripped); non-autolink angle brackets
+stay literal. Titled links parse with the title discarded (all three title
+shapes + whitespace-tolerant parens + angle-wrapped dest per D-angle-dest),
+rendering byte-identically to the untitled form; the rest of R6 unchanged.
+The task-marker letter HOLDS byte-for-byte (I68 R8). Proven by
+`converter-units`.
+
+**AC4 — Suite health (parallel-only).** The parallel suite is green at BOTH
+arms with membership self-derived (`want = 1662 + new`): base 1662, delivered
+1684 (exactly the 22 declared pins, 0 superseded), 0F/0E/exactly 5 skips,
+COVERAGE exact, runner wall ≤ 150 s (declared budget, measured — never a
+wall-clock synchronization assert). Proven by `suite-par`.
+
+**AC5 — The no-regression law.** Every pre-existing test green UNEDITED; the
+48-case battery fixture byte-held (sha `4ecd9cc2…`) and green unedited;
+every frozen neighbor (Grounds §4's 20 rows) byte-identical; the converter
+gem-neutral; the new constructs flow through `markdown_lines` with zero
+per-site work (chat.rb/transcript.rb byte-held). Proven by
+`md-battery-hold` + `scope` + `suite-par` (the unedited-suite leg).
+
+**AC6 — Goldens, rig, discipline.** s19 + the 5-scenario parity sweep green
+(fixed-width no-regression net); wire/session goldens byte-exact (the
+display-side-only claim); the lane's porcelain confined to the 3-path touch
+set with Gemfile.lock tolerated by name (the declared seat-heal class, never
+committed); a fresh CHANGELOG "Unreleased" entry; ZERO commits by the
+builder (`git log 8ec7510..` empty at the lane worktree). Proven by
+`s19-rig` + `parity-sweep` + `wire-golden` + `scope` (+ the judge's
+post-flight log check).
 
 ```gates
-# Each gate backs one prose AC above. Remove the comment markers to activate.
-# `cmd` paths resolve against the REPO TREE; `cwd` is relative to the SPACE
-# ROOT. The judge-time remap is asymmetric: a `cwd` under repos/<repo> is
-# remapped into the lane worktree, one outside it passes through unchanged.
-# End a multi-step `cmd` with `echo SENTINEL` + `stdout_match`: /bin/sh (the
-# gate runner's shell) has no `set -e`, so an early branch can exit 0 — the
-# sentinel proves the command reached its end.
-# Draft, then run `architect rehearse gfm-tables` — before the freeze, while
-# a bad gate still costs nothing.
-# - id: suite-green        # unique slug within the iteration (required)
-#   ac: AC1                # which prose AC this gate backs (required)
-#   cwd: repos/my-repo     # run dir, space-root-relative (optional)
-#   cmd: |-                # block style by default — a plain scalar breaks on `: `
-#     bundle exec rake test && echo SUITE_OK
-#   expect:                # at least one of: exit_code, stdout_match, threshold
-#     exit_code: 0
-#     stdout_match: SUITE_OK
+---
+# I110 gate battery — 8 gates, era prefix t110 (mktemp scratch /tmp/t110*;
+# repo-cwd scratch t110cache* under the standing ^t[0-9] exemption; no other
+# repo-local residue). Base literals frozen from this session's cold
+# measurements at repos/tart @ 8ec7510 (project/ratatui-event-fd-seam, the
+# I109 integrated tip; porcelain = ^t[0-9] caches only) with the fork
+# override law enforced in-body (Grounds 0). THE MEASUREMENT PREFIX (I102
+# PATH contract + I104 TART_* seat scrub): every suite-bearing leg runs env
+# -u BUNDLE_GEMFILE PATH=$P TERM=xterm-256color COLORTERM=truecolor with the
+# ambient TART_* namespace scrubbed EXCEPT TART_TEST_JOBS/TART_E2E_SPACE.
+# NEVER -W0; /bin/sh no set -e; sentinel echo + stdout_match; NO case inside
+# $( ); shas generated programmatically never re-typed; heredoc bodies at
+# cmd-indent; NEVER nohup; the builder never commits. THE FORK OVERRIDE
+# PREAMBLE: FORK=<machine-pinned fork clone>; bundle config set --local
+# local.ratatui_ruby "$FORK" whenever the fork clone sits on event-fd-seam
+# (it does — @ 4ad78c5, clean, never pushed; WITHOUT the override the pin
+# resolves to the clean 10dd180 bundler-cache copy and tart @ 8ec7510 cannot
+# boot: seam=false, measured). No gate assumes a published gem. THE
+# DECLARED-RED SMOKE-EXECUTION LAW: every gate body ran COLD at base before
+# freeze — the one declared-new gate (converter-units) RED on its
+# discriminating leg with the command mechanics PROVEN (0 runs, ec=0); the
+# seven carried/base-green gates GREEN (marked-oracle + md-battery-hold are
+# declared regression guards measuring the oracle and the freeze).
+# THE I109-VERDICT F-C CORRECTIVES APPLIED: prefix-stripped porcelain
+# confinement (scope), diff/prefix-aware tolerance matching, no
+# multi-line-wrapped phrase greps (every grep here is single-token), no
+# bundler-metadata window greps.
+- id: converter-units
+  ac: AC1 AC2 AC3
+  cwd: repos/tart
+  timeout: 300
+  cmd: |
+    # The 22 declared pins (SPEC g), name-filtered standalone (THE EXECUTABLE
+    # FORM — rake's loader never sees the pattern token). Smoke-executed cold at
+    # base: 0 runs, ec=0, no loader abort (the declared RED — the pins are this
+    # lane's deliverable). Delivered: EXACTLY 22 runs, 0F/0E/0S. The family
+    # tokens match ZERO existing defs at base (verified cold).
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')
+    FORK=/Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby
+    if [ "$(git -C "$FORK" rev-parse --abbrev-ref HEAD)" = "event-fd-seam" ]; then
+      bundle config set --local local.ratatui_ruby "$FORK" >/dev/null 2>&1
+    fi
+    out=$(env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color bundle exec ruby -Ilib -Itest -e 'ARGV.replace(["-n", "/_table_|setext|autolink|titled|angle_wrapped|task_list_marker_hold/"]); require_relative "test/markdown_test"' 2>&1)
+    ec=$?
+    printf '%s\n' "$out" | tail -3
+    runs=$(printf '%s\n' "$out" | grep -oE '^[0-9]+ runs' | tail -1 | grep -oE '[0-9]+')
+    [ -n "$runs" ] || runs=0
+    [ "$runs" -eq 22 ] || { echo "FAIL converter-units: want exactly 22 pin runs, got $runs (0 = the declared RED at base — the pins are this lane's deliverable)"; exit 1; }
+    [ "$ec" -eq 0 ] || { echo "FAIL converter-units: pins red (ec=$ec)"; printf '%s\n' "$out" | tail -8; exit 1; }
+    printf '%s\n' "$out" | grep -q ' 0 failures, 0 errors, 0 skips' || { echo "FAIL converter-units: F/E/S drift"; exit 1; }
+    echo "CONVERTER_UNITS_OK runs=$runs"
+  expect:
+    exit_code: 0
+    stdout_match: CONVERTER_UNITS_OK
+- id: marked-oracle
+  ac: AC1
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # The recognition letter LIVE at judge time: the vendored marked 18.0.11
+    # (pi v1.1.0's pin, repos/pi @ oracle-v1.1.0) re-decides the frozen case
+    # table — the oracle-drift tripwire (a marked bump or a moved vendored
+    # module fails loudly). GREEN at base BY DESIGN (a declared regression
+    # guard measuring the ORACLE, not the lane's deliverable). Machine-pinned
+    # absolute module path (the I59 pinned-oracle precedent); node resolves
+    # under the stripped PATH (verified cold).
+    node --input-type=module -e '
+    import {Marked} from "/Users/eric/architect/spaces/20261009-pi-port/repos/pi/node_modules/marked/lib/marked.esm.js";
+    import {readFileSync} from "fs";
+    const fail = (msg) => { console.log("FAIL marked-oracle: " + msg); process.exit(1); };
+    const ver = JSON.parse(readFileSync("/Users/eric/architect/spaces/20261009-pi-port/repos/pi/node_modules/marked/package.json")).version;
+    if (ver !== "18.0.11") fail("vendored marked is " + ver + ", want 18.0.11 (the pi v1.1.0 pin)");
+    const m = new Marked();
+    const eq = (a, b, msg) => { const x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) fail(msg + ": " + x + " != " + y); };
+    const types = (src) => m.lexer(src).map(t => t.type + (t.type === "heading" ? ":d" + t.depth : ""));
+    eq(types("Title\n---\n"), ["heading:d2"], "bare --- underline is a setext h2, never a table (the [:|] guard)");
+    eq(types("Title\n===\n"), ["heading:d1"], "=== underline is h1");
+    eq(types("foo\nbar\n===\n"), ["heading:d1"], "multi-line setext content is one heading");
+    eq(types("> quote\n---\n"), ["blockquote", "hr"], "no setext across a quote edge");
+    eq(types("| a | b |\n| --- |\n| 1 |\n"), ["paragraph"], "cell-count mismatch is not a table");
+    eq(types("para\n| a | b |\n| --- | --- |\n| 1 | 2 |\n"), ["paragraph", "table"], "a table interrupts a paragraph");
+    const tbl = (src) => { const t = m.lexer(src)[0]; return {type: t.type, align: t.align, header: t.header.map(h => h.text), rows: t.rows.map(r => r.map(c => c.text))}; };
+    eq(tbl("| a | b |\n| :-: | --: |\n| c | d |\n"), {type: "table", align: ["center", "right"], header: ["a", "b"], rows: [["c", "d"]]}, "alignment cells recognized");
+    eq(tbl("a | b\n--- | ---\n1 | 2\n"), {type: "table", align: [null, null], header: ["a", "b"], rows: [["1", "2"]]}, "pipeless header recognized");
+    eq(tbl("| a |\n| --- |\n| \\| x |\n"), {type: "table", align: [null], header: ["a"], rows: [["| x"]]}, "escaped pipe unescapes in the cell");
+    eq(m.lexer("| a | b |\n| --- | --- |\nrow2\nrow3\n\npara\n")[0].rows.map(r => r.map(c => c.text)), [["row2", ""], ["row3", ""]], "body rows run until a blank line");
+    const bq = m.lexer("> | qh |\n> | --- |\n> | qc |\n")[0];
+    eq([bq.type, bq.tokens[0].type], ["blockquote", "table"], "table inside a blockquote");
+    const il = (src) => { const out = []; const walk = (ts) => ts.forEach(x => { if (x.type === "link") out.push([x.text, x.href]); if (x.tokens) walk(x.tokens); }); walk(m.lexer(src)[0].tokens || []); return out; };
+    eq(il("[a](url \"title\")\n"), [["a", "url"]], "titled link parses, title dropped");
+    eq(il("[a](url \x27t\x27)\n"), [["a", "url"]], "single-quoted title shape");
+    eq(il("[a](url (t))\n"), [["a", "url"]], "paren title shape");
+    eq(il("[a](  url  )\n"), [["a", "url"]], "whitespace-tolerant parens");
+    eq(il("[a](<url with space>)\n"), [["a", "url with space"]], "angle-wrapped dest");
+    eq(il("<https://example.com/a?b=c>\n"), [["https://example.com/a?b=c", "https://example.com/a?b=c"]], "uri autolink text==href");
+    eq(il("<foo@bar.com>\n"), [["foo@bar.com", "mailto:foo@bar.com"]], "email autolink mailto href");
+    eq(il("not <foo bar> or <b>\n"), [], "non-autolink angle brackets stay literal");
+    console.log("MARKED_ORACLE_OK version=" + ver + " cases=19");
+    '
+  expect:
+    exit_code: 0
+    stdout_match: MARKED_ORACLE_OK
+- id: md-battery-hold
+  ac: AC5
+  cwd: repos/tart
+  timeout: 300
+  cmd: |
+    # The I68 frozen battery is byte-held and green UNEDITED — AC5's core.
+    # Fixture sha (programmatically derived, never re-typed) + the 48 md_battery
+    # cases standalone + converter gem-neutrality. GREEN at base (a declared
+    # regression guard measuring the freeze, not the lane's deliverable).
+    sha=$(shasum -a 256 test/fixtures/markdown_battery.json | cut -d' ' -f1)
+    echo "BATTERY_SHA=$sha"
+    [ "$sha" = "4ecd9cc2a5937dda7254c6553c6b9927b7af725e111ea02acf9226c2e01ac883" ] || { echo "FAIL md-battery-hold: fixture bytes moved (re-pin requires a frozen ruling, never silent)"; exit 1; }
+    if grep -q 'RatatuiRuby' lib/tart/render/markdown.rb; then echo "FAIL md-battery-hold: markdown.rb lost gem-neutrality (the tui-seam gate scans all of lib)"; exit 1; fi
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')
+    FORK=/Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby
+    if [ "$(git -C "$FORK" rev-parse --abbrev-ref HEAD)" = "event-fd-seam" ]; then
+      bundle config set --local local.ratatui_ruby "$FORK" >/dev/null 2>&1
+    fi
+    out=$(env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color bundle exec ruby -Ilib -Itest -e 'ARGV.replace(["-n", "/md_battery/"]); require_relative "test/markdown_test"' 2>&1)
+    ec=$?
+    printf '%s\n' "$out" | tail -2
+    [ "$ec" -eq 0 ] || { echo "FAIL md-battery-hold: battery red (ec=$ec)"; printf '%s\n' "$out" | tail -8; exit 1; }
+    printf '%s\n' "$out" | grep -q '^48 runs, 48 assertions, 0 failures, 0 errors, 0 skips$' || { echo "FAIL md-battery-hold: battery shape drifted (want 48/48/0F/0E/0S)"; exit 1; }
+    echo "MD_BATTERY_HOLD_OK sha=4ecd9cc2 runs=48"
+  expect:
+    exit_code: 0
+    stdout_match: MD_BATTERY_HOLD_OK
+- id: suite-par
+  ac: AC4
+  cwd: repos/tart
+  timeout: 1200
+  cmd: |
+    # PARALLEL-ONLY (owner law 2026-11-22). Membership self-derivation:
+    # want = 1662 + new. 1662 = the 8ec7510 base membership, measured cold this
+    # session at the canonical seat under the fork override (PARALLEL_OK
+    # runs=1662 assertions=12056 failures=0 errors=0 skips=5 wall=34.8s +
+    # COVERAGE_OK 1662/1662). new = the declared pin defs (the family-token
+    # def grep in test/markdown_test.rb; 0 at base, verified cold) ->
+    # want=1662 at base, 1684 delivered (22 pins, 0 superseded). Assertion
+    # counts vary — NEVER pinned. No retry belt: any red is fatal
+    # (itemize-and-defend). The fork override is set FIRST (the pin resolves
+    # to a clean 10dd180 cache copy without it and tart @ 8ec7510 cannot
+    # boot — Grounds 0); Gemfile.lock heals one revision line, the declared
+    # seat class, never committed.
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')
+    FORK=/Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby
+    if [ "$(git -C "$FORK" rev-parse --abbrev-ref HEAD)" = "event-fd-seam" ]; then
+      bundle config set --local local.ratatui_ruby "$FORK" >/dev/null 2>&1
+    fi
+    new=$(grep -cE 'def test_[a-z_]*(_table_|setext|autolink|titled|angle_wrapped|task_list_marker_hold)' test/markdown_test.rb)
+    want=$((1662 + new))
+    arm=absent
+    [ "$new" -gt 0 ] && arm=delivered
+    echo "ARM=$arm new=$new want=$want"
+    ck_dir=${T110_CACHE:-$PWD/t110cache}
+    mkdir -p "$ck_dir"
+    ck_key() { printf '%s.%s.%s' "$(git rev-parse HEAD)" "$(git status --porcelain | grep -vE '^\?\? t[0-9]' | shasum -a 256 | cut -c1-16)" "$1"; }
+    if [ "$arm" = absent ]; then
+      ck_k=$(ck_key par-a1); ck_t="$ck_dir/$ck_k.log"; ck_e="$ck_dir/$ck_k.ec"
+      if [ -s "$ck_t" ] && [ -f "$ck_e" ]; then
+        echo "CACHE_HIT key=$ck_k"
+        pout=$(cat "$ck_t"); pec=$(cat "$ck_e")
+      else
+        echo "CACHE_MISS key=$ck_k"
+        env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par > "$ck_t" 2>&1
+        pec=$?
+        echo "$pec" > "$ck_e"
+        pout=$(cat "$ck_t")
+      fi
+    else
+      env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par > /tmp/t110-sp-par.log 2>&1
+      pec=$?
+      pout=$(cat /tmp/t110-sp-par.log)
+    fi
+    printf '%s\n' "$pout" | grep -E '^PARALLEL|^COVERAGE'
+    [ "$pec" -eq 0 ] || { echo "FAIL suite-par: parallel leg ec=$pec"; printf '%s\n' "$pout" | tail -5; exit 1; }
+    printf '%s\n' "$pout" | grep -q "^PARALLEL_OK runs=$want " || { echo "FAIL suite-par: parallel runs drift (want $want)"; exit 1; }
+    printf '%s\n' "$pout" | grep -q 'failures=0 errors=0 skips=5 ' || { echo "FAIL suite-par: parallel F/E/S drift"; exit 1; }
+    printf '%s\n' "$pout" | grep -q "^COVERAGE_OK runs=$want enum=$want$" || { echo "FAIL suite-par: coverage audit literal"; exit 1; }
+    pw=$(printf '%s\n' "$pout" | sed -n 's/^PARALLEL_OK .*wall=\([0-9]*\)\.[0-9]*s$/\1/p')
+    [ -n "$pw" ] || { echo "FAIL suite-par: no PARALLEL wall literal"; exit 1; }
+    echo "PARALLEL_LEG runner_wall=${pw}s (budget 150s)"
+    [ "$pw" -le 150 ] || { echo "FAIL suite-par: parallel wall ${pw}s exceeds 150s"; exit 1; }
+    echo "SUITE_PAR_OK arm=$arm want=$want parallel_wall=${pw}s"
+  expect:
+    exit_code: 0
+    stdout_match: SUITE_PAR_OK
+- id: scope
+  ac: AC5
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # GREEN at the base tree. Base (*) arm: porcelain tolerance = ONLY the
+    # standing Gemfile.lock override-heal class + the ^t[0-9] scratch caches
+    # (prefix-stripped matching — the I109-verdict F-C corrective: the git
+    # status prefix is stripped BEFORE the tolerance/exclusion match, never a
+    # $-anchored alternation). Lane arm: every porcelain path additionally
+    # inside the 3-path frozen touch set. The 20-file frozen-neighbor sha table
+    # byte-held at BOTH arms (every sha generated programmatically at 8ec7510 —
+    # never re-typed). Gemfile.lock never sha-freezes (the seat/override heal).
+    S=$(mktemp -d /tmp/t110sc.XXXXXX)
+    cat > "$S/want" <<'EOF'
+    e8061ca23966c05a0ae38b80884098224e9f7aed7e4543cf29ebc0dae9a59809  lib/tart/render/chat.rb
+    b515a1f62116c4a69dfb9a734b509097bf8c225eeff6b949904ac4eeded9cf14  lib/tart/render/transcript.rb
+    f30c3bd18525dd1c062ae6ed5425cdad5ae3720e715ad6b56e7d446782a7e962  lib/tart/render/editor.rb
+    743e42f2e56323f5f19fa8477a887aae814dffd63afbf456a3783ccc4af053ac  lib/tart/render/text.rb
+    e708ddb06d395d54f8596ca7a1ffa1e5fca468a748a703a6a3d1469043c72073  lib/tart/render/panel.rb
+    27c63c373aad76507af94be8f67088a17b5f2d034061e34c7763bab896ecb19e  lib/tart/render/bash_block.rb
+    e79a9cb39cf91a778f637207f33ad0216652d5e89f2b5d4756fd50bdcf4cfd2e  lib/tart/render/file_blocks.rb
+    1960ba14d68c6c2843bc4672ac322197e2ab9691d76ee36a946e6a798d541bc3  lib/tart/render/tool_block.rb
+    474907872c1dd5d25aba8050f9b398f6682baacc7a676907602afa85d7dfc97b  lib/tart/render/edit_block.rb
+    3feb223d81bb4cca8169a6a5f8d22744d6d8ea70da26681cf601598246528a38  lib/tart/render/user_bash.rb
+    52993b615c02d42b8eb2fe70de08e15cc1b8863fa04a8801b908a8bc983fadb1  lib/tart/render/selection.rb
+    e3f84849535e6feb3db55110edf08ef413ff6849681ff14d5e44c71615977366  lib/tart/render/viewport.rb
+    daac3560bcd00a01f23e693a36702aeba969e70ff4f0a3dc0cf1f4c45032068d  bin/tart
+    7e275ca67122a38359a4f979d0b41f284f936cdc0536a5fd5d7904b0e304e1bd  lib/tart/core/loop.rb
+    465f064314a8f31c9ffc980caa16d4b4159c4c823ccf1ada1647ed8a014fbf5a  Gemfile
+    3329366e9367694acefe3cf6ee7498f907f4f1deedbe534c4593ed346d1a859a  tart.gemspec
+    4ecd9cc2a5937dda7254c6553c6b9927b7af725e111ea02acf9226c2e01ac883  test/fixtures/markdown_battery.json
+    16e62ae506c9447d468fb5017c722ee3e76dfd34959fba528b03d9a0d784c108  test/render/transcript_test.rb
+    6054d8bb5ab95b65226ea72150a772e79158cac7075bd58ab37216361c58116a  test/chat_test.rb
+    EOF
+    shasum -a 256 lib/tart/render/chat.rb lib/tart/render/transcript.rb lib/tart/render/editor.rb lib/tart/render/text.rb lib/tart/render/panel.rb lib/tart/render/bash_block.rb lib/tart/render/file_blocks.rb lib/tart/render/tool_block.rb lib/tart/render/edit_block.rb lib/tart/render/user_bash.rb lib/tart/render/selection.rb lib/tart/render/viewport.rb bin/tart lib/tart/core/loop.rb Gemfile tart.gemspec test/fixtures/markdown_battery.json test/render/transcript_test.rb test/chat_test.rb > "$S/got"
+    diff "$S/want" "$S/got" >/dev/null || { echo "FAIL scope: frozen-neighbor sha drift:"; diff "$S/want" "$S/got"; exit 1; }
+    rm -rf "$S"
+    branch=$(git rev-parse --abbrev-ref HEAD)
+    arm=base
+    case "$branch" in
+      lane/*gfm-tables*) arm=lane ;;
+    esac
+    echo "ARM=$arm branch=$branch"
+    bad=$(git status --porcelain | sed 's/^...//' | grep -vE '^(Gemfile\.lock|t[0-9][a-zA-Z0-9._-]*/?)$' || true)
+    if [ "$arm" = lane ]; then
+      bad=$(printf '%s\n' "$bad" | grep -vE '^(lib/tart/render/markdown\.rb|test/markdown_test\.rb|CHANGELOG\.md)$' || true)
+    fi
+    if [ -n "$bad" ]; then echo "FAIL scope: out-of-set porcelain ($arm arm):"; printf '%s\n' "$bad"; exit 1; fi
+    echo "SCOPE_OK arm=$arm neighbors=20 porcelain=clean"
+  expect:
+    exit_code: 0
+    stdout_match: SCOPE_OK
+- id: s19-rig
+  ac: AC6
+  cwd: repos/tart
+  timeout: 300
+  cmd: |-
+    # Carried VERBATIM from I105/I108 (the fixed-width no-regression
+    # instrument; re-verified GREEN cold at dd178bc this session — ec=0,
+    # both continuation rows). Private-tmux prefix + SHORT out dir. The
+    # delivered tree runs the REAL pty input path through the fd seam.
+    FORK=/Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby
+    if [ "$(git -C "$FORK" rev-parse --abbrev-ref HEAD)" = "event-fd-seam" ]; then
+      bundle config set --local local.ratatui_ruby "$FORK" >/dev/null 2>&1
+    fi
+    TM=$(mktemp -d /tmp/t110tm.XXXXXX)
+    rm -rf tmp/t110-s19
+    env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$TM" gems/tui-split-rig/bin/tui-split-rig run gems/tui-split-rig/scenarios/s19_transcript_resize.yml --out tmp/t110-s19 >/tmp/t110-s19-rig.log 2>&1
+    ec=$?
+    tmux -S "$TM/default" kill-server 2>/dev/null
+    rm -rf "$TM"
+    [ "$ec" -eq 0 ] || { echo "FAIL s19-rig: rig ec=$ec"; tail -5 /tmp/t110-s19-rig.log; exit 1; }
+    grep -q 'long so its echo wraps' tmp/t110-s19/run-1/tart.capture || { echo "FAIL s19-rig: the echo continuation row missing"; exit 1; }
+    grep -q 'to wrap here.' tmp/t110-s19/run-1/tart.capture || { echo "FAIL s19-rig: the reply continuation row missing"; exit 1; }
+    rm -rf tmp/t110-s19
+    echo "S19_RIG_OK ec=0 continuations=present"
+  expect:
+    exit_code: 0
+    stdout_match: S19_RIG_OK
+- id: parity-sweep
+  ac: AC6
+  cwd: repos/tart
+  timeout: 900
+  cmd: |-
+    # Carried VERBATIM from I105/I108 (all 5 green cold at dd178bc this
+    # session). Private-tmux prefix + SHORT out dirs. The s9 lane-worktree
+    # layout artifact judges by canonical-path re-prove.
+    FORK=/Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby
+    if [ "$(git -C "$FORK" rev-parse --abbrev-ref HEAD)" = "event-fd-seam" ]; then
+      bundle config set --local local.ratatui_ruby "$FORK" >/dev/null 2>&1
+    fi
+    ok=1
+    for s in s16_resize_wrap s9_startup_help s2_tool_turn s7_compaction s10_editor_wrap; do
+      TM=$(mktemp -d /tmp/t110tm.XXXXXX)
+      short=$(printf '%s' "$s" | cut -c1-3)
+      rm -rf "tmp/t110-$short"
+      env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$TM" gems/tui-split-rig/bin/tui-split-rig run "gems/tui-split-rig/scenarios/$s.yml" --out "tmp/t110-$short" >"/tmp/t110-$short.log" 2>&1
+      ec=$?
+      tmux -S "$TM/default" kill-server 2>/dev/null
+      rm -rf "$TM"
+      echo "$s ec=$ec"
+      [ "$ec" -eq 0 ] || { ok=0; tail -5 "/tmp/t110-$short.log"; }
+      rm -rf "tmp/t110-$short"
+    done
+    [ "$ok" -eq 1 ] || { echo "FAIL parity-sweep: a scenario red (candidates above)"; exit 1; }
+    echo "PARITY_SWEEP_OK 5/5"
+  expect:
+    exit_code: 0
+    stdout_match: PARITY_SWEEP_OK
+- id: wire-golden
+  ac: AC6
+  cwd: repos/tart
+  timeout: 600
+  cmd: |-
+    # Carried VERBATIM from I105/I108 (all four literals re-verified
+    # byte-exact cold at dd178bc this session — the BODY literal is the
+    # canonical-cwd repos/tart measurement per the I105 F9 adjudication;
+    # the lane-seat BODY judges by the same-path swap). Private-tmux prefix.
+    FORK=/Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby
+    if [ "$(git -C "$FORK" rev-parse --abbrev-ref HEAD)" = "event-fd-seam" ]; then
+      bundle config set --local local.ratatui_ruby "$FORK" >/dev/null 2>&1
+    fi
+    TM=$(mktemp -d /tmp/t110tm.XXXXXX)
+    rm -rf tmp/t110-wire
+    env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$TM" gems/tui-split-rig/bin/tui-split-rig run gems/tui-split-rig/scenarios/s1_text_turn.yml --out tmp/t110-wire >/dev/null 2>&1
+    ec=$?
+    tmux -S "$TM/default" kill-server 2>/dev/null
+    rm -rf "$TM"
+    [ "$ec" -eq 0 ] || { echo "FAIL wire-golden: rig ec=$ec (unknown-candidate classes present — check the tmux server env leak)"; exit 1; }
+    dig=$(env -u BUNDLE_GEMFILE ruby -rjson -rdigest -e '
+    lines = File.readlines("tmp/t110-wire/run-1/tart-requests.jsonl")
+    b = lines.map { |l| Digest::SHA256.hexdigest(JSON.generate(JSON.parse(l)).gsub("tmp/t110-wire/run-1/sandbox", "<SBX>")) }
+    t = Digest::SHA256.hexdigest(JSON.generate(JSON.parse(lines[0])["body"]["tools"]))
+    puts "BODY=#{b[0]}"
+    puts "NBODY=#{b.size}"
+    puts "TOOLS=#{t}"')
+    rm -rf tmp/t110-wire
+    echo "$dig"
+    printf '%s\n' "$dig" | grep -q 'NBODY=1$' || { echo "FAIL wire-golden: request count"; exit 1; }
+    printf '%s\n' "$dig" | grep -q 'BODY=25b2d9e90c9bbb6f0b359897629a953f66313fc79944c076ed2cb6eab80c1ced$' || { echo "FAIL wire-golden: message-body bytes moved"; exit 1; }
+    printf '%s\n' "$dig" | grep -q 'TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15$' || { echo "FAIL wire-golden: TOOLS literal moved"; exit 1; }
+    decl=$(env -u BUNDLE_GEMFILE ruby -Ilib -e 'require "tart"; require "digest"; require "json"; m = {"read"=>Tart::Tools::Read,"edit"=>Tart::Tools::Edit,"write"=>Tart::Tools::Write,"bash"=>Tart::Tools::Bash,"find"=>Tart::Tools::Find,"grep"=>Tart::Tools::Grep,"ls"=>Tart::Tools::Ls,"web_search"=>Tart::Tools::WebSearch,"web_fetch"=>Tart::Tools::WebFetch,"memory"=>Tart::Tools::Memory,"subagent"=>Tart::Tools::Subagent,"contact_supervisor"=>Tart::Tools::ContactSupervisor,"architect_loop"=>Tart::Tools::ArchitectLoop,"architect_compact"=>Tart::Tools::ArchitectCompact}; puts Digest::SHA256.hexdigest(m.keys.sort.map { |n| "#{n}:#{JSON.generate(m[n].parameters)}" }.join("\n"))')
+    [ "$decl" = "d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30" ] || { echo "FAIL wire-golden: parameters digest moved ($decl)"; exit 1; }
+    S=$(mktemp -d /tmp/t110sg.XXXXXX)
+    cat > "$S/sg.rb" <<'RUBY'
+        require "tart"
+        require "tmpdir"
+        require "json"
+        require "digest"
+        FakeMsg = Struct.new(:role, :attrs) do def to_h = attrs end
+        VOLATILE = %w[id parentId timestamp parentSession cwd firstKeptEntryId].freeze
+        normalize = lambda do |obj|
+          case obj
+          when Hash then obj.each_with_object({}) { |(k, v), h| h[k] = VOLATILE.include?(k) && !v.nil? ? "<#{k}>" : normalize.call(v) }
+          when Array then obj.map { |v| normalize.call(v) }
+          else obj
+          end
+        end
+        digest_lines = lambda { |path| Digest::SHA256.hexdigest(File.readlines(path).map { |l| JSON.generate(normalize.call(JSON.parse(l))) }.join("\n")) }
+        out = {}
+        Dir.mktmpdir do |dir|
+          root = File.join(dir, "agent")
+          plain = Tart::Agent::Session::Recorder.new(cwd: dir, root: root)
+          plain.append_message(FakeMsg.new(:user, {role: "user", content: "list the files"}))
+          plain.append_message(FakeMsg.new(:assistant, {role: "assistant", content: nil, tool_calls: [{id: "call_1", name: "ls", arguments: {path: "."}}]}))
+          plain.append_message(FakeMsg.new(:tool, {role: "tool", tool_call_id: "call_1", content: "fixture.txt"}))
+          plain.append_message(FakeMsg.new(:assistant, {role: "assistant", content: "the listing is above"}))
+          rec = Tart::Agent::Session::Recorder.new(cwd: dir, root: root)
+          rec.append_message(FakeMsg.new(:user, {role: "user", content: "list the files"}))
+          rec.append_message(FakeMsg.new(:assistant, {role: "assistant", content: nil, tool_calls: [{id: "call_1", name: "ls", arguments: {path: "."}}]}))
+          rec.append_message(FakeMsg.new(:tool, {role: "tool", tool_call_id: "call_1", content: "fixture.txt"}))
+          rec.append_message(FakeMsg.new(:assistant, {role: "assistant", content: "the listing is above"}))
+          rec.append_bash_execution(Tart::Agent::Session.bash_execution_message(command: "echo hi", output: "hi", exit_code: 0, cancelled: false, truncated: false, full_output_path: nil))
+          rec.append_compaction(summary: "Earlier turns summarized.", first_kept_entry_id: nil, tokens_before: 15, details: "auto")
+          forked = Tart::Agent::Session::Recorder.new(cwd: dir, root: root, parent_session: rec.path)
+          forked.append_message(FakeMsg.new(:user, {role: "user", content: "after the fork"}))
+          out[:plain] = digest_lines.call(plain.path)
+          out[:plain_context] = Digest::SHA256.hexdigest(JSON.generate(Tart::Agent::Session.context_messages(plain.path)))
+          out[:plain_roles] = Tart::Agent::Session.context_messages(plain.path).map { |m| m[:role] }.inspect
+          out[:primary] = digest_lines.call(rec.path)
+          out[:forked] = digest_lines.call(forked.path)
+          out[:context] = Digest::SHA256.hexdigest(JSON.generate(Tart::Agent::Session.context_messages(rec.path)))
+          out[:fork_roles] = Tart::Agent::Session.context_messages(forked.path).map { |m| m[:role] }.inspect
+        end
+        want = {plain: "928183de7736e9ad59237d6eb4bf7eb0215f8933ac1e1c2c4d8cb0e61ca38728", plain_context: "d3c1574f049f9688309656a21d42100e32b0203025f77f8afbed70819cb228ee", plain_roles: "[:user, :assistant, :tool, :assistant]", primary: "cb29e42e1ba9ecc29e28ce3d833e68fbd8f17ddfa2700b02b1b6bd98b24baa29", forked: "3a5f6d606f5952fd2e0e25bf085d442c386d18bb0d60a4bdd7c43b04b203ae8d", context: "f75f99b4516b3e69f41d847bb5266d7cac897e3fd320190f588d83e26497a029", fork_roles: "[:user, :user]"}
+        bad = want.keys.select { |k| out[k] != want[k] }
+        abort "session bytes moved: #{bad.inspect}" unless bad.empty?
+        puts "SESSION_GOLDEN_OK"
+    RUBY
+    sgout=$(env -u BUNDLE_GEMFILE bundle exec ruby -Ilib "$S/sg.rb" 2>&1); sgec=$?
+    rm -rf "$S"
+    printf '%s\n' "$sgout" | tail -2
+    [ "$sgec" -eq 0 ] || { echo "FAIL wire-golden: session-golden probe ec=$sgec"; exit 1; }
+    printf '%s\n' "$sgout" | grep -q 'SESSION_GOLDEN_OK' || { echo "FAIL wire-golden: session sentinel"; exit 1; }
+    echo "WIRE_GOLDEN_OK body+tools+params+session=exact"
+  expect:
+    exit_code: 0
+    stdout_match: WIRE_GOLDEN_OK
 ```
 
 ## Builder Prompt
