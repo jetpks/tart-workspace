@@ -102,7 +102,7 @@ tickets: []
 tags: []
 project:
   status: active
-  current_iteration: fiber-concurrency-migration
+  current_iteration: resize-reweave
   iterations:
   - name: seam-spike
     ordinal: 1
@@ -3776,12 +3776,12 @@ project:
   - name: resize-reweave
     ordinal: 105
     file: architecture/I105-resize-reweave.md
-    freeze_sha: 82dc1d2adf7bef04f8867cca1705d602a26f434a
+    freeze_sha: e5c2abe6b10e9485124307bdfaafb3ac183ddc03
     verdict: pending
     lanes: []
     rehearsal:
-      gates_digest: 56786f5ba74a340dd7ed92510b65ddb1ae89ec8217fa0357783f392cfc1e3f8d
-      at: '2026-11-21T17:17:34-07:00'
+      gates_digest: 5a64f912970257f9d449e07c68b03c5a5975cd7cca2883624d0cc70b89cf7ec2
+      at: '2026-11-22T06:46:34-07:00'
   - name: grep-idiomatic-async
     ordinal: 106
     file: architecture/I106-grep-idiomatic-async.md
