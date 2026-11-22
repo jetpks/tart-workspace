@@ -3789,7 +3789,7 @@ project:
       - CHANGELOG.md
       base_sha: 438d70fc8be78317c972c03f06cabf7def54d9ed
       worktree: build/I106-grep-idiomatic-async-core/wt
-      integration_branch: project/schema-seam-parity
+      integration_branch: project/test-infra-trilogy
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
@@ -3798,4 +3798,4 @@ project:
     rehearsal:
       gates_digest: 475b0ed13bd2176f07a46b7b9c46354406b1619b1e649a22d634b1adcab64c50
       at: '2026-11-21T18:51:48-07:00'
-  integration_branch: project/schema-seam-parity
+  integration_branch: project/test-infra-trilogy
