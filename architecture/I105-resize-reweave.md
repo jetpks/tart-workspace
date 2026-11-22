@@ -1199,6 +1199,61 @@ wire/session digests); the family table's before/after rows at 40->20,
 line counts; any PHASE 0 disagreements with file:line citations; any
 declared deviations itemized with evidence.
 
+### core
+
+## Unpark addendum (2026-11-22, base `c50b32d` — READ AFTER THE HAZARDS)
+
+The parked freeze was re-grounded at the post-PR-#28 base per the I95 cold
+law. The frozen Specification below is UNCHANGED (re-frozen verbatim — new
+freeze `bc27ff4`; only the AC gates' base literals moved, per the unpark
+amendment recorded in the Acceptance Criteria). These corrections and
+new-base facts govern your work wherever they touch the older text above:
+
+- **Base + integration.** The lane branch cuts from `c50b32d` (= `main` =
+  `project/test-infra-trilogy`, fast-forwarded). Integration goes `--into
+  project/test-infra-trilogy` — NOT the parked Grounds §0's
+  `project/schema-seam-parity` (superseded as trunk). NO PUSH.
+- **The concurrency vocabulary moved under you (I106/I107 landed).** The
+  frozen Specification §d step 2 says "DRAIN the scrollback queue under the
+  mutex" — there is NO Mutex anymore: the surface guard Mutex + CV died in
+  I107; `@scrollback` is a plain same-reactor Array (transcript.rb — the
+  `shift` drain), and the wake rail is `Tart::Wake` (ONE `Data.define` in
+  `lib/tart/wake.rb`) + `Async::Queue` / `Fiber.scheduler.push`. The letter
+  maps to: drain the queue under whatever now serializes it — at this base
+  the drain is fiber-synchronous on the host reactor. The seam the spec
+  targets is INTACT, cites drifted single digits: `handle_resize`
+  chat.rb:610-621 (latch → art re-pick under `@header_enqueued` → the
+  rebuild → `request_draw if rebuilt`), `render_frame` :556 (flush →
+  build_widget → latch clear), `viewport_width` :1021 / `screen_height`
+  :1632, `enqueue_motd_header` :953 / `enqueue_motd_sections` :974,
+  `enqueue_region` :687 / `error_line` :1583; transcript.rb:
+  `flush_scrollback` :371, `set_tool_output_expanded` :412,
+  `rebuild_live_expandables` :437, `push_expandable(builder, resize_live:)`
+  :879, the enqueue family :129-:585. If the fiber discipline forces a seam
+  the spec mis-shapes, PHASE 0 with file:line — never a silent redesign.
+- **Serial is RETIRED (owner law 2026-11-22).** Every suite verification you
+  run is `rake test:par` under the measurement prefix — never `rake test`.
+  The frozen §h prose naming the serial form is superseded by this
+  addendum; the AC6 suite gate is PARALLEL-ONLY.
+- **Suite membership at base is 1655** (the parked 1654 + I107's +1), and
+  the delivered target is **1662** (1655 + 11 new pins − 4 superseded I56
+  runs) — the gate self-derives it. Parallel wall measured 35.5–93.8 s cold
+  at this base under varying load (machine contended; budget ≤150 s).
+  NEVER pin assertion counts (11944 observed once; they vary run-to-run).
+- **The McpTest chunk-race hazard above is SUPERSEDED — dead at this base.**
+  I107's fix rode PR #28 (`test/mcp_test.rb` now awaits the full
+  newline-terminated document); the class is root-cured. No retry belt
+  exists; a red suite leg is itemize-and-defend, never a silent re-run.
+- **Wire/session digests re-verified byte-exact at `c50b32d`** (BODY
+  `25b2d9e9…c1ced` / TOOLS `af3bf2d7…49a15` / params `d4cc39c6…7b30` /
+  SESSION_GOLDEN_OK) — your display-side work must not move them.
+- **Two frozen-neighbor shas re-pinned at the new base** (I107's closed set
+  moved `user_bash.rb` + `tui.rb`; the scope gate's table is the current
+  truth): user_bash `3feb223d…`, tui `413fb115…`. The other 11 rows held
+  byte-exact across the landing — `editor.rb` is STILL the frozen I56 seam.
+- Everything else in the prompt above — the touch set, the purity law, the
+  fixed-width byte bar, the rig laws, the report format — stands verbatim.
+
 ## Builder Report
 
 <!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
