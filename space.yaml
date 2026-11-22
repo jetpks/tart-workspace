@@ -3777,7 +3777,7 @@ project:
     ordinal: 105
     file: architecture/I105-resize-reweave.md
     freeze_sha: cb124fd9d6781dee19af0df9d26323c7084711da
-    verdict: pending
+    verdict: continue
     lanes:
     - name: core
       repo: tart
@@ -3792,6 +3792,13 @@ project:
       - gems/tui-split-rig/lib/tui_split_rig/scenario.rb
       - gems/tui-split-rig/scenarios/s19_transcript_resize.yml
       - gems/tui-split-rig/test/scenario_test.rb
+      base_sha: c50b32d24fb5d1c415c36751756b86f36378c1cb
+      worktree: build/I105-resize-reweave-core/wt
+      integration_branch:
+      harness: pi
+      model: zai/glm-5.3-flash
+      variant: false
+      effort: high
     rehearsal:
       gates_digest: 5a64f912970257f9d449e07c68b03c5a5975cd7cca2883624d0cc70b89cf7ec2
       at: '2026-11-22T06:50:08-07:00'
