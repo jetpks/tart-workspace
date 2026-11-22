@@ -543,10 +543,15 @@ runs GVL-free only when ready — the input path becomes fiber-native end
 to end, the poller Thread is deleted, and the I107 census exemption is
 retired (SPAWN literal 1 → 0).
 
-**Grounds to read.** The fork `jetpks/RatatuiRuby` (default `stable`;
-FORK RULES apply — standing context); the binding's
-`ext/ratatui_ruby/src/events.rs` (the GVL-free poll, PollData,
-`poll_crossterm_without_gvl`); crossterm's event source internals (what
+**Grounds to read.** Both local clones (registered in space.yaml by the
+owner 2026-11-22): `repos/RatatuiRuby` — the jetpks FORK, the ONLY push
+target (FORK RULES apply — standing context; its base is upstream stable
+v1.5.2 @ `10dd180`) — and `repos/RatatuiRuby-upstream` — the setdef
+UPSTREAM reference, READ-ONLY, never pushed/PR'd; the binding's
+`ext/ratatui_ruby/src/events.rs` at the fork base (the GVL-free poll,
+PollData, `poll_crossterm_without_gvl` — the no-ubf call is
+:391-395 at v1.5.2; note tart currently CONSUMES gem 1.5.0 — the pin
+jump is part of this entry's dependency move); crossterm's event source internals (what
 fd it polls; the fork's Cargo pins); tart's poller consumer (the
 `unbridgeable poller` site from I107's census — the one SPAWN); how the
 tart reactor registers io waits today (io-event selector surface; the
