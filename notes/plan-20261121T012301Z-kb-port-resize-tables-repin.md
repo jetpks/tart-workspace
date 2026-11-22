@@ -4,10 +4,11 @@ Operator plan 2026-11-21 (owner rulings in `/architect-discuss`, same session;
 markdown-scope revisal later the same session; test-philosophy and
 gate-economy rulings also 2026-11-21; **concurrency law 2026-11-21
 (PR-#28 review — ENTRYs 5–6 are its rework)**). Ten
-**Execution order (owner ruling 2026-11-21, concurrency-first): ENTRY 5 →
-ENTRY 6 → ENTRY 4 (I105 sits parked-frozen, unbuilt, no lanes — on unpark
-it re-rehearses at the then-current base per the I95 cold law) → ENTRY 7 →
-ENTRY 8 → ENTRY 9 → ENTRY 10.** ENTRYs worked in order within that ruling;
+**Execution order (owner ruling 2026-11-21 concurrency-first; amended
+2026-11-22 with ENTRY 11): ENTRY 5 → ENTRY 6 → [PR #28 re-review] →
+ENTRY 4 (I105 parked-frozen, unbuilt — on unpark it re-rehearses at the
+then-current base per the I95 cold law) → ENTRY 11 → ENTRY 7 → ENTRY 8 →
+ENTRY 9 → ENTRY 10.** ENTRYs worked in order within that ruling;
 ENTRY 10 is deliberately LAST (owner ruling: the
 near-term queue ships first — including the two test-infrastructure entries
 and the two concurrency-law rework entries that pay for every iteration
@@ -34,6 +35,11 @@ around it.
   `WIRE_BODIES_OK` + `SESSION_GOLDEN_OK` pins — exact commands in the latest
   `notes/spec-digest-*.md` (I101's digest is the freshest handoff; carry its
   conventions forward).
+- **Owner law — fork discipline (2026-11-22).** The RatatuiRuby fork is
+  `jetpks/RatatuiRuby` (default branch `stable`). NEVER push issues or pull
+  requests to the UPSTREAM repo — that is the owner's sole prerogative.
+  Branches and PRs go ONLY to the jetpks fork. (Same shape as the
+  io-event#240 no-posts rule: upstream engagement is owner-only.)
 - **Owner law — concurrency model (2026-11-21, PR-#28 review).**
   Async/Fibers are the project's concurrency model, essentially
   exclusively. Mutexes are defensible ONLY with a named, specific
@@ -523,3 +529,46 @@ owner's:** the repin-or-stay ruling (and the follow-on program — re-baseline
 vs ruled deviations) is a plan extension approved after this entry lands, not
 improvised by the loop; the BRIEF §8 decision log records the outcome at that
 point.
+
+## ENTRY 11 — iteration `ratatui-event-fd-seam` (repos: RatatuiRuby-fork + tart; 1 lane `core`)
+
+**Objective.** Kill the last Thread in `lib/`: the I107-frozen poller
+exemption exists because the binding's GVL-free crossterm poll passes no
+unblock function (`ratatui_ruby-1.5.0/ext/ratatui_ruby/src/events.rs:390-393`
+— `rb_thread_call_without_gvl(..., None, null)`), and crossterm's
+`event::poll` cannot be interrupted externally. The fork makes the clean
+fix possible: expose the event-source fds (tty fd + a waker pipe) so
+tart's own reactor selector (io-event) does the waiting, crossterm's read
+runs GVL-free only when ready — the input path becomes fiber-native end
+to end, the poller Thread is deleted, and the I107 census exemption is
+retired (SPAWN literal 1 → 0).
+
+**Grounds to read.** The fork `jetpks/RatatuiRuby` (default `stable`;
+FORK RULES apply — standing context); the binding's
+`ext/ratatui_ruby/src/events.rs` (the GVL-free poll, PollData,
+`poll_crossterm_without_gvl`); crossterm's event source internals (what
+fd it polls; the fork's Cargo pins); tart's poller consumer (the
+`unbridgeable poller` site from I107's census — the one SPAWN); how the
+tart reactor registers io waits today (io-event selector surface; the
+I106/I107 Sync gateway idioms); the I107 census literals (what this entry
+replaces).
+
+**Acceptance direction (spec refines into frozen AC).** The fork branch
+(pushed ONLY to jetpks/RatatuiRuby per the fork rules) exposes an
+fd-based event seam with the read still GVL-free; tart's Gemfile pins the
+fork (same gem, git source — an owner-ratified carve-out from the
+no-new-deps law, recorded in the entry); the poller Thread is deleted and
+its consumer awaits tty/waker readiness on the reactor selector; the
+census end-state SPAWN literal moves 1 → 0 with the exemption row
+removed; input latency and SIGWINCH delivery at least as fast as the
+poller shape (measured, declared budgets); the full I103/I107
+determinism + velocity properties hold (suite green parallel+serial,
+laden+scrubbed, load-probe green, seat-independent); goldens/wire/
+session pins byte-held or explicitly re-pinned.
+
+**Constraints.** Fork work lands on a branch of jetpks/RatatuiRuby only
+— never an upstream issue/PR, never an upstream push; upstream
+engagement is the owner's alone. tart-side touch set: the poller
+consumer + Gemfile/Gemfile.lock + census literals + CHANGELOG; the I107
+frozen surfaces otherwise byte-intact; no new runtime deps beyond the
+source pin of the same gem.
