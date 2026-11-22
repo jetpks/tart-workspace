@@ -3840,12 +3840,13 @@ project:
       - test/**/*_test.rb
       - CHANGELOG.md
       base_sha: b72095d7398f6cc007dc99d1cd6c005e56a16f3e
-      worktree: build/I107-fiber-concurrency-migration-core/wt
-      integration_branch:
+      worktree:
+      integration_branch: project/test-infra-trilogy
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: e1e07baa9bdccf6a6701db2fd273c0b9b0264584
     rehearsal:
       gates_digest: 3941cdc00808863fb3a77ea6e23362900ee6761b2edc58a3bca82e98ca0fa33a
       at: '2026-11-21T20:49:25-07:00'
