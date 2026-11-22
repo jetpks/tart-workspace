@@ -3776,12 +3776,25 @@ project:
   - name: resize-reweave
     ordinal: 105
     file: architecture/I105-resize-reweave.md
-    freeze_sha: e5c2abe6b10e9485124307bdfaafb3ac183ddc03
+    freeze_sha: cb124fd9d6781dee19af0df9d26323c7084711da
     verdict: pending
-    lanes: []
+    lanes:
+    - name: core
+      repo: tart
+      touch_set:
+      - lib/tart/render/transcript.rb
+      - lib/tart/render/chat.rb
+      - lib/tart/render/motd.rb
+      - test/render/transcript_test.rb
+      - test/render/motd_test.rb
+      - test/chat_test.rb
+      - gems/tui-split-rig/lib/tui_split_rig/runner.rb
+      - gems/tui-split-rig/lib/tui_split_rig/scenario.rb
+      - gems/tui-split-rig/scenarios/s19_transcript_resize.yml
+      - gems/tui-split-rig/test/scenario_test.rb
     rehearsal:
       gates_digest: 5a64f912970257f9d449e07c68b03c5a5975cd7cca2883624d0cc70b89cf7ec2
-      at: '2026-11-22T06:46:34-07:00'
+      at: '2026-11-22T06:50:08-07:00'
   - name: grep-idiomatic-async
     ordinal: 106
     file: architecture/I106-grep-idiomatic-async.md
