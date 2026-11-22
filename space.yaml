@@ -95,7 +95,7 @@ tickets: []
 tags: []
 project:
   status: active
-  current_iteration: grep-idiomatic-async
+  current_iteration: fiber-concurrency-migration
   iterations:
   - name: seam-spike
     ordinal: 1
@@ -3798,4 +3798,10 @@ project:
     rehearsal:
       gates_digest: 475b0ed13bd2176f07a46b7b9c46354406b1619b1e649a22d634b1adcab64c50
       at: '2026-11-21T18:51:48-07:00'
+  - name: fiber-concurrency-migration
+    ordinal: 107
+    file: architecture/I107-fiber-concurrency-migration.md
+    freeze_sha:
+    verdict: pending
+    lanes: []
   integration_branch: project/test-infra-trilogy
