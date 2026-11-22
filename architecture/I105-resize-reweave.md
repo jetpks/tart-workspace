@@ -551,16 +551,18 @@ classes. The declared I56 supersessions land exactly (Grounds S1-S3: the
 `resize_live:` parameter retired, the sweep replacing `rebuild_live_
 expandables`, the two I56 half-state pins superseded by pins 3-4).
 
-**AC6 — no-regression quality, measured.** Suite membership 1654 → **1661**
+**AC6 — no-regression quality, measured.** Suite membership 1655 → **1662**
 exactly (+11 new pins: pins 1-6 in transcript_test, 7-10 in chat_test, 11 in
 scenario_test; −4 superseded I56 runs — the two half-state pin names, each
-defined in two class contexts — the gate self-derives `want = 1654 + new −
-(4 − remaining)` from the tree), 0F/0E/exactly 5S BOTH arms,
-serial AND parallel (equivalence literal; serial `rake test` canonical,
-budget ≤450 s; parallel ≤150 s — measured 252 s / 44.2-44.6 s at base under
-load), under the measurement prefix. The McpTest JSON-truncation load class
-(Grounds §5) is the ONE belted class (exact-match retry; anything else
-fatal). Wire digests byte-exact both arms (`BODY=25b2d9e9…c1ced`,
+defined in two class contexts — the gate self-derives `want = 1655 + new −
+(4 − remaining)` from the tree; 1655 = the parked 1654 + the I107 landing's
++1), 0F/0E/exactly 5S PARALLEL-ONLY (`rake test:par` — the owner law
+2026-11-22 retires serial verification everywhere; budget ≤150 s — measured
+93.8 s cold under load at the unpark base `c50b32d`), under the measurement
+prefix. The parked McpTest JSON-truncation belt is RETIRED at this base
+(I107's D7 fix rode PR #28 — test/mcp_test.rb now awaits the full
+newline-terminated document; the class is root-cured; no retry belt).
+Wire digests byte-exact both arms (`BODY=25b2d9e9…c1ced`,
 `TOOLS=af3bf2d7…49a15`, params `d4cc39c6…7b30`, `SESSION_GOLDEN_OK` — the
 I104 literals re-verified at base). The parity sweep green both arms (s16,
 s9, s2, s7, s10 — resize-adjacent + the swept families, private-tmux prefix,
@@ -586,97 +588,65 @@ Builders never commit.
 # names (the footer-cwd truncation calibration, Grounds §0). The lever-(b)
 # cache idiom (I104 frozen law) rides the absent arm only; delivered arms
 # always cold; never cross-iteration.
+# UNPARK AMENDMENT 2026-11-22 (base c50b32d on main = project/test-infra-
+# trilogy, post-PR-#28; the I95 cold-law re-rehearsal read suite-par + scope
+# RED-as-frozen — stamp build/rehearse/I105-resize-reweave-20261122T064213.
+# 051009.md): suite-par is PARALLEL-ONLY (owner law 2026-11-22: serial
+# retired; the membership base literal 1654->1655; the McpTest belt dead —
+# its class root-cured in base) and scope re-pins the two I107-moved
+# neighbor shas (user_bash.rb, tui.rb); every other byte identical to the
+# parked freeze 82dc1d2.
 - id: suite-par
   ac: AC6
   cwd: repos/tart
-  timeout: 2400
+  timeout: 1200
   cmd: |-
-    # Parallel-first law + serial canonical (the goldens pin this suite):
-    # BOTH legs, equivalence literals, declared budgets, the membership
-    # self-derivation (want = 1654 + new pins - superseded I56 pins), and
-    # the ONE belted load class (McpTest stderr-chunk JSON truncation,
-    # Grounds §5 — retry on a fresh shuffle ONLY when EVERY failure is
-    # exactly that test + JSON::ParserError; <=3 attempts; anything else
-    # fatal immediately).
+    # PARALLEL-ONLY (the unpark amendment at base c50b32d, 2026-11-22: the
+    # owner law retires serial verification everywhere — CI and every spec
+    # freeze the `rake test:par` arm alone; the serial leg + the McpTest
+    # chunk-race belt it carried are dead letters at this base — I107's D7
+    # fix rode PR #28). The membership self-derivation (want = 1655 + new
+    # pins - superseded I56 pins; 1655 = the parked 1654 + the I107
+    # landing's +1, re-measured at c50b32d: PARALLEL_OK runs=1655
+    # failures=0 errors=0 skips=5 wall=93.8s cold under load) + the
+    # declared budget (parallel <=150 s). Assertion counts vary under load
+    # — NEVER pinned. NO retry belt: any red is fatal (a NEW load class is
+    # itemize-and-defend, never silently retried).
     P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
     U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')
     new=$(grep -hoE 'def test_(resize_sweep_rewraps_every_scrollback_family|resize_sweep_covers_queued_unflushed_items|resize_sweep_carries_the_delta_to_later_blocks_and_the_ctrl_o_walk|resize_sweep_is_byte_identical_at_constant_width|rebuilds_once_per_winch_never_per_frame|grow_rewrap_merges_rows|sigwinch_reweaves_the_whole_transcript_content|resource_sections_survive_resize_without_rediscovery|viewport_offset_clamps_on_shrink|status_row_rewraps_on_resize|resize_after_knob)' test/render/transcript_test.rb test/chat_test.rb gems/tui-split-rig/test/scenario_test.rb | wc -l | tr -d ' ')
     # The two superseded I56 pin names are each defined TWICE in the file
     # (two class contexts) = 4 base runs; sup = however many remain in the
-    # tree under test (4 at base, 0 delivered): want = 1654 + new - (4-sup).
+    # tree under test (4 at base, 0 delivered): want = 1655 + new - (4-sup).
     sup=$(grep -c 'def test_rebuild_live_expandables' test/render/transcript_test.rb)
-    want=$((1654 + new - 4 + sup))
+    want=$((1655 + new - 4 + sup))
     arm=absent
     [ "$new" -gt 0 ] && arm=delivered
     echo "ARM=$arm new=$new superseded=$sup want=$want"
+    # The lever-(b) cache idiom (I104 frozen law) rides the absent arm only;
+    # delivered arms always cold; never cross-iteration.
     ck_dir=${T105_CACHE:-$PWD/t105cache}
     mkdir -p "$ck_dir"
     ck_key() { printf '%s.%s.%s' "$(git rev-parse HEAD)" "$(git status --porcelain | grep -vE '^\?\? t[0-9]' | shasum -a 256 | cut -c1-16)" "$1"; }
-    ck_run() {
-      ck_salt=$1; shift
-      ck_k=$(ck_key "$ck_salt"); ck_t="$ck_dir/$ck_k.log"; ck_e="$ck_dir/$ck_k.ec"
+    if [ "$arm" = absent ]; then
+      ck_k=$(ck_key par-a1); ck_t="$ck_dir/$ck_k.log"; ck_e="$ck_dir/$ck_k.ec"
       if [ -s "$ck_t" ] && [ -f "$ck_e" ]; then
         echo "CACHE_HIT key=$ck_k"
-        cat "$ck_t"
-        return "$(cat "$ck_e")"
+        pout=$(cat "$ck_t"); pec=$(cat "$ck_e")
+      else
+        echo "CACHE_MISS key=$ck_k"
+        env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par > "$ck_t" 2>&1
+        pec=$?
+        echo "$pec" > "$ck_e"
+        pout=$(cat "$ck_t")
       fi
-      echo "CACHE_MISS key=$ck_k"
-      "$@" > "$ck_t" 2>&1
-      ck_ec=$?
-      echo "$ck_ec" > "$ck_e"
-      cat "$ck_t"
-      return "$ck_ec"
-    }
-    belt_run() {
-      ck_tag=$1; shift
-      ck_attempt=1
-      while :; do
-        if [ "$arm" = absent ]; then
-          ck_run "$ck_tag-a$ck_attempt" "$@"
-          ck_ec=$?
-          belt_log="$ck_dir/$(ck_key "$ck_tag-a$ck_attempt").log"
-        else
-          "$@" > "/tmp/t105-sp-$ck_tag.log" 2>&1
-          ck_ec=$?
-          belt_log="/tmp/t105-sp-$ck_tag.log"
-        fi
-        if [ "$ck_ec" -eq 0 ]; then return 0; fi
-        # The evidence stream: the leg's own log PLUS the runner's surviving
-        # worker logs (the parallel arm names the failing test ONLY there).
-        ck_ev=$(cat "$belt_log" 2>/dev/null)
-        for wl in $(sed -n 's/^failing worker=[0-9]* log=\(.*\)$/\1/p' "$belt_log"); do
-          ck_ev=$(printf '%s\n%s' "$ck_ev" "$(cat "$wl" 2>/dev/null)")
-        done
-        ck_names=$(printf '%s\n' "$ck_ev" | grep -oE '[A-Za-z:]+#test_[a-z0-9_]+' | sort -u)
-        ck_cnt=$(printf '%s\n' "$ck_names" | grep -c .)
-        if [ "$ck_cnt" -eq 1 ] && printf '%s\n' "$ck_names" | grep -q 'McpTest#test_child_env_stdio_child_gets_the_scrubbed_base_and_config_wins' && printf '%s\n' "$ck_ev" | grep -q 'JSON::ParserError'; then
-          echo "BELT_RETRY class=McpTest-chunk-json attempt=$ck_attempt"
-          ck_attempt=$((ck_attempt + 1))
-          [ "$ck_attempt" -le 3 ] || { echo "FAIL suite-par: belt exhausted"; return 1; }
-          continue
-        fi
-        return "$ck_ec"
-      done
-    }
-    t0=$(date +%s)
-    belt_run serial env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test
-    sec=$?
-    t1=$(date +%s); swall=$((t1 - t0))
-    sout=$(cat "$belt_log")
-    printf '%s\n' "$sout" | tail -3
-    [ "$sec" -eq 0 ] || { echo "FAIL suite-par: serial leg ec=$sec"; exit 1; }
-    ssum=$(printf '%s\n' "$sout" | grep 'runs, ' | tail -1)
-    printf '%s\n' "$ssum" | grep -qE "^$want runs, " || { echo "FAIL suite-par: serial runs drift (want $want): $ssum"; exit 1; }
-    printf '%s\n' "$ssum" | grep -q ' 0 failures, 0 errors, 5 skips' || { echo "FAIL suite-par: serial F/E/S drift: $ssum"; exit 1; }
-    echo "SERIAL_LEG wall=${swall}s (budget 450s)"
-    [ "$swall" -le 450 ] || { echo "FAIL suite-par: serial wall ${swall}s exceeds 450s"; exit 1; }
-    t0=$(date +%s)
-    belt_run par env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par
-    pec=$?
-    t1=$(date +%s)
-    pout=$(cat "$belt_log")
+    else
+      env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par > /tmp/t105-sp-par.log 2>&1
+      pec=$?
+      pout=$(cat /tmp/t105-sp-par.log)
+    fi
     printf '%s\n' "$pout" | grep -E '^PARALLEL|^COVERAGE'
-    [ "$pec" -eq 0 ] || { echo "FAIL suite-par: parallel leg ec=$pec"; exit 1; }
+    [ "$pec" -eq 0 ] || { echo "FAIL suite-par: parallel leg ec=$pec"; printf '%s\n' "$pout" | tail -5; exit 1; }
     printf '%s\n' "$pout" | grep -q "^PARALLEL_OK runs=$want " || { echo "FAIL suite-par: parallel runs drift (want $want)"; exit 1; }
     printf '%s\n' "$pout" | grep -q 'failures=0 errors=0 skips=5 ' || { echo "FAIL suite-par: parallel F/E/S drift"; exit 1; }
     printf '%s\n' "$pout" | grep -q "^COVERAGE_OK runs=$want enum=$want$" || { echo "FAIL suite-par: coverage audit literal"; exit 1; }
@@ -684,8 +654,7 @@ Builders never commit.
     [ -n "$pw" ] || { echo "FAIL suite-par: no PARALLEL wall literal"; exit 1; }
     echo "PARALLEL_LEG runner_wall=${pw}s (budget 150s)"
     [ "$pw" -le 150 ] || { echo "FAIL suite-par: parallel wall ${pw}s exceeds 150s"; exit 1; }
-    echo "EQUIV runs=$want skips=5 F=0 E=0 serial==parallel"
-    echo "SUITE_PAR_OK arm=$arm want=$want serial_wall=${swall}s parallel_wall=${pw}s"
+    echo "SUITE_PAR_OK arm=$arm want=$want parallel_wall=${pw}s"
   expect:
     exit_code: 0
     stdout_match: SUITE_PAR_OK
@@ -876,10 +845,10 @@ Builders never commit.
     e79a9cb39cf91a778f637207f33ad0216652d5e89f2b5d4756fd50bdcf4cfd2e  lib/tart/render/file_blocks.rb
     1960ba14d68c6c2843bc4672ac322197e2ab9691d76ee36a946e6a798d541bc3  lib/tart/render/tool_block.rb
     474907872c1dd5d25aba8050f9b398f6682baacc7a676907602afa85d7dfc97b  lib/tart/render/edit_block.rb
-    69e24297900d391ab8325c11a236e7fc1e8f6224e7648a91d0afbc27795f23fc  lib/tart/render/user_bash.rb
+    3feb223d81bb4cca8169a6a5f8d22744d6d8ea70da26681cf601598246528a38  lib/tart/render/user_bash.rb
     52993b615c02d42b8eb2fe70de08e15cc1b8863fa04a8801b908a8bc983fadb1  lib/tart/render/selection.rb
     e3f84849535e6feb3db55110edf08ef413ff6849681ff14d5e44c71615977366  lib/tart/render/viewport.rb
-    1b3a3a1ec702ae3d3c27660f1268699e86f6831a532cd826848d96b150a1a659  lib/tart/tui.rb
+    413fb1157b17e260984a96f81da71742ab4fa7d009f9052145ce1290f78cd3e5  lib/tart/tui.rb
     daac3560bcd00a01f23e693a36702aeba969e70ff4f0a3dc0cf1f4c45032068d  bin/tart
     EOF
     shasum -a 256 lib/tart/render/editor.rb lib/tart/render/text.rb lib/tart/render/panel.rb lib/tart/render/markdown.rb lib/tart/render/bash_block.rb lib/tart/render/file_blocks.rb lib/tart/render/tool_block.rb lib/tart/render/edit_block.rb lib/tart/render/user_bash.rb lib/tart/render/selection.rb lib/tart/render/viewport.rb lib/tart/tui.rb bin/tart > "$S/got"
@@ -907,8 +876,20 @@ Builders never commit.
 rehearse — the I95/I96 law). The judge's s9 leg at the lane worktree may show
 the standing layout artifact — canonical-path re-prove (I36/I46/I51), never a
 gate amendment. Any seat-dependent suite behavior is a PHASE 0 finding (the
-I104 scrub is in base; the only belted class is the McpTest chunk race, which
-is load-class, not seat-class).
+I104 scrub is in base).
+
+**Unpark amendment 2026-11-22 (base `c50b32d`).** Re-rehearsed cold per the
+I95 law: the as-frozen battery read suite-par RED (its serial arm retired by
+the 2026-11-22 owner law; its 1654 membership literal moved to 1655 by the
+I107 landing; its McpTest belt class root-cured in base) and scope RED
+(user_bash.rb + tui.rb shas moved by I107's closed set) — stamp
+`build/rehearse/I105-resize-reweave-20261122T064213.051009.md`; resize-units
+and s19-rig RED exactly as declared; wire-golden and parity-sweep GREEN
+byte-held. Amended exactly suite-par (parallel-only, 1655, belt retired) and
+scope (the two sha re-pins) + the AC6 prose clauses they freeze; everything
+else byte-identical to the parked freeze `82dc1d2`; the amended battery was
+re-verified cold at `c50b32d` and re-rehearsed before the `--force`
+re-freeze.
 
 ## Builder Prompt
 
