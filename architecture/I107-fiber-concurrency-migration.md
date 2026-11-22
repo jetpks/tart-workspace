@@ -217,35 +217,251 @@ tools/bash.rb:268). The I106-frozen word-boundary total
 
 ## Specification
 
-<!-- WHAT / HOW — the full, self-contained delegation contract.
-Write + commit: `architect section fiber-concurrency-migration specification --from <file>`. -->
+## Specification — I107 fiber-concurrency-migration
 
-- **Objective** — what to build and why; cite **BRIEF §N** for durable context (e.g. `(BRIEF §3.1)`).
-- **Output format** — raw tables, numbers, commit SHAs, test output paths.
-- **Tool guidance** — exact verification commands for the target repo; the
-  APIs/formats/versions to verify against live dependencies before writing code.
-- **Boundaries** — may-touch / must-not-touch / out-of-scope; no placeholders;
-  no refactors beyond the task. (Frozen stack: cite `BRIEF §2`.)
-- **Lane plan** — 1–4 lanes, each declaring: target repo `repos/<repo>`,
-  file-touch set (overlap-checked), objective, output format, boundaries. The
-  machine-readable declaration lives in the fenced ```lanes block below — the single
-  frozen source of truth `architect freeze` records and `architect provision`
-  materializes.
-- **Effort** — per lane, set at dispatch: `architect dispatch --effort <level>`,
-  translated + clamped to the lane's harness, with one line of why (the
-  escalation keywords `think hard` … `ultrathink` still work in-prompt).
+### Objective
 
-```lanes
-# One entry per lane (1–4). The frozen out-of-bounds contract: `architect freeze`
-# writes each into space.yaml (name, repo, touch_set); `architect provision fiber-concurrency-migration`
-# materializes the worktrees + lane branches. Remove the comment markers to activate.
-# - name: lane-a            # lane name (required)
-#   repo: my-repo           # target repo under repos/ (required)
-#   touch:                  # every file this lane may write, enumerated — no globs (required, non-empty)
-#     - lib/my_repo/foo.rb
-#     - lib/my_repo/bar.rb
-#     - test/my_repo_test.rb
-```
+Complete the concurrency law's sweep: every Thread/Mutex/ConditionVariable/
+bare-Queue site in `lib/` migrates to async/fiber primitives or carries a
+frozen named exemption; the test belt (`await`/`Gate` in `test/test_helper.rb`,
+`RequestGate` in `test/support/mock_llm_server.rb`) is reworked onto
+fiber-native vocabulary that works at every seat; the I103 determinism
+properties all hold. **No behavior change beyond synchronization mechanics** —
+the seams' observable events, the tools' outputs, the wire/session bytes, and
+every frozen test's asserted properties are unchanged.
+
+### The end-state census (machine-checked; AC1's literals)
+
+All probes run at the repo root (cwd `repos/tart`):
+
+- **SPAWN** `grep -rnE '\b(Thread\.new|Thread\.start|Thread\.kill|Thread\.pass|Thread\.stop)\b' lib/`
+  → **exactly 1 line: `lib/tart/core/poller.rb`** (T1 — the poller exemption).
+- **TCUR** `grep -rn 'Thread\.current' lib/` → **0 lines** (I1 temp names →
+  `Fast::UUID.uuid_v7`; I2 dies with the reader threads).
+- **MUTEX** `grep -rn 'Mutex\.new' lib/` → **exactly 2 lines, both
+  `lib/tart/tools/support/file_mutation_queue.rb`** (M13 — the cross-seat
+  serialization exemption).
+- **CV** `grep -rn 'ConditionVariable' lib/` → **0 lines**.
+- **QUEUE** `grep -rnE '\bQueue\.new\b' lib/ | grep -v 'Async::Queue\.new'`
+  → **0 lines** (`Async::Queue` — the BRIEF §4.1 sanctioned seam — is the
+  only queue literal in lib/, plus `test/` doubles where the bridge freezes it).
+- **C1/C2/C3** (the I103 determinism census, re-run in `test/`): **C1 = 0**;
+  **C2 = 19; C3 = 5** — per-file maps carried from I103; any delivered delta
+  is mechanically re-derived and itemized per file (OQ4).
+- The I106 grep bans stand unchanged (`grep.rb` forbidden tokens = 0;
+  `Sync` + `with_timeout` markers present — untouched this entry).
+
+### The frozen vocabulary (what "fiber-native" means on this tree)
+
+**V1 — the state-signal wake (the belt + the six lib seams share it).**
+Park = `Thread::Queue#pop(timeout: belt)` — from a reactor fiber it parks the
+FIBER (probe P1b: a sibling task's timer runs to completion during the park;
+the pop expires at exactly its timeout); from a plain thread it blocks the
+thread (P3a). Ping = (a) direct `@ready.push(token)` — the cross-thread path,
+proven both directions (P3a/P3b) — PLUS (b) when `Fiber.scheduler` is present
+on the producer's thread, one scheduler-ready push whose `transfer` pushes the
+same queue (the `Async::Notification::Signal` mechanism, async clone
+`lib/async/notification.rb`; honors the standing loop.rb:352-360 lost-wakeup
+claim — P2 measured 0/200 losses on this stack, but both paths are kept).
+`state_version` is a plain Integer (GVL-atomic reads; producers bump it at the
+same mutation funnels I103 froze). The public API names are UNCHANGED
+(`state_version` / `wait_state_change(from, belt:)` / `signal_state_change` /
+Gate `#ping` / `#await`) — every I103-converted test keeps riding them. The
+`cooperative:` await variant and `COOPERATIVE_STEP_S` DIE (the park is
+fiber-safe by construction); no call site passes `cooperative:` anymore.
+Trap-context producers stay lock-free (I75 law): `SignalGuard`'s deliver path
+performs the version bump + queue push with NO lock taken (the file's own
+`Queue#push`-from-trap precedent, tui.rb:161-163).
+
+**V2 — long-lived workers become reactor tasks on the host reactor.** The
+manager watcher, the supervisor channel, the sink engine's flusher, the herdr
+sender, and the MCP stdio reader/stderr drainer run as tasks on the reactor
+that owns their host (production: the TUI/`-p` loop reactor — the process's
+ONE reactor, BRIEF §4 "the reactor owns the process"; tests: Sync-wrapped
+scenarios, ND4). Wakes between them use V1 (same-reactor) or the sanctioned
+`Async::Queue`. Debounce/due-windows/timeouts/ladders become task timers
+(`Task#sleep`, `with_timeout`) — never wall-clock poll loops.
+
+**V3 — one-shot bounded work self-gates through `Kernel#Sync`** (the I106 D1
+gateway, judge-ACCEPTED; grep.rb's landed shape is the in-tree precedent):
+bare-thread callers get a transient reactor on their own thread; reactor
+callers run inline. Applies to the listing fetch (T5), find's drains (T12),
+bash's drains (T11) — the three call seats stay supported.
+
+**V4 — cross-thread shared state collapses, then the Mutex dies.** With every
+lib worker on the host reactor, mutation funnels are same-thread multi-fiber;
+MRI fibers on one thread are cooperative, and the funnels contain no yields
+(each is enumerated in the Builder Report) — so the guard Mutexes are DELETED,
+not replaced: hooks M1, chat surface M2, kernel stop flag M3 (plain GVL-atomic
+booleans; `stop!` from a foreign thread stays supported — the flag write +
+`Async::Queue` push are thread-safe), manager M4, channel M5, sink engine M6,
+herdr M8, MCP pending map M9 (Hash ops never yield; the reader is a task on
+the same reactor), agent queues M10, print's fired flag M11 (GVL-atomic),
+output accumulator M12. The ONLY surviving Mutexes are M13's two
+(file_mutation_queue — the named exemption, OQ2).
+
+**V5 — the kernel wake loses its disposable thread.** `Core::Loop#signal`
+(T2) becomes V1's ping against the loop's `@events` `Async::Queue` (direct
+push + scheduler-ready push when on-reactor): no `Thread.new {}.join` per
+wake. The frame loop's park in `@events.pop` is unchanged. The poller stays
+T1 (exempt); its `Async::Queue` bridge stays verbatim (BRIEF §4.1's sanctioned
+seam).
+
+### Per-site dispositions (the binding table; the Builder Report itemizes
+### exact call sites + the reversibility footprint per lib file)
+
+| site | disposition |
+|---|---|
+| T1 poller | **EXEMPT (named, OQ1)** — the unbridgeable FFI poll (events.rb:358-365, ubf `None`); comment in-file names the law + the concern; the class/bridge mechanics otherwise untouched |
+| T2 kernel wake | **V5** (die; V1 ping) |
+| T3 sink flusher | **V2** — flusher task on the host reactor; debounce/due = task timers; the due-window park = V1 timed pop; POST stays Net::HTTP (scheduler-cooperative under the reactor; every failure still swallowed); `terminal_flush`'s synchronous final POST on the caller thread stays (the post-reactor shutdown tail); M6 dies (V4); the I103 quiescence reader `idle?` and its observable contract stay; the D2 discipline governs the task's unwind (bounded reap before drain waits) |
+| T4 herdr sender | **V2** — sender task; the Mutex+CondVar slot/queue discipline becomes same-reactor state + V1 wake; UNIX-socket sends scheduler-cooperative, 500/1500 ms budgets as task timers; every failure swallowed; M8 dies |
+| T5 listing worker | **V3** — the fetch runs as a task via Sync (bare) / current task (reactor); Async::HTTP + `with_timeout` unchanged (the client already IS async-native); `on_result` fires on a reactor fiber (the merge lands on-reactor — the launcher flake's cross-thread burden dies); the sync form awaits the task (`#wait`, bounded by the same timeout+margin); the file's "ONE sanctioned background-thread site" comment + the I71 thread-discipline notes are rewritten to the new law |
+| T6 mcp stdio | **V2** — reader + stderr drainer become tasks; stdin writes serialize through a single-writer mailbox (an `Async::Queue` + one writer task — replaces `@write_mutex`); `close` keeps the stdin-close → TERM → KILL ladder with bounded reaps (D2); `start`/`close` self-gate via V3 when called off-reactor |
+| T7 print deadline | **V2** — deadline task + `Task#sleep` to the epoch; `fired` a GVL-atomic read; cancel = `Task#stop`; the TERM-to-own-group observable unchanged |
+| T8 manager watcher | **V2** — `watch_loop` becomes a task: per-running-run exit-pipe read tasks (the pipe read parks the fiber; the I78 exit-pipe wake) replace `IO.select`; the deadline backstop ladder (stop request → grace → TERM → grace → KILL → settle) becomes task timers + evented waits (`process_wait`, the I106 grounding); `@mutex` M4 dies (V4); observable events (state flips, reap/notify, kick_wake) unchanged |
+| T9 deadline supervisor | **V2** — a timer task per armed run (replaces the thread + sleep); the both-sides T2 law (watcher + supervisor arms) preserved |
+| T10 channel poller | **V2** — `poll_loop` becomes a task (`tick` + `Task#sleep(POLL_INTERVAL)`); `stop`'s final sweep + bounded join becomes sweep + bounded `Task#stop`; M5 dies; the I88 TOCTOU + I100 valve/attention observables unchanged |
+| T11 bash drains | **V3** — the two drain threads become reactor child tasks (the I106 D3 stderr-drain precedent); the existing reaper-task + timed-pop checkpoint loop stays; `completed` Q3 → `Async::Queue`; the bare-seat pop-loop fallback stays for callers with no reactor AND no Sync context (recorded posture) |
+| T12 find drains | **V3** — the grep.rb landed shape: Sync/task gateway, evented pipe drains, `process_wait` for the child; out_t/err_t threads deleted |
+| M1–M12 | **V4 die** (each deletion's funnel enumerated in the Builder Report — the no-yield proof per funnel) |
+| M13 | **EXEMPT (named, OQ2)** — comment in-file names the concern |
+| Q1 transcript | **V4-adjacent die** — `@scrollback` becomes a plain Array (producer + consumer are fibers on the host reactor; drained each frame as today); the enqueue family's behavior bytes unchanged |
+| Q2 user_bash chunks | `Async::Queue` + the V1 ping shape at the completion sentinel (the drainer parks in `pop`; pushes from bash's drain tasks are same-reactor — both wake paths per V1) |
+| Q3/Q4 | with T11/T6 (Async::Queue / V1) |
+| I1 temp names | `Fast::UUID.uuid_v7` uniqueness (temp-name shape otherwise unchanged) |
+| I2 | dies with the reader threads |
+
+### The belt rework (test side; the plan's prime target)
+
+- `Tart::Test::Gate` → V1 mechanics (version Integer + `Thread::Queue`
+  wake-tokens; NO Mutex, NO ConditionVariable). `Tart::Test.await_event`
+  keeps the version-loop + final predicate re-check; the park is the timed
+  pop; the `cooperative:` branch is deleted (API and all call sites).
+- `ScriptedSession`: `@events`/`@synthetic` → `Async::Queue`; `@draw_mutex`
+  deleted (draw/insert_before are same-thread mutation points; the draw Gate
+  ping stays); `poll_event`'s G-letter pacing contract unchanged.
+- `MockLLMServer`: `RequestGate` → the SAME V1 shape as `Tart::Test::Gate`
+  (local class stays — the rig loads this file without minitest; the
+  minitest-free V1 vocabulary is plain stdlib + Fiber.scheduler, so the local
+  copy is mechanical); `@requests`/`@request_logs` → `Async::Queue`; the
+  accept/serve threads + `@script_mutex` stay as **frozen test-support
+  machinery** (the named bridge decision: minitest threads drive the code
+  under test; the server is a fixture at the process boundary — TCP — and a
+  standing server needs a standing thread by construction; OQ5 covers the
+  class, the spec names it here). Same disposition for
+  `mock_ingest_server.rb`'s accept/serve threads + counters mutex (the
+  `wait_posts` gate → V1).
+- Test FILES (outside the frozen census) are re-authored only as the migrated
+  lib requires — Sync-wrapped scenario bodies where a long-lived worker now
+  needs its host reactor (session_sink, herdr, mcp, models_listing,
+  subagents_*, supervisor_ask_delivery, architect_loop families), actor
+  threads → reactor tasks where they drive migrated surfaces — always under
+  the I82 conversion law: same test names, same asserted properties, every
+  touched file itemized + defended in the Builder Report.
+- **The McpTest chunk predicate defect is fixed here** (base defect found at
+  spec time, parallel + load, reproduced once in 1 base run; mechanism:
+  `chunks_gate.await("…") { !chunks.join.empty? }` parses after the FIRST
+  4096-byte chunk of a multi-chunk env dump — `JSON::ParserError` at column
+  4097): the await predicate becomes "the full newline-terminated dump line"
+  (same assertions, same name). The suite gate's absent arm carries a
+  one-known-retry law for exactly this class until delivered (below); dead
+  letter at delivered by construction.
+
+### Boundaries
+
+**May touch (lib — CLOSED set, exactly the census table's files):**
+`lib/tart/{hooks.rb, herdr.rb, print.rb, tui.rb, session_sink.rb,
+models/listing.rb, agent/loop.rb, render/chat.rb, render/transcript.rb,
+render/user_bash.rb, core/loop.rb, core/poller.rb, mcp/client.rb,
+mcp/stdio.rb, subagents/manager.rb, subagents/supervisor.rb,
+tools/bash.rb, tools/find.rb, tools/output_accumulator.rb,
+tools/support/file_mutation_queue.rb}` — plus `test/test_helper.rb`,
+`test/support/mock_llm_server.rb`, `test/support/mock_ingest_server.rb`,
+test files as re-authored (itemized), and `CHANGELOG.md` (one Unreleased
+bullet). NO other lib path moves.
+
+**Must-not-touch (sha table in the scope gate):** `lib/tart/tools/{grep,
+safe_execute,edit,read}.rb`, `lib/tart/tools/support/mime.rb`,
+`lib/tart/schemas.rb`, `lib/tart/schemas/tools.rb`,
+`lib/tart/tools/registry.rb`, `bin/tart`, `Gemfile`, `Gemfile.lock`,
+`tart.gemspec`, `test/grep_deadline_test.rb`,
+`test/support/{parallel_runner,render_perf_probe,mcp_echo_server,
+signal_hygiene_harness}.rb`, `gems/**`, `test/{mime_guard,safe_execute_
+binding,null_compaction,edit_fold}_test.rb`. Frozen I43/I94/I97 surfaces
+byte-intact. No new runtime deps (async 2.46 already provides everything;
+a `require` line is not a dependency change — the I106 D1 precedent).
+Builders never commit or stage.
+
+**Out of scope:** the rig battery (`gems/tui-split-rig` — only the SHARED
+mock server changes, additively); the I84 parallel runner; the wire/session
+goldens (byte-held); minitest's own parallel executor (framework machinery,
+exempt by the law); ENTRY 4/7+ (resize, markdown).
+
+### The gates (all pre-verified cold BEFORE rehearse; RED is the healthy
+### pre-freeze verdict for delivered-conformance arms)
+
+1. `census` (AC1, 120) — the SPAWN/TCUR/MUTEX/CV/QUEUE/C1/C2/C3 probes +
+   the I106 grep bans. Declared-RED at base (the end-state literals absent).
+2. `belt-matrix` (AC2, 120) — a shipped probe drives the NEW belt through
+   the full seat matrix: timed-pop park from a plain thread and from a
+   reactor fiber (a sibling timer fires during the park), cross-thread wakes
+   both directions, same-reactor fiber-to-fiber wake, trap-context push, and
+   the belt's expiry raising the loud assertion. Declared-RED at base (the
+   new vocabulary absent). Also runs `signal_hygiene_test.rb` standalone
+   (the I75 law green at base and delivered).
+3. `suite-par` (AC4, 900) — two-arm parallel (absent at the BASE checkout
+   via absolute path; delivered in-tree), scrubbed seat: `PARALLEL_OK
+   runs=1655 failures=0 errors=0 skips=5` BOTH arms + `COVERAGE_OK runs=1655`.
+   The absent arm carries the one-known-retry law for exactly the McpTest
+   chunk class (retry on a fresh shuffle only when EVERY failure is
+   `Tart::McpTest#test_child_env_stdio_child_gets_the_scrubbed_base_and_
+   config_wins` / `JSON::ParserError`; anything else fatal immediately);
+   dead letter at delivered by construction.
+4. `serial-parity` (AC4, 900) — delivered-only: serial `rake test` ≡ parallel
+   (runs/F/E/S identical, 1655/0/0/5); serial stays canonical.
+5. `env-leak` (AC4, 600) — delivered-only, self-laden parallel run (the
+   driver-five `TART_*` namespace) green with exact literals + the launcher
+   listing file standalone green from the laden seat.
+6. `load-probe` (AC4, 1200) — delivered-only: the D9 seed-41358 rake-loader
+   replay green, then the parallel suite green under 2 synthetic spinners ×
+   2 seeds (4 legs, exact `PARALLEL_OK runs=1655` literals, wall recorded).
+7. `reactor-hygiene` (AC3, 300) — delivered-only probes with base-measured
+   sentinels (behavior preservation): (a) the manager: spawn a real child,
+   stop/shutdown with the child live → reaped, no orphan, bounded wall, the
+   settle event observed; (b) the sink: terminal flush against a dead ingest
+   endpoint → bounded, one loss line, no hang, no crash; (c) the D2 wedge
+   discipline: a body raise inside the migrated sink/herdr task unwinds with
+   every parked child reaped (no reactor wedge — the probe times out loudly
+   if wedged); (d) the kernel: stop! from a foreign thread while the frame
+   loop parks → the loop exits (the V5 wake).
+8. `wire-golden` (AC5, 600) — the I106 gate carried verbatim (re-era'd t107;
+   private-tmux prefix + teardown; `<SBX>` worktree normalization): BODY
+   `25b2d9e9…c1ced` / NBODY 1 / TOOLS `af3bf2d7…49a15` / params digest
+   `d4cc39c6…7b30` / SESSION_GOLDEN_OK.
+9. `scope` (AC6, 120) — lib diff confined to the CLOSED set (the 20 lib
+   paths); test diff enumerated (every touched test file appears in the
+   Builder Report's itemized table); the stays-intact sha table; the
+   CHANGELOG bullet; the two exemption comments present (poller +
+   file_mutation_queue name the law and the concern in-file).
+
+### Output format (the Builder Report carries)
+
+1. The **per-site conversion table**: every census site (file:line at base)
+   → disposition letter → the primitive that replaced it — one row per site.
+2. The **funnel enumeration**: per deleted Mutex, every mutation funnel that
+   lost its lock + the no-yield proof (the statements between funnel entry
+   and exit contain no scheduler-visible suspension).
+3. The **unwind-hygiene table**: per migrated worker (sink/herdr/manager/
+   channel/mcp/print/bash/find), the ensure-path guarantees (child reap
+   before drain waits, bounded, exception-safe).
+4. The **belt seat map**: every test family → its seat after rework
+   (Sync-wrapped / cross-thread belt / in-reactor await) — the Sync-wrapped
+   file list is the OQ5 itemization.
+5. The C2/C3 per-file maps (mechanically derived at delivered; any delta
+   from 19/5 itemized per file).
+6. The standard hazards acknowledgment (below) + the itemize-and-defend
+   ledger for every deviation.
 
 ## Acceptance Criteria
 
