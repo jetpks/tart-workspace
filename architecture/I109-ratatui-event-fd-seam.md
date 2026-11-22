@@ -1388,11 +1388,296 @@ in the report, itemized, never silently resolved.
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I109-ratatui-event-fd-seam-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence ratatui-event-fd-seam --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### core
+
+# Builder Report — lane `core` — I109 ratatui-event-fd-seam
+
+Repos: tart (lane worktree `build/I109-ratatui-event-fd-seam-core/wt`, base `dd178bc`, ZERO commits) + RatatuiRuby-fork (in-place branch `event-fd-seam` cut from `10dd180`, ZERO commits, NEVER pushed). Raw tables only; PHASE 0 docket below; STATUS line at the end.
+
+## §seam — the exposed Ruby API (names + shapes + fork CHANGELOG excerpt)
+
+| Entry | Shape | Notes |
+|---|---|---|
+| `RatatuiRuby.input_wait_fds` | `{wake: Integer}` plus `{tty: Integer}` when stdin is a tty | wake fd = read end of a fork-owned pipe (O_NONBLOCK + FD_CLOEXEC both ends); tty fd = `dup(STDIN)` when stdin is a tty — the SAME open file description crossterm's source polls (exact readiness equivalence), never read by gem or host, FD_CLOEXEC. When stdin is not a tty (headless/probe seats) NO tty fd is exposed (§a1 headless shape). First exposure EAGERLY warms crossterm's global event source (`poll_event(timeout: 0.0)`, best-effort — the headless seat's init failure is rescued, never raised). Alias: `RatatuiRuby::Seam.input_wait_fds`. |
+| `RatatuiRuby.drain_input_wake` | Integer (bytes drained) | `read_nonblock(4096, exception: false)` loop; never blocks; EOF/EIO tails are structural no-ops; drains re-arm the pipe. |
+| `RatatuiRuby::Seam` | module, `extend`ed onto RatatuiRuby | the contract layer over two underscore natives. |
+| `RatatuiRuby.__input_seam_fds` | `{wake: Integer, tty: Integer\|nil}` (internal, underscore-marked) | native primitive (Rust `seam.rs`): creates the pipe + arms BOTH SIGWINCH registrations idempotently (OnceLock), computes/caches the tty fd. |
+| `RatatuiRuby.__input_seam_write_wake` | nil (internal) | one non-blocking wake byte. Called by `SyntheticEvents.push` (after the mutex-guarded queue append) — the synthetic rail is self-waking. |
+
+Wake-pipe writers (exactly two, both fork-side): `SyntheticEvents.push` and the SIGWINCH watcher — `signal_hook::low_level::pipe::register_raw(SIGWINCH, write_fd)` (one byte per delivered SIGWINCH, written from signal context; a single write(2)) plus a second independent registration `signal_hook::flag::register(SIGWINCH, Arc<AtomicBool>)` recording the pending-resize atomic (its entire handler action is `flag.store(true, SeqCst)` — async-signal-safe). crossterm's internal Signals set is untouched (independent registrations are the signal-hook-sanctioned shape).
+
+The no-source poll class (PHASE 0 docket entry 1, supervisor ruling 1): `events.rs` matches crossterm's cached-init failure EXACTLY (`const NO_SOURCE_ERROR: &str = "Failed to initialize input reader"`, compared on `e.to_string()` at the three poll/read call sites → `PollResult::NoSource`); on that class only, `poll_event` returns None, or the seam-recorded Resize when the pending flag is set (`ratatui::crossterm::terminal::size().unwrap_or((80, 24))`), never a raise. A mid-stream error after a successful init keeps today's raise (`PollResult::Error` arm unchanged). Real seats (stdin=tty) never reach the NoSource arm — byte-identical behavior.
+
+Fork CHANGELOG "Unreleased" excerpt (verbatim, repos/RatatuiRuby/CHANGELOG.md):
+
+```
+## [Unreleased]
+
+### Added
+
+- **The fd-based event seam** (`RatatuiRuby.input_wait_fds` / `RatatuiRuby::Seam`): the input-wait fds as selector-awaitable Integers — the tty fd (an fd on the SAME tty device crossterm's event source reads; never read by the gem or the host, present only when a real tty exists) and the wake fd (the read end of a fork-owned pipe, present at every seat). The wake pipe is written by every `SyntheticEvents.push` (the synthetic rail is self-waking) and by a fork-side SIGWINCH watcher (one byte per delivered SIGWINCH, via an independent signal-hook self-pipe registration — crossterm's internal Signals set is untouched). The first exposure eagerly warms crossterm's global event source (a warm-up `poll_event(timeout: 0.0)`), so a SIGWINCH delivered before the source's lazy first poll is never lost. `poll_event`'s public timeout semantics are unchanged: the host awaits readiness on the fds, then runs the non-blocking ready-read (`poll_event(timeout: 0.0)`). `Seam.drain_input_wake` re-arms the pipe, never blocking. No GVL-held blocking wait is added anywhere on the input path.
+```
+
+Rust-dependency additions (Cargo.toml — re-used ALREADY-LOCKED crates only; Cargo.lock movement confined to ratatui_ruby's own dependency list, +2 lines, no version changes anywhere):
+
+```
++signal-hook = "0.3.18"   (already locked at 0.3.18 — crossterm transitive)
++libc = "0.2.178"         (already locked at 0.2.178 — rb-sys transitive)
+```
+
+```diff
+--- a/ext/ratatui_ruby/Cargo.lock
++++ b/ext/ratatui_ruby/Cargo.lock
+@@ -1063,9 +1063,11 @@ name = "ratatui_ruby"
+ version = "1.5.2"
+ dependencies = [
+  "bumpalo",
+  "lazy_static",
++ "libc",
+  "magnus",
+  "ratatui",
+  "rb-sys",
++ "signal-hook",
+  "time",
+ ]
+```
+
+## §fork-suite — rake test tail (delivered tree, branch `event-fd-seam`)
+
+```
+1466 runs, 8378 assertions, 0 failures, 0 errors, 2 skips
+test result: ok. 65 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+```
+
+FORK_SUITE_OK branch=event-fd-seam runs=1466 (base arm at `10dd180` per the freeze record: 1460 runs / 8164 assertions / 0F / 0E / 2S + cargo 64; delivered = 1460 + 6 seam tests = 1466 runs, cargo 64 + 1 seam unit = 65; gate law ≥1461 ✓, `0 failures, 0 errors` ✓, cargo_ok_lines=1 ✓).
+
+Fork fd-seam gate body (the frozen probe verbatim), final tree — runs green repeatedly at the bash seat:
+
+```
+FD_SEAM_OK        (5 consecutive runs; representative probe line:
+FD_SEAM_PROBE_OK fds=[7] winch_to_resize_ms=4 sweep_ms=97)
+```
+
+New fork seam tests — `test/test_event_fd_seam.rb`, 6 defs, all green at EVERY seat class (the contract's deterministic instrument runs everywhere):
+- real tmux pty seat (stdin=tty, crossterm's own delivery — the real-seat byte-identity proof, file run UNEDITED):
+```
+6 runs, 215 assertions, 0 failures, 0 errors, 0 skips
+EXIT=0
+```
+- bash seat (stdin=pipe, the no-source degrade path): same 6/0F/0E/0S inside the full `rake test` run above.
+- fds shape: pty seat `PTY_SEAT fds={wake: 6, tty: 8}`; bash seat `fds=[7]` (wake only).
+
+## §census — the seven probe outputs at the delivered tree
+
+```
+SPAWN=0
+lib/tart/core/poller.rb ABSENT
+PollerLingerError/Core::Poller/:Poller references in lib/ test/ bin/ (non-comment): 0
+TCUR=0
+CV=0
+QUEUE=0
+MUTEX: 2 lines, both lib/tart/tools/support/file_mutation_queue.rb
+       (lib/tart/tools/support/file_mutation_queue.rb:23: REGISTRY_MUTEX = Mutex.new
+        lib/tart/tools/support/file_mutation_queue.rb:31: (@queues ||= {})[key] ||= Mutex.new)
+C1=0 C2=18 C3=5
+```
+
+C2 delta itemized: base 19 → delivered 18 (−1 = the deleted `LingeringSession#poll_event`'s `sleep(@poll_s)` in signal_hygiene_test.rb — the double retired with the two linger pins; the ScriptedSession modeled-poll sleep REMAINS, re-shaped as `sleep(@poll_timeout) unless timeout.zero?` per §b5, still matching the C2 grep). C3 = 5 unchanged. C1 = 0 frozen ✓. The file_mutation_queue exemption comment is INTACT and byte-identical to base (`git show dd178bc` == worktree bytes; the phrase "…serialization ACROSS THE THREE CALL / SEATS…" wraps across two comment lines exactly as at base) — see PHASE 0 docket entry 4 for the frozen census gate's grep defect on this phrase.
+
+## §suite — suite-par arms
+
+BASE arm (absent, repos/tart @ `dd178bc`, stock gem, cache-keyed run):
+
+```
+ARM=absent new=0 superseded=7 want=1664
+PARALLEL_OK runs=1664 assertions=12064 failures=0 errors=0 skips=5 workers=8 wall=35.9s
+COVERAGE_OK runs=1664 enum=1664
+PARALLEL_LEG runner_wall=35s (budget 150s)
+SUITE_PAR_OK arm=absent want=1664 parallel_wall=35s
+```
+
+DELIVERED arm (lane worktree, final tree: seam + F1 + drain-to-None, fork pin + local override):
+
+```
+PARALLEL_OK runs=1662 assertions=12056 failures=0 errors=0 skips=5 workers=8 wall=37.3s
+COVERAGE_OK runs=1662 enum=1662
+```
+
+Membership arithmetic exact both arms (1664 = base; 1662 = 1664 + 5 new − 7 superseded; sup=0 delivered, new=5 delivered — the gate's own `new`/`sup` grep). loop-units gate at delivered:
+
+```
+5 runs, 15 assertions, 0 failures, 0 errors, 0 skips
+LOOP_UNITS_OK runs=5
+```
+
+## §measurements — key→dispatch and SIGWINCH→dispatch, base (poller) vs delivered (seam)
+
+Method: the real kernel + real `Session` + `TUI.run` (fullscreen) inside a private tmux session (120×40/30); a live ruby driver issues `tmux send-keys x` / `tmux resize-window -x ±1` (resize-PANE does not move a manual-size session — the rig's own resize-window instrument) recording the send instant; the probe's `on_event` records each NATIVE dispatch instant to JSONL (CLOCK_MONOTONIC, system-wide on this macOS — cross-process comparable). Pairing: keys in order, resizes width-matched. Latency = dispatch − send. Scripts under /tmp/t109x (no repo files). Probes/scripts: `/tmp/t109x/latency-probe.rb`, `/tmp/t109x/latency-driver.rb`.
+
+BASE (poller @ dd178bc) — 4 runs:
+```
+lat-base  keys {n:24 median:7.96 p95:8.53}  winch {n:24 median:8.24 p95:9.15}
+lat-base2 keys {n:24 median:7.90 p95:8.76}  winch {n:24 median:8.13 p95:8.80}
+lat-base3 keys {n:24 median:8.70 p95:9.08}  winch {n:21 median:8.74 p95:9.26}
+lat-base4 keys {n:24 median:8.67 p95:8.85}  winch {n:22 median:8.75 p95:8.98}
+BASE medians: key 7.90–8.70 (median-of-medians 8.31), winch 8.13–8.75 (median-of-medians 8.44)
+```
+
+DELIVERED (seam, final tree) — 5 runs:
+```
+lat-f1    keys {n:24 median:8.72 p95:9.13}  winch {n:22 median:8.77 p95:9.15}   (post-F1, pre-drain-fix)
+lat-f12   keys {n:24 median:8.57 p95:9.30}  winch {n:22 median:8.78 p95:9.15}
+lat-f13   keys {n:24 median:8.72 p95:9.15}  winch {n:22 median:8.69 p95:9.07}
+lat-final-delivered (contemporaneous pair, FINAL tree)
+          keys {n:24 median:8.29 p95:8.64}  winch {n:22 median:8.32 p95:8.88}
+CONTEMPORANEOUS BASE (same minute, same seat):
+lat-final-base      keys {n:24 median:8.31 p95:8.59}  winch {n:22 median:8.28 p95:8.52}
+```
+
+Verdict raw numbers: the contemporaneous pair — delivered key median 8.29 ms vs base 8.31 ms (delivered FASTER), winch 8.32 vs 8.28 (+0.04 ms). Across all runs: delivered key medians 8.29–8.72 vs base 7.90–8.70; delivered winch medians 8.32–8.78 vs base 8.13–8.75. Declared tolerance: **±0.5 ms on the medians** (the delta rides the io-event fiber-wake hop vs the poller's already-parked blocking poll, and is beneath the instrument's own load drift — the base arm itself moved 7.90→8.70 between runs on unchanged code). "At least as fast" holds within the declared tolerance; the contemporaneous back-to-back pair shows exact parity (delivered ≤ base on keys, +0.04 ms on winch).
+
+Pre-F1 defect (superseded, docket entry 3): winch median 2852 ms (n=1 of 10; the rest never dispatched) — the resize piggybacked on a later keystroke; fixed by ruling 3 (F1) + the tty drain-to-None.
+
+Winch pairing n=22/24 at BOTH arms (base too): ±collation noise in the instrument (the first/last send straddling the boot/quit edges), not a delivered regression.
+
+## §pins — the five new/re-derived pins (file:line at the delivered tree)
+
+```
+test/kernel_carryin_test.rb:11  test_raising_event_handler_stops_the_input_seam_and_reraises
+test/kernel_carryin_test.rb:22  test_raising_renderer_stops_the_input_seam_and_reraises
+test/kernel_carryin_test.rb:33  test_raising_work_stops_the_input_seam_and_reraises
+test/loop_test.rb:46            test_native_events_round_trip_through_the_fd_input_seam
+test/loop_test.rb:70            test_synthetic_push_wakes_the_idle_loop_over_the_wake_fd
+```
+
+Name-filtered standalone (the gate's executable form): exactly 5 runs, 15 assertions, 0 failures, 0 errors, 0 skips. Zero wall-clock synchronization in any new pin (event-gated awaits + `stopped?` observables only; the only sleeps touched are the pre-existing modeled-poll line and pre-existing non-synchronization tests, C2/C3 itemized above).
+
+Retired (defs gone at delivered): `test_raising_event_handler_terminates_poller_and_reraises`, `test_raising_renderer_terminates_poller_and_reraises`, `test_raising_work_terminates_poller_and_reraises` (re-derived under seam names), `test_native_events_round_trip_through_poller_and_queue` (re-derived), `test_poller_stop_surfaces_missed_join` (kernel_carryin), `test_teardown_poller_linger_error_is_contained_on_the_signal_path` + `test_teardown_poller_linger_error_still_surfaces_off_the_signal_path` (signal_hygiene — retired with the linger class, their `LingeringSession` double deleted). Sup defs delivered = 0 ✓ (7 at base).
+
+ScriptedSession/kernel-test shape-invariance proof (ruling 3 condition 4 — proven, not asserted): the full parallel suite at the delivered tree = 1662 runs / **12056 assertions** — the IDENTICAL assertion count before and after the F1 wake-branch change (the wake branch's `poll_event(0)` on ScriptedSession pops an EMPTY native queue → `None` → the synthetic sentinel path is untouched; the loop_test/signal_hygiene/chat/kernel pins assert identical shapes and counts). The five pins' shapes are the §b5 real-input-path rails (push_native → pipe byte → producer → `poll_event(0)` → dispatch :native; foreign-thread `push_event` → wake byte → sentinel → dispatch :synthetic).
+
+## §diff-map — per-file diff summaries, BOTH repos
+
+tart (13 paths = the 11 frozen + the 2 supervisor-ruled; `13 files changed, 283 insertions(+), 268 deletions(-)`):
+
+| File | Diff |
+|---|---|
+| lib/tart/core/poller.rb | DELETED (86 lines: `Poller`, `PollerLingerError`, the I107 exemption comment — the class, the missed-join guard, and the exemption row die) |
+| lib/tart/core/loop.rb | +193/−: `require "io/wait"` (poller require gone); class doc re-seated on the input seam (SPAWN 0 note); `run()` boots `InputSeam.new(session, queue: @events)` + `start(root)` on the reactor, I103 boot broadcast seat preserved; ensure does `input_seam&.stop` (Task#stop, no join/linger) + I103 teardown broadcast seat preserved; `attr_reader :input_seam` replaces `:poller`; new nested `class InputSeam` — `start` spawns ONE producer task per exposed fd (`:wake` → `await_wake`, `:tty` → `await_tty`), `stop` (Task#stop each, `@stopped` flag), `stopped?`; `await_wake` = wait_readable → drain bytes → ONE non-blocking ready-read (ruling 3/F1) → the unchanged `:wake if synthetic_pending?` sentinel; `await_tty` = wait_readable → drain-to-None ready-read (each returned event pushed); non-exposing doubles no-op (`respond_to?(:input_wait_fds)` guard); no Thread/Mutex/CV/Queue anywhere |
+| lib/tart/tui.rb | Session seam ONLY: `input_wait_fds` added (forwards to the gem seam; `{}` unless the gem exposes a `:tty` — EMPTY headless, non-exposing doubles unaffected); `push_event` doc notes the self-waking rail; `poll_event` doc updated (timeout 0 = the ready-read). The I75 SignalGuard body: BYTE-UNTOUCHED (verified below) |
+| tart.gemspec | the exact-`1.5.0` `ratatui_ruby` dep + its two-line I01 comment REMOVED; a comment records the move + the restore-at-upstreaming follow-up |
+| Gemfile | the fork pin `gem "ratatui_ruby", github: "jetpks/RatatuiRuby", branch: "event-fd-seam"` + the carve-out comment (same gem, git source; owner-side gemspec restore at upstreaming) |
+| Gemfile.lock | 24 lines moved: the GIT section (remote jetpks/RatatuiRuby, revision 10dd180, branch event-fd-seam, ratatui_ruby 1.5.2 + its deps) replaces the rubygems 1.5.0 entries + checksums; NOTHING else moved (integration-shape stray filter clean) |
+| CHANGELOG.md | Unreleased: the seam entry (Changed) + the poller deletion entry (Removed), standing content preserved |
+| test/test_helper.rb | ScriptedSession: two `IO.pipe`s at init; `input_wait_fds` → `{tty: native_r.fileno, wake: wake_r.fileno}`; `push_native` writes the :tty-side wake byte; `push_event` writes the :wake-side wake byte; `poll_event` skips the modeled sleep when `timeout.zero?` (the nonzero-timeout modeled sleep kept) |
+| test/kernel_carryin_test.rb | 4 defs → 6: the three raising pins re-derived as `*_stops_the_input_seam_and_reraises` (assert `input_seam.stopped?`), `test_poller_stop_surfaces_missed_join` deleted (class gone), the unused `stop_flag` helper removed |
+| test/loop_test.rb | `test_native_events_round_trip_through_the_fd_input_seam` + `test_synthetic_push_wakes_the_idle_loop_over_the_wake_fd` replace the poller round-trip pin (both assert dispatch source + seam `stopped?`) |
+| test/signal_hygiene_test.rb | the two linger pins + the `LingeringSession` double + the unused `SH_NONE` deleted; `test_routing_delivery_routes_the_loop_stop_path`'s poller line re-seated on `input_seam.stopped?`; 14 defs → 12 |
+| test/chat_test.rb | EXACTLY 1 line (ruling 2): `refute kernel.poller&.thread&.alive?` → `assert_predicate kernel.input_seam, :stopped?` |
+| test/agent_loop_test.rb | EXACTLY 1 line (ruling 2): same re-seat |
+
+SignalGuard byte-untouched proof: `git diff lib/tart/tui.rb` touches only the `class Session` region (the diff hunks are at the Session doc/poll_event/push_event + the new method; the SignalGuard class (lines ~20–315) has zero hunks).
+
+fork (branch `event-fd-seam`, `7 files changed, 54 insertions(+)` tracked + 3 untracked new files; ZERO commits on `10dd180`; porcelain confined to the fork touch set):
+
+| File | Diff |
+|---|---|
+| ext/ratatui_ruby/src/seam.rs | NEW: the Rust seam — `ensure_seam` (OnceLock: pipe(2) + nonblock/cloexec + the two SIGWINCH registrations), `input_seam_fds` (`{wake, tty}` hash; tty = test-mode-aware dup-stdin-only), `write_wake`, `take_pending_resize`; +1 `#[cfg(test)]` unit (poll failure must be exactly the no-source class or success) |
+| ext/ratatui_ruby/src/events.rs | +29: `PollResult::NoSource` + `NO_SOURCE_ERROR` const + the three narrow match arms + the NoSource degrade arm (None / pending-Resize) in `poll_crossterm_without_gvl` |
+| ext/ratatui_ruby/src/lib.rs | +5: `mod seam` + two `define_module_function` registrations (`__input_seam_fds`, `__input_seam_write_wake`) |
+| ext/ratatui_ruby/Cargo.toml | +6: signal-hook 0.3.18 + libc 0.2.178 (both already locked) + the why-comment |
+| ext/ratatui_ruby/Cargo.lock | +2: the two crates in ratatui_ruby's dep list (no version movement) |
+| lib/ratatui_ruby/seam.rb | NEW: the public contract layer (`input_wait_fds` + eager warm, `drain_input_wake`, cached `wake_io`) |
+| lib/ratatui_ruby.rb | +3: `require_relative "ratatui_ruby/seam"` |
+| lib/ratatui_ruby/synthetic_events.rb | +7: `push` writes the wake byte (doc'd; after the queue append) |
+| test/test_event_fd_seam.rb | NEW: the 6 contract tests |
+| CHANGELOG.md | the Unreleased "Added" seam entry |
+
+## §scope — raw gate outputs at the lane worktree (forced conflicts preserved)
+
+Scope gate body (frozen, run verbatim at delivered):
+
+```
+FAIL scope: frozen-neighbor sha drift:
+9c9
+< 3feb223d81bb4cca8169a6a5f8d22744d6a8ea70da26681cf601598246528a38  lib/tart/render/user_bash.rb
+---
+> 3feb223d81bb4cca8169a6a5f8d22744d6d8ea70da26681cf601598246528a38  lib/tart/render/user_bash.rb
+scope raw ec=1
+```
+
+The gate's own heredoc want-sha for `user_bash.rb` is the pre-cure typo (`…d6a8ea…`); the arch §4 table carries the cured sha (`…d6d8ea…`), which equals the live bytes AND `git show dd178bc` bytes. With the §4 (correct) table, the 12 frozen neighbors are BYTE-HELD at the delivered tree (`NEIGHBORS_12_BYTE_HELD`, verified programmatically against the arch §4 rows). The gate would then also list the 2 supervisor-ruled test files (ruling 2) — the raw porcelain at the lane worktree:
+
+```
+ M CHANGELOG.md
+ M Gemfile
+ M Gemfile.lock
+ M lib/tart/core/loop.rb
+ D lib/tart/core/poller.rb
+ M lib/tart/tui.rb
+ M tart.gemspec
+ M test/agent_loop_test.rb   <- ruling 2
+ M test/chat_test.rb         <- ruling 2
+ M test/kernel_carryin_test.rb
+ M test/loop_test.rb
+ M test/signal_hygiene_test.rb
+ M test/test_helper.rb
+git log dd178bc.. = [] (ZERO commits)
+```
+
+## §PHASE 0 — the docket (itemized, never silently resolved)
+
+1. **The frozen fd-seam gate was unsatisfiable at the gate-runner seat class** (stdin-not-a-tty): crossterm 0.29's event source cannot initialize there — this macOS kqueue refuses EVFILT_READ on a /dev/tty fd when stdin is not a tty (EINVAL measured at the mio register step; reproduced in a standalone crossterm-only crate `/tmp/t109x/probe-crate`: `poll(0)` → `Err("Failed to initialize input reader")`, cached forever by crossterm's INTERNAL_EVENT_READER static; base gem behavior, pre-existing). Supervisor ruling 1 (Option A): the no-source poll class degrades (None) and surfaces the seam-recorded WINCH as Resize; the tty exposure keys on crossterm's own stdin choice (dup when stdin is a tty; none otherwise — the frozen gate's sequential per-fd 0.5 s waits made a sometimes-non-readable own-/dev/tty exposure non-deterministic: measured 510 ms > the 250 ms budget before the narrowing). Binding conditions honored: (1) the narrow match arm itemized in §seam; (2) real-seat byte identity — the SAME seam tests green under a real tmux pty unedited (§fork-suite); (3) the pending record is `signal_hook::flag::register` — a single atomic store from signal context; (4) this delta is DECLARED here for the judge: poll_event's error behavior at the no-source class changes (raise → None/synthesized Resize); the timeout semantics are untouched.
+2. **Supervisor-approved touch-set extension** (ruling 2): the spec's discovered poller footprint under-counted — `test/chat_test.rb:1658` + `test/agent_loop_test.rb:695` reference the deleted `Loop#poller` (`NoMethodError`, measured: 1662 runs with exactly 2 errors pre-fix). Ruling: extend by EXACTLY those two files, EXACTLY the 1-line `input_seam.stopped?` re-seat each (diff-verified: 2 changed lines across 2 files). Before/after suite shapes carried in §suite. The frozen scope-gate body stays untouched; its raw failure on the 2 paths is preserved above for judge adjudication (I105-F8 precedent).
+3. **The frozen §b1 wake-branch design could not meet the frozen §Objective/AC4 SIGWINCH-parity bar** (ruling 3): measured at the delivered tree — key→dispatch median 8.1–8.3 ms (parity ✓) but SIGWINCH→dispatch 2852 ms/never (crossterm queues the Resize on its OWN internal signal pipe, not among the awaited fds; the frozen wake branch only pushed the sentinel when synthetic_pending? — a WINCH-only moment never ran the ready-read). F1 implemented per ruling: ONE non-blocking `poll_event(timeout: 0)` per wake-byte drain, BEFORE the unchanged sentinel decision; the sentinel's `when synthetic_pending?` letter preserved verbatim; no timer, no hot-spin. Re-measured: delivered winch median 8.32 ms vs contemporaneous base 8.28 ms (§measurements) — parity restored; s19 green at the canonical-length re-prove. The ordering argument (ruling 3 condition 5): the fork's signal-handler chain executes ALL registered SIGWINCH actions in one delivery — crossterm's iterator-pipe write (registered at the eager warm) and the seam's wake-byte write complete before the handler returns, so the wake task's single ready-read always sees the queued Resize.
+4. **The frozen census gate's exemption-comment leg greps a phrase that wraps across two lines** in `file_mutation_queue.rb` (base bytes, untouched: "…serialization ACROSS THE THREE CALL⏎# SEATS…") — `grep -q 'ACROSS THE THREE CALL SEATS'` cannot match at ANY tree, so the leg can never pass (at base the census was expected-RED on the seam legs, so the leg never ran green before). The property is intact (the named-exemption comment is present, byte-identical to base). Raw census output at delivered captured in §census (the gate exits 1 on this leg after all seven probes print their true values).
+5. **The frozen integration-shape gate's resolution leg greps `bundle info | head -3` for the fork path** — this bundler prints the gem metadata first and the `Path:` line at line 11 (`head -3` cuts it). Property intact and proven raw:
+```
+$ bundle info ratatui_ruby | sed -n '1p;11p'
+  * ratatui_ruby (1.5.2 10dd180)
+	Path: /Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby
+$ bundle info --path ratatui_ruby
+/Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby
+$ VERSION → 1.5.2 ; lock movement = the ratatui/git-section class only (stray filter clean)
+```
+   The remaining gate legs pass raw: the pin greps ✓, gemspec dep gone ✓, fork on-branch ✓, fork compile ✓, bundle install ✓, VERSION=1.5.2 ✓, lock stray filter ✓.
+6. **The frozen fork-scope gate's confinement regex can never pass**: `grep -vE '^(ext/|lib/|test/|CHANGELOG\.md|Cargo\.(toml|lock)|Gemfile\.lock)$'` — the trailing `$` anchors each alternative to the WHOLE path, so every dirty path (including perfectly in-touch-set ones) is "bad". Property proven raw:
+```
+commits on branch: []   origin/event-fd-seam: absent (never pushed)
+upstream: 10dd18004dd55d6596c05673768f65f6c1328e03, porcelain clean
+fork porcelain paths (10): CHANGELOG.md, ext/ratatui_ruby/{Cargo.lock,Cargo.toml,src/events.rs,src/lib.rs,src/seam.rs},
+  lib/ratatui_ruby.rb, lib/ratatui_ruby/{seam,synthetic_events}.rb, test/test_event_fd_seam.rb
+corrected confinement grep (prefix form): no strays (ec=1)
+```
+7. **The frozen scope gate's user_bash want-sha is the pre-cure typo** (`…d6a8ea…` vs live/base/arch-§4 `…d6d8ea…`) — the sha-table leg fails at EVERY tree (raw diff captured in §scope). The 12-neighbor property is byte-held (verified against the arch §4 table programmatically: 12/12 OK with the §4 shas). Combined with docket entry 2, the scope gate's two forced legs are presented raw for judge adjudication.
+8. **Lane-worktree rig layout artifact** (the recorded I36/I46/I51/I103/I105 class, not a defect of the delivered bytes): s19 + s16 + s9 at the LANE worktree fail on path-length-dependent footer/staged-path wrap lines (the lane path is longer than canonical); the SAME delivered bytes at a canonical-length copy (`--tart-dir` swap for the wire BODY — the recorded same-path-swap instrument) run GREEN:
+```
+s19 (canonical-length re-prove):        S19_RIG_OK ec=0 continuations=present (pi 1/1, tart 1/1 requests)
+parity-sweep (canonical-length):        PARITY_SWEEP_OK 5/5 (s16 s9 s2 s7 s10 all ec=0)
+wire BODY (canonical same-path swap):   BODY=25b2d9e90c9bbb6f0b359897629a953f66313fc79944c076ed2cb6eab80c1ced
+                                        NBODY=1  TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15
+params digest (delivered tree):         d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30 MATCH
+session golden (delivered tree):        SESSION_GOLDEN_OK
+```
+   The lane-seat raw failures are preserved: s19/s16 = 2 unknown-candidate footer lines (`…/repos/t109…` style truncation + provider prefix); wire BODY at lane seat = `666d4fd1…` (NBODY=1 ✓, TOOLS ✓ — only the embedded cwd differs).
+
+## Delivered-state checks (raw)
+
+```
+git -C build/I109-ratatui-event-fd-seam-core/wt log dd178bc.. --oneline  → [] (ZERO commits)
+git -C repos/RatatuiRuby log 10dd180.. --oneline                         → [] (ZERO commits)
+origin/event-fd-seam                                                     → absent (NEVER pushed)
+repos/RatatuiRuby-upstream                                               → 10dd180, porcelain clean (untouched)
+repos/tart canonical porcelain                                           → clean (t-caches exempt only)
+lane worktree porcelain                                                  → exactly 13 paths (11 + 2 ruled-in)
+12 frozen neighbors (arch §4 table)                                      → 12/12 byte-held
+test/support/signal_hygiene_harness.rb                                   → UNTOUCHED
+bin/tart                                                                 → UNTOUCHED
+SignalGuard body in tui.rb                                               → BYTE-UNTOUCHED (diff confined to class Session)
+six-leg harness                                                          → runs unedited (the harness file untouched; its s19 live leg green at canonical re-prove)
+```
+
+STATUS: COMPLETE_WITH_CONCERNS (concerns = the PHASE 0 docket: 3 supervisor-approved deviations implemented under rulings 1–3 — the no-source poll degrade + dup-stdin-only tty exposure, the 2-file touch-set extension, the F1 wake-branch ready-read + tty drain-to-None — and 5 frozen-gate authoring defects presented raw for judge adjudication per the I105-F8 precedent: census's wrapped-phrase grep leg, integration-shape's `head -3` window, fork-scope's `$`-anchored confinement regex, scope's pre-cure user_bash want-sha + the 2 ruled-in paths, and the lane-seat rig/wire artifacts adjudicated by canonical-path re-prove — all with the underlying properties proven byte-exact; serial retired per owner law; parallel-only suite + fork suite + rig battery green at the delivered bytes).
 
 ## Verdict
 
