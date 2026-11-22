@@ -3940,7 +3940,7 @@ project:
   - name: gfm-tables
     ordinal: 110
     file: architecture/I110-gfm-tables.md
-    freeze_sha: 3ab459c557e7b3f74387501980093edcd0745b6f
+    freeze_sha: f716b6f17db830722dcecb55be4791e8815e257f
     verdict: pending
     lanes:
     - name: core
@@ -3949,7 +3949,14 @@ project:
       - lib/tart/render/markdown.rb
       - test/markdown_test.rb
       - CHANGELOG.md
+      base_sha: 114ea3f067d8d9ea12530fc5281edf5b485566e8
+      worktree: build/I110-gfm-tables-core/wt
+      integration_branch:
+      harness: pi
+      model: zai/glm-5.3-flash
+      variant: false
+      effort: high
     rehearsal:
-      gates_digest: 61a718602c8723565cbd7ccc0b1863c146dd8d0103ca54fc4785d0907340d02d
-      at: '2026-11-22T15:24:09-07:00'
+      gates_digest: 017aca87ddc7f88de27a5590071ad4ce349dec40bd875d1c6d13aba6584c36f3
+      at: '2026-11-22T15:32:28-07:00'
   integration_branch: project/ratatui-event-fd-seam
