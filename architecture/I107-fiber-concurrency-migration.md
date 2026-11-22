@@ -2107,3 +2107,10 @@ prefix-normalized BODY identity); all three frozen-gate FAILs trace to
 spec-side authoring defects (the twice-ordered wire-prefix law, the
 base-pinned probe paths, the broken retry grep), not to builder work — the
 standing fixes above are recorded and carried to the next spec.
+
+I107-POST-INTEGRATE-PROOF (law c, third application; driver, 2026-11-22):
+(i) single lane: core
+(ii) merge-base --is-ancestor b72095d a4a2f7c -> 0
+(iii) throwaway at b72095d + git diff b72095d e1e07ba applied; git diff --cached --exit-code a4a2f7c -> EMPTY
+(iv) this record + judge verdict 708b51bf (CONTINUE, AC1-6 PASS, OQ1-6 RATIFIED, D1-D9 ACCEPT, four ordered standing fixes recorded)
+RESULT: post-integrate SATISFIED BY PROOF.
