@@ -1747,15 +1747,120 @@ STATUS: COMPLETE_WITH_CONCERNS — itemized: (i) F-2, the frozen wire-golden gat
 
 ## Verdict
 
-<!-- ARCHITECT JUDGMENT, written in a LATER session than the dispatch.
-Write + commit: `architect section resize-sweep-scheduling verdict --from <file>`. -->
+**Mechanical post-flight (judge-run, cold).** `architect verify` 4/4 PASS
+(frozen-untouched, no builder commits, report exists, in-bounds).
+`git diff 4c17f10..HEAD -- architecture/I108-…md` = the Builder Report
+append ONLY (post-freeze region; Grounds/Specification/AC byte-frozen).
+`git -C build/I108-…-core/wt log 0d93c61..` EMPTY; porcelain = exactly the
+4 touch-set paths; HEAD = 0d93c61. loop.rb `a52d4812…` + poller.rb
+`c869f8b7…` shasum'd by the judge directly = the frozen-neighbor table.
 
-- **Disagreement rulings** — each PHASE 0 disagreement: ACCEPT / REJECT / MODIFY + why; cite the
-  BRIEF §section in tension beside file:line.
-- **Acceptance Criteria integrity** — frozen sections unchanged since freeze (`architect verify resize-sweep-scheduling`)?
+**Judge battery (cold, `architect gate … core`, lane worktree).** PASS:
+suite-par (PARALLEL_OK runs=1673 assertions=12180 0F/0E/5S wall=36.1s,
+COVERAGE_OK 1673/1673, want self-derived 1673 = 1664+10−1+sup0), sweep-units
+(10 runs/103 asserts/0F/0E/0S), burst-collapse (BASE_PUSH=[1,1]
+AFTER_EVENTS=[1,1] FINAL=[2,2] OVER80=0), window-first (far_deferred=1,
+WINDOW_OVER=0 CHROME_OVER=0, completion=exact), staged-identity
+(states=collapsed,expanded), scope (15/15). FAIL as-run, both adjudicated
+below: s19-rig + parity-sweep (the lane-seat path-length artifact — judge's
+own capture diff shows the footer cwd row is the ONLY delta, both s19
+continuation rows present; canonical-path re-prove GREEN: s19 ec=0 with both
+continuations, parity 5/5 with one empty-exit-2 transient re-run clean) and
+wire-golden (BODY = the canonical-cwd literal; judge same-path swap:
+BASE_BODY==DEL_BODY `e1c1c62f…`, both rigs ec=0, NBODY=1; TOOLS frozen
+literal at both arms; params `d4cc39c6…7b30` at delivered; session goldens
+all 7 MATCH at pure base AND delivered — see F-2).
 
-| AC# | Raw result | Brief § | Verdict |
-|-----|------------|---------|---------|
-|     |            |         | PASS/FAIL/INVALID |
+**Grounds §3 supersessions (OQ-1) — ALL RATIFIED, the accounting exact.**
+S1 RATIFIED: one `sweep_slice` call per `render_frame` (chat.rb, judge-read
+diff); builders run at push/drain/toggle/winch-mark/continuation; every
+registration re-wraps exactly once (pin 1 counts [2]×7; pin 8 once per
+burst; gates' completion exact). S2 RATIFIED: `handle_resize` = latch → art
+re-pick → flush → `mark_sweep_pending` → window-pending arm →
+`signal_state_change` → `request_draw` UNCONDITIONAL; zero builder work; the
+`rebuild_scrollback` call at :624 dead. S3 RATIFIED: the pin-5 def grep = 0;
+membership arithmetic green cold (1673). S4 RATIFIED: the in-place mechanics
+re-derivation (`draw while chat.sweep_pending?` before the whole-transcript
+assertions), name kept, the second-frame stability assert kept, count-neutral.
+**The I56 latch law SURVIVES, verified structurally**: the slice seat sits
+between `flush_scrollback` and `build_widget`, the latch clears AFTER the
+compose; pin 9's editor-border-exactly-80 assert proves the first slice
+composes inside the latch. The purity law survives (the lib diff adds zero
+discovery — builders re-wrap only). OQ-2 RATIFIED (seat + self-pumping:
+`request_draw` iff work remains pending; loop.rb untouched — shas held).
+OQ-3 RATIFIED (staged==one-shot byte identity at both toggles is the
+posture's own proof). OQ-4 RATIFIED (Integer counter, Chat kwarg +
+Transcript accessor, never wall-clock; default 128 declared-with-measurement
+in the report, not frozen). OQ-5 RATIFIED (the two new frozen neighbors
+byte-held, judge-measured).
 
-- **Iteration** — KILL / CONTINUE + the single decisive reason (e.g. "diff vs BRIEF §1/§3.3 faithful — CONTINUE").
+**Concern rulings (the six itemized):**
+
+1. **F-1 ACCEPT — the window pass is range-bounded; the reading is forced.**
+   Specification §b binds the budget to the CONTINUATION sentence only; §e
+   pin 3 says "exactly the window-intersecting stale range" with no budget
+   qualifier; §c's `sweep_slice` treats `window:` as the first pass's own
+   domain; AC3's `ceil(stale/budget)+1` arithmetic is coherent ONLY with the
+   +1 = the unbudgeted window pass. Judge probe, cold: budget 5 injected, a
+   34-row tail window intersecting 18 stale registrations → the window pass
+   rebuilt 17 (its whole range) with WINDOW_ROWS_OVER=0 — under a
+   budget-bounded first pass the frozen `window-first` gate (budget 5,
+   WINDOW_OVER must be 0) is unsatisfiable-as-written, and it ran GREEN in
+   the judge battery. AC3's parenthetical is judged scoped to continuation
+   slices; the window pass is bounded by the window rows (O(window), never
+   O(scrollback)).
+2. **F-2 REJECT — the premise is false; the frozen gate is sound as written.**
+   The arch-file `forked:` literal measures 64 chars (judge-measured), and
+   with the want-line extracted PROGRAMMATICALLY from the frozen file the
+   session-golden probe prints all-7 MATCH at pure base (`git archive
+   0d93c61`) AND at the delivered tree — SESSION_GOLDEN_OK everywhere run.
+   The frozen rehearsal stamp (produced from these exact bytes at base)
+   records wire-golden GREEN pre-freeze. The builder's own table lists
+   base==delivered == the gate literal (one and the same 64-char string)
+   while labeling it malformed — the dropped character lived in the
+   builder's own comparator copy, the digest's hand-typed-literal hazard
+   class striking the reader's side this time (the judge's own first
+   hand-copied probe produced a false plain_context mismatch and was cured
+   the same way: programmatic copy). NO INVALID-as-written ruling; no
+   driver-side repair is needed. wire-golden judges normally: PASS — BODY
+   by the same-path swap (the I103/I105 canonical-cwd law, judge-run), TOOLS
+   + params + session at the frozen literals.
+3. **F-3 ACCEPT** — the lane-seat rig reds are the standing footer-cwd
+   path-length artifact (judge's own diff: only the cwd row; pi truncates
+   the 79-char path, tart does not); canonical-path re-prove GREEN (s19 ec=0
+   both continuations; parity 5/5). No gate amendment.
+4. **F-4 ACCEPT** — flake class; judge's own cold jobs=8 suite green at
+   36.1 s (inside the 35.6–36.1 s base band); the stall not reproduced in
+   four total subsequent runs across both sessions.
+5. **F-5 ACCEPT** — judge-reproduced: `bundle exec ruby …/sweep_bench.rb`
+   dies on `require "benchmark"` (bundled_gems.rb LoadError, "not part of
+   the default gems since Ruby 4.0.0"); the scripts are driver scratch,
+   never the deliverable; the re-derived numbers are consistent with the
+   frozen table's implied per-registration band (0.30–0.35 ms).
+6. **F-6 ACCEPT** — the empty-exit-2 transient hit the judge's own sweep on
+   a different leg (s7) and re-ran clean immediately with an empty capture
+   diff; declared, not silent.
+
+**Acceptance Criteria integrity** — frozen sections unchanged since freeze
+(`architect verify` PASS; the only post-freeze delta is the Builder Report
+append).
+
+| AC# | Raw result (judge-cold) | Brief § | Verdict |
+|-----|--------------------------|---------|---------|
+| AC1 | sweep-units 10/103/0/0/0 + burst-collapse gate GREEN (zero handler invocations, one sweep-equivalent, newest dims, no timers/threads/wall-clock in the diff) | §a, AC1 | PASS |
+| AC2 | window-first gate GREEN (far deferred at first draw, WINDOW_OVER=0, CHROME_OVER=0, completion exact) + pin 9; first slice inside the latch | §b, AC2 | PASS |
+| AC3 | staged-identity gate GREEN both toggle states; pins 1/2/7/10 green; bounded continuations + observable drain; the window pass per F-1 | §c, AC3 | PASS |
+| AC4 | pins 3–6 green (judge sweep-units run); mid-sweep enqueue/ctrl-o/new clean, status re-point per slice — code read against §c interleavings | §c, AC4 | PASS |
+| AC5 | I105 pins unedited and green (suite 1673; :495/:546/:567/:599 present); s19 canonical re-prove ec=0 both continuations; goldens untouched; purity law survives | §d, AC5 | PASS |
+| AC6 | suite 1664→1673 exactly, 0F/0E/5S parallel-only, 36.1 s ≤ 150 s; wire zero-move (judge swap) + TOOLS/params/session literals exact; parity 5/5 canonical; scope 15/15 + 4-path porcelain + dead-def region byte-identical (shifted :763→:1019); builders never committed | §f/§g, AC6 | PASS |
+
+- **Iteration** — **CONTINUE + INTEGRATE lane `core`**: the diff is faithful
+  to Specification §a/§b/§c letter-for-letter, every frozen gate is green in
+  the judge's own cold runs or adjudicated green by the ratified canonical
+  instruments, and the sole rejected builder claim (F-2) was a builder-side
+  copy artifact, not a gate defect — nothing to repair, nothing weakened.
+  Residuals for the record (owner/driver-routed, none blocking): the
+  wire-golden BODY literal remains cwd-canonical (the standing I103/I105
+  normalization backlog), the i105-bench scripts stay dead under Ruby 4.0
+  (scratch), and the suite's real-child-spawn family remains flake-prone
+  under contention (F-4 class, pre-existing).
