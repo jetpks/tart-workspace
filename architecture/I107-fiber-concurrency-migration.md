@@ -465,51 +465,664 @@ exempt by the law); ENTRY 4/7+ (resize, markdown).
 
 ## Acceptance Criteria
 
-<!-- PROOF. Write the prose conditions of correctness (AC1, AC2, …) that the
-architect judges against. Calibrate precision to the property (SKILL.md §4): a
-property criterion is bounded from the defect's side only — freeze a floor, not
-an equality; exactness is for criteria whose number is itself the deliverable.
-A presence-grep gate on prose is a tripwire, never the proof — its criterion
-should say which. Runnable checks live in the fenced ```gates block below
-(parsed at freeze time — absent or empty is allowed; malformed fails freeze).
-Pre-freeze check — snapshot: no count/name-set/byte-identity frozen at merely
-today's value; control: every baseline actually run this session; mechanism: no
-*how* where the *what* is the requirement; interface: every CLI surface the
-Specification names (verb, flag spelling, subcommand) executed once before it
-freezes; dry-run:
-`architect rehearse fiber-concurrency-migration` — RED (clean non-zero) discriminates; GREEN
-is a declared regression guard or a gate that measures nothing; BROKEN is
-advisory (a correct RED can look broken — confirm it); EMPTY is no gates or an
-untouched placeholder.
-`architect freeze fiber-concurrency-migration` needs a fresh rehearsal stamp — editing gates
-stales it; `--skip-rehearse REASON` records the skip. The stamp records that you
-looked, never that gates passed. Freeze commits this file and records its SHA as
-freeze_sha. Read-only afterward — any change to Grounds/Specification/Acceptance
-Criteria = automatic iteration FAIL. -->
+## Acceptance Criteria — I107 fiber-concurrency-migration
 
-> Gate-pass is necessary, not sufficient: the architect also reads the diff against the
-> cited **BRIEF §sections** intent and the §1 cardinal invariant before the verdict.
+**AC1 — the lib census reaches the law's end state, machine-checked.**
+Every probe in the Specification's end-state census holds at the delivered
+tree: SPAWN = exactly 1 line and it is `lib/tart/core/poller.rb`'s start;
+TCUR = 0; MUTEX = exactly 2 lines, both in
+`lib/tart/tools/support/file_mutation_queue.rb`; CV = 0; QUEUE (bare
+`Queue.new`, `Async::Queue` excluded) = 0; C1 = 0; the I106 grep bans stand
+(grep.rb forbidden tokens 0, `Sync` + `with_timeout` markers present). The
+poller and file_mutation_queue exemptions are NAMED IN-FILE (a comment naming
+the concurrency law and the specific concern) and owner-ratified via OQ1/OQ2.
+PROOF: `census` + `scope`.
 
-**AC1.** ...
+**AC2 — the belt is fiber-native at every seat, with the bridge frozen as a
+named design.** `Tart::Test::Gate`, `Tart::Test.await_event`, and
+`MockLLMServer::RequestGate` contain zero `Mutex` and zero
+`ConditionVariable` and zero `wait_until` (substring); the park is the
+`Thread::Queue#pop(timeout: belt)` form; the ping is the dual-path V1 wake;
+the `cooperative:` variant and `COOPERATIVE_STEP_S` are gone from the tree;
+`ScriptedSession`'s queues are `Async::Queue` and its draw mutex is gone. The
+belt works from EVERY seat — plain minitest thread, reactor fiber (a sibling
+timer runs during the park), cross-thread both directions, same-reactor
+fiber-to-fiber, and trap-context producer — proven mechanically by the
+shipped matrix probe; belt expiry raises the loud `Minitest::Assertion`
+naming `what`. The belt introduces no clock lines (no `deadline =` loops in
+`test/test_helper.rb`). PROOF: `belt-matrix` + `census`.
 
+**AC3 — every census site is dispositioned and migrated with behavior
+preserved; every unwind is wedge-safe.** The Builder Report's per-site table
+covers all Grounds sites with exact file:line; each disposition matches the
+Specification's binding table; the deleted-Mutex funnel enumeration carries
+the no-yield proof per funnel; the observable events of every migrated
+surface are unchanged (the seams broadcast at the same mutation funnels with
+the same public API; the tools' outputs and the tools' timeout/refusal bytes
+are untouched; the manager/channel/sink/herdr/mcp observable contracts —
+state flips, reap/notify, POST/drop accounting, TOCTOU/valve/attention —
+read identically). The D2 reactor-wedge discipline holds at every migrated
+worker: a raise during operation leaves no parked child and no wedged
+reactor, and shutdown reaps children before drain waits — proven cold by the
+hygiene probes (manager stop-with-live-child; sink terminal flush against a
+dead endpoint; body-raise unwinds; foreign-thread stop! waking a parked frame
+loop). PROOF: `reactor-hygiene` + the full battery green + the judge's
+diff read.
+
+**AC4 — determinism holds: suite green at both arms, both seats, both
+orders, under load.** Parallel `rake test:par` and serial `rake test` at the
+delivered tree: **1655 runs / 0 failures / 0 errors / exactly 5 skips**, with
+serial/parallel result equivalence (identical runs/F/E/S); the absent arm
+at the base checkout reads the same 1655/0/0/5 (with the one-known-retry law
+for exactly the McpTest chunk class — JSON::ParserError on the env-dump
+line — dead letter at delivered by the predicate fix); the self-laden
+parallel run green (seat hermeticity holds through the belt rework); the D9
+seed-41358 replay green; the load probe (2 spinners × 2 seeds) green with
+exact literals; C2 = 19 / C3 = 5 (or the mechanically re-derived map with
+every delta itemized per file — OQ4); no assertion count is ever pinned.
+PROOF: `suite-par` + `serial-parity` + `env-leak` + `load-probe` + `census`.
+
+**AC5 — the pins are byte-held.** Wire BODY
+`25b2d9e90c9bbb6f0b359897629a953f66313fc79944c076ed2cb6eab80c1ced`, NBODY 1,
+TOOLS `af3bf2d76ab263b613bb896f4a3873f8634cbdf439fdf448e02aad72d2849a15`,
+parameters digest `d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30`,
+SESSION_GOLDEN_OK — at the canonical cwd and at the lane worktree (the
+`<SBX>` worktree normalization; the J1/I106 authoring law). Synchronization
+mechanics never move response bytes. PROOF: `wire-golden`.
+
+**AC6 — the scope is exactly the frozen set.** The lib diff touches ONLY the
+20 closed-set paths; `bin/tart`, the frozen I43/I94/I97 surfaces, the I102/
+I106 tool files and their tests, the Gemfile/lock/gemspec, the exempt
+test-support machinery (`parallel_runner`, `render_perf_probe`,
+`mcp_echo_server`, `signal_hygiene_harness`), and `gems/**` are byte-intact
+(sha table); every re-authored test file is itemized in the Builder Report
+with its seat map (OQ5); no new runtime deps; ONE Unreleased CHANGELOG
+bullet describing the sweep (naming the two exemptions); membership 1655 /
+skips 5 unchanged (any deviation is declared + mechanically re-derived —
+OQ6). Builders never commit or stage. PROOF: `scope` + the judge's `git log
+<repo-base>..`.
 ```gates
-# Each gate backs one prose AC above. Remove the comment markers to activate.
-# `cmd` paths resolve against the REPO TREE; `cwd` is relative to the SPACE
-# ROOT. The judge-time remap is asymmetric: a `cwd` under repos/<repo> is
-# remapped into the lane worktree, one outside it passes through unchanged.
-# End a multi-step `cmd` with `echo SENTINEL` + `stdout_match`: /bin/sh (the
-# gate runner's shell) has no `set -e`, so an early branch can exit 0 — the
-# sentinel proves the command reached its end.
-# Draft, then run `architect rehearse fiber-concurrency-migration` — before the freeze, while
-# a bad gate still costs nothing.
-# - id: suite-green        # unique slug within the iteration (required)
-#   ac: AC1                # which prose AC this gate backs (required)
-#   cwd: repos/my-repo     # run dir, space-root-relative (optional)
-#   cmd: |-                # block style by default — a plain scalar breaks on `: `
-#     bundle exec rake test && echo SUITE_OK
-#   expect:                # at least one of: exit_code, stdout_match, threshold
-#     exit_code: 0
-#     stdout_match: SUITE_OK
+- id: census
+  ac: AC1
+  cwd: repos/tart
+  timeout: 120
+  cmd: |-
+    # Delivered-conformance (declared-RED at base: the end-state literals are
+    # absent — 15 spawn sites, 5 Thread.current, 15 Mutex.new, 14 CV lines,
+    # 4 bare Queues). Machinery probes only (prose is not machinery).
+    n=$(grep -rnE '\b(Thread\.new|Thread\.start|Thread\.kill|Thread\.pass|Thread\.stop)\b' lib/ | wc -l | tr -d ' ')
+    [ "$n" = "1" ] || { echo "FAIL census: SPAWN sites=$n (want exactly 1)"; grep -rnE '\b(Thread\.new|Thread\.start|Thread\.kill|Thread\.pass|Thread\.stop)\b' lib/; exit 1; }
+    f=$(grep -rlE '\b(Thread\.new|Thread\.start|Thread\.kill|Thread\.pass|Thread\.stop)\b' lib/)
+    [ "$f" = "lib/tart/core/poller.rb" ] || { echo "FAIL census: the spawn site is not the poller ($f)"; exit 1; }
+    t=$(grep -rn 'Thread\.current' lib/ | wc -l | tr -d ' ')
+    [ "$t" = "0" ] || { echo "FAIL census: Thread.current sites=$t (want 0)"; grep -rn 'Thread\.current' lib/; exit 1; }
+    m=$(grep -rn 'Mutex\.new' lib/ | wc -l | tr -d ' ')
+    mo=$(grep -rn 'Mutex\.new' lib/ | grep -vc 'file_mutation_queue' || true)
+    [ "$m" = "2" ] && [ "$mo" = "0" ] || { echo "FAIL census: Mutex.new total=$m outside-exemption=$mo (want 2/0)"; grep -rn 'Mutex\.new' lib/; exit 1; }
+    c=$(grep -rn 'ConditionVariable' lib/ | wc -l | tr -d ' ')
+    [ "$c" = "0" ] || { echo "FAIL census: ConditionVariable lines=$c (want 0)"; grep -rn 'ConditionVariable' lib/; exit 1; }
+    q=$(grep -rnE '\bQueue\.new\b' lib/ | grep -vc 'Async::Queue\.new' || true)
+    [ "$q" = "0" ] || { echo "FAIL census: bare Queue.new sites=$q (want 0)"; grep -rnE '\bQueue\.new\b' lib/ | grep -v 'Async::Queue\.new'; exit 1; }
+    grep -q 'Async::Queue' lib/tart/core/loop.rb || { echo "FAIL census: the sanctioned Async::Queue seam absent from the kernel"; exit 1; }
+    c1=$(git grep -n 'wait_until' -- test/ | wc -l | tr -d ' ')
+    [ "$c1" = "0" ] || { echo "FAIL census: C1 wait_until lines=$c1 (want 0)"; exit 1; }
+    c2=$(git grep -nE '^[[:space:]]*sleep([[:space:](]|$)' -- test/ | wc -l | tr -d ' ')
+    c3=$(git grep -nE 'deadline = (Process\.clock_gettime|monotonic)' -- test/ | wc -l | tr -d ' ')
+    # The ceiling law: the sweep may only REMOVE survivor lines (declared
+    # conversions); it may never add a wall. Any c2<19 / c3<5 delta is
+    # itemized per file in the Builder Report (the I103 judge lesson —
+    # never a hand-made map).
+    [ "$c2" -le 19 ] || { echo "FAIL census: C2=$c2 exceeds the 19 ceiling (walls re-imported)"; exit 1; }
+    [ "$c3" -le 5 ] || { echo "FAIL census: C3=$c3 exceeds the 5 ceiling (deadline loops re-imported)"; exit 1; }
+    echo "CENSUS_OK spawn=1 thread_current=0 mutex=2 cv=0 queue=0 c1=0 c2=$c2 c3=$c3 (maps itemized in the Builder Report; 19/5 held or delta itemized per file)"
+    g=$(grep -cE '\b(Thread|Mutex|ConditionVariable|Queue|WNOHANG)\b|Process\.detach|\bsleep\b' lib/tart/tools/grep.rb || true)
+    [ "$g" = "0" ] || { echo "FAIL census: grep.rb forbidden tokens ($g lines)"; exit 1; }
+    grep -q 'Sync' lib/tart/tools/grep.rb && grep -q 'with_timeout' lib/tart/tools/grep.rb || { echo "FAIL census: grep.rb markers"; exit 1; }
+    echo "CENSUS_GREP_OK grep_rb=0"
+  expect:
+    exit_code: 0
+    stdout_match: CENSUS_OK
+- id: belt-matrix
+  ac: AC2
+  cwd: repos/tart
+  timeout: 120
+  cmd: |-
+    # The belt's seat matrix, driven through the SHIPPED vocabulary.
+    # Declared-RED at base for EXACTLY one leg: belt_vocabulary (the new
+    # internals absent — COOPERATIVE_STEP_S present, Mutex/CV in the belt
+    # files). The other legs are NO-REGRESSION properties, green at base on
+    # ruby 4.0.10 (ConditionVariable#wait is fiber-park-aware under a
+    # scheduler on this ruby — the spec-time probe; the legs must keep
+    # passing through the rework, now over the queue-pop park), plus the
+    # I75 law standalone (green both arms).
+    REPO=/Users/eric/architect/spaces/20261009-pi-port/repos/tart
+    S=$(mktemp -d /tmp/t107belt.XXXXXX)
+    cat > "$S/matrix.rb" <<'RUBY'
+    require "test_helper"
+    REPO = "/Users/eric/architect/spaces/20261009-pi-port/repos/tart"
+    def monotonic = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    results = []
+    # LEG 1 — plain-thread seat: a foreign thread awaits a main-thread ping.
+    gate = Tart::Test::Gate.new
+    hit = false
+    th = Thread.new { gate.await("cross-thread ping", belt: 5) { hit } }
+    sleep 0.05 until th.stop?
+    t0 = monotonic
+    hit = true
+    gate.ping
+    th.join(6)
+    results << [:thread_seat, !th.alive? && (monotonic - t0) < 3]
+    # LEG 2 — belt expiry raises loud, naming what.
+    leg2 = :no_raise
+    begin
+      Tart::Test.await_event(Tart::Test::Gate.new, "never-arrives", belt: 0.2) { false }
+    rescue Minitest::Assertion => e
+      leg2 = e.message.include?("never-arrives") ? :belt_expired_loud : :other_message
+    end
+    results << [:belt_expiry_loud, leg2 == :belt_expired_loud]
+    # LEG 3 — fiber seat: a reactor-fiber await parks the FIBER (the sibling
+    # 0.3 s timer fires DURING the park; a pre-flip ping exercises the
+    # re-park; the post-flip ping wakes). No cooperative flag exists.
+    fired = false
+    woke = false
+    begin
+      Sync do |root|
+        g = Tart::Test::Gate.new
+        root.async { sleep(0.3); fired = true }
+        root.async do
+          t0 = monotonic
+          g.await("same-reactor ping", belt: 5) { fired }
+          woke = (monotonic - t0) < 1.5
+        end
+        root.async { sleep(0.1); g.ping }
+        root.async { sleep(0.35); g.ping }
+        sleep(1.2)
+      end
+    rescue StandardError
+      # base: the CV park stalls the reactor; the belt raise surfaces here
+    end
+    results << [:fiber_seat_park, woke && fired]
+    # LEG 4 — trap-context producer (the I75 law: no lock in the handler).
+    g3 = Tart::Test::Gate.new
+    trap_hit = false
+    trap_woke = false
+    prev = Signal.trap("USR1") { trap_hit = true; g3.ping }
+    begin
+      th3 = Thread.new { g3.await("trap-context ping", belt: 5) { trap_hit }; trap_woke = true }
+      sleep 0.05 until th3.stop?
+      begin
+        Process.kill("USR1", Process.pid)
+      rescue ThreadError
+        # base: Gate#ping takes a Mutex — illegal from trap context
+      end
+      th3.join(6)
+      results << [:trap_context_ping, !th3.alive? && trap_woke && trap_hit]
+    ensure
+      Signal.trap("USR1", prev)
+    end
+    # LEG 5 — the vocabulary law: the belt's own files carry none of the
+    # banned tokens; the cooperative variant is gone tree-wide (tests too).
+    helper = File.read(File.join(REPO, "test/test_helper.rb"))
+    mock = File.read(File.join(REPO, "test/support/mock_llm_server.rb"))
+    vocab_ok = !helper.include?("COOPERATIVE_STEP_S") &&
+               !mock.include?("ConditionVariable") &&
+               !mock.include?("Mutex.new") &&
+               !helper.include?("Mutex.new")
+    results << [:belt_vocabulary, vocab_ok]
+    bad = results.reject { |_, ok| ok }
+    if bad.empty?
+      puts "BELT_MATRIX_OK legs=#{results.map(&:first).join(',')}"
+    else
+      puts "BELT_MATRIX_FAIL legs=#{bad.map(&:first).join(',')}"
+      exit 1
+    end
+    RUBY
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    out=$(cd "$S" && env -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor ruby -I"$REPO/test" -I"$REPO/lib" matrix.rb 2>&1); ec=$?
+    printf '%s\n' "$out" | tail -3
+    rm -rf "$S"
+    [ "$ec" = "0" ] || { echo "FAIL belt-matrix: probe ec=$ec"; exit 1; }
+    printf '%s\n' "$out" | grep -q '^BELT_MATRIX_OK ' || { echo "FAIL belt-matrix: no OK sentinel"; exit 1; }
+    out=$(env -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest test/signal_hygiene_test.rb 2>&1 | grep -E '^ *[0-9]+ runs')
+    printf 'signal-hygiene: %s\n' "$out"
+    printf '%s\n' "$out" | grep -qE '^ *[0-9]+ runs, [0-9]+ assertions, 0 failures, 0 errors' || { echo "FAIL belt-matrix: signal_hygiene standalone"; exit 1; }
+    echo "BELT_MATRIX_DONE"
+  expect:
+    exit_code: 0
+    stdout_match: BELT_MATRIX_DONE
+- id: suite-par
+  ac: AC4
+  cwd: repos/tart
+  timeout: 900
+  cmd: |-
+    # Two-arm parallel suite, both legs cold. Absent arm = the BASE checkout
+    # (absolute path; at judge time the gate cwd is the lane worktree).
+    # Absent-arm retry law (the spec's one-known class, dead letter at
+    # delivered by the predicate fix): retry ONCE on a fresh shuffle only
+    # when every failure is the McpTest env-dump chunk class.
+    BASE=/Users/eric/architect/spaces/20261009-pi-port/repos/tart
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')
+    absent_leg() {
+      out=$(cd "$BASE" && env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par 2>&1)
+      pok=$(printf '%s\n' "$out" | grep -E '^PARALLEL_OK ' | tail -1)
+      if [ -n "$pok" ] && printf '%s\n' "$pok" | grep -q 'runs=1655 failures=0 errors=0 skips=5'; then
+        printf 'absent: %s\n' "$pok"
+        printf '%s\n' "$out" | grep -E '^COVERAGE_OK ' | tail -1 | grep -q 'runs=1655 enum=1655' || { echo "FAIL suite-par: absent COVERAGE_OK"; exit 1; }
+        return 0
+      fi
+      scratch=$(printf '%s\n' "$out" | sed -n 's/.*scratch=\([^ ]*\).*/\1/p' | head -1)
+      others=$(grep -h -E '^ +[0-9]+\) (Failure|Error)' "$scratch"/worker-*.log 2>/dev/null | grep -vc 'JSON::ParserError' || true)
+      if [ -n "$scratch" ] && printf '%s\n' "$out" | grep -q 'JSON::ParserError' \
+         && grep -q 'test_child_env_stdio_child_gets_the_scrubbed_base_and_config_wins' "$scratch"/worker-*.log 2>/dev/null \
+         && [ "$others" = "0" ]; then
+        echo "RETRY(absent): the McpTest chunk class (the spec's one-known law)"
+        return 2
+      fi
+      echo "FAIL suite-par: absent arm (see output)"; printf '%s\n' "$out" | grep -E '^PARALLEL|^failing worker' | tail -4; exit 1
+    }
+    absent_leg; rc=$?
+    if [ "$rc" = "2" ]; then sleep 2; absent_leg; rc=$?; fi
+    [ "$rc" = "0" ] || exit 1
+    out=$(env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par 2>&1)
+    pok=$(printf '%s\n' "$out" | grep -E '^PARALLEL_OK ' | tail -1)
+    printf 'delivered: %s\n' "$pok"
+    [ -n "$pok" ] || { echo "FAIL suite-par: delivered PARALLEL_OK absent"; exit 1; }
+    printf '%s\n' "$pok" | grep -q 'failures=0 errors=0 skips=5' || { echo "FAIL suite-par: delivered F/E/S"; exit 1; }
+    druns=$(printf '%s\n' "$pok" | sed -n 's/.*runs=\([0-9]*\).*/\1/p')
+    printf '%s\n' "$out" | grep -E '^COVERAGE_OK ' | tail -1 | grep -q "runs=$druns enum=$druns" || { echo "FAIL suite-par: delivered COVERAGE_OK"; exit 1; }
+    [ "$druns" = "1655" ] || { echo "FAIL suite-par: delivered runs=$druns (1655 frozen; any delta MUST be declared in the Builder Report — OQ6)"; exit 1; }
+    echo "SUITE_PAR_OK arm=absent runs=1655 arm=delivered runs=$druns"
+  expect:
+    exit_code: 0
+    stdout_match: SUITE_PAR_OK
+- id: serial-parity
+  ac: AC4
+  cwd: repos/tart
+  timeout: 900
+  cmd: |-
+    # Delivered-only (the I106 D7 economy: base equivalence is I104's
+    # standing proof; serial stays canonical).
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')
+    out=$(env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test 2>&1)
+    s=$(printf '%s\n' "$out" | grep -E '^ *[0-9]+ runs, ' | tail -1)
+    printf 'serial: %s\n' "$s"
+    printf '%s\n' "$s" | grep -q '0 failures, 0 errors' || { echo "FAIL serial-parity: serial F/E"; printf '%s\n' "$out" | grep -E 'Failure|Error' | head -5; exit 1; }
+    sr=$(printf '%s\n' "$s" | sed -n 's/^ *\([0-9]*\) runs.*/\1/p')
+    ss=$(printf '%s\n' "$s" | sed -n 's/.*, \([0-9]*\) skips.*/\1/p')
+    out=$(env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par 2>&1)
+    p=$(printf '%s\n' "$out" | grep -E '^PARALLEL_OK ' | tail -1)
+    printf 'parallel: %s\n' "$p"
+    [ -n "$p" ] || { echo "FAIL serial-parity: PARALLEL_OK absent"; exit 1; }
+    pr=$(printf '%s\n' "$p" | sed -n 's/.*runs=\([0-9]*\).*/\1/p')
+    ps=$(printf '%s\n' "$p" | sed -n 's/.*skips=\([0-9]*\).*/\1/p')
+    [ "$sr" = "$pr" ] || { echo "FAIL serial-parity: runs serial=$sr parallel=$pr"; exit 1; }
+    [ "$ss" = "$ps" ] || { echo "FAIL serial-parity: skips serial=$ss parallel=$ps"; exit 1; }
+    [ "$ps" = "5" ] || { echo "FAIL serial-parity: skips=$ps (want exactly 5)"; exit 1; }
+    echo "SERIAL_PARITY_OK ser=$sr par=$pr skips=$ss"
+  expect:
+    exit_code: 0
+    stdout_match: SERIAL_PARITY_OK
+- id: env-leak
+  ac: AC4
+  cwd: repos/tart
+  timeout: 600
+  cmd: |-
+    # Delivered-only: seat hermeticity holds through the belt rework. The
+    # gate SETS the driver seat's exact namespace itself (the I104 finding's
+    # five keys) and runs the FULL parallel suite laden — green at base and
+    # at delivered (the scrub is standing; the belt rework must not regress
+    # it). Plus the launcher listing file from the laden seat.
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    LADEN='TART_PROVIDER=zai TART_MODEL=glm-5.3 TART_REASONING_LEVEL=high TART_SESSION_FILE=/tmp/t107-el-sess.jsonl TART_SESSION_ID=01fiber-concurrency-0000-7000-8000-000000000001'
+    out=$(env -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor $LADEN bundle exec rake test:par 2>&1)
+    pok=$(printf '%s\n' "$out" | grep -E '^PARALLEL_OK ' | tail -1)
+    printf 'laden: %s\n' "$pok"
+    [ -n "$pok" ] || { echo "FAIL env-leak: laden PARALLEL_OK absent"; printf '%s\n' "$out" | grep -E '^PARALLEL|failing worker' | tail -4; exit 1; }
+    printf '%s\n' "$pok" | grep -q 'runs=1655 failures=0 errors=0 skips=5' || { echo "FAIL env-leak: laden F/E/S"; exit 1; }
+    out=$(env -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor $LADEN bundle exec ruby -Itest test/launcher_smoke_test.rb 2>&1 | grep -E '^ *[0-9]+ runs')
+    printf 'launcher-laden: %s\n' "$out"
+    printf '%s\n' "$out" | grep -qE '^ *[0-9]+ runs, [0-9]+ assertions, 0 failures, 0 errors' || { echo "FAIL env-leak: launcher listing from the laden seat"; exit 1; }
+    echo "ENV_LEAK_OK laden_par=1655/0/0/5 launcher_laden=green"
+  expect:
+    exit_code: 0
+    stdout_match: ENV_LEAK_OK
+- id: load-probe
+  ac: AC4
+  cwd: repos/tart
+  timeout: 1200
+  cmd: |-
+    # The determinism probes: (1) the D9 seed-41358 replay (the I103
+    # teardown-fix proof — green standing); (2) the parallel suite under
+    # synthetic load, 2 spinners x 2 legs, exact literals. Delivered-only
+    # economics: base equivalence is I104/I106 standing proof.
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')
+    out=$(env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Itest -rrake/rake_test_loader test/session_succession_test.rb test/models_listing_test.rb --seed=41358 2>&1 | grep -E '^ *[0-9]+ runs')
+    printf 'd9-replay: %s\n' "$out"
+    printf '%s\n' "$out" | grep -qE '^ *21 runs, [0-9]+ assertions, 0 failures, 0 errors' || { echo "FAIL load-probe: the D9 seed-41358 replay"; exit 1; }
+    leg=0
+    for seedtags in one two; do
+      s1=$(mktemp /tmp/t107spin.XXXXXX) ; s2=$(mktemp /tmp/t107spin.XXXXXX)
+      sh -c 'while :; do :; done' > /dev/null 2>&1 & sp1=$!
+      sh -c 'while :; do :; done' > /dev/null 2>&1 & sp2=$!
+      sleep 0.3
+      t0=$(date +%s)
+      out=$(env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par 2>&1)
+      ec=$?
+      t1=$(date +%s)
+      kill -9 $sp1 $sp2 2>/dev/null; wait $sp1 $sp2 2>/dev/null
+      pok=$(printf '%s\n' "$out" | grep -E '^PARALLEL_OK ' | tail -1)
+      printf 'load-leg %s: %s (wall=%ss ec=%s)\n' "$seedtags" "$pok" "$((t1 - t0))" "$ec"
+      [ "$ec" = "0" ] || { echo "FAIL load-probe: leg $seedtags ec=$ec"; exit 1; }
+      printf '%s\n' "$pok" | grep -q 'runs=1655 failures=0 errors=0 skips=5' || { echo "FAIL load-probe: leg $seedtags literals"; exit 1; }
+      leg=$((leg + 1))
+      rm -f "$s1" "$s2"
+    done
+    echo "LOAD_PROBE_OK d9=green legs=$leg spinners=2"
+  expect:
+    exit_code: 0
+    stdout_match: LOAD_PROBE_OK
+- id: reactor-hygiene
+  ac: AC3
+  cwd: repos/tart
+  timeout: 300
+  cmd: |-
+    # No-regression probes with base-measured sentinels (all four legs
+    # judge-run GREEN at base this session): the manager reaps a LIVE child
+    # on shutdown (bounded, no orphan); the sink's shutdown flush against a
+    # dead ingest endpoint is bounded with the one loss line; stop! from a
+    # FOREIGN thread wakes a parked frame loop; teardown with a parked long
+    # task is bounded (the D2 discipline in-tree). The delivered tree must
+    # read identically.
+    S=$(mktemp -d /tmp/t107rh.XXXXXX)
+    cat > "$S/hygiene.rb" <<'RUBY'
+    $LOAD_PATH.unshift("/Users/eric/architect/spaces/20261009-pi-port/repos/tart/lib")
+    $LOAD_PATH.unshift("/Users/eric/architect/spaces/20261009-pi-port/repos/tart/test")
+    require "test_helper"
+    require "tmpdir"
+    require "fileutils"
+    require "socket"
+    require "/Users/eric/architect/spaces/20261009-pi-port/repos/tart/test/support/mock_llm_server"
+
+    def monotonic = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    results = []
+
+    # (a) the manager: spawn a REAL child, shutdown with it LIVE — the child is
+    # reaped, no orphan, bounded wall, and the settle observable arrives.
+    begin
+      Dir.mktmpdir("t107mg-") do |dir|
+        home = File.join(dir, "home")
+        agents_dir = File.join(home, ".tart", "agents")
+        FileUtils.mkdir_p(agents_dir)
+        File.write(File.join(agents_dir, "scout.md"), <<~MD)
+          ---
+          description: probe scout
+          tools: read
+          model: mock/scout-model:low
+          ---
+
+          You are the probe scout.
+        MD
+        server = MockLLMServer.new
+        server.script([{type: :message, content: "scout answer"}])
+        server.start
+        begin
+          manager = Tart::Subagents::Manager.new(
+            cwd: dir, home: File.join(home, "subagents"), identity: "pi", hooks: Tart::Hooks.new, root: File.join(home, ".tart"),
+            env: {"PATH" => ENV["PATH"], "HOME" => home, "PI_API_KEY" => "k", "PI_API_BASE" => server.url}
+          )
+          run = manager.spawn_run(agent: "scout", task: "probe", async: true, timeout_ms: 0, tool_timeout_ms: 0)
+          Tart::Test.await_event(manager, "run running", belt: 60) do
+            manager.runs.any? { |r| r[:id] == run[:id] && r[:state] == :running }
+          end
+          record = manager.runs.find { |r| r[:id] == run[:id] }
+          pid = record[:pid]
+          t0 = monotonic
+          manager.shutdown
+          gone = false
+          300.times do
+            begin
+              Process.kill(0, pid)
+            rescue Errno::ESRCH, Errno::EPERM
+              gone = true
+              break
+            end
+            sleep 0.1
+          end
+          wall = monotonic - t0
+          results << [:manager_stop_reaps, gone && wall < 30]
+        ensure
+          server.stop
+        end
+      end
+    rescue StandardError => e
+      results << [:manager_stop_reaps, false]
+      warn "manager leg: #{e.class}: #{e.message}"
+    end
+
+    # (b) the sink: the shutdown flush against a DEAD ingest endpoint —
+    # bounded, one loss line, no hang, clean return.
+    begin
+      Dir.mktmpdir("t107sk-") do |dir|
+        hooks = Tart::Hooks.new
+        engine = Tart::SessionSink.register(
+          hooks: hooks, identity: "tart",
+          env: {"HOME" => dir, "TART_SESSION_SINK_HOST" => "http://127.0.0.1:1", "TART_SESSION_SINK_TOKEN" => "t"},
+          config_path: File.join(dir, "none.json"), system_prompt: "x",
+          tuning: {debounce_ms: 20, post_timeout_ms: 100, backoff_ms: [10], shutdown_wait_ms: 200,
+                   shutdown_post_timeout_ms: 100, queue_cap: 100}
+        )
+        hooks.emit({"type" => "session_start", "reason" => "startup"},
+                   context: {cwd: dir, mode: "print",
+                             session: {"agent_session_id" => "t107s", "agent_session_path" => File.join(dir, "s.jsonl")},
+                             identity: "tart"})
+        hooks.emit({type: :message_end, message: Tart::Agent::Message.user("hi")}, context: {identity: "tart"})
+        capture = engine.captures.reverse.find { |c| !c.closed? }
+        t0 = monotonic
+        hooks.emit({"type" => "session_shutdown"}, context: {identity: "tart"})
+        wall = monotonic - t0
+        results << [:sink_terminal_bounded, !capture.nil? && wall < 15]
+      end
+    rescue StandardError => e
+      results << [:sink_terminal_bounded, false]
+      warn "sink leg: #{e.class}: #{e.message}"
+    end
+
+    # (c) the kernel: stop! from a FOREIGN thread wakes a parked frame loop; and
+    # teardown with a parked long task is bounded (the D2 discipline in-tree).
+    begin
+      session = Tart::Test::ScriptedSession.new
+      kernel = Tart::Core::Loop.new(session: session)
+      t0 = monotonic
+      th = Thread.new { sleep 0.3; kernel.stop! }
+      kernel.run
+      wall = monotonic - t0
+      th.join
+      results << [:foreign_stop_wakes, wall < 10]
+
+      session2 = Tart::Test::ScriptedSession.new
+      kernel2 = Tart::Core::Loop.new(session: session2)
+      t0 = monotonic
+      th2 = Thread.new do
+        sleep 0.3
+        kernel2.stop!
+      end
+      kernel2.run do
+        kernel2.async { sleep(30) }
+      end
+      wall2 = monotonic - t0
+      th2.join
+      results << [:teardown_bounded_with_parked_task, wall2 < 15]
+    rescue StandardError => e
+      results << [:foreign_stop_wakes, false]
+      results << [:teardown_bounded_with_parked_task, false]
+      warn "kernel leg: #{e.class}: #{e.message}"
+    end
+
+    bad = results.reject { |_, ok| ok }
+    if bad.empty?
+      puts "REACTOR_HYGIENE_OK legs=#{results.map(&:first).join(',')}"
+    else
+      puts "REACTOR_HYGIENE_FAIL legs=#{bad.map(&:first).join(',')}"
+      exit 1
+    end
+    RUBY
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    out=$(cd "$S" && env -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor ruby hygiene.rb 2>&1); ec=$?
+    printf '%s\n' "$out" | grep -E 'REACTOR|leg:|dropped' | tail -5
+    rm -rf "$S"
+    [ "$ec" = "0" ] || { echo "FAIL reactor-hygiene: probe ec=$ec"; exit 1; }
+    printf '%s\n' "$out" | grep -q '^REACTOR_HYGIENE_OK ' || { echo "FAIL reactor-hygiene: no OK sentinel"; exit 1; }
+    echo "REACTOR_HYGIENE_DONE"
+  expect:
+    exit_code: 0
+    stdout_match: REACTOR_HYGIENE_DONE
+- id: wire-golden
+  ac: AC5
+  cwd: repos/tart
+  timeout: 600
+  cmd: |-
+    # The carried I106 wire literals, re-era'd (t107), private-tmux-server
+    # prefix + teardown (the standing rig form). Response-body-side: this
+    # sweep never moves the wire. Pre-verified cold at base this session.
+    TM=$(mktemp -d /tmp/t107tm.XXXXXX)
+    rm -rf tmp/t107-wire
+    env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$TM" gems/tui-split-rig/bin/tui-split-rig run gems/tui-split-rig/scenarios/s1_text_turn.yml --out tmp/t107-wire >/dev/null 2>&1
+    ec=$?
+    tmux -S "$TM/default" kill-server 2>/dev/null
+    rm -rf "$TM"
+    [ "$ec" -eq 0 ] || { echo "FAIL wire-golden: rig ec=$ec (unknown-candidate classes present — check the tmux server env leak)"; exit 1; }
+    dig=$(env -u BUNDLE_GEMFILE ruby -rjson -rdigest -e '
+    lines = File.readlines("tmp/t107-wire/run-1/tart-requests.jsonl")
+    b = lines.map { |l| Digest::SHA256.hexdigest(JSON.generate(JSON.parse(l)).gsub("tmp/t107-wire/run-1/sandbox", "<SBX>")) }
+    t = Digest::SHA256.hexdigest(JSON.generate(JSON.parse(lines[0])["body"]["tools"]))
+    puts "BODY=#{b[0]}"
+    puts "NBODY=#{b.size}"
+    puts "TOOLS=#{t}"')
+    rm -rf tmp/t107-wire
+    echo "$dig"
+    printf '%s\n' "$dig" | grep -q 'NBODY=1$' || { echo "FAIL wire-golden: request count"; exit 1; }
+    printf '%s\n' "$dig" | grep -q 'BODY=25b2d9e90c9bbb6f0b359897629a953f66313fc79944c076ed2cb6eab80c1ced$' || { echo "FAIL wire-golden: message-body bytes moved"; exit 1; }
+    printf '%s\n' "$dig" | grep -q 'TOOLS=af3bf2d76ab263b613bb896f4a3873f8634cbdf439fdf448e02aad72d2849a15$' || { echo "FAIL wire-golden: TOOLS literal moved"; exit 1; }
+    decl=$(env -u BUNDLE_GEMFILE ruby -Ilib -e 'require "tart"; require "digest"; require "json"; m = {"read"=>Tart::Tools::Read,"edit"=>Tart::Tools::Edit,"write"=>Tart::Tools::Write,"bash"=>Tart::Tools::Bash,"find"=>Tart::Tools::Find,"grep"=>Tart::Tools::Grep,"ls"=>Tart::Tools::Ls,"web_search"=>Tart::Tools::WebSearch,"web_fetch"=>Tart::Tools::WebFetch,"memory"=>Tart::Tools::Memory,"subagent"=>Tart::Tools::Subagent,"contact_supervisor"=>Tart::Tools::ContactSupervisor,"architect_loop"=>Tart::Tools::ArchitectLoop,"architect_compact"=>Tart::Tools::ArchitectCompact}; puts Digest::SHA256.hexdigest(m.keys.sort.map { |n| "#{n}:#{JSON.generate(m[n].parameters)}" }.join("\n"))')
+    [ "$decl" = "d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30" ] || { echo "FAIL wire-golden: parameters digest moved ($decl)"; exit 1; }
+    S=$(mktemp -d /tmp/t107sg.XXXXXX)
+    cat > "$S/sg.rb" <<'RUBY'
+    require "tart"
+    require "tmpdir"
+    require "json"
+    require "digest"
+    FakeMsg = Struct.new(:role, :attrs) do def to_h = attrs end
+    VOLATILE = %w[id parentId timestamp parentSession cwd firstKeptEntryId].freeze
+    normalize = lambda do |obj|
+      case obj
+      when Hash then obj.each_with_object({}) { |(k, v), h| h[k] = VOLATILE.include?(k) && !v.nil? ? "<#{k}>" : normalize.call(v) }
+      when Array then obj.map { |v| normalize.call(v) }
+      else obj
+      end
+    end
+    digest_lines = lambda { |path| Digest::SHA256.hexdigest(File.readlines(path).map { |l| JSON.generate(normalize.call(JSON.parse(l))) }.join("\n")) }
+    out = {}
+    Dir.mktmpdir do |dir|
+      root = File.join(dir, "agent")
+      plain = Tart::Agent::Session::Recorder.new(cwd: dir, root: root)
+      plain.append_message(FakeMsg.new(:user, {role: "user", content: "list the files"}))
+      plain.append_message(FakeMsg.new(:assistant, {role: "assistant", content: nil, tool_calls: [{id: "call_1", name: "ls", arguments: {path: "."}}]}))
+      plain.append_message(FakeMsg.new(:tool, {role: "tool", tool_call_id: "call_1", content: "fixture.txt"}))
+      plain.append_message(FakeMsg.new(:assistant, {role: "assistant", content: "the listing is above"}))
+      rec = Tart::Agent::Session::Recorder.new(cwd: dir, root: root)
+      rec.append_message(FakeMsg.new(:user, {role: "user", content: "list the files"}))
+      rec.append_message(FakeMsg.new(:assistant, {role: "assistant", content: nil, tool_calls: [{id: "call_1", name: "ls", arguments: {path: "."}}]}))
+      rec.append_message(FakeMsg.new(:tool, {role: "tool", tool_call_id: "call_1", content: "fixture.txt"}))
+      rec.append_message(FakeMsg.new(:assistant, {role: "assistant", content: "the listing is above"}))
+      rec.append_bash_execution(Tart::Agent::Session.bash_execution_message(command: "echo hi", output: "hi", exit_code: 0, cancelled: false, truncated: false, full_output_path: nil))
+      rec.append_compaction(summary: "Earlier turns summarized.", first_kept_entry_id: nil, tokens_before: 15, details: "auto")
+      forked = Tart::Agent::Session::Recorder.new(cwd: dir, root: root, parent_session: rec.path)
+      forked.append_message(FakeMsg.new(:user, {role: "user", content: "after the fork"}))
+      out[:plain] = digest_lines.call(plain.path)
+      out[:plain_context] = Digest::SHA256.hexdigest(JSON.generate(Tart::Agent::Session.context_messages(plain.path)))
+      out[:plain_roles] = Tart::Agent::Session.context_messages(plain.path).map { |m| m[:role] }.inspect
+      out[:primary] = digest_lines.call(rec.path)
+      out[:forked] = digest_lines.call(forked.path)
+      out[:context] = Digest::SHA256.hexdigest(JSON.generate(Tart::Agent::Session.context_messages(rec.path)))
+      out[:fork_roles] = Tart::Agent::Session.context_messages(forked.path).map { |m| m[:role] }.inspect
+    end
+    want = {plain: "928183de7736e9ad59237d6eb4bf7eb0215f8933ac1e1c2c4d8cb0e61ca38728", plain_context: "d3c1574f049f9688309656a21d42100e32b0203025f77f8afbed70819cb228ee", plain_roles: "[:user, :assistant, :tool, :assistant]", primary: "cb29e42e1ba9ecc29e28ce3d833e68fbd8f17ddfa2700b02b1b6bd98b24baa29", forked: "3a5f6d606f5952fd2e0e25bf085d442c386d18bb0d60a4bdd7c43b04b203ae8d", context: "f75f99b4516b3e69f41d847bb5266d7cac897e3fd320190f588d83e26497a029", fork_roles: "[:user, :user]"}
+    bad = want.keys.select { |k| out[k] != want[k] }
+    abort "session bytes moved: #{bad.inspect}" unless bad.empty?
+    puts "SESSION_GOLDEN_OK"
+    RUBY
+    sgout=$(env -u BUNDLE_GEMFILE bundle exec ruby -Ilib "$S/sg.rb" 2>&1); sgec=$?
+    printf '%s\n' "$sgout" | tail -1
+    rm -rf "$S"
+    [ "$sgec" -eq 0 ] || { echo "FAIL wire-golden: session-golden ec=$sgec"; exit 1; }
+    printf '%s\n' "$sgout" | grep -q SESSION_GOLDEN_OK || { echo "FAIL wire-golden: session-golden sentinel"; exit 1; }
+    echo "WIRE_GOLDEN_OK private_tmux_server=1"
+  expect:
+    exit_code: 0
+    stdout_match: WIRE_GOLDEN_OK
+- id: scope
+  ac: AC6
+  cwd: repos/tart
+  timeout: 120
+  cmd: |-
+    # (*) arm (rehearsal/base): the 21-file stays-intact sha table + the
+    # porcelain exemptions. Lane arm: lib confined to the CLOSED 20-path
+    # census set, test-side paths = existing test files only (the rework
+    # latitude; each itemized in the Builder Report), the CHANGELOG
+    # Unreleased bullet, and the two in-file exemption comments.
+    S=$(mktemp -d /tmp/t107sc.XXXXXX)
+    cat > "$S/want" <<'EOF'
+    2105acc379bfcc1532df1c489413b1e52eeb74de58cec9e3a3c0fbb283975900  lib/tart/tools/grep.rb
+    1bbeba35c863f882b49db28957a624a7bc2efbca2c846c9f9599fe0ada2869cd  lib/tart/tools/safe_execute.rb
+    31350a891995468caa0873555894ea4287d4d664645c378fba96623d2dabcb58  lib/tart/tools/edit.rb
+    e4c817643e319c88b39dbeeefc3da63d67ac30b3f302d75162bd59d171847781  lib/tart/tools/read.rb
+    61f0d129b084e55d8ea6990020feb4211ee1d356fdd1748568b4f095fd963853  lib/tart/tools/support/mime.rb
+    ae7f04e05035e2737b9568ea30080bb03ea495750197f49e401c454459c44e51  lib/tart/schemas.rb
+    9102b439887a4271bbad96e46fc5173d8af085541ae46a6b4ce88169c314ad47  lib/tart/schemas/tools.rb
+    68e8f4fcd1f593f81cd560f90a93aa937fc20dd5c49684a67f94c17a84a191f8  lib/tart/tools/registry.rb
+    daac3560bcd00a01f23e693a36702aeba969e70ff4f0a3dc0cf1f4c45032068d  bin/tart
+    edc2e9484e7d769cc109d78d0ebc8e9923c335152c2fe40fc8085c49bd89d86d  Gemfile
+    00c1bae4b0ff1eb75bb48c26e9a4f9400f42e7960a43a7a6aabbdbc650e00bfd  Gemfile.lock
+    d6e1dc9218497f9eb5891d4ae73e234e44b02f6bfd1c7c0825d76711bf8f6bd7  tart.gemspec
+    83944bda8c6e8e936bc7a3d49e7451064f631e6bce660b760f0966d85f09ee5d  test/grep_deadline_test.rb
+    eb95eccffb1daa102eb4cb2d3f99d939c402a9137a8566e36096061b89713295  test/support/parallel_runner.rb
+    f477d5c62a20c29373def74105c38f06f54f0e28542b2c54e26d7e66237d247d  test/support/render_perf_probe.rb
+    92c11eab65c800ace3660f34c0ccdfa13417fc671230d3458c3d950eaddef209  test/support/mcp_echo_server.rb
+    23bc524e2fb656781baf906eca63547112e929ec089e656deb6d420c22ccf487  test/support/signal_hygiene_harness.rb
+    b913236d1c5956490ec8ea47395d101f22a67db285b734c603e8fa59946c85fd  test/mime_guard_test.rb
+    9cd2569cd72f8ca6d6d3587758521ba83a036a02730eec522ed0bc99da3b992f  test/safe_execute_binding_test.rb
+    c6672e1b7f0c729b6ac00ebd39a1d9ebd258a178668f5d4795d75880677fd71b  test/null_compaction_test.rb
+    ae31889177260df284e2acdc9a090654f7c7ce783a35eafa3f750ac7fe67b312  test/edit_fold_test.rb
+    EOF
+    shasum -a 256 lib/tart/tools/grep.rb lib/tart/tools/safe_execute.rb lib/tart/tools/edit.rb lib/tart/tools/read.rb lib/tart/tools/support/mime.rb lib/tart/schemas.rb lib/tart/schemas/tools.rb lib/tart/tools/registry.rb bin/tart Gemfile Gemfile.lock tart.gemspec test/grep_deadline_test.rb test/support/parallel_runner.rb test/support/render_perf_probe.rb test/support/mcp_echo_server.rb test/support/signal_hygiene_harness.rb test/mime_guard_test.rb test/safe_execute_binding_test.rb test/null_compaction_test.rb test/edit_fold_test.rb > "$S/got"
+    diff "$S/want" "$S/got" >/dev/null || { echo "FAIL scope: frozen-neighbor sha drift:"; diff "$S/want" "$S/got"; exit 1; }
+    rm -rf "$S"
+    branch=$(git rev-parse --abbrev-ref HEAD)
+    case "$branch" in
+      lane/*fiber-concurrency-migration*)
+        liballow='^lib/tart/(hooks|herdr|print|tui|session_sink)\.rb$|^lib/tart/models/listing\.rb$|^lib/tart/agent/loop\.rb$|^lib/tart/render/(chat|transcript|user_bash)\.rb$|^lib/tart/core/(loop|poller)\.rb$|^lib/tart/mcp/(client|stdio)\.rb$|^lib/tart/subagents/(manager|supervisor)\.rb$|^lib/tart/tools/(bash|find|output_accumulator)\.rb$|^lib/tart/tools/support/file_mutation_queue\.rb$'
+        libbad=$(git status --porcelain | sed 's/^...//' | grep '^lib/' | grep -vE "$liballow" || true)
+        [ -n "$libbad" ] && { echo "FAIL scope: lib paths outside the closed census set:"; echo "$libbad"; exit 1; }
+        newtest=$(git status --porcelain | sed 's/^...//' | grep -E '^test/' | grep -vE '_test\.rb$|test_helper\.rb$|^test/support/(mock_llm_server|mock_ingest_server)\.rb$' || true)
+        [ -n "$newtest" ] && { echo "FAIL scope: unexpected test-side paths:"; echo "$newtest"; exit 1; }
+        unrel=$(sed -n '/^## Unreleased/,/^## [0-9]/p' CHANGELOG.md)
+        printf '%s\n' "$unrel" | grep -qiE 'fiber|async' || { echo "FAIL scope: no Unreleased bullet naming the sweep"; exit 1; }
+        grep -q 'concurrency law\|concurrency model' lib/tart/core/poller.rb || { echo "FAIL scope: the poller exemption comment absent"; exit 1; }
+        grep -q 'concurrency law\|concurrency model' lib/tart/tools/support/file_mutation_queue.rb || { echo "FAIL scope: the file_mutation_queue exemption comment absent"; exit 1; }
+        echo "SCOPE_OK branch=$branch test_files_touched=$(git status --porcelain | sed 's/^...//' | grep -cE '^test/.*_test\.rb$' || true) (itemized in the Builder Report — OQ5)"
+        ;;
+      *)
+        bad=$(git status --porcelain | sed 's/^...//' | grep -vE '^(Gemfile\.lock)$' | grep -vE '^t[0-9]' || true)
+        if [ -n "$bad" ]; then echo "FAIL scope: out-of-touch-set paths (branch $branch):"; echo "$bad"; exit 1; fi
+        echo "SCOPE_OK branch=$branch base-arm"
+        ;;
+    esac
+  expect:
+    exit_code: 0
+    stdout_match: SCOPE_OK
 ```
 
 ## Builder Prompt
