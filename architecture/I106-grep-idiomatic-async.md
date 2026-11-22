@@ -235,35 +235,204 @@ committed); builders never commit.
 
 ## Specification
 
-<!-- WHAT / HOW — the full, self-contained delegation contract.
-Write + commit: `architect section grep-idiomatic-async specification --from <file>`. -->
+# I106 specification — grep-idiomatic-async
 
-- **Objective** — what to build and why; cite **BRIEF §N** for durable context (e.g. `(BRIEF §3.1)`).
-- **Output format** — raw tables, numbers, commit SHAs, test output paths.
-- **Tool guidance** — exact verification commands for the target repo; the
-  APIs/formats/versions to verify against live dependencies before writing code.
-- **Boundaries** — may-touch / must-not-touch / out-of-scope; no placeholders;
-  no refactors beyond the task. (Frozen stack: cite `BRIEF §2`.)
-- **Lane plan** — 1–4 lanes, each declaring: target repo `repos/<repo>`,
-  file-touch set (overlap-checked), objective, output format, boundaries. The
-  machine-readable declaration lives in the fenced ```lanes block below — the single
-  frozen source of truth `architect freeze` records and `architect provision`
-  materializes.
-- **Effort** — per lane, set at dispatch: `architect dispatch --effort <level>`,
-  translated + clamped to the lane's harness, with one line of why (the
-  escalation keywords `think hard` … `ultrathink` still work in-prompt).
+## Objective
+
+Reimplement `lib/tart/tools/grep.rb` as idiomatic, async/fiber-native Ruby
+under the owner's concurrency law (2026-11-21, PR-#28 review): **zero
+Threads, zero Mutex, zero ConditionVariable, zero hand-rolled watchdog/reap
+machinery** — `Kernel#Sync` as the one gateway, `Process.spawn` + `IO.pipe`
+as the process shape, the reactor's evented waits (pipe reads and
+`Process.waitpid2` through `Async::Scheduler#process_wait`), the deadline as
+a scheduler fiber timer (`with_timeout`), and TERM→KILL escalation via
+timers. The BEHAVIOR contract is preserved byte-for-byte: `TOOL_TIMEOUT_S`
+(120/2/5 as-shipped), the verbatim `ToolTimeout` teaching refusal, the
+exit-status pedagogy (wart included), and every frozen grep test's
+observable outcome. PR #28 is blocked on this rework — owner-urgent.
+
+## The deliverable — grep.rb, async-native (ONE production file)
+
+`Grep#run_rg` is rebuilt around these frozen shapes; everything else in the
+file (schema, validation, formatting, path helpers, `rg_binary`,
+`stat_directory?`, `format_*`, `safe_parse`, `tool_timeout_seconds` and its
+parse law) keeps its current behavior (re-location allowed only where the
+style letter demands it; assertions of behavior live in the unedited
+neighbor tests):
+
+1. **Gateway**: the spawn/stream/wait/deadline body runs inside
+   `Sync { … }` — the live tool task yields inline; the bare-thread seats
+   (minitest, the subagents in-process drive) get a fresh reactor on their
+   own thread. `execute`'s signature, the cancellation checkpoints, and the
+   rescue ladder's ORDER are unchanged (`CancelledError` re-raise first,
+   `ToolTimeout` arm, `ArgumentError` byte-exact, the I94 class+site arm —
+   all in the BYTE-FROZEN safe_execute.rb; grep.rb only raises INTO them).
+2. **Spawn**: `Process.spawn(rg_path, *args, out: out_wr, err: err_wr,
+   in: :close, pgroup: true, chdir: @cwd)` — the parent's write-ends close
+   immediately after spawn (EOF semantics preserved).
+3. **Streaming**: stdout consumed line-by-line off the out pipe
+   (`each_line`/`readpartial` under the scheduler — evented reads, no poll
+   quantum, no 0.1 s waits); the match-limit break and `safe_parse` per line
+   keep today's semantics; at the limit a TERM goes to the whole GROUP
+   (OQ3), then the shared reap path runs.
+4. **Stderr**: drained CONCURRENTLY by a reactor CHILD TASK
+   (`Async::Task.current.async { … }` — a fiber), joined with `#wait` after
+   the reap (EOF is guaranteed once every group write-end is closed: ours at
+   spawn, the child's at death). No thread, no Queue, no join-or-kill
+   choreography.
+5. **Deadline**: `with_timeout(timeout, Async::TimeoutError)` wraps the
+   stream+exit wait. On expiry: TERM the group; wait-for-death under
+   `with_timeout(KILL_GRACE_SECONDS)`; on grace expiry KILL the group; the
+   final reap is ONE evented `waitpid2` bounded by
+   `with_timeout(REAP_BUDGET_SECONDS)` (a never-reached safety net after
+   SIGKILL — on net expiry the ToolTimeout refusal still returns; the
+   same posture bash.rb's capped reap takes). Then raise `ToolTimeout`
+   with the EXACT teaching bytes. `Errno::ECHILD`/`ESRCH` tolerated at
+   every kill/wait (races between death and signal are normal).
+6. **Exit**: natural EOF → ONE evented `waitpid2` for the status; the
+   return triple `[matches, match_limit_reached, exitstatus-or-0]` and the
+   execute-level mapping (the `unless exit_ok` wart included) are unchanged.
+7. **Cancellation hygiene**: `rescue Fast::Completions::CancelledError,
+   Async::Cancel` inside the Sync body → KILL the group, bounded evented
+   reap, stop the drain task, re-raise (bash.rb's contract; `Async::Cancel
+   < Exception` — never swallowed by the belt).
+8. **Constants**: `DEFAULT_TIMEOUT_SECONDS = 120`, `KILL_GRACE_SECONDS = 2`,
+   `REAP_BUDGET_SECONDS = 5` — same names, same values, same observable
+   roles (deadline default / TERM→KILL grace / final-reap bound).
+9. **ensure**: pipes closed, the drain task settled — no watcher retire/
+   join/kill choreography exists to port (that machinery dies with the
+   threads).
+
+## The style letter (frozen — the "reads as idiomatic Ruby" bar)
+
+The file reads like socketry code, not like a portable watchdog:
+
+- One `Sync` gateway at the top of the process body; no seat-detection
+  beyond what Sync itself does. No `Thread`, `Mutex`, `ConditionVariable`,
+  `Queue`, `WNOHANG`, `Process.detach`, or `sleep` ANYWHERE in the file —
+  including comments (the capitalized class tokens are census-enforced;
+  the lowercase vocabulary is avoided by this letter).
+- Every wait is a parked fiber: pipe reads and `waitpid2` only; every bound
+  is a `with_timeout` timer. There is no poll loop, no sleep quantum, no
+  join budget, no liveness probe — the grace TIMER replaces the probe
+  (wait-for-death bounded, KILL on expiry is strictly stronger than
+  probe-then-KILL).
+- Concurrency is expressed as reactor tasks (`Task.current.async`) and
+  joined with `#wait` — the ecosystem's own vocabulary, no hand-rolled
+  notification.
+- Comments cite behavior and the law (I106, the owner ruling), never
+  narrate mechanics that the code already says. Constants keep their
+  I102-era doc lines where still true.
+
+## The tests — re-authored, intent frozen (ONE test file)
+
+`test/grep_deadline_test.rb` may be re-authored idiomatically; the eight
+frozen intents (assertions' INTENT frozen; names may clarify):
+
+| # | frozen intent (from base) | assertion shape |
+|---|---|---|
+| 1 | deadline fires, teaching envelope returned | EXACT full message bytes; `elapsed < 11`; `pgrep` for the fake rg EMPTY |
+| 2 | TERM-ignoring rg dies too (time-based escalation) | envelope includes `grep exceeded 1s`; `elapsed < 11`; group empty |
+| 3 | absent glob renders `-` | envelope includes `(pattern=x path=… glob=-).` |
+| 4 | `TOOL_TIMEOUT_S=2` configures the deadline | envelope `exceeded 2s`; `elapsed >= 1.8 && < 12` |
+| 5 | non-numeric junk → default, grep completes | `"apple.txt:1: one"` |
+| 6 | zero/negative → default | both complete normally |
+| 7 | normal greps unaffected | match + `"No matches found"` |
+| 8 | NEW — the deadline fires from INSIDE a reactor task (the live-path seat) | run under `Sync` + a child task (`Task.current.async … .wait`); same envelope bytes; group empty |
+
+Timing bounds are DECLARED timing letters (the tests MEAN to time the
+deadline — I103's law); they stay load-tolerant (`< 11`, `>= 1.8`, `< 12`)
+and are not narrowed. The fake-rg heredoc (`trap`/`sleep 300`) keeps its
+shape (the C2 survivor row). Setup/teardown keep the PATH/TOOL_TIMEOUT_S
+save-restore. **Delivered membership: exactly 8 pins → suite 1654 → 1655.**
+
+## The CHANGELOG note
+
+One new bullet in the existing `## Unreleased` section (upstream voice, the
+file's established style): grep's process management is now async/fiber
+native per the concurrency law — `Sync` + evented waits + fiber timers, no
+threads; behavior unchanged (deadline, `TOOL_TIMEOUT_S`, the teaching
+refusal). No version bump.
+
+## Boundaries
+
+- **Touch set EXACTLY**: `lib/tart/tools/grep.rb`,
+  `test/grep_deadline_test.rb`, `CHANGELOG.md`. Nothing else — the lane
+  scope gate enforces it (suffix-tolerant lane glob; `*)` arm tolerates only
+  the standing `Gemfile.lock` self-heal).
+- **Byte-frozen (sha-pinned, stays-intact)**: `lib/tart/tools/safe_execute.rb`
+  (`1bbeba35…` — the ToolTimeout arm), `lib/tart/tools/bash.rb` (`4b6741e4…`
+  — its threads are ENTRY 6's sweep, not this entry's), the five neighbor
+  grep-exerciser test files (Grounds §frozen observable surfaces),
+  `lib/tart/schemas/tools.rb`, `lib/tart/tools/registry.rb`, `Gemfile`,
+  `Gemfile.lock`, `tart.gemspec` (no dependency change of any kind — async
+  ~> 2.46 already declared).
+- Wire/session goldens untouched (response-body-side); the wire gate re-proves
+  the I104 literals unchanged.
+- No new env keys; no schema changes (the parameters digest `d4cc39c6…` is
+  a gate literal); no new files; no rig changes.
+- The I103 seam/census surfaces are out of scope: this entry does not touch
+  `test/test_helper.rb`, the belt vocabulary, or any state-signal seam.
+
+## The gate battery (7 gates, era `t106`; budgets declared; absent legs run cold — DECLARED under the I104 cache law's own bar)
+
+1. `suite-par` (AC4, timeout 300) — two-arm parallel suite. Absent arm: the
+   BASE checkout (absolute path; 41.9 s measured). Delivered arm: the gate's
+   own tree. Each: `PARALLEL_OK` + `COVERAGE_OK`, runs `1654|1655`, 0F/0E,
+   exactly 5 skips.
+2. `serial-parity` (AC4, timeout 600) — delivered-only: parallel then serial
+   on the same tree; IDENTICAL runs/F/E/S between the legs (runs
+   `1654|1655` accepted; the base-arm equivalence is I104's standing proof —
+   OQ4).
+3. `grep-units` (AC2/AC3, timeout 300) — delivered-only: the re-authored
+   file standalone, EXACTLY 8 runs / 0F / 0E / 0S + the new on-task pin
+   present by name (`test_deadline_fires_inside_a_reactor_task`).
+   Declared-RED at base.
+4. `wedge-cold` (AC3, timeout 300) — two-arm wedge probe (the I102 shape):
+   both TERM modes, `TOOL_TIMEOUT_S=1`, direct execute; each arm prints
+   `WEDGE_RETURNED`, the envelope prefix `TOOL_TIMEOUT: grep exceeded 1s
+   and was killed (pattern=hello`, `WEDGE_GROUP_CLEAN=yes`,
+   `WEDGE_ELAPSED < 11`.
+5. `census` (AC1, timeout 120) — the machine census (AC1's literals,
+   verbatim) + the positive shape markers (`Sync` and `with_timeout`
+   present in grep.rb). Delivered-conformance: RED at base for exactly the
+   rework's absence (declared).
+6. `wire-golden` (AC5, timeout 600) — the I104 wire battery verbatim,
+   re-era'd (private tmux server + teardown; BODY/TOOLS/NBODY/params/
+   SESSION_GOLDEN_OK literals).
+7. `scope` (AC6, timeout 120) — lane-branch porcelain confined to the touch
+   set (suffix-tolerant glob); the 12-file stays-intact sha table at both
+   arms; the CHANGELOG bullet present.
+
+Rehearsal expectation (frozen before the freeze): `grep-units` and `census`
+RED at base for exactly their declared reasons (the 8th pin absent; the
+rework absent); every other gate GREEN with its absent arm RUNNING the
+truth it guards. 5 GREEN / 2 RED / 0 BROKEN / 0 EMPTY is the healthy
+pre-freeze verdict.
+
+## Output format (the Builder Report carries)
+
+The diffstat vs base `438d70f`; the re-authored test file's standalone
+output (`8 runs, 0 failures, 0 errors, 0 skips`); the delivered full-suite
+parallel tail + the serial-parity legs' tails; both wedge arms' probe
+outputs; the census command outputs (both tokens-zero and the 66 total);
+the wire battery's digest block; the stays-intact sha table; the CHANGELOG
+diff; any deviation itemized-and-defended (never silent).
+
+## Lane plan
 
 ```lanes
-# One entry per lane (1–4). The frozen out-of-bounds contract: `architect freeze`
-# writes each into space.yaml (name, repo, touch_set); `architect provision grep-idiomatic-async`
-# materializes the worktrees + lane branches. Remove the comment markers to activate.
-# - name: lane-a            # lane name (required)
-#   repo: my-repo           # target repo under repos/ (required)
-#   touch:                  # every file this lane may write, enumerated — no globs (required, non-empty)
-#     - lib/my_repo/foo.rb
-#     - lib/my_repo/bar.rb
-#     - test/my_repo_test.rb
+- name: core
+  repo: tart
+  touch:
+    - lib/tart/tools/grep.rb
+    - test/grep_deadline_test.rb
+    - CHANGELOG.md
 ```
+
+Effort MEDIUM. Integration goes `--into project/test-infra-trilogy` (the
+I98–I104 convention on the checked-out PR-#28 branch). Builders never
+commit; the judge's `git -C <worktree> log <repo-base>..` is the proof.
 
 ## Acceptance Criteria
 
