@@ -293,7 +293,11 @@ exit-status pedagogy, and every frozen grep test's observable outcome
 (tests may be re-authored idiomatically but their assertions' intent is
 frozen).
 
-**Grounds to read.** `lib/tart/tools/grep.rb` (the current watchdog —
+**Grounds to read.** The socketry/async gem family, cloned locally at
+`~/architect/src/github.com/socketry/` (owner-provided 2026-11-21 — the
+real source for async-native process idioms, fiber timers, and the
+reactor's process-wait mechanics; cite file:line from these clones);
+`lib/tart/tools/grep.rb` (the current watchdog —
 what to replace); `lib/tart/tools/safe_execute.rb` (the `ToolTimeout`
 arm — stays byte-identical); how tool calls execute today (fiber
 context? the reactor's process-wait surface — ground it precisely);
@@ -331,7 +335,10 @@ or pure event state, not cross-thread Mutex/CondVar. A full census of
 migrate / named-reentrancy mutex exemption (each exemption names the
 concern, owner-ratified) / test-framework machinery (exempt).
 
-**Grounds to read.** The concurrency law (standing context);
+**Grounds to read.** The socketry/async gem family clones at
+`~/architect/src/github.com/socketry/` (owner-provided — the real source
+for fiber-native synchronization primitives and thread↔fiber bridging);
+the concurrency law (standing context);
 `rg -n 'Thread|Mutex|ConditionVariable|Queue' lib/ test/` census (the
 spec re-runs it — classify every site); I103's arch file (the six seams'
 design and what they synchronize); `test/test_helper.rb` +
