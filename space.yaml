@@ -3778,7 +3778,16 @@ project:
   - name: grep-idiomatic-async
     ordinal: 106
     file: architecture/I106-grep-idiomatic-async.md
-    freeze_sha:
+    freeze_sha: 3c0e4f9552d3052ef19cffbcd0c85a0c2d8a9bbe
     verdict: pending
-    lanes: []
+    lanes:
+    - name: core
+      repo: tart
+      touch_set:
+      - lib/tart/tools/grep.rb
+      - test/grep_deadline_test.rb
+      - CHANGELOG.md
+    rehearsal:
+      gates_digest: 475b0ed13bd2176f07a46b7b9c46354406b1619b1e649a22d634b1adcab64c50
+      at: '2026-11-21T18:51:48-07:00'
   integration_branch: project/schema-seam-parity
