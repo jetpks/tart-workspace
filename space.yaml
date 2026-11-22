@@ -3904,7 +3904,24 @@ project:
   - name: ratatui-event-fd-seam
     ordinal: 109
     file: architecture/I109-ratatui-event-fd-seam.md
-    freeze_sha:
+    freeze_sha: d9668aefff9e08b0b6c07fdebab7d24095ac372b
     verdict: pending
-    lanes: []
+    lanes:
+    - name: core
+      repo: tart
+      touch_set:
+      - lib/tart/core/poller.rb
+      - lib/tart/core/loop.rb
+      - lib/tart/tui.rb
+      - tart.gemspec
+      - Gemfile
+      - Gemfile.lock
+      - CHANGELOG.md
+      - test/test_helper.rb
+      - test/kernel_carryin_test.rb
+      - test/loop_test.rb
+      - test/signal_hygiene_test.rb
+    rehearsal:
+      gates_digest: 4490aae023d4d7e3ad7f05f4ccf6a12f645ce9f704513dde33b31ce5ea6dd23a
+      at: '2026-11-22T13:09:05-07:00'
   integration_branch: project/test-infra-trilogy
