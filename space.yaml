@@ -3922,12 +3922,18 @@ project:
       - test/loop_test.rb
       - test/signal_hygiene_test.rb
       base_sha: dd178bc7935e2e422de1bb5714f79af3892cf405
-      worktree: build/I109-ratatui-event-fd-seam-core/wt
-      integration_branch:
+      worktree:
+      integration_branch: project/ratatui-event-fd-seam
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: 8579972e0155702ad6a4956ec09925781045dba3
+      bounds_override_reason: 'frozen touch-set under-count at freeze (driver ruling
+        2, I105-F8 precedent): test/chat_test.rb + test/agent_loop_test.rb each carry
+        a one-line orphan-assertion re-seat (kernel.poller -> input_seam.stopped?)
+        — AC1''s zero-Poller-references-in-test law is unsatisfiable inside the frozen
+        11-path set'
     rehearsal:
       gates_digest: 4490aae023d4d7e3ad7f05f4ccf6a12f645ce9f704513dde33b31ce5ea6dd23a
       at: '2026-11-22T13:09:05-07:00'
