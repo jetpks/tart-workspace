@@ -4,7 +4,11 @@ Operator plan 2026-11-21 (owner rulings in `/architect-discuss`, same session;
 markdown-scope revisal later the same session; test-philosophy and
 gate-economy rulings also 2026-11-21; **concurrency law 2026-11-21
 (PR-#28 review — ENTRYs 5–6 are its rework)**). Ten
-ENTRYs worked in order; ENTRY 10 is deliberately LAST (owner ruling: the
+**Execution order (owner ruling 2026-11-21, concurrency-first): ENTRY 5 →
+ENTRY 6 → ENTRY 4 (I105 sits parked-frozen, unbuilt, no lanes — on unpark
+it re-rehearses at the then-current base per the I95 cold law) → ENTRY 7 →
+ENTRY 8 → ENTRY 9 → ENTRY 10.** ENTRYs worked in order within that ruling;
+ENTRY 10 is deliberately LAST (owner ruling: the
 near-term queue ships first — including the two test-infrastructure entries
 and the two concurrency-law rework entries that pay for every iteration
 after them; the 1.6.0 work is a likely rabbit hole and starts only after
