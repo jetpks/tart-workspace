@@ -1294,15 +1294,49 @@ grep.rb contains ZERO `Thread`, `Mutex`, `ConditionVariable`, `Queue`, `WNOHANG`
 
 ## Verdict
 
-<!-- ARCHITECT JUDGMENT, written in a LATER session than the dispatch.
-Write + commit: `architect section grep-idiomatic-async verdict --from <file>`. -->
+# I106 verdict — grep-idiomatic-async (lane `core`)
 
-- **Disagreement rulings** — each PHASE 0 disagreement: ACCEPT / REJECT / MODIFY + why; cite the
-  BRIEF §section in tension beside file:line.
-- **Acceptance Criteria integrity** — frozen sections unchanged since freeze (`architect verify grep-idiomatic-async`)?
+**CONTINUE — all 6 ACs PASS** (AC5 under the standing canonical-path law). Frozen at `3c0e4f9`, judged cold at `build/I106-grep-idiomatic-async-core/wt` (base `438d70f`, zero lane commits, porcelain exactly the 3-path touch set).
 
-| AC# | Raw result | Brief § | Verdict |
-|-----|------------|---------|---------|
-|     |            |         | PASS/FAIL/INVALID |
+## Mechanical post-flight
 
-- **Iteration** — KILL / CONTINUE + the single decisive reason (e.g. "diff vs BRIEF §1/§3.3 faithful — CONTINUE").
+`architect verify` 4/4 PASS (frozen sections untouched — the post-freeze diff is confined to the append-only Prompt/Report sections; no builder commits; scratch report present; in-bounds). Lane log `438d70f..` empty. Evidence transcription verbatim (193 lines, `### core` header only addition). STATUS COMPLETE_WITH_CONCERNS — the concern is D7/wire-golden, adjudicated below.
+
+## Gate battery (cold, this session)
+
+CLI run 1: grep-units/wedge-cold/census/scope PASS; suite-par + serial-parity FAIL with EMPTY `PARALLEL_OK` (both rake legs died instantly); wire-golden FAIL at BODY. Investigated: the identical frozen gate body run directly PASSED cold (`SUITE_PAR_OK arm=absent runs=1654 arm=delivered runs=1655`), and CLI run 2 (fully cold again) PASSED both suite gates with the frozen literals (`SUITE_PAR_OK … 1654/1655`, `SERIAL_PARITY_OK par=1655 ser=1655`). The run-1 suite legs were a transient invocation artifact (empty output, sub-minute battery), not a tree defect; recorded here because a judge never quietly retries. Assertion counts varied 11943–11959 across green runs — never pinned, per standing law.
+
+## Per-AC verdicts (from gate transcripts + the diff; never builder prose)
+
+- **AC1 PASS** — census GREEN cold; independently re-run by the judge: grep.rb banned tokens = 0 (word-boundary, case-sensitive, comments included), `Sync` + `with_timeout` markers present, lib-wide trio = 66 exactly (base 69 − grep.rb's 3; ENTRY 6's scope untouched). Lowercase vocabulary (sleep/detach/WNOHANG/wait_thr/Async::Process) also absent — beyond the letter.
+- **AC2 PASS** — grep-units GREEN cold (8 runs / 0F / 0E / 0S). TOOL_TIMEOUT_S parse law and timeout_message bytes verbatim in the file; `unless exit_ok` wart intact in the untouched execute; return triple semantics identical; the 12-file stays-intact sha table GREEN at both arms (safe_execute `1bbeba35…` byte-identical, five neighbor tests unedited); limit-hit notices proven by the unedited neighbor tests inside the green suite.
+- **AC3 PASS** — wedge-cold GREEN cold at both arms × both TERM modes: envelope prefix exact, group clean, base 3.0/3.0 vs delivered 1.0 (honor) / 3.0 (ignore) — all < 11, honoring TOOL_TIMEOUT_S at 1.0 s. The on-reactor-task pin present by name with the same envelope bytes and group-empty assertion (read in the diff).
+- **AC4 PASS** — suite-par GREEN cold twice (absent 1654 / delivered 1655, 0F/0E/5S, COVERAGE_OK both arms; +1 exactly = the declared pin); serial-parity GREEN cold (par=ser=1655, identical runs/F/E/S, serial canonical). No sixth skip.
+- **AC5 PASS under the standing canonical-path law (I104 J1)** — at the delivered tree, judge-run: rig ec=0, NBODY=1, TOOLS `af3bf2d7…`, params digest `d4cc39c6…`, SESSION_GOLDEN_OK — every leg but BODY holds. BODY = `e091155a…` ≠ `25b2d9e9…`: INVALID-as-written at any lane worktree — the gate normalizes only the sandbox suffix while the system prompt's `<cwd>` embeds the worktree prefix. Judge reproduced from scratch: the path prefix is the ONLY byte delta in the entire request body (byte-diffed); substituting only that prefix normalizes the delivered body to the frozen literal EXACTLY; the gate as written passes at `repos/tart` (`WIRE_GOLDEN_OK`, BODY `25b2d9e9…`, 5.8 s) — where integration lands. Not a lane defect; landing-time proof in hand. The gate-literal fix (normalize the worktree prefix, or run the body leg at the integration tree) is spec-side follow-up for the next era's re-freeze — do not carry the literal unfixed into a future worktree-judged iteration.
+- **AC6 PASS** — scope GREEN cold: porcelain exactly grep.rb / grep_deadline_test.rb / CHANGELOG.md (judge re-checked after all gate activity — no Gemfile.lock heal left standing), 12-sha table holds, Unreleased bullet names grep + async/fiber in the file's voice, no version bump.
+
+## PHASE 0 rulings (builder §7)
+
+- **D1 `require "async"` — ACCEPT.** Judge-reproduced: bare `require "tart"` leaves `defined?(Sync)` = nil (async constants load, kernel/sync.rb does not) — the wedge gate's own seat would NameError without it. A require line is not a dependency change (Gemfile/lock/gemspec sha-pinned).
+- **D2 ensure runs full group hygiene on every unwind — ACCEPT (load-bearing).** Judge-reproduced the wedge: a root-task raise with a parked child HANGS Sync permanently (Scheduler#run waits all tasks; a failed root does not cancel children) — spec point 9's "drain task settled" alone is unreachable without first guaranteeing child death (reap → EOF). Mirrors base's own ensure discipline (TERM + bounded reap + drain-join on every unwind, visible in the removed lines). Compliance with intent over letter; correct call.
+- **D3 `EscalationExpiry` — ACCEPT.** With nested with_timeout timers, a bare `rescue Async::TimeoutError` in bounded_wait could swallow the deadline's expiry; a dedicated private expiry class is disambiguation, and passing the class is the socketry idiom. Deadline stays `Async::TimeoutError` verbatim.
+- **D4 limit-path reap via `expire_group` — ACCEPT.** Base's limit path DETACHED a TERM-ignoring rg after a bounded reap — detach is now census-banned (a leak). KILL-escalation is strictly stronger and cannot wedge; the sole divergence (deadline mid-limit-reap → ToolTimeout) is exercised by no frozen test and is base-parity posture.
+- **D5 `Task.current.async`/`.with_timeout` literally — ACCEPT.** It IS the spec's own vocabulary; identical object in all three Sync branches (kernel/sync.rb). Conformance, not deviation.
+- **D6 pin-7 name kept, comment reworded — ACCEPT.** Intent frozen, assertions untouched (diff-verified). Within the letter.
+- **D7 wire BODY at worktree — ACCEPT, adjudicated under the standing law** (see AC5). Correctly flagged, not silently patched.
+
+## Frozen OQs
+
+- **OQ1 RATIFIED** — the delivered file reads socketry-native: one Sync gateway (no seat detection), spawn+pipe+pgroup, every wait a parked fiber, every bound a fiber timer, drain as reactor child task joined with `#wait`, no poll/probe/join-budget anywhere, comments cite the law. This is the owner's "reads as idiomatic Ruby" bar, met.
+- **OQ2 RATIFIED** — the three thread-in-disguise bans hold (no `Async::Process::Child`, no `Process.detach`, no Open3 wait_thr); census literals 0 judge-verified; spawn OPTIONS are data. Lib trio frozen at 66 for ENTRY 6.
+- **OQ3 RATIFIED** — rg is single-process in its own group; group-TERM is observably identical and unifies the kill shape with the deadline path; limit observables proven unchanged by the green unedited neighbors.
+- **OQ4 RATIFIED** — serial at delivered-only is the only new-information leg; base equivalence is I104's standing proof; base's grep runs as the absent arm of wedge/suite instead. Cold-verified.
+
+## Records for the driver / next spec
+
+1. Wire BODY literal is worktree-unsatisfiable by construction (standing J1 law, now re-proven) — spec-side fix before any future worktree-judged wire gate.
+2. First-cli-run suite legs can fail with EMPTY PARALLEL_OK (transient, sub-minute, empty rake output) — a judge must re-run/investigate before believing it; two subsequent cold passes of the identical frozen bytes settle it.
+3. The delivered honor-TERM path is strictly FASTER than base (1.0 s vs 3.0 s) — spec-digest-predicted, bounds untouched.
+4. Handoff to ENTRY 6: census table 66 lines + the D2 reactor-wedge precedent (Sync + parked child on root failure) are its two key inputs.
+
+Verdict: **continue**. Integration (driver's): `--into project/test-infra-trilogy` per the lane plan; the wire gate passes as written at the landing tree.

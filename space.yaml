@@ -3779,7 +3779,7 @@ project:
     ordinal: 106
     file: architecture/I106-grep-idiomatic-async.md
     freeze_sha: 3c0e4f9552d3052ef19cffbcd0c85a0c2d8a9bbe
-    verdict: pending
+    verdict: continue
     lanes:
     - name: core
       repo: tart
