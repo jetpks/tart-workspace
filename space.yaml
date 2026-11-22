@@ -3890,13 +3890,14 @@ project:
       - test/render/transcript_test.rb
       - test/chat_test.rb
       base_sha: 0d93c61b5354c84c68bfae130796303b2c7c4014
-      worktree: build/I108-resize-sweep-scheduling-core/wt
-      integration_branch:
+      worktree:
+      integration_branch: project/test-infra-trilogy
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
       effort: high
       dispatched_at: '2026-11-22T11:14:30-07:00'
+      integrate_sha: 753a7f055d131b6e55be26ebd73601a31c827399
     rehearsal:
       gates_digest: 6ec0fb6a9797c002cb69e3eec9a856cd2c63432aa703198fcea72c86d580f826
       at: '2026-11-22T11:11:10-07:00'
