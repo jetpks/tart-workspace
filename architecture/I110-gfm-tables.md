@@ -982,10 +982,329 @@ post-flight log check).
 
 ## Builder Prompt
 
-<!-- The exact lane-prompt(s) dispatched, recorded as provenance. One ###
-subsection per lane. A copy is written to build/I110-gfm-tables-<lane>/prompt.md
-for stdin dispatch. Record + commit:
-`architect section gfm-tables prompt --append --lane <lane> --from build/I110-gfm-tables-<lane>/prompt.md`. -->
+### core
+
+# I110 gfm-tables — lane `core` builder prompt
+
+You are the builder for lane `core` of iteration `gfm-tables` (ordinal 110),
+KB-port plan ENTRY 7. Repo: **tart** at
+`/Users/eric/architect/spaces/20261009-pi-port/repos/tart` (or your lane
+worktree — the harness message names it). **Base = `8ec7510`** on the
+standing branch `project/ratatui-event-fd-seam` (the I109 integrated tip).
+The whole iteration is YOURS: implement, test, verify, report. Work
+incrementally and report progress as you go.
+
+## Hazards (read first)
+
+- **The ratatui_ruby pin resolves ONLY under the bundler local override.**
+  The Gemfile pins `github: jetpks/RatatuiRuby, branch: "event-fd-seam"` —
+  a branch that was NEVER PUSHED. Without the override, bundler resolves a
+  CLEAN base-revision cache copy (no `RatatuiRuby.input_wait_fds`) and the
+  tart suite at this base CANNOT BOOT (measured: `seam=false`). Before any
+  `bundle exec` at a tart tree:
+  `bundle config set --local local.ratatui_ruby /Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby`
+  (the fork clone sits on `event-fd-seam` @ `4ad78c5`, clean — do NOT touch
+  it, do NOT commit there, this lane has NO fork work). The override heals
+  Gemfile.lock's GIT revision line (`10dd180…` → `4ad78c5…`) — that one-line
+  movement is the declared seat class: NEVER commit it, restore nothing,
+  just leave it dirty (the gates tolerate it by name). `.bundle/` is
+  gitignored.
+- **NEVER push, NEVER `gh`, NEVER commit** — anywhere (tart, the fork, the
+  space). Builders never commit; the judge's `git -C <worktree> log
+  8ec7510..` is the authoritative proof. The owner lands everything.
+- **The measurement prefix** for every suite-bearing command:
+  `P=$(printf '%s' "$PATH" | tr ':' '
+' | grep -v '/mise/shims$' | paste -sd: -)`
+  and `U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE
+  '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '
+' ' ')`, then
+  `env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor
+  bundle exec rake test:par`. PARALLEL-ONLY (serial runs are retired —
+  owner law). NEVER `-W0`.
+- **The frozen battery fixture is DATA** (`test/fixtures/
+  markdown_battery.json`, sha `4ecd9cc2…`): never regenerate, never edit,
+  never extend — your new pins live in `test/markdown_test.rb` as plain
+  defs.
+- **May touch EXACTLY three paths** (the scope gate enforces, prefix-stripped
+  porcelain): `lib/tart/render/markdown.rb`, `test/markdown_test.rb`,
+  `CHANGELOG.md`. Everything else — the render neighbors, the rig scenarios,
+  the fixtures, Gemfile/gemspec/lock-as-commits, bin/, the fork repo — is
+  FROZEN (Grounds §4's 20-row sha table).
+- **Gem-neutrality**: `lib/tart/render/markdown.rb` must never name
+  `RatatuiRuby` (the tui-seam gate scans all of lib; width goes through
+  `TUI.text_width`).
+- **The oracle is LIVE, not remembered**: re-run the marked decision table
+  against the vendored module (`node --input-type=module` importing
+  `/Users/eric/architect/spaces/20261009-pi-port/repos/pi/node_modules/marked/
+  lib/marked.esm.js`) whenever a recognition case is in doubt. The pinned
+  version is 18.0.11. pi's renderer: `repos/pi/packages/tui/src/components/
+  markdown.ts` @ oracle-v1.1.0 (read-only reference; never modify).
+- **No wall-clock synchronization in tests** (owner law); no Threads/Mutex/
+  ConditionVariable/Queue (the converter is pure); no new runtime deps.
+- **Named frozen deviations you must NOT "fix"**: bare URLs stay plain text
+  (D-bare-URL); alignment is recognized but rendered left (D-align); border
+  spans are default-styled (D-border-style); in-quote tables size against
+  the content width (D-quote-width); setext content rows follow the standing
+  soft-break law (D-setext-rows). OSC-8 emission is ENTRY 8's — the linkUrl
+  fallback stays.
+- **Disagreements with the frozen letter go to the PHASE 0 docket** in your
+  report — itemized, never silently resolved (a frozen-gate defect is
+  presented raw for judge adjudication; the underlying property proven).
+
+## Touch set (exactly; the scope gates enforce it)
+
+- `lib/tart/render/markdown.rb`
+- `test/markdown_test.rb`
+- `CHANGELOG.md`
+
+## The frozen Specification (verbatim)
+
+### Specification — I110 gfm-tables
+
+- **Objective** — Close the last markdown-scope gap of the owner's revisal
+  (plan ENTRY 7): GFM tables render as pi v1.1.0 renders them (the BRIEF §8
+  exact-parity pin; BRIEF §2 — the markdown subsystem is ours, no runtime
+  deps), setext headings resolve to their ATX-equivalent levels, angle
+  autolinks render as links, titled links parse with the title ignored, and
+  the standing task-marker letter holds. All of it lands INSIDE
+  `Render::Markdown` (the pure, gem-neutral Span-row converter) and flows to
+  every consumer (messages, reasoning, panels) through `markdown_lines` with
+  ZERO per-site work. The oracle letter is pi v1.1.0's renderer
+  (`repos/pi/packages/tui/src/components/markdown.ts` @ `abe508e`) + the
+  marked 18.0.11 it pins (vendored at `repos/pi/node_modules/marked`) —
+  origin/main's evolved table/bare-URL code belongs to ENTRY 10, never here.
+- **Output format** — the lane delivers: (1) `lib/tart/render/markdown.rb`
+  extended with the four constructs; (2) `test/markdown_test.rb` + the 22
+  declared pins (§g) citing markdown.ts/marked line references in their
+  assertions; (3) a CHANGELOG "Unreleased" entry. Report tables: the cold
+  suite legs (before/after), the pin leg standalone, the marked-oracle
+  output, the battery-hold proof, per-file diff summaries.
+- **Tool guidance** — verify against the LIVE oracles before writing code:
+  `node --input-type=module` importing the vendored
+  `repos/pi/node_modules/marked/lib/marked.esm.js` for every recognition
+  case you touch (the §1 decision table is the frozen baseline — re-run it,
+  do not trust memory); markdown.ts `renderTable` :852-1015, `case "table"`
+  :560-564, taskMarker :782-783, link case :699-719 for the render letter.
+  Suite legs: the measurement prefix + `bundle exec rake test:par` at
+  repos/tart; the fork override MUST be set first
+  (`bundle config set --local local.ratatui_ruby /Users/eric/architect/
+  spaces/20261009-pi-port/repos/RatatuiRuby` — the pin resolves to a clean
+  10dd180 cache copy without it and tart @ `8ec7510` cannot boot: measured
+  `seam=false`). Never assume a published gem.
+
+### §a GFM tables — recognition (marked 18.0.11's letter, live-verified)
+
+The block parser gains a table branch, recognized when a line pair matches
+header + delimiter under ALL of: (1) header = any non-blank line (leading/
+trailing `|` optional); (2) delimiter = a ` {0,3}`-indented row of `-` runs
+with optional `:` prefixes/suffixes, pipe-separated, whose cell count EQUALS
+the header's; (3) **the delimiter row contains at least one `:` or `|`**
+(marked's `[:|]` guard — a bare `---`/`===` underline is NEVER a delimiter
+row and falls to §b). Cells split per marked's `splitCells`: a `\`-escaped
+pipe does not split; cells trim; the row's own leading/trailing edge pipes
+produce no empty edge cells; body rows pad with empty cells / truncate to the
+header count. Body rows: every following line until a blank line or a line
+opening another block (fence, ATX heading, hr, quote, list). A table
+INTERRUPTS a paragraph (marked's gfm paragraph interrupt set includes table —
+verified: `para` then `| a | b |…` → paragraph ∥ table). Inside a blockquote
+the same recognition fires (marked-verified: blockquote { table }).
+Alignment cells (`:---`, `:---:`, `---:`) are recognized — they make the
+delimiter row valid — and the `align` array is captured but NOT rendered
+(§b/D-align).
+
+### §b GFM tables — rendering (pi v1.1.0 `renderTable`, :852-1015)
+
+One `[:table, header_cells, align, body_rows, raw]` block renders as bordered
+rows in the Span vocabulary, sized against the converter's content width
+(`rows(text, width:)`; **nil width = the natural-fit arm** — columns at
+natural widths, cells unwrapped — the display path always passes a width):
+
+1. `numCols = header.length`; `borderOverhead = 3*numCols + 1`;
+   `availableForCells = width − borderOverhead`. If
+   `availableForCells < numCols`: **fallback** — the block's RAW source
+   lines render as plain (nil-fg) spans wrapped to width, exactly pi's
+   `wrapTextWithAnsi(token.raw, …)` fallback; no borders.
+2. Else compute per column: `natural` = the widest rendered cell/header text
+   (visible width over the row's spans — `TUI.text_width` per span text,
+   summed); `minWord` = max(1, min(longest whitespace-delimited word, 30))
+   (`maxUnbrokenWordWidth = 30`). If `ΣminWord > availableForCells`: regrow
+   minimums from 1 by weight `max(0, w−1)` (floor of the share of the
+   remainder, leftover distributed round-robin). If
+   `Σnatural + borderOverhead ≤ width`: `widths[i] = max(natural[i],
+   min[i])`. Else shrink: each column grows from its min by
+   `floor(minDelta/totalGrow · extraWidth)`, then the remainder goes
+   round-robin to columns still below natural.
+3. Rows, in order: top border `┌─` + (`─`*w joined by `─┬─`) + `─┐`; one
+   header row per wrapped line: `│ ` + cells joined ` │ ` + ` │`, each cell
+   = its inline spans wrapped to the column width (via the house
+   `Text.wrap_row`, min width 1) and right-padded to the column width, with
+   `:bold` added (nil fg — pi's `theme.bold(padded)`); separator `├─` + …
+   `─┼─` … + `─┤`; body rows same without bold; bottom `└─` … `─┴─` … `─┘`.
+   Border rows are single default-styled spans (nil fg, no modifiers).
+4. Cell content renders through the EXISTING inline machinery
+   (`inline_spans`) — a cell may carry emphasis/links/codespans; escaped
+   `\|` unescapes to `|` in the cell text before inline parse.
+5. Spacing: `""` row after the table unless a space block follows (the
+   existing `rows` spacing law; tables are NOT lists — the no-trailing-space
+   list carve-out does not apply).
+
+### §c Setext headings
+
+A ` {0,3}(=+|-+) *` line immediately following a PARAGRAPH block (no blank
+between) converts that paragraph into a heading of level 1 (`=`) or 2 (`-`)
+and renders through the existing `heading_rows` (h1 = heading bold+underline,
+h2 = bold, no `#` prefix — byte-identical to the ATX form; the observable
+pin: `Title\n---` renders EXACTLY as `## Title` does). The underline
+attaches ONLY to a paragraph: after a blank line the `---` stays an hr; a
+`---`/`===` following a quote or a list block is an hr/paragraph text
+(marked-verified `> quote\n---` → blockquote ∥ hr). Multi-line paragraph
+content keeps its newlines and renders one heading-styled row per line (the
+standing soft-break law, D-setext-rows). The paragraph consumer must STOP at
+the underline (today `===` joins the paragraph text and `---` terminates it
+into an hr — both change shape; no frozen content carries either form, §2).
+Inside list-item/quote re-parses the same rule fires (marked allows setext
+in item content).
+
+### §d Autolinks and titled links (the inline seam)
+
+- **Angle autolinks** (marked's `autolink` rule): `<scheme:rest>` where
+  scheme = `[a-zA-Z][a-zA-Z0-9+.-]{1,31}` and rest has no whitespace/control/
+  `<>` → a link node with text == href; `<local@domain.tld>` (the marked
+  email shape) → a link node with text = the address and href =
+  `mailto:` + the address. Both render through the EXISTING link letter
+  (`render_nodes` :link): styled label + underline; the `" (href)"` fallback
+  suffix is suppressed exactly when the standing comparison says so (text ==
+  href, or text == href minus the `mailto:` prefix) — so both forms render
+  as the styled address with NO suffix. Anything else in angle brackets
+  stays literal text (`<foo bar>`, `<b>` — pi renders html raw; unchanged).
+- **Titled links**: the inline-link production (the I68 R6 law, SUPERSEDED
+  in these two arms) accepts `\s*` after the opening `(`, an optional title
+  after the destination (`"…"` / `'…'` / `(…)`) and `\s*` before the `)`
+  — the title is parsed and DISCARDED (never rendered, never appended);
+  `[a](url "title")` renders byte-identically to `[a](url)`. The destination
+  may be angle-wrapped (`[a](<url with space>)` → href `url with space`,
+  D-angle-dest). Bare-URL autolinking stays OUT (D-bare-URL).
+- The R6 letter is otherwise UNCHANGED (balanced parens, the closer `)`,
+  no-match → literal `[`).
+
+### §e Task-list markers — HOLD
+
+The standing I68 R8 letter is the deliverable and MUST survive byte-for-byte
+in behavior: a list item beginning `[ ] `/`[x] `/`[X] ` folds the marker
+into the listBullet-styled span (checked normalizes to `x`), the item text
+loses the marker, the continuation prefix follows the full marker width
+(markdown.ts :782-783). One hold pin re-freezes it beside the new work; the
+battery's `list_task` case and the existing unit family stay green unedited.
+
+### §f The no-regression law (machine-checked)
+
+Every construct OUTSIDE the four new shapes renders byte-identically: the
+48-case battery fixture stays byte-held (sha `4ecd9cc2…`) and green
+UNEDITED; every existing test in the tree stays green UNEDITED (the suite
+grows ONLY the 22 declared pins); `lib/tart/render/{chat,transcript}.rb` and
+every other render neighbor stays byte-identical (the scope gate's sha
+table); the converter stays gem-neutral (no `RatatuiRuby` token in
+markdown.rb); wire/session goldens and the s19/sweep rig battery stay green
+(display-side change only — no new rig scenario, the I108 D8 cut). Frozen
+content audit is clean (§2): no battery case, rig scenario, or fixed-format
+caller carries a setext/table/angle/titled shape.
+
+### §g The deliverable pins (declared; the gates grep these names)
+
+All in `test/markdown_test.rb`, each citing its markdown.ts/marked source in
+the assertion message (the plan's letter). TABLES (11):
+`test_table_basic_renders_the_bordered_shape` (the exact small-table rows —
+natural-fit widths, header bold, borders default-styled);
+`test_table_recognizes_a_pipeless_header_row`;
+`test_table_delimiter_without_colon_or_pipe_is_not_a_table` (the `[:|]`
+guard — `Title\n---` is the §c h2, never a table);
+`test_table_cell_count_mismatch_renders_the_source_raw`;
+`test_table_alignment_syntax_is_recognized_and_rendered_left` (D-align);
+`test_table_escaped_pipe_unescapes_within_the_cell`;
+`test_table_body_rows_run_until_a_blank_line`;
+`test_table_interrupts_a_paragraph`;
+`test_table_wraps_cells_to_the_available_width` (property pin at a fixed
+narrow width: no row exceeds the width, borders/`│` columns align across
+rows, header bold, every cell byte present in order);
+`test_table_too_narrow_renders_the_raw_source_wrapped`;
+`test_table_inside_a_blockquote_renders`. SETEXT (4):
+`test_setext_equals_underline_renders_the_h1_shape`; `test_setext_dashes_
+underline_renders_the_h2_shape` (≡ the ATX rows);
+`test_setext_covers_a_multi_line_paragraph`; `test_setext_requires_an_
+immediately_preceding_paragraph` (after blank → hr; after quote → hr; after
+list → hr). AUTOLINKS (3): `test_angle_autolink_uri_renders_a_styled_link_
+without_url_suffix`; `test_angle_autolink_email_renders_a_mailto_link`;
+`test_angle_brackets_that_do_not_autolink_stay_literal`. TITLED LINKS (3):
+`test_titled_link_parses_and_ignores_the_title`;
+`test_titled_link_accepts_every_title_shape_and_inner_whitespace`;
+`test_link_angle_wrapped_destination_parses`. HOLD (1):
+`test_task_list_marker_folds_into_the_bullet_span_hold`. **22 pins, 0
+superseded** — suite membership 1662 → 1684 (the suite-par gate self-derives
+`want = 1662 + new`).
+
+### Boundaries
+
+- **May touch (exactly — the scope gates enforce):** `lib/tart/render/
+  markdown.rb`, `test/markdown_test.rb`, `CHANGELOG.md`. NOTHING else — not
+  `transcript.rb`/`chat.rb` (the rows flow through the existing
+  `markdown_lines` wrap identity arm), not the battery fixture, not
+  Gemfile/gemspec/lock (the override preamble's lock movement is seat-state,
+  never committed).
+- **Must not touch:** every §4 frozen neighbor; `test/fixtures/
+  markdown_battery.json`; the wire/session golden surface; the rig
+  scenarios; the fork repo (NO fork work in this entry); bin/.
+- **Out of scope:** bare-URL autolinking (D-bare-URL); rendered alignment
+  (D-align); OSC-8 emission (ENTRY 8 owns the capability seam — autolinks
+  here are SYNTAX-level, the linkUrl fallback stays); terminal images /
+  `isImageLine` passthrough (ENTRY 9); latex (backlog); origin/main's
+  evolved table code (ENTRY 10); reference links/definitions (I68
+  exclusions). No new runtime deps (BRIEF §2); no Threads/Mutex/CV/Queue
+  (the converter is pure); no wall-clock anything.
+
+### Lane plan
+
+ONE lane `core` (repo tart). Objective: the whole ENTRY-7 letter above, one
+converter, one test family, one CHANGELOG bullet. File-touch set (the
+machine-readable declaration below): `lib/tart/render/markdown.rb`,
+`test/markdown_test.rb`, `CHANGELOG.md`. Effort at dispatch: HIGH (a
+hand-rolled parser extension with oracle-pinned recognition + nontrivial
+width arithmetic — the I68 lane's class).
+
+```lanes
+- name: core
+  repo: tart
+  touch:
+    - lib/tart/render/markdown.rb
+    - test/markdown_test.rb
+    - CHANGELOG.md
+```
+
+## Report
+
+Write your report to `build/I110-gfm-tables-core/report.md` (create the
+dir; the architect transcribes it verbatim). REQUIRED SECTIONS (raw
+evidence, tables and command output, no narrative):
+- **§status** — your STATUS line: `COMPLETE` / `COMPLETE_WITH_CONCERNS` /
+  `BLOCKED`.
+- **§phase0** — the docket: every disagreement with the frozen letter
+  (spec defect, unsatisfiable gate, under-counted touch set), each with the
+  evidence; empty is a valid answer.
+- **§recognition** — the marked-oracle re-run output at YOUR tree (the
+  frozen case table) + any additional cases you probed.
+- **§pins** — the 22 delivered pins, file:line, with the standalone
+  name-filtered run output (exactly 22 runs, 0F/0E/0S).
+- **§suite** — the parallel suite legs (absent arm optional if cached,
+  delivered arm required): exact PARALLEL_OK/COVERAGE_OK lines.
+- **§battery-hold** — the fixture sha + the 48-case filter output at your
+  tree.
+- **§diff-map** — per-file diff summaries for the three touch paths (and a
+  statement that NOTHING else moved: porcelain + the neighbor table).
+- **§changelog** — the CHANGELOG "Unreleased" entry text.
+
+Incremental reports as you land each construct are welcome (the same path,
+appended). The cold gate battery lives in the arch file's ```gates fence —
+every gate body is self-contained; run them at your tree before reporting
+COMPLETE.
 
 ## Builder Report
 
