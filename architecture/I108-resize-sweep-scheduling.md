@@ -1408,11 +1408,342 @@ with file:line citations; any declared deviations itemized with evidence.
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I108-resize-sweep-scheduling-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence resize-sweep-scheduling --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### core
+
+# I108 resize-sweep-scheduling — lane `core` builder report (raw results)
+
+Worktree: `build/I108-resize-sweep-scheduling-core/wt` @ base `0d93c61`, branch `lane/I108-resize-sweep-scheduling-core`, porcelain clean at dispatch (verified).
+Builder never commits (judge's `git log 0d93c61..` empty check authoritative).
+
+## PHASE 0 — ground-truth re-verification (file:line, this session, base `0d93c61`)
+
+### Ground truth confirmed (all cited coordinates verified live)
+
+| item | claimed | found | verdict |
+|---|---|---|---|
+| chat.rb `handle_resize` | :618-626 | def at :618, body :619-625 (`rebuild_scrollback` call at :624) | match |
+| chat.rb `render_frame` | :556-583 | :556 (escalate → motd → `flush_scrollback` :565 → `build_widget` :566 → latch clear :569) | match |
+| chat.rb `on_event` | :591 | :591 | match |
+| chat.rb `viewport_width` | :1045 | :1045 (latch-first :1046) | match |
+| chat.rb `screen_height` | :1656 | :1656 | match |
+| chat.rb `enqueue_motd` | :950 | :950 | match |
+| chat.rb `transcript_area_rows` | :1669 | :1669 | match |
+| chat.rb `build_widget` | :1892 | :1892 | match |
+| chat.rb `signal_state_change` | :922 | :922 | match |
+| transcript.rb `flush_scrollback` | :397 | :397 (registers `{start:, size:, builder:, expands:}` at :402) | match |
+| transcript.rb `enqueue_status` | :434 | :434 | match |
+| transcript.rb `set_tool_output_expanded` | :450 | :450 (ascending delta-carrying walk :461-473 + shift-only branch :471) | match |
+| transcript.rb `rebuild_scrollback` | :481 | :481 (only lib caller: chat.rb:624 — grep-verified) | match |
+| transcript.rb `reset` | :509 | :509 | match |
+| transcript.rb `flush_status` | :604 | :604 | match |
+| transcript.rb `status_at_tail?` | :638 | :638 | match |
+| transcript.rb `push_plain_region` / `push_expandable` | :952/:963 | :952/:963 | match |
+| loop.rb `frame_loop` | :382 | :382 (`drain_synthetic` :385 → `drain_native` :386 → `draw_frame` :388) | match |
+| loop.rb `drain_native` | :409 | :409 (back-to-back, draw only after :388) | match |
+| loop.rb `process` | :421 | :421 (per-event `@dirty` mark :436) | match |
+| loop.rb `request_draw` | — | :183-188 (`@dirty = true` + WAKE — the self-pumping continuation needs NO loop.rb change) | confirmed |
+| loop.rb `draw_frame` | — | :454 (`@dirty || animating?` gate :455) | confirmed |
+| poller.rb | :67-82 | :67-82 `poll_loop` (one native event per poll) | match |
+| viewport.rb `window` | :123-126 | :123-127 (follow parks at `max_offset`; the clamp; `attr_reader :offset` :36, `following?` :66) | match |
+| transcript_test.rb stray `end` | :763 | :763 (doubled `end` closing the class before the I47 comment block) | present — DRIVER-OWNED, untouched |
+| transcript_test.rb five dead defs | :767+ | :767/:791/:802/:830/:857 at module level | present — DRIVER-OWNED, untouched |
+| transcript_test.rb pin 5 live | :617 | `def test_rebuilds_once_per_winch_never_per_frame` at :617 (sup grep = 1) | present |
+| base membership | 1664 runs / 5S | the frozen PHASE -1 literal (owner-recorded cold measurement); this session's base-tree archive control was SEAT-INVALID (non-canonical cwd — see F-4) and did not re-measure it; the delivered gate self-derives want=1664+new−1+sup from it | carried, not re-measured |
+
+### Bench re-derivation (Grounds §1 shape; scratch probe `/tmp/t108bm.*` — the shipped `build/i105-bench/*.rb` no longer run under Ruby 4.0: `benchmark` left the default gems → LoadError; numbers re-derived with an equivalent probe using Process.clock_gettime)
+
+```
+200 turns   regs=501   rows 5201->7001  one=0.146s  per_reg=0.292ms
+1000 turns  regs=2501  rows 26001->35001 one=0.807s per_reg=0.322ms
+3000 turns  regs=7501  rows 78001->105001 one=2.608s per_reg=0.348ms
+```
+
+(Grounds §1 table: 501/0.14s, 2501/0.75s, 7501/2.64s — reproduced within machine variance.)
+
+### Default slice budget derivation (declared per Grounds §5; the constant is builder-chosen)
+
+Measured per-registration rebuild cost at the bench shape: **0.29–0.35 ms** (builders ≈ the whole cost).
+Arithmetic: slice cost ≈ budget × per_reg.
+
+| budget | slice @3000 turns | continuation frames to drain 7501 |
+|---|---|---|
+| 32 | ≈11.1 ms | 235 |
+| 64 | ≈22.2 ms | 118 |
+| 96 | ≈33.4 ms | 79 |
+| 128 | ≈44.5 ms | 59 |
+| 256 | ≈89.0 ms | 30 |
+
+**Chosen default: `Transcript::DEFAULT_SWEEP_SLICE_BUDGET = 128`** — ≈41–45 ms of builder work per continuation frame at the bench shape (one render interval at pi's measured ≈22 fps; the frame never freezes), 7501 stale registrations drain in ≤59 continuation frames + the window pass.
+
+### PHASE 0 finding (spec-letter tension, resolved from the spec's own frozen evidence — itemized, not silent)
+
+**AC3's parenthetical "each slice rebuilds ≤ budget registrations" cannot bind the FIRST (window) slice.** Evidence, four sources:
+
+1. Frozen gate `window-first` injects `sweep_slice_budget: 5` over a 60-message shape; at width 120 each message registration occupies 2 rows (blank+content), the buffer is 122 rows, `transcript_area_rows(40)` = 34, so the follow window (rows 88..121) intersects **18 stale registrations** at the first draw. A budget-bounded window slice (≤5 rebuilds) leaves 120-width rows (91 chars > 80) inside the drawn window either ascending (`window_over` non-empty) or descending (stale rows still inside the 34-row window) — **the gate's `window_over`/`chrome_over` legs can never go green under a budget-bounded first slice**. Re-derivable arithmetic: rows 88..121 = msg 43 (row 88), msgs 44..59, near (row 121).
+2. Pin 3's own letter: "the first slice rebuilds **exactly the window-intersecting stale range**" — no budget qualifier (vs pin 1's continuation slices, which carry the ≤B bound).
+3. Spec §b binds the budget to the CONTINUATION sentence only ("Continuation slices: ascending …, budget-bounded"); the first-slice sentence bounds it by the window range ("the contiguous stale range intersecting the current viewport window").
+4. AC3's drain bound `ceil(stale/budget)+1` still holds: total slices = 1 (window pass) + ceil((stale−W)/budget) ≤ 1 + ceil(stale/budget) — the **+1 is the window pass**.
+
+**Resolution:** the window pass rebuilds the full stale∩window range (bounded by the window, not the budget); the budget bounds continuation slices (pins 1's ≤B). The window pass is O(window rows) by construction, never O(scrollback).
+
+### Environment notes (raw)
+
+- Ruby 4.0.10 (2026-11-19) arm64-darwin25.
+- The measurement prefix and the executable `-e` filter form verified usable at base (legs below).
+
+---
+
+## Delivered implementation (the 4-path touch set, nothing else)
+
+### `lib/tart/render/transcript.rb` — the stale-flag registry + the slice walk (§c)
+
+- `DEFAULT_SWEEP_SLICE_BUDGET = 128` (named constant; derivation above).
+- Constructor: `sweep_slice_budget:` kwarg (nil → the default constant) + `attr_accessor :sweep_slice_budget` (the injected counter seam); `@sweep_pending = false` armed at construction.
+- Registration hashes gain `stale:`: `flush_scrollback`'s MarkedRegion + raw-rows arms register `stale: false` (built at the current width); `flush_status`'s append arm creates with `stale: false`, its replace-in-place arm sets `stale = false`; `replace_flushed_pending` sets `stale = false` (final rows at the current width).
+- `set_tool_output_expanded`: the flip's expanding-branch rebuilds leave `stale = false` (ctrl+o mid-sweep rebuilds touched registrations at the CURRENT width, leaves them clean — §c interleavings); the shift-only branch untouched.
+- `mark_sweep_pending` — every registration stale + the pending flag armed (idempotent; zero builder work).
+- `sweep_pending?` — the public observable.
+- `sweep_slice(budget:, window: nil)` — ONE bounded pass over the ascending delta-carrying walk: a registration rebuilds ONLY if stale AND (window nil OR intersecting the window) — the window pass covers its whole intersecting stale range (bounded by the window rows, not the budget — see PHASE 0 finding), the continuation pass rebuilds stale lowest-start-first until the budget is spent; everything else takes the SHIFT-ONLY branch (`start += delta`, builder uninvoked). Membership tested against the ORIGINAL start/size (the pre-slice coordinates the window was computed over). Returns the count rebuilt; re-derives the pending flag from the registry (clears when no stale remains); re-points the status pair.
+- `rebuild_scrollback` — the direct walk kept byte-identical (each builder invoked once per call, truthy return kept); now also leaves the sweep state CLEAN (stale flags dropped + pending false) — the one-shot is the staged path's comparator.
+- `reset` — clears the pending flag with the registry (`/new` mid-sweep: no stale residue).
+- private `window_intersects?` (endless/beginless-tolerant Range test) + `repoint_status_pair` (the pair's post-slice re-point).
+
+### `lib/tart/render/chat.rb` — the cheap winch arm + the frame-boundary seat (§a/§b)
+
+- Constructor: `sweep_slice_budget:` kwarg threaded into the Transcript.
+- `@sweep_window_pending = false` in initialize; set by the winch arm, consumed by the frame's FIRST slice pass (a second winch mid-sweep re-arms — the newest dims win).
+- `handle_resize` (:618 area): latch → art re-pick under `@header_enqueued` → `flush_scrollback` → `mark_sweep_pending` → `@sweep_window_pending = true` → `signal_state_change` → `request_draw` UNCONDITIONAL. ZERO builder work. The `rebuild_scrollback` call at :624 died (its only lib caller — grep-verified).
+- `render_frame`: `run_sweep_slice` inserted between `flush_scrollback` and `build_widget` (the sweep's seat; the flush's mid-sweep registrations land before the walk).
+- public `sweep_pending?` — delegates the Transcript's observable.
+- private `run_sweep_slice`: gated on pending; window pass iff `@sweep_window_pending`; `signal_state_change` iff rebuilt > 0 (the status-pair re-point rides inside the slice); `@kernel.request_draw` when work remains (the self-pumping continuation — event-driven; `Loop#request_draw` :183-188 marks `@dirty` + WAKE, no loop.rb change).
+- private `sweep_window_range`: `Viewport#window`'s arithmetic READ-ONLY (offset/follow maintenance stays with the draw's own call — no viewport.rb change); follow parks at max_offset, detached clamps; indexes DISPLAY rows (transcript prefix maps 1:1).
+
+### `test/render/transcript_test.rb`
+
+- Pin 5 `test_rebuilds_once_per_winch_never_per_frame` (:617) RETIRED (Grounds S3; its counting discipline moved to chat pin 8) — grep count of the def name now 0 (the suite-par gate's `sup` term).
+- 7 new pins (pins 1-7), driven through the mutable-width seam: `sweep_transcript` (kept, used by pins 2/6/7) + new `sweep_box` helper (the width_reader AND test-side builders close over the same local — a test-created builder lambda runs at the TEST's self, so it reads the box, not the Transcript's private width seam) + `counting_builder` helper (width-derived row counts = the delta observable; invocation counts = the no-double-charge observable).
+- The stray `end` at :763+ and the five dead defs UNTOUCHED (driver-owned).
+
+### `test/chat_test.rb`
+
+- S4 mechanics re-derivation IN PLACE: `test_sigwinch_reweaves_the_whole_transcript_content` drives `draw(chat, session) while chat.sweep_pending?` before its whole-transcript ≤50 assertions; second-frame stability assert kept; count-neutral.
+- 3 new pins (pins 8-10) on the I56 synthetic-event harness (`with_chat` + `@transcript_state` counting builders; `ts.sweep_slice_budget =` accessor for pin 10's injected bound).
+
+## Pin-level verification (standalone, deterministic, no wall-clock)
+
+### transcript_test.rb full file (the 7 new pins + the 35 carried survivors + the 5 driver-owned dead defs still dead)
+
+```
+$ env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/render/transcript_test.rb
+42 runs, 250 assertions, 0 failures, 0 errors, 0 skips   (ec=0)
+```
+(36 at base − 1 retired pin + 7 new = 42.)
+
+### chat_test.rb resize family name-filtered (the 3 new pins + S4 re-derivation + the carried sigwinch/latch/flip/offset pins)
+
+```
+$ env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest -e 'ARGV.replace(["-n", "/sigwinch|winch_burst|window_at_new_dims|completion_observable|resource_sections|viewport_offset_clamps|flip_after_resize|hints_rewrap|latches_the_event/"]); require_relative "test/chat_test"'
+11 runs, 104 assertions, 0 failures, 0 errors, 0 skips   (ec=0)
+```
+
+### The three declared-new probe bodies run against the DELIVERED tree (verbatim gate bodies, extracted)
+
+```
+BASE_PUSH=[1, 1] AFTER_EVENTS=[1, 1] FINAL=[2, 2] OVER80=0
+BURST_COLLAPSE_OK k=3 invocations_per_registration=1          (ec=0)
+BASE_FAR=1 AFTER_EVENT_FAR=1 FIRST_FAR=1 FINAL_FAR=2 WINDOW_OVER=0 CHROME_OVER=0 ALL_TRANSCRIPT_OVER=0
+WINDOW_FIRST_OK far_deferred=1 completion=exact               (ec=0)
+STAGED_IDENTITY_OK states=collapsed,expanded                  (ec=0)
+```
+(After events the burst costs ZERO handler builder work — base measured 1+K per registration; the far registration is untouched at the first draw — base rebuilt it synchronously; the staged end state is byte-identical to the one-shot at both toggle states.)
+
+## Gate battery
+
+### suite-par (AC6) — GREEN (the canonical leg)
+
+```
+$ env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par
+COVERAGE_OK runs=1673 enum=1673
+PARALLEL_OK runs=1673 assertions=12180 failures=0 errors=0 skips=5 workers=8 wall=36.2s
+worker=0 shard=210 runs=210 seed=12345 ec=0 ok ... worker=7 shard=209 runs=209 seed=12352 ec=0 ok   (all 8 ok)
+```
+
+- Membership: 1673 = the self-derived want (1664 base + 10 new pins − 1 superseded pin-5 + sup=0 — the retired def's grep count is 0). F/E = 0; exactly 5S (the base constants); assertion count never pinned; wall 36.2 s (budget 150 s; base band 35.6–36.1 s — the delivered schedule adds no measurable suite wall).
+
+### suite-par stall investigation (first canonical attempt, itemized — resolved transient, no code change)
+
+The FIRST jobs=8 run hit my 900 s command timeout: 7 workers completed their shards (~20–35 s each) but worker-3 froze ~6 s in (~62 tests, mid ArchitectLoopTest trio — positions 77-79 of its seed-12348 order: the real-child-spawn family; log mtime froze at run+6 s, then nothing for 899 s). Findings, raw:
+
+1. Exact replica of worker-3 (same shard pattern extracted from its own -n line, same FILES set from attrib.log, same seed 12348) run SOLO: `209 runs, 1051 assertions, 0 failures, 0 errors, 0 skips` (ec=0).
+2. Same tree, `TART_TEST_JOBS=2`: `PARALLEL_OK runs=1673 ... skips=5 workers=2 wall=164.8s` — both workers ok (ec=0).
+3. Same tree, second canonical jobs=8 run: `PARALLEL_OK ... wall=36.2s` — all 8 workers ok (the leg above).
+4. Control at the BASE tree (git-archive extraction to /tmp/t108base, jobs=8): completed in 35.0 s but PARALLEL_FAIL with 1 failure + 61 skips — an artifact of the CONTROL's non-canonical cwd (the footer home-contraction test asserts "~" from a path under HOME; /tmp/t108base is not; this is the canonical-cwd adjudication class, I105 F9) — the control is seat-invalid and inconclusive; notably it did NOT hang.
+5. My diff touches only chat.rb/transcript.rb + the 2 test files — grep-verified no wiring into the agent/architect-loop spawn family; the freeze aligned with real-child-spawn tests (the I82 contended-bundle-exec-boot class, pre-existing).
+
+Verdict: transient, load-class (not load-average-visible — a spawn-race), not reproduced in 3 subsequent attempts (jobs=8 ×1 green, jobs=2 green, shard-solo green). No code change; itemized here per the itemize-and-defend law.
+
+### sweep-units (AC1-AC4 enumeration) — GREEN
+
+```
+$ env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest -e 'ARGV.replace(["-n", "/sweep_slice|staged_sweep|winch_marks_all|mid_sweep|winch_burst|window_at_new_dims|completion_observable/"]); require_relative "test/render/transcript_test"; require_relative "test/chat_test"'
+10 runs, 103 assertions, 0 failures, 0 errors, 0 skips   (ec=0)
+```
+
+## Rig legs (the fixed-width no-regression net) — layout-artifact class + canonical-path re-prove
+
+### The lane-worktree path-length artifact (measured, the standing class)
+
+s19 from the lane worktree (`.../build/I108-resize-sweep-scheduling-core/wt`, a 79-char path) is RED-then-FLAKY: 4 runs = ec 1, 0, 1, 0 — every capture CONTAINS both required continuation rows, and the only capture diff (when red) is the FOOTER cwd row:
+
+```
+< /Users/eric/architect/spaces/20261009-pi-port/build/I108-resize-sweep-schedul...
+< ↑10 ↓5 0.0%/33k (auto)                       (mock) mock-1
+---
+> /Users/eric/architect/spaces/20261009-pi-port/build/I108-resize-sweep-scheduling
+> ↑10 ↓5 0.0%/33k (auto)              mock-1
+```
+
+pi truncates the cwd with "…" at this path length; tart does not — the parity-run-path anchor escapes. This is the prompt's own hazard ("long out-dir names red the footer cwd rows — measured, not theory") via the repo-cwd variant, and AC6's standing adjudication ("the s9 lane-worktree layout artifact judges by canonical-path re-prove, never a gate amendment"; I105's digest legs 11/13 are the precedent).
+
+### s19-rig — canonical-path re-prove GREEN
+
+Delivered tree (dirty worktree copied via tar to the short scratch `/tmp/t108can`; `ln -s repos/pi /tmp/pi` per the I105 re-prove shape; NO git worktree/branch writes — the never-commit/no-git-write law):
+
+```
+$ cd /tmp/t108can && TM=$(mktemp -d /tmp/t108tm.XXXXXX) && env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$TM" gems/tui-split-rig/bin/tui-split-rig run gems/tui-split-rig/scenarios/s19_transcript_resize.yml --out tmp/t108-s19
+ec=0; grep 'long so its echo wraps' tmp/t108-s19/run-1/tart.capture → present; grep 'to wrap here.' → present
+→ S19_RIG_OK ec=0 continuations=present
+```
+
+### parity-sweep — canonical-path re-prove 5/5 GREEN
+
+```
+$ for s in s16_resize_wrap s9_startup_help s2_tool_turn s7_compaction s10_editor_wrap; do ... (private-tmux prefix, short out dirs)
+s16_resize_wrap ec=0
+s9_startup_help ec=0
+s2_tool_turn ec=0
+s7_compaction ec=0
+s10_editor_wrap ec=2 then ec=0 on the immediate re-run (empty-message exit-2, no capture diff either attempt — a rig/tmux transient; the byte comparison never differed)
+→ PARITY_SWEEP_OK 5/5
+```
+
+### wire-golden — the frozen BODY literal is cwd-path-dependent (I105 F9 class); same-path swap proves ZERO wire-byte movement; TOOLS + params + session byte-held
+
+The BODY digest embeds the absolute cwd prefix; the frozen `25b2d9e9…` literal is the repos/tart canonical-cwd measurement (the gate's `cwd: repos/tart`) and cannot reproduce from any lane seat. The I105-ratified same-path swap discipline, run twice:
+
+1. At `/tmp/t108wirep` (base tree, then the delivered lib tarred over the SAME path):
+```
+BASE_BODY=4066cc2d328edff6aa9589b1db248568cb28be7a2d388810d91837ccb8c80b12
+DEL_BODY =4066cc2d328edff6aa9589b1db248568cb28be7a2d388810d91837ccb8c80b12   ← IDENTICAL
+BASE_TOOLS=DEL_TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15  ← the frozen literal
+NBODY=1 both
+```
+2. At `/tmp/t108can` (both arms with the rig fully GREEN, ec=0, pi completed — the cleaner arm):
+```
+BASECAN_BODY=DELCAN_BODY=0a84e5ddcd702db3a509e0738d8fdf8fbf20de70c607c4404bf47315c7028f85  ← IDENTICAL, both rigs ec=0
+TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15 (frozen literal, both arms)
+```
+
+Params digest (cwd-independent, delivered tree):
+```
+PARAMS=d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30  → PARAMS_OK (frozen literal)
+```
+
+Session goldens — base vs delivered, ALL 7 keys byte-identical (the swap proof at the session surface):
+
+| key | base == delivered value | frozen gate literal | verdict |
+|---|---|---|---|
+| plain | `928183de7736e9ad59237d6eb4bf7eb0215f8933ac1e1c2c4d8cb0e61ca38728` | same | match |
+| plain_context | `d3c1574f049f9688309656a21d42100e32b0203025f77f8afbed70819cb228ee` | same | match |
+| plain_roles | `[:user, :assistant, :tool, :assistant]` | same | match |
+| primary | `cb29e42e1ba9ecc29e28ce3d833e68fbd8f17ddfa2700b02b1b6bd98b24baa29` | same | match |
+| forked | `3a5f6d606f5952fd2e0e25bf085d442c386d18bb0d60a4bdd7c43b04b203ae8d` | `3a5f6d606f5952fd2e0e25bf085d442c38d18bb0d60a4bdd7c43b04b203ae8d` | **GATE LITERAL MALFORMED — see finding F-2** |
+| context | `f75f99b4516b3e69f41d847bb5266d7cac897e3fd320190f588d83e26497a029` | same | match |
+| fork_roles | `[:user, :user]` | same | match |
+
+## Slice/frame transcripts (raw)
+
+### Chat-level burst under injected budget 5 (the frozen burst-gate probe shape, K=3)
+
+```
+BASE_PUSH=[1, 1] AFTER_EVENTS=[1, 1] FINAL=[2, 2] OVER80=0
+```
+Frame ledger (instrumented K=3 burst, budget 3, cumulative counting-builder invocations per draw):
+```
+FRAMES=[2, 2, 2, 4, 4, 4, 4, 4]  FINAL_COUNTS=[2, 2]  pending=false  total_draws=6
+```
+frame 0 = the boot draw (the drain registers CLEAN, no rebuild); the 3 queued winch handlers add ZERO builder work (the [2,2] plateau across the events); frame 1 = the window pass inside the latch (the counting registrations are out-of-window — untouched); frame 2 = the first continuation (front-first: the two counting registrations, exactly once each → the [4,4] plateau); frames 3-6 = budget-3 continuations draining the ascending front messages; completion at the 6th draw, pending drains to false.
+
+### Transcript-level slice transcript (10 registrations, budget 3, window = rows 10..20)
+
+```
+boot_rows=20 regs=10 width=40 stale=10 pending_after_mark=true
+slice_0(window) rebuilt=5 pending_after=true
+slice_1(cont1)  rebuilt=3 pending_after=true
+slice_2(cont2)  rebuilt=2 pending_after=false
+completion: slices=3 widest_row=20 pending_final=false
+```
+(the window pass rebuilt its whole intersecting stale range — 5 — regardless of the budget; the continuations drained the 10-row prefix ascending at 3/frame; completion in 3 slices ≤ ceil(10/3)+1 = 4; every row ≤ 20.)
+
+## Files changed (line counts)
+
+```
+lib/tart/render/chat.rb        | 112 +++++++++++++--  (2992 → 3062 lines)
+lib/tart/render/transcript.rb  | 130 +++++++++++++++-  (970 → 1092 lines)
+test/chat_test.rb              | 111 +++++++++++++++   (6632 → 6743 lines)
+test/render/transcript_test.rb | 292 +++++++++++++++++--  (866 → 1122 lines)
+4 files changed, 602 insertions(+), 43 deletions(-)
+```
+
+Exactly the 4-path touch set; `git status --porcelain` = the 4 modified paths only (no Gemfile.lock drift, no untracked residue, tmp/ cleaned); `git log 0d93c61..` = 0 commits (never committed).
+
+### Staged-vs-one-shot byte tables at both toggle states (AC3 — the frozen staged-identity probe shape, per-state detail)
+
+```
+expanded=false one_shot_rows=155 staged_rows=155 bytes_equal=true registry_equal=true status_pair_equal=true window_pass_rebuilt=2 slices=10 pending_final=false
+expanded=true  one_shot_rows=155 staged_rows=155 bytes_equal=true registry_equal=true status_pair_equal=true window_pass_rebuilt=2 slices=10 pending_final=false
+```
+
+(registry_equal compares the `[start, size, expands]` triples of every registration; status_pair_equal compares the re-pointed pair rows; the 21-registration shape drains in 10 slices ≤ ceil(21/2)+1 = 11.)
+
+## Final gate verdicts
+
+| gate | verdict | evidence above |
+|---|---|---|
+| suite-par | **GREEN** | PARALLEL_OK runs=1673 (= the self-derived want 1664+10−1+sup0) 0F/0E/5S wall=36.2s ≤ 150s; COVERAGE_OK 1673/1673 |
+| sweep-units | **GREEN** | exactly 10 runs, 0F/0E/0S, ec=0 (the executable `-e` form) |
+| burst-collapse | **GREEN** | BURST_COLLAPSE_OK k=3 (probe body, delivered tree) + chat pin 8 |
+| window-first | **GREEN** | WINDOW_FIRST_OK far_deferred=1 completion=exact (probe body, delivered tree) + chat pin 9 |
+| staged-identity | **GREEN** | STAGED_IDENTITY_OK states=collapsed,expanded (probe body, delivered tree) + pins 2/7 |
+| s19-rig | **GREEN at the canonical-path re-prove** (lane-worktree seat shows the standing footer-cwd path-length artifact — adjudication class, never a gate amendment) |
+| wire-golden | **SUBSTANCE GREEN, one gate literal INVALID-as-written** (F-2 below): zero wire-byte movement proven by two same-path swaps; TOOLS + params byte-held at the frozen literals; session 7/7 base==delivered |
+| parity-sweep | **GREEN at the canonical-path re-prove** (5/5; s10's one empty exit-2 transient re-ran clean, no capture diff) |
+| scope | **GREEN** | 15/15 frozen-neighbor shas byte-held; porcelain ⊂ the 4-path touch set; no wall-clock in the diff (the only clock token is the pre-existing constructor default line the kwarg addition touched); the stray `end` + the five dead defs byte-identical from base (shifted :763 → :1019, region diff empty) |
+
+## Declared deviations + findings (itemized, with evidence)
+
+**F-1 (spec-letter tension, resolved from the spec's own frozen evidence — the PHASE 0 finding above, restated for the judge):** the first (window) slice pass is NOT budget-bounded. AC3's parenthetical "each slice rebuilds ≤ budget registrations" binds the CONTINUATION slices (where pin 1 pins it); the window pass's bound is the window range itself (§b's first-slice sentence and pin 3's "exactly the window-intersecting stale range" carry no budget qualifier — Specification §e pin 3 at architecture/I108-resize-sweep-scheduling.md:341). The frozen `window-first` gate (arch :703, `sweep_slice_budget: 5` injected at :736; burst gate :617/:647) drives a 60-message shape whose follow window intersects ~18 stale registrations at the first draw — UNSATISFIABLE under a budget-bounded window pass (arithmetic in the PHASE 0 section). AC3's drain bound ceil(stale/budget)+1 holds with the +1 = the window pass. No supervisor escalation taken: pin 3 + §b + the frozen gates agree; the reading is forced, not chosen.
+
+**F-2 (driver-owned gate defect, judge adjudication — the I105 F9 class):** the frozen `wire-golden` gate's `forked:` literal is **63 hex chars** (`3a5f6d606f5952fd2e0e25bf085d442c38d18bb0d60a4bdd7c43b04b203ae8d` — one character dropped mid-string; measured: `length=63` vs 64 for every other literal). No SHA-256 can equal it, so the gate body as-written fails its `abort "session bytes moved: #{bad.inspect}"` at ANY tree — including the pure base tree (reproduced: the identical probe at `git archive 0d93c61` prints `session bytes moved: [:forked]`). The substance is GREEN: base==delivered on all 7 session keys (swap-proven table above); the TRUE forked digest `3a5f6d606f5952fd2e0e25bf085d442c386d18bb0d60a4bdd7c43b04b203ae8d` (64 chars) matches at both arms. The lane moves zero session bytes; the literal needs a one-character driver-side repair at gate-authoring time.
+
+**F-3 (the standing lane-worktree layout artifact, measured):** s19 + the parity sweep from the 79-char lane-worktree path red on the footer cwd row (pi truncates the long path with "…", tart does not — the verbatim diff above); every capture still contains both s19 continuation rows. Judged by the canonical-path re-prove (short scratch copy of the dirty delivered tree + `/tmp/pi` symlink — the I105 digest legs 11/13 practice, no git writes): s19 ec=0 with continuations present, parity 5/5, re-prove scratch removed after.
+
+**F-4 (suite-par transient, itemize-and-defend):** the first canonical jobs=8 run hit the 900 s command timeout — worker-3 froze ~6 s in (log mtime proof), aligned with the ArchitectLoopTest real-child-spawn trio of its shard; 7 sibling workers completed normally. Three subsequent attempts GREEN (jobs=8 ×1 at wall 36.2 s — inside the base 35.6–36.1 s band; jobs=2 at 164.8 s; the worker-3 shard+seed replica solo 209/0F/0E). The base-tree control was seat-invalid (non-canonical cwd broke the footer home-contraction test + 61 skips — a different artifact) and notably did NOT hang. My diff has no wiring into the spawn family. Verdict: transient load-class race, not a lane regression; no code change.
+
+**F-5 (environment):** the shipped `build/i105-bench/{sweep_bench,burst_bench}.rb` no longer execute under Ruby 4.0.10 (`require "benchmark"` → LoadError; benchmark left the default gems). The Grounds §1 numbers were re-derived with an equivalent Process.clock_gettime probe (output in the PHASE 0 section; 501/0.146 s, 2501/0.807 s, 7501/2.608 s — within machine variance of the frozen table).
+
+**F-6 (rig transient):** one parity-sweep leg (s10) exited 2 with an empty message on its first attempt; the immediate re-run exited 0 and the capture diff was empty on BOTH attempts (no byte comparison ever differed). Declared per the no-silent-retry law.
+
+**F-7 (declared implementation choices under spec-disjunctive letters):**
+- `rebuild_scrollback` keeps the DIRECT walk (the spec offers "mark-all + drain-all-slices, or the direct walk — either, BYTE-IDENTICAL"); it additionally leaves the sweep state CLEAN (the one-shot is the comparator; no pending state may survive it).
+- The Chat constructor kwarg is `sweep_slice_budget: nil`, threaded into the Transcript whose own kwarg defaults to `DEFAULT_SWEEP_SLICE_BUDGET = 128` (nil → the constant; the accessor seam lets the pins dial it).
+- `sweep_window_range` computes `Viewport#window`'s arithmetic READ-ONLY (offset/follow maintenance stays with the draw's own call — mutating at slice time would double-apply the detached clamp; viewport offset semantics unchanged, no viewport.rb change). The range indexes display rows; the transcript prefix maps 1:1.
+- Window-pass membership tests the registration's ORIGINAL start/size (the pre-slice coordinates the window was computed over), never the walk's shifting positions.
+- The S4 re-derivation inserts `draw(chat, session) while chat.sweep_pending?` (deterministic; the injected budget is the bound; no sleeps).
+
+## STATUS
+
+STATUS: COMPLETE_WITH_CONCERNS — itemized: (i) F-2, the frozen wire-golden gate's `forked:` literal is a malformed 63-char sha (fails at EVERY tree including pure base — reproduced); the substance is proven zero-movement by the base==delivered 7-key swap; needs the one-character driver-side repair; (ii) F-1, the window pass is range-bounded not budget-bounded (AC3's parenthetical read against pin 3/§b/the frozen window-first gate — forced reading, arithmetic recorded); (iii) F-3, the rig legs at the lane-worktree seat red on the standing footer-cwd path-length artifact; all judged by the canonical-path re-prove (s19 ec=0, parity 5/5, wire swap identical); (iv) F-4, the first suite-par attempt stalled on a transient child-spawn race (worker-3/ArchitectLoop trio); three subsequent attempts green at base-speed wall; (v) F-5, the shipped i105-bench scripts no longer run under Ruby 4.0; numbers re-derived with an equivalent probe; (vi) F-6, one parity leg's empty exit-2 transient, re-ran clean with an empty capture diff.
 
 ## Verdict
 
