@@ -102,7 +102,7 @@ tickets: []
 tags: []
 project:
   status: active
-  current_iteration: resize-sweep-scheduling
+  current_iteration: ratatui-event-fd-seam
   iterations:
   - name: seam-spike
     ordinal: 1
@@ -3901,4 +3901,10 @@ project:
     rehearsal:
       gates_digest: 6ec0fb6a9797c002cb69e3eec9a856cd2c63432aa703198fcea72c86d580f826
       at: '2026-11-22T11:11:10-07:00'
+  - name: ratatui-event-fd-seam
+    ordinal: 109
+    file: architecture/I109-ratatui-event-fd-seam.md
+    freeze_sha:
+    verdict: pending
+    lanes: []
   integration_branch: project/test-infra-trilogy
