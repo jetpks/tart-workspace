@@ -2188,3 +2188,127 @@ iteration stays open per the two-lane sequential declaration)
   arm. NOTE FOR THE DRIVER: the LOCAL integrate of the gem lane (not the PR merge) is what
   unblocks the lock lane — its first act is `gem build` from the integrated
   `gems/completions` tree; the fast-llm PR may open and sit under owner review in parallel.
+
+### lane `lock` (I115 gem-wire-1.6, judged cold this session — this verdict COMPLETES the iteration: both lanes judged)
+
+- **Mechanical post-flight (by command):** `architect verify gem-wire-1.6` — lock lane (a)–(d) all
+  PASS (frozen sections untouched, no builder commits, scratch report present, in-bounds).
+  `git diff e1f7c51 HEAD -- architecture/I115-gem-wire-1.6.md` — confined to the post-freeze Builder
+  Report/Verdict transcription region (a single hunk @@ -1661; Grounds / Specification / Acceptance
+  Criteria byte-untouched since the freeze). `git -C build/I115-gem-wire-1.6-lock/wt log 72f8598..` —
+  EMPTY (zero builder commits); porcelain = exactly the 4 frozen touch paths, zero untracked. The
+  gate-source round-trip re-verified programmatically (`/tmp/t115/gates-src/*.cmd` byte-identical to
+  the frozen fence cmd bodies, all ten). `architect evidence gem-wire-1.6 --lane lock` — transcribed
+  251 lines (commit `603959d8`), the builder's four concerns on the record verbatim.
+
+- **Gates run cold by the judge (never on builder faith):** `architect gate gem-wire-1.6` at the
+  frozen bases reproduced the rehearsal stamp exactly — GREEN: oracle-pins, **wire-golden at the
+  CANONICAL seat (BODY `d7bb1b19…` — the path-normalized standing literal holds cold; TOOLS
+  `af3bf2d7…`, params, session goldens)**, suite-par (1739/0F/0E/5S, arm=absent, wall 37s),
+  **battery-sweep 13/13 at the canonical seat — s16 `ec=0 candidates=[]` and s9 ×3 clean: the judge's
+  own canonical-path re-prove of the two seat-red classes**, lock-scope, gem-suite (294/0 at merged
+  main `b21632d`), gem-state, gem-scope; RED exactly on the two declared-new lock gates with their
+  rehearsal lines (lock-repin "Gemfile does not pin 0.10.0"; lock-pins "developer-role assert count
+  is 5 (want 1…)"). Then the full battery INDEPENDENTLY at the delivered worktree
+  (`architect gate gem-wire-1.6 lock` + manual caps-prefixed rig legs): **suite-par arm=delivered
+  1739/0F/0E/5S wall 38s — membership 1739 at BOTH arms; lock-repin `LOCK_REPIN_OK pin=0.10.0
+  lock=0.10.0 resolved=0.10.0`; lock-pins `LOCK_PINS_OK developer=1 system=10 cite=present
+  changelog=entry`; lock-scope `LOCK_SCOPE_OK touch_set=4 neighbors=19 agent_loop_defs=70`;
+  oracle-pins OK**; wire-golden RED on BODY alone (`a0c9ad2d…` vs `d7bb1b19…`; NBODY=1 and TOOLS
+  byte-held); battery-sweep red on s9+s16 alone (the seat classes, ruled below). All judge rig runs
+  carried the frozen caps prefix (HERDR_*/detection scrubs + TART_HYPERLINKS=0 TART_IMAGE_PROTOCOL=none,
+  private tmux, server killed per leg); post-remediation every rig leg booted both sides (rig ec=0
+  on all three judge wire legs).
+
+- **Diff vs the Specification (judge-read):** Gemfile exactly one line — the version pin
+  0.9.0→0.10.0, the I52 D8 shape, never a path pin. Gemfile.lock exactly 3 lines (:93 the GEM dep,
+  :156 the DEPENDENCIES pin, :183 the CHECKSUMS entry) — the surgical re-pin. test/agent_loop_test.rb
+  exactly the four default-arm asserts (pre-edit :483/:486 Pin 8 main+summary, :517/:525 Pin 9
+  boot+restore) `developer`→`system` plus the two pins' comments carrying the v1.6.0 cites
+  (`openai-completions.js:890` instructionRole + `:1259-1265` supportsDeveloperRole = isOpenAI — the
+  default arm is non-OpenAI); the zai explicit-true pin keeps `developer`; def names byte-held; def
+  count 70; nothing else rides in the file. CHANGELOG one Unreleased Changed bullet naming
+  fast-completions 0.10.0 + #10741. The 19-file frozen-neighbor sha table byte-held (lock-scope
+  GREEN, incl. models.rb + agent/system_prompt.rb).
+
+- **PHASE 0 rulings (the builder's findings, each premise independently verified):**
+  1. **The frozen-mode checksum premise — ACCEPT.** The spec's "the lock entry carries no checksum
+     until the remote has it — expected, not a defect" is FALSE under the rig's `BUNDLE_FROZEN=true`
+     tart boot: bundler 4 hard-fails an empty CHECKSUMS entry (the ProductionError class verified in
+     the seat's bundler 4.0.23 `definition.rb:905`), so a bare CHECKSUMS line means the rig's tart
+     side never boots and every rig-bearing leg reds on boot — measured by the builder (ec=2,
+     boot_timed_out, 0 requests) and consistent with the judge's post-remediation all-boots-clean.
+     The remediation — recording the lane-built artifact's sha256 at `Gemfile.lock:183` — is inside
+     the touch set and is the TRUE value, not a fabrication: the judge fetched the PUBLISHED
+     rubygems 0.10.0 (`gem fetch` in a scratch dir) and it is **BYTE-IDENTICAL**
+     (`da6ea4cdead8927f49469f3e051ee22c1932f84fd6d125e7ab59368c597319ab`, `cmp` clean) both to the
+     lane-built artifact (`build/I115-gem-wire-1.6-lock/fast-completions-0.10.0.gem`) and to the
+     recorded lock checksum. The owner-delegated publish (post-dating the builder's contract) ran
+     with exactly the file the builder recorded; cold seats now resolve 0.10.0 cleanly (the judge's
+     lock-repin resolved it at this seat). The `114ea3` recorded-transient class stands, now
+     resolved at the tip.
+  2. **The wire-golden seat-path finding — ACCEPT.** Re-proved at the judge's own seat: at the wt
+     the gate reads BODY=`a0c9ad2d…` with NBODY=1 and TOOLS `af3bf2d7…` byte-held; the gate's own
+     digester + ONE seat-path substitution (wt → `repos/tart`, `occurrences_seat=1` measured — the
+     sole `/Users/eric` fragment in the normalized body is `<seat>/<SBX>/tart`) reproduces the frozen
+     literal **`d7bb1b19…` EXACTLY** (FROZEN_MATCH=true; deterministic across two independent judge
+     rig runs); the canonical-seat cold gate run is GREEN. The I114 standing fix works as designed —
+     the digester resolved and `<ORACLE_PKG>`-normalized the promoted v1.6.0 worktree package dir at
+     BOTH seats; the residual red is solely the I105-F9 `<cwd>` seat pointer. The canonical-path law
+     governs; the arm is exonerated.
+  3. **The battery-sweep seat reds — s16 ACCEPT as measured; s9 ACCEPT the adjudication, MODIFY the
+     characterization.** s16: the geometry claim verified mechanically by the judge — the out-dir
+     path is 91 chars at the wt vs 70 at canonical (the 21-char seat delta; the report's "22" is an
+     immaterial off-by-one), which puts the `run-\d+/` anchor at col 92, outside the 80-col rendered
+     fragment (vs col 71 at canonical, 71+6=77 ≤ 81 inside), so the registry's parity-run-path class
+     cannot match and the cut footer line reads as a false unknown-candidate — both judge-captured
+     candidate bodies are pure path fragments with no anchor (measured). The judge's canonical-seat
+     sweep: s16 `ec=0 candidates=[]`. s9: the builder's "I113 transient — 6 consecutive clean cold
+     re-runs" does NOT reproduce at the judge's seat — isolated cold s9 runs at the wt read RED 4/4
+     (plus 3/3 in-sweep) with the same hint-row pair (`"- ctrl+g for external editor"`, `"+"`), i.e.
+     seat-deterministic here, not transient. The ruling is unchanged: the frozen gate's own FAIL line
+     pre-prescribes canonical-path re-prove for the standing lane-seat s9-depth class, and the judge
+     ran it CLEAN (s9 ×3 `ec=0 candidates=[]` at `repos/tart`, full sweep 13/13 GREEN cold). The
+     seat, never the arm — the delivered diff (Gemfile/lock/pins/CHANGELOG) touches nothing that
+     renders on a settled screen, and 9/11 wt legs + s5's recorded both-arms wrap pair were clean at
+     the delivered arm.
+  4. **The gem push — RESOLVED, not open (moot).** The owner-delegated publish already ran; the
+     published artifact is byte-identical to the lane-built one (judge-verified); the CI Release
+     completed green. Recorded as resolved.
+
+- **Frozen OQs (all four, judge-ratified cold):** **OQ-1** — the published 0.9.0 sha
+  `10402f6015ac2f68e10f945865457afc601ea01d7a4bb8a415563f1d4d4bf991` re-fetched from rubygems by the
+  judge == the old tart lock checksum (the premise held); the `b4f1ea6` base move and the
+  0.9.0→0.10.0 bump are correct, and with the owner's 0.10.0 publish repo-main == published ==
+  tart-locked at 0.10.0. **OQ-2** — the two-lane sequential topology worked exactly as designed: the
+  lock lane built the artifact from the INTEGRATED tree (fast-llm main `b21632d` contains the lane
+  merge `d056fea`; `VERSION = "0.10.0"`). **OQ-3** — the normalized digester + the `d7bb1b19…` literal
+  proven cold at the canonical seat AND seat-swap-proven at the wt; the raw `1497b893…` stays the
+  recorded I114 docket state. **OQ-4** — the touch-set expansion was the measured #10741 echo; the
+  re-seats are the OBSERVABLE of the fix itself (the freeze-time blast radius predicted exactly
+  these two pins; the delivered suite is green with them re-seated).
+
+| AC# | Raw result | Brief § | Verdict |
+|-----|------------|---------|---------|
+| AC1 | gem-state `GEM_STATE_OK` re-run GREEN at merged main by this judge (originally judged at the gem lane) | §1 | PASS |
+| AC2 | gem-suite 294/0 at merged main (gem-lane judged; judge re-run green) | §2 | PASS |
+| AC3 | gem-scope `GEM_SCOPE_OK` at merged main (gem-lane judged; judge re-run green) | §3 | PASS |
+| AC4 | Judge cold run GREEN at the canonical seat (BODY `d7bb1b19…`, TOOLS `af3bf2d7…`, params `d4cc39c6…`, session goldens); at the wt the gate reads RED solely through the I105-F9 `<cwd>` seat pointer — the gate's own digester + one seat-path substitution (`occurrences_seat=1`) reproduces `d7bb1b19…` EXACTLY, judge-proven twice; the `<ORACLE_PKG>` normalization resolved the v1.6.0 worktree package dir at both seats (the I114 standing fix working as designed) | §4 | PASS (canonical-path adjudication) |
+| AC5 | `LOCK_REPIN_OK pin=0.10.0 lock=0.10.0 resolved=0.10.0` (judge-run at the wt); the 3-line surgical lock diff (:93/:156/:183); in-lane resolution from the locally-installed lane-built artifact (the builder's pre-publish bundle-update transcript); the publish ran owner-delegated and the published artifact is byte-identical to the recorded checksum (judge `gem fetch` verified) — the checksum remediation ACCEPTED (PHASE 0 ruling 1); cold seats resolve cleanly now | §5 | PASS (with the accepted checksum remediation) |
+| AC6 | `LOCK_PINS_OK developer=1 system=10 cite=present changelog=entry`; the four re-seats exactly at :483/:486/:517/:525 (diff-read), the zai explicit-true pin keeps developer, def names byte-held, defs=70, CHANGELOG Unreleased entry; membership 1739 at BOTH arms (judge-run: base 1739 + delivered 1739); nothing else rides in the file | §6 | PASS |
+| AC7 | Delivered-arm battery: 9/11 legs clean + s5 the recorded both-arms wrap pair (ok=true); s9/s16 reds are the seat classes per the frozen gate's own adjudication line — the judge's canonical-path re-prove ran the full sweep CLEAN 13/13 cold at repos/tart (s9 ×3 ec=0, s16 ec=0); zero screen-movement reds attributable to the delivered arm | §7 | PASS (canonical-path adjudication) |
+| AC8 | oracle-pins GREEN at both the canonical seat and the wt (judge-run both) | §8 | PASS |
+
+- **Iteration (BOTH lanes — this verdict completes it):** **CONTINUE.** The diff vs the Specification
+  is faithful on every letter: the version-pin lock re-pin (3 surgical lock lines), the two #10741
+  pins re-seated in place never deleted with the v1.6.0 cites, one CHANGELOG entry, membership 1739
+  at both arms, and the wire goldens byte-held across the flip (proven at the canonical seat +
+  seat-swap at the wt). Zero PHASE 0 objections survive; both builder findings ACCEPTED (one with a
+  characterization correction: s9 at the lane seat is deterministic in the judge's measurement, not
+  transient — the frozen gate's canonical-path re-prove governs either way). The `114ea3`
+  recorded-transient class is RESOLVED at the tip: the owner's 0.10.0 publish is live and
+  byte-identical to the recorded checksum. NOTE FOR THE DRIVER: the integrated lock changes ride
+  PR jetpks/tart#31's branch — #31's CI now resolves 0.10.0 from rubygems (the published sha
+  `da6ea4cd…` == the lock's recorded checksum, judge-verified), so #31's CI is unblocked; the
+  wire-golden gate stays canonical-seat-green on the standing branch (the `<cwd>` pointer is the
+  I105-F9 same-path-swap class — never amend the frozen gate).
