@@ -848,10 +848,289 @@ discriminating lines): repin-state ("Identity::ORACLE_VERSION is not the promote
 
 ## Builder Prompt
 
-<!-- The exact lane-prompt(s) dispatched, recorded as provenance. One ###
-subsection per lane. A copy is written to build/I114-oracle-repin-<lane>/prompt.md
-for stdin dispatch. Record + commit:
-`architect section oracle-repin prompt --append --lane <lane> --from build/I114-oracle-repin-<lane>/prompt.md`. -->
+### core
+
+# Lane `core` — I114 oracle-repin (pi-1.6-repin plan ENTRY 1 — execute the ratified REPIN)
+
+You are the builder for lane `core`, iteration `oracle-repin` (I114), repo `tart`.
+THE AUTHORITATIVE FROZEN CONTRACT is `architecture/I114-oracle-repin.md` in the space
+repo: its Grounds, Specification, and Acceptance Criteria (6 prose ACs + the 8-gate
+frozen ```gates block with its rehearsal declarations: 6 GREEN / 2 declared-RED).
+READ THE WHOLE FILE before doing anything. Where this header and the arch file
+differ, THE ARCH FILE WINS.
+
+**THE REPIN LETTER (binding):** the owner RATIFIED the I113 spike's REPIN
+recommendation — this iteration moves the parity oracle v1.1.0 → v1.6.0 and NOTHING
+else. The drift report (`build/I113-pi-1.6-repin-feasibility-core/drift-report.md`)
+is the grounds of record — never re-litigate it. The NOT-work list is CLOSED: the 4
+ALREADY-PORTED rows, the s5 environmental wrap pair, tart's own wire/session
+goldens (they pin TART's bytes), session format, validation shapes, pi-extensions,
+the whole deviations ledger — NONE of it is work here. **LaTeX rendering is GATED
+by owner ruling: recorded as a sanctioned deviation (reopen on owner pain), NEVER
+built.** The backlog residue (CJK stop, image sniffing, the I112 D-0.1 height-cap
+gap) is measured-zero, NOT in this plan. NO feature work rides here — the gem table
+is ENTRY 2's, print/summarize/grep/resume are ENTRY 3/4's.
+
+**May touch (the lane's whole frozen write surface — 5 paths):**
+- `lib/tart/identity.rb` (the ORACLE_VERSION constant bump)
+- `gems/tui-split-rig/lib/tui_split_rig/runner.rb` (the default-oracle promotion)
+- `gems/tui-split-rig/test/oracle_bin_test.rb` (strictly 1:1 re-seating, def count 6)
+- `test/oracle_repin_test.rb` (NEW — the hard-literal pins, every def name carries
+  the token `repin`)
+- `CHANGELOG.md` (the Unreleased entry)
+- gitignored scratch only: `repos/tart/tmp/t114-*`, `/tmp/t114*`
+
+**Must not touch:** everything else in repos/tart — ESPECIALLY the constant's
+consumers, byte-held by the frozen scope gate (`lib/tart/render/motd.rb`,
+`test/render/motd_test.rb`, `test/chat_test.rb`, `test/identity_test.rb` — they
+interpolate the constant; the constant moves, the consumers never),
+`lib/tart/version.rb`, `gems/tui-split-rig/registry.yml`, the scenario files, the
+wire/session golden literals, the frozen deviations ledger. **repos/pi: EVERYTHING**
+— the retirement is byte-stable (HEAD `oracle-v1.1.0` @ `abe508e1b`, branch
+`oracle-v1.6.0` = `faac58588` local-only, local `main` `f1b2e77f5`, the I67 v1.1.0
+dist 1070 files byte-held); NEVER build inside repos/pi; NEVER push, no `gh` writes.
+**repos/fast-llm: EVERYTHING** (ENTRY 2's surface — the FROZEN_DIGESTS table +
+fixtures are read-only). pi-extensions + the RatatuiRuby fork: untouched.
+
+**The promoted oracle (already built; the I113 candidate):** the git worktree
+`build/pi-oracle-v1.6.0/` on branch `oracle-v1.6.0` = tag v1.6.0, built
+`packages/coding-agent/dist/bundle/cli.js` reporting `1.6.0` — verify with
+`env -u PI_PACKAGE_DIR node <cli.js> --version` (the I67 PI_PACKAGE_DIR hazard:
+strip it on EVERY direct oracle exec). If the dist is broken, rebuild IN THE
+WORKTREE ONLY (`npm ci` then `npm run build`). The rig's default resolution is
+PROMOTED to this worktree; the retired repos/pi clone becomes flag/env-only
+(`--pi-bin` / `TUI_SPLIT_RIG_PI_BIN`).
+
+**Measured spec-time facts you must reproduce (Grounds §3):** the battery at base
+(s1–s10 + s16 all ec=0 EXCEPT s5's recorded both-arms wrap pair
+`["+ of 2100 lines]", "-"]`; 13 legs wall ~74 s); wire goldens byte-exact
+(BODY `25b2d9e9…` / TOOLS `af3bf2d7…` / params `d4cc39c6…` / SESSION_GOLDEN_OK);
+suite `PARALLEL_OK runs=1736 … failures=0 errors=0 skips=5` + `COVERAGE_OK
+1736/1736`; s16 vs the candidate = banner pair ONLY; **out dirs use the SHORT
+name convention (`tmp/t114-<short3>`) — a 2-char-longer name moved the 120-col
+pane cut inside the parity-run-path anchor `run-\d+/` and surfaced a FALSE
+candidate this session**; the s9 repetition law (3 cold runs — the I113 judge-side
+transient finding). The lane-worktree resolution derivation (git-common-dir →
+canonical checkout → space root → the worktree) must resolve from a LANE-shaped
+seat too — measure it before declaring done.
+
+**Hazards (the standing classes):** HERDR_* scrub + the detection-env V-scrub +
+BOTH rail kill switches (`TART_HYPERLINKS=0 TART_IMAGE_PROTOCOL=none`) on every
+rig-bearing leg; private `TMUX_TMPDIR` per leg, kill the server after; `-u
+BUNDLE_GEMFILE` always; the fork override preamble
+(`bundle config set --local local.ratatui_ruby <space>/repos/RatatuiRuby`) before
+rig + suite legs; the gate runner is **/bin/sh — no bashisms** in anything you
+author; rig legs run at the canonical `repos/tart` cwd (the I105-F9 law) — the
+lane-seat s9-depth and wire same-path classes are judge-cured standing classes,
+NEVER amend a frozen gate; after every scripted patch VERIFY hit-counts and
+re-parse (the string-literal authoring hazard); re-seating is strictly 1:1 (def
+count 6 in oracle_bin_test.rb — the suite gate's `want=1736+new` arithmetic
+depends on it); parallel-only suite (never `-W0`, never serial).
+
+**Report + status:** write your raw evidence (commands, exit codes, the battery
+table, the resolution before/after, the pin defs, the CHANGELOG diff) verbatim to
+`build/I114-oracle-repin-core/report.md`; RECORD the two owner rulings as named
+rows (LaTeX GATED — reopen on owner pain, never built; the backlog residue:
+CJK stop / image sniffing / D-0.1 height-cap — measured-zero); end with a STATUS
+line (`STATUS: COMPLETE` / `STATUS: BLOCKED — <reason>`) and a PHASE 0 section
+listing any disagreement with this spec (or "PHASE 0: none"). You NEVER commit;
+the judge's post-flight `git -C <worktree> log <base>..` is the proof.
+
+---
+
+The frozen Specification for this lane follows, verbatim (headings downshifted one
+level):
+
+## Specification — I114 oracle-repin (pi-1.6-repin plan ENTRY 1)
+
+## Objective
+
+Execute the ratified REPIN ruling's mechanics (plan ENTRY 1; BRIEF §8): the parity
+oracle moves v1.1.0 → v1.6.0 and the settled-screen battery goes green at the new
+pin. Concretely: (1) `Identity::ORACLE_VERSION` bumps `"1.1.0"` → `"1.6.0"` (the
+tracked constant — the version-banner pair dies BY DESIGN, BRIEF §8: it "bumps when
+the oracle pin moves"); (2) the rig's DEFAULT oracle resolution is PROMOTED to the
+candidate worktree `build/pi-oracle-v1.6.0/` (the worktree-oracle law) with the
+retired repos/pi clone preserved byte-stable and demoted to flag/env-only;
+(3) the v1.1.0-era rig-test literals are re-seated 1:1; (4) the hard-literal pins
+land; (5) the two owner rulings are recorded as named facts (LaTeX = GATED, never
+built; the backlog residue = measured-zero rows). **NO feature work rides here**
+(not even the CJK stop; the gem table, print/summarize/grep/resume surfaces are
+ENTRY 2/3/4's). Zero behavior change beyond the tracked version constant and the
+rig's default-oracle pointer: wire/session goldens byte-held, the fast-llm frozen
+digest table untouched, the frozen-neighbor consumers of the constant byte-identical.
+
+## The repin (the whole production change — 5 paths)
+
+1. **`lib/tart/identity.rb`** — `ORACLE_VERSION = "1.6.0"` (the comment's source
+   cite updates to the v1.6.0 coding-agent package.json; verify the version lives
+   at package.json:3 there before writing the cite).
+2. **`gems/tui-split-rig/lib/tui_split_rig/runner.rb`** — the DEFAULT arm of
+   `resolve_pi_bin` resolves the promoted standing worktree
+   `<space>/build/pi-oracle-v1.6.0/packages/coding-agent/dist/bundle/cli.js`.
+   Interface FROZEN: `--pi-bin` flag → `TUI_SPLIT_RIG_PI_BIN` env → the default;
+   the retired pinned clone is NEVER a default again (flag/env reachable only);
+   explicit `tart_root` keeps the pure-testability contract (NO git fallback; the
+   worktree path derived deterministically relative to the injected root, so the
+   resolution-order test can stage a fake worktree layout in a tmpdir); the
+   canonical default derives the space root off the CANONICAL tart checkout —
+   reuse the existing git-common-dir mechanism (the lane-worktree seat MUST
+   resolve the same worktree; measure it from a lane-shaped seat before declaring
+   done); unresolvable → loud `Error` naming the expected worktree cli path;
+   `oracle_available?` semantics preserved (the CI-honesty guard still skips when
+   the oracle is absent). The sibling-pi default mechanism RETIRES with the pin
+   (`pi_root_for`'s default-root role ends; `stage_tart_home`'s `bin/pi` symlink
+   and the pi pane exec need NO change — they ride the resolved `@pi_bin`). The
+   seam's comments + error text move to the promoted-worktree letter (the I67
+   history stays cited as history).
+3. **`gems/tui-split-rig/test/oracle_bin_test.rb`** — re-seat STRICTLY 1:1 (def
+   count held at 6; NO def name carries the `repin` token — the suite gate's
+   membership family lives only in the new pin file): the resolution-order test's
+   fixture becomes the worktree layout (a fake
+   `<tmp>/build/pi-oracle-v1.6.0/packages/coding-agent/dist/bundle/cli.js` beside
+   the injected `<tmp>/tart`); the real-repo default test asserts the
+   `build/pi-oracle-v1.6.0/…cli.js` pattern (and, in the same test or the
+   version test, that it is NOT the repos/pi path); the version assert becomes
+   `"1.6.0"`; the stage-home symlink realpath test asserts the worktree pattern.
+   The missing-oracle error test keeps its shape (the message still names
+   `packages/coding-agent/dist/bundle/cli.js`).
+4. **NEW `test/oracle_repin_test.rb`** — the hard-literal pins; EVERY def name
+   carries the token `repin` (the family the suite gate counts; ≥ 2 defs):
+   (a) `Identity::ORACLE_VERSION == "1.6.0"` as a LITERAL — never interpolated, a
+   silent constant drift must fail a pin; (b) the pi-mode MOTD logo row renders
+   `" ▀▀█  v1.6.0"` as a hard literal through the same render seam
+   `test/render/motd_test.rb` uses (mirror its harness; do not modify that file);
+   (c) the tart-mode default face never carries the oracle version (the identity
+   seam's other arm — the existing identity_test:33 property, pinned here as a
+   hard literal against the NEW constant). D4 law: pins inject through seams,
+   deterministic, no ambient detection, no wall-clock.
+5. **`CHANGELOG.md`** — an "Unreleased" entry: the parity-oracle repin
+   v1.1.0 → v1.6.0 (the rig's default oracle + the tracked version constant), the
+   retirement note (the v1.1.0 clone stays byte-stable, flag/env-reachable), the
+   LaTeX GATED ruling recorded; no gem/fork/upstream claims.
+
+## The retired oracle (byte-stable, never deleted)
+
+repos/pi NEVER moves: HEAD stays `oracle-v1.1.0` @ `abe508e1b`, the branch and the
+I67-built dist never change (retirement ≠ deletion — the oracle-pins gate holds the
+dist tree at 1070 files / digest `c486fb88…` / boots 1.1.0), local `main` stays
+`f1b2e77f5`, and NOTHING is ever pushed. NEVER build inside repos/pi (a rebuild
+would overwrite the retired dist). The worktree `build/pi-oracle-v1.6.0/` IS the
+standing oracle going forward; if its dist is missing/broken, rebuild IN THE
+WORKTREE ONLY (`npm ci` then `npm run build`; the I113 fallback ladder:
+`build:offline` + the packages/ai data step; `build:native:darwin` only if the
+bundle demands it — it did not at I113). Direct oracle execs always strip
+`PI_PACKAGE_DIR` (the I67 hazard).
+
+## Output format
+
+- **`build/I114-oracle-repin-core/report.md`** — raw evidence only: every command +
+  exit code; the battery table per leg (11 scenarios + s9 ×3: ec, candidates,
+  style, rig_failure); the default resolution before/after (the exact
+  `resolve_pi_bin` output at the lane tree); the pin defs list; the CHANGELOG
+  diff; the frozen-gate outputs verbatim. It RECORDS the two owner rulings as
+  named rows: **LaTeX GATED** (sanctioned deviation, reopened on owner pain,
+  never built here) and the **backlog residue** (the `marked-cjk-friendly` CJK
+  stop, markdown.ts:15; image client-side dimension sniffing,
+  terminal-image.ts:727-738; the I112 D-0.1 height-cap gap) as measured-zero
+  not-in-plan rows. Ends `STATUS: COMPLETE` (or `STATUS: BLOCKED — <reason>`) +
+  a PHASE 0 section listing any disagreement with this spec (or "PHASE 0: none").
+- Suite + gate outputs land in the report verbatim (the gates above are the
+  verification; the report is the evidence record).
+
+## Tool guidance (exact, all verified cold at spec time)
+
+- Run the architect CLI as `unset BUNDLE_GEMFILE` from the space root.
+- **Rig-bearing legs** (the battery): at the canonical `repos/tart` cwd (the
+  I105-F9 law), fork override preamble FIRST
+  (`FORK=<space>/repos/RatatuiRuby; bundle config set --local local.ratatui_ruby
+  "$FORK"` when the fork is on `event-fd-seam`), then per leg: private
+  `TMUX_TMPDIR=$(mktemp -d)`, `H=$(env | grep '^HERDR_' | cut -d= -f1 | sed
+  's/^/-u /' | tr '\n' ' ')`, `V=$(env | grep -E '^(TERM_PROGRAM|TERMINAL_EMULATOR|
+  KITTY_WINDOW_ID|GHOSTTY_RESOURCES_DIR|WEZTERM_PANE|ITERM_SESSION_ID|WT_SESSION|
+  WARP_SESSION_ID|WARP_TERMINAL_SESSION_UUID)=' | cut -d= -f1 | sed 's/^/-u /' |
+  tr '\n' ' ')`, `env $H $V -u BUNDLE_GEMFILE TART_HYPERLINKS=0
+  TART_IMAGE_PROTOCOL=none TERM=xterm-256color COLORTERM=truecolor
+  TMUX_TMPDIR="$TM" gems/tui-split-rig/bin/tui-split-rig run
+  gems/tui-split-rig/scenarios/<s>.yml --out tmp/t114-<short3>`; kill the tmux
+  server after each leg; SHORT out-dir names only (Grounds §3's path-length
+  finding); `rm -rf` each out dir when its summary.json is recorded.
+- **The suite** (parallel-only; NEVER `-W0`, never serial): `P=$(printf '%s'
+  "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)` and
+  `U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE
+  '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')`, then
+  `env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor
+  bundle exec rake test:par`. Base cold: 1736/0F/0E/5S wall ~89 s at this seat.
+- **The resolution probe:** `env -u BUNDLE_GEMFILE ruby -I gems/tui-split-rig/lib
+  -e 'require "tui_split_rig"; print TuiSplitRig.resolve_pi_bin(env: {})'` (works
+  from the canonical cwd; verify it also resolves the worktree from a
+  lane-shaped seat — the git-common-dir derivation).
+- **Wire goldens:** the carried frozen `wire-golden` gate body (this fence) runs
+  verbatim; never re-derive its literals.
+- The gate runner is **/bin/sh** — no bashisms in anything you add.
+
+## Boundaries
+
+- **May touch (the frozen 5-path touch set — the ```lanes fence is the source of
+  truth):** `lib/tart/identity.rb`,
+  `gems/tui-split-rig/lib/tui_split_rig/runner.rb`,
+  `gems/tui-split-rig/test/oracle_bin_test.rb`, `test/oracle_repin_test.rb` (NEW),
+  `CHANGELOG.md`.
+- **Must NOT touch:** everything else in repos/tart — ESPECIALLY the constant's
+  consumers, byte-held by the scope gate: `lib/tart/render/motd.rb`,
+  `test/render/motd_test.rb`, `test/chat_test.rb`, `test/identity_test.rb`
+  (they interpolate the constant; the constant moves, the consumers never),
+  `lib/tart/version.rb`, `gems/tui-split-rig/registry.yml`, and the 11 battery
+  scenario files; the wire/session golden literals (tart's bytes — byte-held);
+  the frozen deviations ledger (I70/I62/I96, the OSC-8 overlay, the I112 seven —
+  zero behavior change). repos/pi: EVERYTHING (the retirement — no checkout, no
+  build, no push, no branch moves). repos/fast-llm: EVERYTHING (ENTRY 2's
+  surface — the gem, the FROZEN_DIGESTS table, the fixtures). pi-extensions and
+  the RatatuiRuby fork: everything. NOTHING PUSHED anywhere (no `git push`, no
+  `gh` writes — the owner lands PRs #1/#31).
+- **Out of scope:** LaTeX rendering (GATED — owner ruling, never built, recorded
+  only); the backlog residue (the CJK stop, image sniffing, D-0.1); ENTRY 2's
+  surfaces (the gem wire fixes #10741/#10995/#11843, the 6 digest re-pins, the
+  version bump + lock re-pin); ENTRY 3's (#10799 print truncation, #9512
+  summarize semantics + the s7 wire field); ENTRY 4's (#9276 grep context,
+  #10785 resume tools); any gem change; live kitty/ghostty decode (owner-side,
+  the I111/I112 gate-economy precedent); the BRIEF §8 decision-log entry
+  (post-landing, owner-side).
+
+## Lane plan
+
+ONE lane `core`, repo tart. Touch set = the frozen 5 paths. No lane overlap is
+possible (single lane). The lane worktree carries the changes; rig legs run at
+the canonical path per the I105-F9 law — the standing lane-seat classes (the
+s9 depth artifact, the wire same-path swap) judge by canonical-path re-prove,
+never by amending a frozen gate.
+
+```lanes
+- name: core
+  repo: tart
+  touch:
+    - lib/tart/identity.rb
+    - gems/tui-split-rig/lib/tui_split_rig/runner.rb
+    - gems/tui-split-rig/test/oracle_bin_test.rb
+    - test/oracle_repin_test.rb
+    - CHANGELOG.md
+  effort: high
+```
+
+## Effort
+
+`core` — HIGH. The change set is small but the stakes are the standing oracle seam
+itself: the retirement discipline (repos/pi byte-stable), the lane-worktree
+resolution derivation (the git-common-dir mechanism must resolve the worktree
+from every seat), the 1:1 re-seating law the suite's membership arithmetic
+depends on, and a 13-leg battery + suite + wire verification program. Dispatched
+as a TART SUBAGENT per the I108 correction (spawn pin per architect.yaml).
+
+---
+
+(Report path: `build/I114-oracle-repin-core/report.md` — the deliverable record the
+frozen `rulings-record` gate tripwires; the deliverable PROPER is the repin itself,
+gated by the frozen battery.)
 
 ## Builder Report
 
