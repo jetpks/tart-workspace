@@ -218,3 +218,39 @@ long command an explicit timeout. Verification gate (exact, from
 ARCHITECT.md): `bundle install --quiet && bundle exec rake` under the
 standing suite prefix (the I118 digest), plus
 `bundle exec ruby bench/seam_bench.rb`. NO PUSH by anyone.
+
+## Addendum — driver ruling 2026-11-23 (scope, at spec time)
+
+**Correction to the standing context.** Its sentence "the resolved key must
+follow the CURRENT model's provider on every consumer … after a mid-session
+`/model` switch" presupposed an endpoint-follows-the-switch behavior tart does
+NOT have. Verified by the spec and by the driver at `c8d2d70`: the gem
+`Fast::Completions::Client` takes one `base_url`/`api_key` in `initialize`
+(attr_readers only, fixed `@path`), is constructed once in `bin/tart`
+`build_chat`, `Agent::Chat` exposes `attr_reader :client` with no writer, and
+`Agent::Loop#switch_model` → `Agent::Chat#apply_facts` swaps only the model id
++ provider metadata — so the wire, the compaction summary chat, and the
+subagents Manager (endpoint written at boot) all keep the BOOT provider's
+endpoint across a `/model` switch, for literal keys too. Pre-existing since
+I52; unrelated to templates.
+
+**Ruling (OPTION A — smallest change, the zero-change bar):** this entry does
+NOT change the switch's endpoint behavior. Resolution happens at the boot seam
+BEFORE `build_chat`, so the Client only ever receives RESOLVED keys; after a
+`/model` switch the wire still carries the boot provider's resolved key + base
+URL (pinned as pre-existing behavior HELD); the one consumer that reads the
+switched provider's block — the `/model` live listing — resolves that
+provider's template at menu open (unresolvable → the existing listing failure
+row). An unresolvable boot key proceeds through interactive boot (the
+never-raise law) and fails the FIRST request on the I60 path with pi's exact
+message; print mode fails on its first request → exit 1 + stderr. Touch set:
+`lib/tart/config_value.rb` (new), `bin/tart`, `render/chat.rb`, `mcp.rb`,
+`agent/chat.rb` (request_error kwarg only), README, CHANGELOG, tests —
+`manager.rb`, `stdio.rb`, `loop.rb`, schemas, settings, vendored, Gemfile*
+untouched. "switch_model threading" is withdrawn from the indicative touch set.
+
+**Named follow-up (recorded, not lost):** `endpoint-follows-switch` — the
+parity gap vs pi's per-request provider re-resolution — is a candidate entry
+for its own iteration (real wire risk: a mid-session client swap with
+in-flight cancellation; the I46 `switch_model` spy pins to re-seat). The driver
+adds it to the ARCHITECT.md backlog at verdict-landed.
