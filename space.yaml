@@ -4243,13 +4243,14 @@ project:
       - test/tools_test.rb
       - test/tui_test.rb
       base_sha: ccb9e7b30a46d7b25b432b847e9c5f7fe8fa9c9d
-      worktree: build/I118-fd-seam-split-core/wt
-      integration_branch:
+      worktree:
+      integration_branch: project/pi-1.6-merge
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: 9f1cb89dab12541db889abddc272128d558ccc07
     rehearsal:
       gates_digest: 69eb5bd8b2247b00b25e1f3c04bd9b39f2b1c99715c1a091e484b1d10a0826a5
       at: '2026-11-23T00:28:00-07:00'
-  integration_branch: project/ratatui-event-fd-seam
+  integration_branch: project/pi-1.6-merge
