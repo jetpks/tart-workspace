@@ -191,35 +191,228 @@ lane-built artifact).
 
 ## Specification
 
-<!-- WHAT / HOW — the full, self-contained delegation contract.
-Write + commit: `architect section gem-wire-1.6 specification --from <file>`. -->
+- **Objective.** Close the wire-parity half of the ratified REPIN (BRIEF §8 — the
+  exact-parity program; the plan's ENTRY 2): the fast-completions gem absorbs the three
+  v1.6.0 wire fixes (#10741 vocabulary default, #10995 cross-model thinking drop, #11843
+  tools-on-history gating) so tart's declared traffic matches the new oracle's wire shapes,
+  the 6 moved frozen digests re-pin EXACTLY (the 7 stable + 2 strict rows byte-held — the
+  regression proof), the gem version bumps 0.9.0 → 0.10.0, tart's lock re-pins to the
+  lane-built artifact IN-LANE (no publish dependency; the rubygems publish stays the
+  owner's), the two tart pins that asserted the pre-fix #10741 role re-seat in place, and
+  the I114-ordered STANDING FIX lands in the wire-golden gate (path-normalized body
+  hashing). Zero screen movement (the census: these wire fields never render on a settled
+  screen). The s7 `max_completion_tokens` field is ENTRY 3's tart-side cure (#9512),
+  FENCED OUT — never chase it in the gem.
 
-- **Objective** — what to build and why; cite **BRIEF §N** for durable context (e.g. `(BRIEF §3.1)`).
-- **Output format** — raw tables, numbers, commit SHAs, test output paths.
-- **Tool guidance** — exact verification commands for the target repo; the
-  APIs/formats/versions to verify against live dependencies before writing code.
-- **Boundaries** — may-touch / must-not-touch / out-of-scope; no placeholders;
-  no refactors beyond the task. (Frozen stack: cite `BRIEF §2`.)
-- **Lane plan** — 1–4 lanes, each declaring: target repo `repos/<repo>`,
-  file-touch set (overlap-checked), objective, output format, boundaries. The
-  machine-readable declaration lives in the fenced ```lanes block below — the single
-  frozen source of truth `architect freeze` records and `architect provision`
-  materializes.
-- **Effort** — per lane, set at dispatch: `architect dispatch --effort <level>`,
-  translated + clamped to the lane's harness, with one line of why (the
-  escalation keywords `think hard` … `ultrathink` still work in-prompt).
+- **Base state (Grounds §0).** fast-llm `b4f1ea6` on main (the owner's PR #11 + 0.9.0
+  publish landed mid-program; the fresh standing base per the PR-#28 precedent; version
+  0.9.0). tart `72f8598` on `project/ratatui-event-fd-seam` (I114 integrated; suite
+  1739/0F/0E/5S; PR #31 open). The promoted oracle `build/pi-oracle-v1.6.0/` is the
+  standing parity oracle; the retired v1.1.0 clone + dist are byte-stable.
+
+- **Sequencing (the driver owns it).** Lane `gem` (fast-llm) dispatches, lands, is judged,
+  and integrates FIRST. Lane `lock` (tart) dispatches ONLY after the gem lane is
+  integrated: its first act is building + installing the MERGED 0.10.0 artifact from the
+  integrated fast-llm standing tree (`gem build` in `gems/completions` — build from that
+  directory, the I51 gemspec-invocation law; `gem install <artifact>` into the seat's gem
+  home), then re-pinning tart against the installed artifact. Never `gem push` — the
+  owner's.
+
+### Lane `gem` contract (repo fast-llm, base b4f1ea6)
+
+1. **#10741 — the dialect vocabulary default flips.** `dialects.rb:19`
+   `supports_developer_role: [true, nil]` → `[false, nil]` (pi-ai
+   `openai-completions.js:1259-1265` `supportsDeveloperRole = isOpenAI` + `:890`
+   `instructionRole`). The shipped trio's explicit declarations (`:zai`/`:deepseek`
+   `supports_developer_role false`; `:fireworks` the empty declaration riding the new
+   default) stay byte-held — the fix is the DEFAULT alone. The vocabulary comment cites the
+   v1.6.0 sources.
+2. **#10995 — cross-model non-empty thinking DROPS.** `codec.rb`
+   `normalize_thinking_block`'s cross-model fall-through `[{type: :text, text:
+   block[:thinking]}]` → `[]` (pi-ai `transform-messages.js:99-105`: "Thinking from
+   another model is dropped" — never folds to text). The redacted arm (cross-model drop),
+   the same-model signature keep, and the empty-text drop are UNCHANGED (the census: the
+   same-model arms of thinking_replay / reasoning_details_replay never move).
+3. **#11843 — the `tools: []` fallback gates behind the compat letter.** New vocabulary
+   key `requires_tools_with_tool_history: [false, nil]` (pi-ai
+   `openai-completions.js:595-597` + the detected default `:1273`); `protocol.rb:98-100`
+   becomes `elsif dialect.requires_tools_with_tool_history && tool_history?(messages)`.
+   No shipped dialect declares it true (pi's detected default is false everywhere).
+4. **The digest re-pin.** Re-capture via SCRATCH copies of the drivers (the I113 leg-10
+   discipline — the in-repo drivers are never executed for capture): swap the
+   `streamSimple` import to the worktree pi-ai dist
+   (`build/pi-oracle-v1.6.0/node_modules/@earendil-works/pi-ai/dist/api/openai-completions.js`),
+   run hermetically, and require the manifest to show the 7 stable rows + both zai_strict
+   rows byte-identical to FROZEN_DIGESTS and the 6 movers EXACTLY at the Grounds §2
+   literals. Then re-pin: the 6 movers' fixture `request_body` bytes (from the capture
+   outputs), the FROZEN_DIGESTS entries, and `CAPTURE.mjs`'s header digest lines + import
+   line + a dated provenance note (the driver, re-imported at the v1.6.0 dist, reproduces
+   all 11 current fixture bytes — provenance that actually reproduces the frozen bytes).
+   `CAPTURE-STRICT.mjs` and the 9 byte-held fixtures stay byte-held (the gem-scope table).
+5. **Version + docs + changelog.** `version.rb` 0.9.0 → 0.10.0; the repo-root
+   `Gemfile.lock` records the PATH gem's 0.10.0 (`bundle install` after the bump); a
+   `## 0.10.0` CHANGELOG section (the three fixes, the digest re-pin, the
+   captures-provenance move); `docs/reference/dialects.md`'s vocabulary table: 15 keys,
+   `supports_developer_role` default `false`, the `requires_tools_with_tool_history` row,
+   and any prose that still claims the true default or 14 keys.
+6. **Spec re-seatings + new pins.** RE-SEAT (never delete) the 5 pre-fix pins:
+   `dialects_spec:9` (defaults), `:71` (the 14-key vocabulary pin → 15, with the new key
+   last in canonical order), `codec_spec:76` (the cross-model fold pin → the drop),
+   `:191` (the developer-default pin → system), `protocol_spec:80` (the unconditional
+   `tools: []` pin → the gated shape). ADD pins for the fixed semantics: the default-flip
+   (an undeclared dialect gets system for a reasoning model; an explicit `true`
+   declaration still gets developer — pi's own API hosts opt in), the cross-model drop
+   (positive + redacted arms), and BOTH #11843 arms (default: no `tools` key on
+   tool-history-without-declared-tools; a dialect declaring
+   `requires_tools_with_tool_history true`: `tools: []`). All inside the three re-seated
+   spec files — no new spec file.
+7. **Verification.** The gem suite green (`bundle exec rspec` from the repo root — at
+   base 290/0; the count self-derives). Known flake: the telemetry median tripwire can
+   flake on a loaded seat — re-run, record it, never weaken the pin. Record the capture
+   manifest + the field-level diff proof (5 movers on the role field alone;
+   cross_model on role + content `"let me thinkHi!"` → `"Hi!"`) in the report.
+
+### Lane `lock` contract (repo tart, base 72f8598)
+
+1. **Build + install the MERGED artifact.** After the gem lane is integrated:
+   `cd <fast-llm standing tree>/gems/completions && gem build fast-completions.gemspec`
+   (build from that directory — the I51 law), then `gem install
+   fast-completions-0.10.0.gem` into the seat. Record the artifact's sha256 in the report
+   (the owner's `gem push` publishes THAT EXACT FILE).
+2. **The lock re-pin.** `Gemfile`: `gem "fast-completions", "0.9.0"` → `"0.10.0"`
+   (the version-pin shape stands — I52 D8; never a path pin). `bundle update
+   fast-completions` re-pins the lock (bundler resolves the unpublished version from the
+   locally-installed gem — verified at freeze time; the lock entry carries no checksum
+   until the remote has it). Fallback if `bundle update` misbehaves: `bundle lock
+   --update fast-completions`. The lock-lane PR body carries the recorded-transient note
+   (cold seats resolve only after the owner's publish — the 114ea3 class).
+3. **The two #10741 pin re-seats (IN PLACE, nothing else rides in the file).**
+   `test/agent_loop_test.rb`: Pin 8
+   (`test_compat_nil_summarization_request_keeps_todays_shapes`) — the main + summary
+   request role asserts `:483`/`:486` `developer` → `system`; Pin 9
+   (`test_switch_model_swaps_the_compat_dialect_and_restores`) — the boot + restore
+   asserts `:517`/`:525` `developer` → `system`. Update the two pins' comments to cite the
+   v1.6.0 sources (`openai-completions.js:890` instructionRole + `:1259-1265`
+   `supportsDeveloperRole = isOpenAI` — non-OpenAI hosts get system; the default arm is
+   non-OpenAI). The zai explicit-true pin (`:404`, `zai_compat(supports_developer_role:
+   true)`) KEEPS `developer` — explicit declarations still opt in. Def names byte-held;
+   suite membership stays 1739.
+4. **CHANGELOG.** One Unreleased entry documenting the visible default-arm role change
+   (fast-completions 0.10.0: the compat-nil arm's reasoning-model instruction role
+   developer → system, pi #10741) — the ab8f9e3 lock-only bump carried no behavior echo;
+   this one does.
+5. **Verification.** The full battery at the delivered arm: the suite (1739/0F/0E/5S
+   against the installed 0.10.0), the wire-golden gates (the PATH-NORMALIZED body
+   literal `d7bb1b19…` — byte-held across the gem fixes because the rig mock models are
+   `reasoning: false`), and the full 11-scenario battery sweep (zero screen movement;
+   s9 ×3 cold; the s5 recorded wrap pair). The digester normalization mechanics are
+   frozen in the gates — the builder never edits a gate.
+
+### Output format
+
+Each lane writes `build/I115-gem-wire-1.6-<lane>/report.md`: the STATUS line
+(`STATUS: DONE` / `STATUS: BLOCKED <reason>`), PHASE 0 disagreements (grounds/spec/AC
+lines quoted verbatim + the objection), then RAW EVIDENCE ONLY: the capture manifest
+(gem), the field-diff proof (gem), the artifact sha256 + the bundle-update transcript
+(lock), the suite/battery legs' exact summary lines, and every command's exit code. The
+lane's scratch capture drivers + outputs live under the lane's build dir (never committed
+to the repo).
+
+### Tool guidance (exact, tested this session)
+
+- The architect CLI runs as `unset BUNDLE_GEMFILE` from the space root;
+  `export SSH_AUTH_SOCK=/Users/eric/.ssh/agent/agent.sock` is load-bearing for fetches +
+  signed commits (the loop does not fetch).
+- The v1.6.0 re-capture (scratch twins): copy `CAPTURE.mjs`/`CAPTURE-STRICT.mjs` from
+  `gems/completions/spec/fixtures/wire/` to the lane's build dir, swap the `streamSimple`
+  import to
+  `build/pi-oracle-v1.6.0/node_modules/@earendil-works/pi-ai/dist/api/openai-completions.js`,
+  `node CAPTURE-<twin>.mjs <outdir>` → `CAPTURE_DONE 11` / `CAPTURE_DONE 2`; compare every
+  manifest digest against FROZEN_DIGESTS (7+2 identical; the 6 movers at the Grounds §2
+  literals).
+- The fast-llm suite: `cd repos/fast-llm && unset BUNDLE_GEMFILE && bundle exec rspec`
+  (~10 s; 290 examples at base).
+- The tart suite prefix (parallel-only; never serial, never `-W0`):
+  `P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)` +
+  `U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' |
+  sed 's/^/-u /' | tr '\n' ' ')` then `env $U -u BUNDLE_GEMFILE PATH="$P"
+  TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par` (~37 s at this seat;
+  the 150 s gate budget holds).
+- The rig-bearing caps prefix (every battery/wire leg): the fork override preamble FIRST;
+  then the HERDR_*/detection scrubs + `env $H $V -u BUNDLE_GEMFILE TART_HYPERLINKS=0
+  TART_IMAGE_PROTOCOL=none TERM=xterm-256color COLORTERM=truecolor
+  TMUX_TMPDIR="$(mktemp -d)"`; kill the tmux server after each leg; SHORT out dirs only
+  (`tmp/t115-<short>` — the pane-cut path-length hazard).
+
+### Boundaries
+
+- **May-touch — lane `gem`** (18 paths, the frozen ```lanes fence is the contract):
+  `gems/completions/lib/fast/completions/{dialects,codec,protocol,version}.rb`,
+  `gems/completions/docs/reference/dialects.md`, `gems/completions/CHANGELOG.md`,
+  `gems/completions/spec/fast/completions/{wire_parity,dialects,codec,protocol}_spec.rb`,
+  the 6 movers' fixture JSONs, `gems/completions/spec/fixtures/wire/CAPTURE.mjs`,
+  `Gemfile.lock`. **May-touch — lane `lock`** (4 paths): `Gemfile`, `Gemfile.lock`,
+  `test/agent_loop_test.rb`, `CHANGELOG.md`.
+- **Must-not-touch:** the 9 byte-held fixtures + `CAPTURE-STRICT.mjs` (the strict surface
+  is byte-stable across the whole range); every gem lib file outside the three fix sites;
+  the gemspec; the gem's public surface otherwise frozen (the vocabulary stays CLOSED —
+  the new key is the only addition); every gem spec file outside the four re-seated ones;
+  tart's `models.rb` (DEFAULT_DIALECT rides the vocabulary default BY CONSTRUCTION — the
+  flip needs NO tart lib change) + `agent/system_prompt.rb` (the `<docs>` pointer source);
+  the rig, the scenarios, `identity.rb`; the s7 `max_completion_tokens` field (#9512 is
+  ENTRY 3's); LaTeX (GATED, never a build item); the wire-golden/parity/battery GATES
+  (frozen — the standing-fix digester is frozen in the fence).
+- **Out-of-scope:** the 4 already-ported rows; the s5-wrap pair; session format;
+  validation shapes; pi-extensions; the deviations ledger; the backlog residue (CJK /
+  sniffing / D-0.1); ENTRY 3's (#10799, #9512) and ENTRY 4's (#9276, #10785) surfaces.
+  No `git push` anywhere; no `gem push` (the owner's); no publish dependency (the lock
+  re-pin is in-lane via the locally-installed artifact).
+
+## Lane plan
+
+Two lanes, ONE iteration, SEQUENTIAL by real dependency (the driver owns the ordering:
+`gem` first — dispatch, judge, integrate; `lock` second — its first act builds +
+installs the merged artifact). Both lanes' gates run at the frozen checkouts; the
+declared-RED gates are `gem-state`, `lock-repin`, `lock-pins` (the genuinely-new
+deliverables); everything else is GREEN at base (cold-verified this session, the
+rehearsal stamp is the record).
 
 ```lanes
-# One entry per lane (1–4). The frozen out-of-bounds contract: `architect freeze`
-# writes each into space.yaml (name, repo, touch_set); `architect provision gem-wire-1.6`
-# materializes the worktrees + lane branches. Remove the comment markers to activate.
-# - name: lane-a            # lane name (required)
-#   repo: my-repo           # target repo under repos/ (required)
-#   touch:                  # every file this lane may write, enumerated — no globs (required, non-empty)
-#     - lib/my_repo/foo.rb
-#     - lib/my_repo/bar.rb
-#     - test/my_repo_test.rb
+- name: gem
+  repo: fast-llm
+  touch:
+    - gems/completions/lib/fast/completions/dialects.rb
+    - gems/completions/lib/fast/completions/codec.rb
+    - gems/completions/lib/fast/completions/protocol.rb
+    - gems/completions/lib/fast/completions/version.rb
+    - gems/completions/docs/reference/dialects.md
+    - gems/completions/CHANGELOG.md
+    - gems/completions/spec/fast/completions/wire_parity_spec.rb
+    - gems/completions/spec/fast/completions/dialects_spec.rb
+    - gems/completions/spec/fast/completions/codec_spec.rb
+    - gems/completions/spec/fast/completions/protocol_spec.rb
+    - gems/completions/spec/fixtures/wire/openai_ladder_on.json
+    - gems/completions/spec/fixtures/wire/openai_ladder_off.json
+    - gems/completions/spec/fixtures/wire/thinking_replay.json
+    - gems/completions/spec/fixtures/wire/reasoning_details_replay.json
+    - gems/completions/spec/fixtures/wire/cross_model_thinking_replay.json
+    - gems/completions/spec/fixtures/wire/budget_field.json
+    - gems/completions/spec/fixtures/wire/CAPTURE.mjs
+    - Gemfile.lock
+  effort: high
+- name: lock
+  repo: tart
+  touch:
+    - Gemfile
+    - Gemfile.lock
+    - test/agent_loop_test.rb
+    - CHANGELOG.md
+  effort: high
 ```
+
+- **Effort.** Both lanes `high` (the standing builder routing: zai/glm-5.3-flash · high;
+  set at dispatch via the lane's effort field — the escalation keywords still work
+  in-prompt).
 
 ## Acceptance Criteria
 
