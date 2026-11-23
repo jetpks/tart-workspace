@@ -163,35 +163,152 @@ the older count — the judge ratifies the arithmetic, never re-litigates the cl
 
 ## Specification
 
-<!-- WHAT / HOW — the full, self-contained delegation contract.
-Write + commit: `architect section print-summary-semantics specification --from <file>`. -->
+- **Objective.** Land the ENTRY-3 semantics ports of the ratified REPIN (BRIEF §8 — the
+  exact-parity program): **#10799** — print-mode truncation: a `"length"` stop still lands
+  the assistant text on stdout, then the EXACT v1.6.0 warning on stderr and exit 1 (pi
+  `print-mode.ts:163-166`, the warn AFTER the text; the error/aborted precedence arms
+  byte-held); **#9512** — summarize output-limit semantics: the reserve-min floor DIES, the
+  summary one-shot rides the model's output cap with NO per-call cap set (pi
+  `compaction.ts:603-605` createSummarizationOptions sets no maxTokens; `:647`/`:699`
+  reserveTokens is unused for the cap), and **the s7 `max_completion_tokens` wire field
+  converges to the oracle's same-run shape** (measured: base tart `0` vs oracle `1`;
+  delivered `1 == 1`). Both pinned deterministically (no wall-clock). The mapped-surface
+  tally nets 4 → 2 standalone (Grounds §5). The compaction TRIGGER arithmetic is NOT this
+  entry's (start-time gating is reserveTokens' surviving job); the gem is FENCED OUT
+  (fast-llm 0.10.0 stands, no gem changes); print's other exits byte-held; LaTeX GATED,
+  never a build item.
 
-- **Objective** — what to build and why; cite **BRIEF §N** for durable context (e.g. `(BRIEF §3.1)`).
-- **Output format** — raw tables, numbers, commit SHAs, test output paths.
-- **Tool guidance** — exact verification commands for the target repo; the
-  APIs/formats/versions to verify against live dependencies before writing code.
-- **Boundaries** — may-touch / must-not-touch / out-of-scope; no placeholders;
-  no refactors beyond the task. (Frozen stack: cite `BRIEF §2`.)
-- **Lane plan** — 1–4 lanes, each declaring: target repo `repos/<repo>`,
-  file-touch set (overlap-checked), objective, output format, boundaries. The
-  machine-readable declaration lives in the fenced ```lanes block below — the single
-  frozen source of truth `architect freeze` records and `architect provision`
-  materializes.
-- **Effort** — per lane, set at dispatch: `architect dispatch --effort <level>`,
-  translated + clamped to the lane's harness, with one line of why (the
-  escalation keywords `think hard` … `ultrathink` still work in-prompt).
+- **Base state (Grounds §0/§1).** tart `af3b04a` on `project/ratatui-event-fd-seam` (I115
+  integrated; suite 1739/0F/0E/5S; PR jetpks/tart#31 open). fast-llm main `b21632d`, gem
+  0.10.0 published + locked (byte-matched checksum — no lock movement this entry). The
+  standing oracle is the promoted v1.6.0 worktree; the wire-golden gate carries the
+  PATH-NORMALIZED digester + `d7bb1b19…` unchanged (the I115 standing law).
+
+### Lane `core` contract (repo tart, base af3b04a)
+
+1. **#10799 — the truncation branch.** `lib/tart/print.rb`: after the assistant text lands
+   on stdout, a final assistant message whose `finish_reason` is `"length"` (the gem's
+   `map_stop_reason` → `:length` → the Message's normalized string) writes the EXACT
+   v1.6.0 warning to stderr — `Response was truncated: the model reached its output token
+   limit.` with a trailing newline — and returns `EXIT_ERROR`; any other stop returns
+   `EXIT_OK`. The error/aborted arm keeps its precedence ABOVE this branch (pi
+   :154-156 before :158-166); the last message decides exactly as today (an assistant
+   message only; anything else prints nothing and exits as today). Re-point the file's
+   tail + module-header citations from the v1.1.0 lines to the v1.6.0 lines
+   (print-mode.ts:150-168, the warn :163-166, pi #10799).
+2. **#9512 — the summarize cap.** `lib/tart/agent/loop.rb` `summarize`: the
+   `max_output_tokens: summarization_max_tokens` argument DIES and the
+   `summarization_max_tokens` method is REMOVED (no dead code); the summary one-shot sets
+   NO per-call cap — the wire cap is the gem's clamp of the wire model's own `max_tokens`
+   (`clamp_max_tokens`, the pi clampMaxTokensToContext port — the s7 convergence measured
+   Green with zero gem changes). The :693-696 comment re-points at the v1.6.0 sources
+   (compaction.ts:603-605 no maxTokens; :647/:699 reserveTokens unused for the cap —
+   "summaries use the model's output limit (#9512)"). `lib/tart/agent/chat.rb`
+   `summary_chat` drops its required `max_output_tokens:` (the kwarg becomes optional/nil
+   — the exact signature shape is the builder's; the PROPERTY is: no per-call cap on the
+   summarize path, `with_max_output_tokens` itself stays for other callers).
+3. **The two declared pins (EXACTLY these two new defs — the membership gate freezes
+   1739 + 2 = 1741).** In `test/print_test.rb`:
+   `test_print_truncation_warns_and_exits_one` — the MockLLMServer injects a stream whose
+   final delta carries `finish_reason: "length"` (raw `chunks:` — D4: injected, never
+   ambient); asserts `EXIT_ERROR`, stdout `"partial answer\n"` (the text lands BEFORE the
+   warning), and the exact stderr literal. In `test/agent_loop_test.rb`:
+   `test_summarization_cap_ignores_reserve_tokens` — two compaction runs over the SAME
+   scripted turns at `reserve_tokens: 1` and `reserve_tokens: 100` (context_window 14,
+   the Pin-6/Pin-8 turn shape); asserts the two summarize requests carry the SAME
+   max-token value (reserve-independent), selected by the SUMMARIZATION_SYSTEM_PROMPT
+   leading system message, never by index; the assert message cites pi #9512.
+4. **CHANGELOG.** One Unreleased entry in `CHANGELOG.md` documenting both visible
+   semantics (print truncation warn + exit 1; the summarize cap now the model's output
+   cap — pi v1.6.0 #10799/#9512), citing the v1.6.0 sources.
+5. **Verification (the lane's own report).** The full battery at the delivered arm:
+   the suite (1741/0F/0E/5S — the declared growth), the wire-golden gates (the
+   PATH-NORMALIZED `d7bb1b19…` at the canonical seat; at the lane seat the known
+   I105-F9 `<cwd>` pointer red is the recorded adjudication class — one occurrence,
+   seat-swap-proven), the s7 wire leg (tart cap == oracle cap == 1), and the full
+   11-scenario battery sweep (zero screen movement; s9 ×3 cold; the s5 recorded wrap pair
+   tolerated). Record every leg's exact summary line + exit codes.
+
+### Output format
+
+The lane writes `build/I116-print-summary-semantics-core/report.md`: the STATUS line
+(`STATUS: DONE` / `STATUS: BLOCKED <reason>`), PHASE 0 disagreements (grounds/spec/AC lines
+quoted verbatim + the objection), then RAW EVIDENCE ONLY: the truncation pin's transcript
+(stdout/stderr/exit), the cap probe's `[1, 100]` cap values at the delivered arm, the s7
+leg's cap line (`S7CAP tart=… oracle=…`), the suite/battery legs' exact summary lines, and
+every command's exit code.
+
+### Tool guidance (exact, tested this session)
+
+- The architect CLI runs as `unset BUNDLE_GEMFILE;
+  export SSH_AUTH_SOCK=/Users/eric/.ssh/agent/agent.sock` FROM THE SPACE ROOT — the socket
+  is load-bearing for signed commits.
+- The tart suite prefix (parallel-only; never serial, never `-W0`):
+  `P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)` +
+  `U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' |
+  sed 's/^/-u /' | tr '\n' ' ')` then `env $U -u BUNDLE_GEMFILE PATH="$P"
+  TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par` (~37 s at this seat;
+  the 150 s gate budget holds). Cache dir `t116cache/` (era-swapped — the t115 cache is
+  stale for this iteration).
+- The rig-bearing caps prefix (every battery/wire leg): the fork override preamble FIRST;
+  then the HERDR_*/detection scrubs + `env $H $V -u BUNDLE_GEMFILE TART_HYPERLINKS=0
+  TART_IMAGE_PROTOCOL=none TERM=xterm-256color COLORTERM=truecolor
+  TMUX_TMPDIR="$(mktemp -d)"`; kill the tmux server after each leg; SHORT out dirs only
+  (`tmp/t116-<short>` — the pane-cut path-length hazard).
+- The s7 wire leg: `gems/tui-split-rig/bin/tui-split-rig run
+  gems/tui-split-rig/scenarios/s7_compaction.yml --out tmp/t116-s7`, then read
+  `run-1/{tart,pi}-requests.jsonl`; the summarize request is the one whose
+  `body.messages[0].content` starts with `You are a context summarization assistant.` —
+  its `max_completion_tokens` must equal the pi-side one (both `1` at the delivered arm).
+- The v1.6.0 sources read at `build/pi-oracle-v1.6.0/packages/coding-agent/src/` —
+  `modes/print-mode.ts`, `core/compaction/compaction.ts` (NEVER edit the worktree).
+
+### Boundaries
+
+- **May-touch — lane `core`** (6 paths, the frozen ```lanes fence is the contract):
+  `lib/tart/print.rb`, `lib/tart/agent/loop.rb`, `lib/tart/agent/chat.rb`,
+  `test/print_test.rb`, `test/agent_loop_test.rb`, `CHANGELOG.md`.
+- **Must-not-touch:** the compaction TRIGGER arithmetic (`threshold_exceeded?`, the
+  overflow trigger, `Compaction.prepare`, `Compaction::Settings`, `lib/tart/compaction.rb`)
+  — reserveTokens' surviving job per #9512; `agent/message.rb` (the finish_reason
+  normalizer already carries `"length"`); `bin/tart` (the `-p` seam rides `Print.run`
+  unchanged); the GEM and its lock (fast-llm 0.10.0 stands — `Gemfile`/`Gemfile.lock`
+  move in NO lane this entry); the rig, the scenarios (s7 included), `identity.rb`,
+  `models.rb`, `agent/system_prompt.rb` (the `<docs>` pointer source); the wire-golden/
+  parity/battery GATES (frozen); every existing test def (the re-seat class is EMPTY this
+  entry — the measured blast radius is zero pins, Grounds §2); e2e legs (the I42
+  instrument stays byte-held — the truncation pin lives in `print_test.rb`).
+- **Out-of-scope:** ENTRY 4's surfaces (#10785 resume tool-restore, #9276 grep context);
+  the 4 already-ported rows; the s5-wrap pair; session format; validation shapes;
+  pi-extensions; the deviations ledger; the backlog residue (CJK / sniffing / D-0.1);
+  LaTeX (GATED, never a build item). No `git push` anywhere; no `gem push` (the owner's);
+  no publish dependency.
+
+## Lane plan
+
+ONE lane, ONE iteration, ONE repo (the plan's own ENTRY-3 letter; the gem is fenced out —
+no cross-repo dependency, no sequencing). The lane's gates run at the frozen checkout; the
+declared-RED gates are `print-truncate`, `sum-cap`, `s7-wire`, `suite-par`, `core-scope`
+(all five trace to the two new pins — every one verified with a clean discriminating FAIL
+line at base this session); `oracle-pins`, `wire-golden`, `battery-sweep` are GREEN at base
+(cold-verified this session, the rehearsal stamp is the record).
 
 ```lanes
-# One entry per lane (1–4). The frozen out-of-bounds contract: `architect freeze`
-# writes each into space.yaml (name, repo, touch_set); `architect provision print-summary-semantics`
-# materializes the worktrees + lane branches. Remove the comment markers to activate.
-# - name: lane-a            # lane name (required)
-#   repo: my-repo           # target repo under repos/ (required)
-#   touch:                  # every file this lane may write, enumerated — no globs (required, non-empty)
-#     - lib/my_repo/foo.rb
-#     - lib/my_repo/bar.rb
-#     - test/my_repo_test.rb
+- name: core
+  repo: tart
+  touch:
+    - lib/tart/print.rb
+    - lib/tart/agent/loop.rb
+    - lib/tart/agent/chat.rb
+    - test/print_test.rb
+    - test/agent_loop_test.rb
+    - CHANGELOG.md
+  effort: high
 ```
+
+- **Effort.** Lane `core` at `high` (the standing builder routing: zai/glm-5.3-flash ·
+  high; set at dispatch via the lane's effort field — the escalation keywords still work
+  in-prompt).
 
 ## Acceptance Criteria
 
