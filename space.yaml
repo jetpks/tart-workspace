@@ -4176,12 +4176,13 @@ project:
       - test/settings_test.rb
       - CHANGELOG.md
       base_sha: 438fa575ff07cc1ac60d3fa3e30b550a97a580aa
-      worktree: build/I117-grep-resume-restore-core/wt
-      integration_branch:
+      worktree:
+      integration_branch: project/ratatui-event-fd-seam
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: 38938e210d41f9dda8db0ea0c405101c38714af5
     rehearsal:
       gates_digest: 5ee9e475d0cab75b29696b55d97821b81fdb5fc9335b8ae5d80bf2411fc2a06d
       at: '2026-11-22T23:20:17-07:00'
