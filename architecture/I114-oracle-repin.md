@@ -9,11 +9,181 @@
 
 ## Grounds
 
-<!-- WHY. Research/spec distilled: problem, decision + why, requirements,
-non-goals, verified facts WITH citation URLs, open questions. If
-architecture/BRIEF.md exists, cite **BRIEF §N** instead of restating — shrink this
-to deltas + citations. Optional — delete this section for iterations that needed
-no research. Write + commit: `architect section oracle-repin grounds --from <file>`. -->
+## Grounds — I114 oracle-repin (pi-1.6-repin plan ENTRY 1)
+
+## §0 Entry, base, standing context (all measured cold this session)
+
+- Plan ENTRY 1 of `notes/plan-20261123T030434Z-pi-1.6-repin.md` (ordinal 114). The plan's
+  standing context is BINDING: the I113 drift report is the grounds of record (never
+  re-litigated); the NOT-work list is closed (§1); LaTeX is GATED by owner ruling —
+  recorded, never built.
+- Owner rulings recorded in the plan (2026-11-23): (1) Phase B = **REPIN** — the I113
+  spike's judge-verified `RECOMMENDATION: REPIN` (drift-report.md, verdict `fcf5596`)
+  is RATIFIED; (2) **LaTeX rendering is GATED, not ported** — a recorded sanctioned
+  deviation (the I13 streaming-markdown-cut precedent: recorded in the verdict,
+  reopened on owner pain), never a work item; (3) everything else in the program
+  proceeds (ENTRY 2 fast-llm+tart, ENTRY 3 print/summarize, ENTRY 4 grep/resume —
+  NONE of it rides here).
+- repos/tart base: `3f3ab9d0` on `project/ratatui-event-fd-seam` (the I112 integrated
+  tip; the I113 spike added nothing by design). Suite re-measured cold this session:
+  `PARALLEL_OK runs=1736 assertions=12660 failures=0 errors=0 skips=5 workers=8
+  wall=88.8s` + `COVERAGE_OK runs=1736 enum=1736` (this seat is slower than the I112
+  seat's 40 s — the suite gate's 150 s budget held). Tracked porcelain clean (the
+  standing untracked `t10Xcache/` gate caches are the only status entries).
+- repos/pi NEVER moved: HEAD `oracle-v1.1.0` @ `abe508e1b…`, branch `oracle-v1.6.0` =
+  tag `faac58588…` LOCAL-ONLY, local `main` `f1b2e77f5`, tracked tree clean, the I67
+  v1.1.0 dist INTACT. The candidate worktree `build/pi-oracle-v1.6.0/` sits on
+  `faac58588`, boots `1.6.0` (`env -u PI_PACKAGE_DIR node <cli.js> --version` — the
+  I67 PI_PACKAGE_DIR hazard law).
+- fast-llm @ `ff11267` (branch `project/pi-port`), clean — **ENTRY 2's surface, frozen
+  here**: the 13-row FROZEN_DIGESTS table (sha `8f6a5cbe…`) + the wire capture
+  fixtures (15 files, tree digest `a97ed89c…`) move ONLY in ENTRY 2.
+- PRs jetpks/RatatuiRuby#1 + jetpks/tart#31 OPEN, owner-reviewing (merge order #1 then
+  #31; if #31 lands mid-program the next entry cuts a fresh standing branch off landed
+  main — the PR-#28 precedent). NO PUSH beyond owner-delegated steps — nothing is
+  pushed by this iteration.
+- Freshest handoff: `notes/spec-digest-20261123T020548Z-pi-1.6-repin-feasibility.md`
+  (I113). Its conventions carry forward BINDING: the measurement prefix, the
+  rig-bearing caps law (HERDR_* scrub + detection-env V-scrub + BOTH rail kill
+  switches `TART_HYPERLINKS=0 TART_IMAGE_PROTOCOL=none`), parallel-only (serial
+  retired), the declared-RED law, the absolute-path law for no-remap gates, the
+  carried-gate discipline, the **worktree-oracle law** (§2).
+
+## §1 The grounds of record (the drift report — cited, never re-litigated)
+
+- `build/I113-pi-1.6-repin-feasibility-core/drift-report.md` (9 sections, all
+  judge-re-measured) + `drift-data.json` + `report.md` + the I113 arch verdict.
+- **The screen census:** the ONLY unknown-candidate drift at v1.6.0 is the tracked
+  version-banner pair (`- ▀▀█  v1.6.0` / `+ ▀▀█  v1.1.0`) on **8/10** scenarios;
+  **s4 + s9 are fully clean** at the candidate; **s5's wrap pair is environmental on
+  BOTH arms** (tart's `$TMPDIR` spill path wraps at 120 cols vs pi's `/tmp` — a named
+  rig-seat backlog candidate, NEVER a repin item); the style pass is clean 20/20;
+  every other candidate is a sanctioned standing class (parity-run-path,
+  footer-provider-prefix, compaction-token-estimate, staged-path-wrap-fragment,
+  truncation-spill-path). Banner mechanism: the MOTD version row renders
+  `Identity::ORACLE_VERSION` (lib/tart/identity.rb:31, `"1.1.0"`; BRIEF §8: the
+  constant "bumps when the oracle pin moves") — under the repin the pair dies BY
+  DESIGN.
+- **The wire census:** the `tools` array is byte-identical across oracles; the system
+  prompt (v1.5.0 tightened) + user-agent are cosmetic (never render on a settled
+  screen); s7's `max_completion_tokens` is owned by mapped #9512 (ENTRY 3's row, NOT
+  this one). fast-llm: 7/13 frozen digests byte-stable, all 6 movers mechanism-owned
+  by #10741 (±#10995) — ENTRY 2's surface. **Tart's OWN wire/session goldens pin
+  TART's bytes and need nothing** (re-proved byte-exact cold this session).
+- **NOT work (the closed list — the report proves these free; never re-add):** the 4
+  ALREADY-PORTED rows (#10868, #11058, #12066, #12062); the s5-wrap environmental
+  pair; tart's own wire/session goldens; session format (zero inventory divergence);
+  validation shapes (v1.6.0's pi-schema tails CONVERGE toward tart's I43/I96
+  vocabulary — NO tart pin moves under a repin); pi-extensions (zero consequence);
+  the whole deviations ledger (I70/I62/I96, the OSC-8 overlay, the I112 seven — all
+  UNCHANGED at v1.6.0).
+- **GATED (owner ruling, recorded, never built here):** LaTeX rendering
+  (`packages/tui/src/latex.ts` exists at v1.6.0 — the oracle renders it, tart does
+  not; a recorded sanctioned deviation reopened on owner pain).
+- **Named backlog residue (owner-priced, measured-zero today, NOT in this plan):**
+  the `marked-cjk-friendly` bare-URL CJK punctuation stop (markdown.ts:15); image
+  client-side dimension sniffing for jpeg/gif/webp (terminal-image.ts:727-738); the
+  I112 D-0.1 ≈30-row height-cap gap (survives both decisions).
+
+## §2 The repin seams (measured this session)
+
+- **The identity constant:** `Identity::ORACLE_VERSION` (lib/tart/identity.rb:31) —
+  the ONE tracked literal. Every consumer READS the constant (motd.rb:194 renders
+  `v#{Identity::ORACLE_VERSION}`; test/render/motd_test.rb:30/61/87/98/109,
+  test/chat_test.rb:1841/1998/2281, test/identity_test.rb:33/41 all interpolate it) —
+  no hard version literal exists anywhere in lib/ or test/ outside the constant
+  itself. Moving the constant moves the banner; no consumer edits.
+- **The rig's oracle seam** (I67 R1, gems/tui-split-rig/lib/tui_split_rig/runner.rb):
+  `resolve_pi_bin` order is FROZEN — `--pi-bin` flag → `TUI_SPLIT_RIG_PI_BIN` env →
+  the clone default (`pi_root_for`: sibling `pi` of the tart repo root;
+  git-common-dir fallback to the canonical checkout for worktree seats; explicit
+  `tart_root` gets NO git fallback — the pure testability contract).
+  `stage_tart_home`'s `bin/pi` symlink (:393-400) and the pi pane exec (:570-574)
+  flow through the resolved `@pi_bin`. **The default arm is the only mechanism that
+  moves:** post-repin it resolves the PROMOTED WORKTREE
+  `<space>/build/pi-oracle-v1.6.0/packages/coding-agent/dist/bundle/cli.js` (the
+  worktree-oracle law: a candidate oracle rides a git worktree under `build/`, NEVER
+  a checkout in the pinned clone). The retired pinned clone stays flag/env-reachable
+  and is NEVER a default again. The unresolvable error must name the expected
+  worktree path; `oracle_available?` semantics preserved (CI-honesty guard).
+- **The v1.1.0-era literals that move with the pin (ALL in the rig):**
+  `oracle_bin_test.rb` — the version assert `"1.1.0"` (:70), the real-repo default's
+  `%r{repos/pi/…cli\.js\z}` pattern (:58-62), the stage-home symlink realpath
+  pattern (:96-99), the resolution-order fixture's sibling-pi layout (:29-50);
+  `runner.rb` — the seam comments + error text (:13-38, :856-858). The rig tests ARE
+  in the main suite (Rakefile:66 sweeps `gems/tui-split-rig/test/**/*_test.rb`) —
+  re-seating is strictly 1:1 (def count 6 held) so suite membership never moves
+  except by the NEW pin file.
+- **The I113 drift-probe gate** (frozen in I113's CLOSED arch file) asserted the
+  banner pair PRESENT (s1 ec=1). Its retirement is coherent: this iteration's
+  `battery-sweep` INVERTS the assertion (the pair GONE, s1 ec=0); I113's fence is
+  read-only history, never re-run, never amended.
+- **Retirement is byte-stable, never deletion:** repos/pi's `oracle-v1.1.0` branch +
+  its I67-built dist retire in place. Measured this session:
+  `packages/coding-agent/dist` = **1070 files**, tree digest
+  `c486fb88b4993f0562d571786d04c7b24a2a518c9201052ac3229a14cb560411`, boots `1.1.0`.
+
+## §3 Spec-time measurements (all cold this session at `3f3ab9d`)
+
+- **s16_resize_wrap vs the candidate** (`--pi-bin`, the ONE carried-battery scenario
+  the I113 census did not measure): ec=1, candidates = the banner pair ONLY, style
+  clean — s16 joins the battery clean under the repin.
+- **The full battery at base** (default = the v1.1.0 oracle): s1–s10 + s16 all ec=0
+  EXCEPT s5 (exactly the recorded wrap pair `["+ of 2100 lines]", "-"]`); 13 legs
+  (11 scenarios + s9 ×3) wall 74 s; s9 clean ×3.
+- **Wire goldens byte-exact** (the carried I113 gate, era-swapped by script, re-run
+  cold): BODY `25b2d9e90c9bbb6f0b359897629a953f66313fc79944c076ed2cb6eab80c1ced`,
+  TOOLS `af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15`, params
+  `d4cc39c6…`, SESSION_GOLDEN_OK.
+- **Suite:** 1736/0F/0E/5S (§0). **def-grep `repin` at base: 0.**
+  **oracle_bin_test.rb def count: 6.**
+- **NEW FINDING — the out-dir path-length hazard:** an out dir 2 chars longer than
+  the standing short-name convention (`tmp/t114-s16cand` vs `tmp/t113-s16`) moved the
+  120-col pane cut INSIDE the parity-run-path anchor `run-\d+/` and surfaced a FALSE
+  unknown-candidate on s16 (an absolute-path row cut at `…run`). The battery gate
+  uses the standing SHORT-name convention (`tmp/t114-<short3>`); re-measured clean.
+  Recorded for every future rig-bearing gate.
+- **The I113 judge-side s9 transient** (ONE of EIGHT cold re-runs produced a hint-row
+  pair — a likely capture race, never on the control arm): the battery runs s9 3×
+  cold (the verdict's re-baseline law). If the transient fires at judge time it is
+  the recorded class — re-run/adjudicate per the I113 finding, never amend the gate.
+
+## §4 Standing process laws (binding, all verified in this fence)
+
+- Builders are TART SUBAGENTS (the I108 dispatch correction; `architect dispatch`
+  retired from this harness). HERDR_* gate scrub on every rig-bearing gate body +
+  the detection-env V-scrub + BOTH rail kill switches (manual rig runs scrub too).
+  D4 (ambient detection never shapes a test — the capability-rail env vars are
+  SEAT_SCRUB_EXEMPT by design; every pin injects through the reset!/inject seam).
+  D3 (no cross-worker global-scratch asserts). Parallel-only; no wall-clock asserts.
+  Lanes fence INSIDE `## Specification`. Gates pre-verified cold — all EIGHT this
+  session: **6 GREEN / 2 declared-RED with clean discriminating lines** (repin-state:
+  "Identity::ORACLE_VERSION is not the promoted 1.6.0"; rulings-record: "no
+  report.md at build/I114-oracle-repin-core/"). Declared-RED only for genuinely new
+  deliverables (the repin state itself; the builder report). Gate-hygiene corrected
+  forms: prefix-stripped porcelain matching, diff-prefix-aware exclusions,
+  multi-line-tolerant greps — and **the gate runner is /bin/sh: NO bashisms** (a
+  process-substitution scope gate broke `sh -n` this session and was cured BEFORE
+  freeze). `ratatui_ruby` pins the fork branch `event-fd-seam` @ `4ad78c5` (resolves
+  locally; never fight the resolution shape). NOTHING PUSHED.
+
+## §5 Open questions for the judge (frozen)
+
+- **OQ-1:** ratify the promoted-worktree resolution shape (the default arm resolves
+  `build/pi-oracle-v1.6.0` off the canonical-checkout derivation — the same
+  git-common-dir mechanism the sibling-clone default used, so lane-worktree seats
+  resolve the same worktree; the retired clone becomes flag/env-only; explicit
+  `tart_root` keeps the no-git-fallback contract with the worktree derived relative
+  to the injected root).
+- **OQ-2:** ratify the s5 tolerance (the battery accepts s5's recorded both-arms
+  environmental wrap pair — the NOT-work list's named rig-seat backlog candidate —
+  while every other leg must be candidate-free and no banner text may ride s5).
+- **OQ-3:** ratify the coherent retirement of the I113 drift-probe assertion
+  (inverted into this fence's battery-sweep; I113's frozen fence stays closed
+  history).
+- **OQ-4:** ratify the retirement-integrity pins (the v1.1.0 dist tree census 1070 +
+  digest `c486fb88…` + boots-1.1.0, all measured at spec time; retirement ≠ deletion
+  enforced by the oracle-pins gate).
 
 ## Specification
 
