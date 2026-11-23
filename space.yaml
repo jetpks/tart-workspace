@@ -4278,12 +4278,13 @@ project:
       - test/subagents_test.rb
       - test/models_test.rb
       base_sha: c8d2d709a2da15247de3d7b2e036e5d615af95b2
-      worktree: build/I119-env-templates-core/wt
-      integration_branch:
+      worktree:
+      integration_branch: project/pi-1.6-merge
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: c03fb49db1fd856b995636ba3dd4953beb041e44
     rehearsal:
       gates_digest: d405c4fb61b5b9acb5aaead6b1dbc575e3fcc4b9b5f9b0931d0dfbfb5d3e5f9b
       at: '2026-11-23T13:28:07-07:00'
