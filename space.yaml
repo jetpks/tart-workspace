@@ -4135,7 +4135,19 @@ project:
   - name: print-summary-semantics
     ordinal: 116
     file: architecture/I116-print-summary-semantics.md
-    freeze_sha:
+    freeze_sha: a1cda992b8cce11baf007869ebc7cc221f412d97
     verdict: pending
-    lanes: []
+    lanes:
+    - name: core
+      repo: tart
+      touch_set:
+      - lib/tart/print.rb
+      - lib/tart/agent/loop.rb
+      - lib/tart/agent/chat.rb
+      - test/print_test.rb
+      - test/agent_loop_test.rb
+      - CHANGELOG.md
+    rehearsal:
+      gates_digest: a26d4a0865cc8b78b190038509cd6acefbb21867baf885003cbe368bddda8893
+      at: '2026-11-22T22:06:21-07:00'
   integration_branch: project/ratatui-event-fd-seam
