@@ -493,6 +493,7 @@ vocabulary default did not flip to false").
 ```gates
 - id: oracle-pins
   ac: AC8
+  cwd: repos/tart
   timeout: 120
   cmd: |
     # The retirement + promotion guard (GREEN at base, judge re-proves): the
@@ -533,6 +534,7 @@ vocabulary default did not flip to false").
     stdout_match: ORACLE_PINS_OK
 - id: wire-golden
   ac: AC4
+  cwd: repos/tart
   timeout: 600
   cmd: |
     # Carried from I114's frozen fence, AMENDED per the I114 verdict's
@@ -638,6 +640,7 @@ vocabulary default did not flip to false").
     stdout_match: WIRE_GOLDEN_OK
 - id: suite-par
   ac: AC6
+  cwd: repos/tart
   timeout: 600
   cmd: |
     # PARALLEL-ONLY (the owner law; serial retired). Membership: want =
@@ -699,6 +702,7 @@ vocabulary default did not flip to false").
     stdout_match: SUITE_PAR_OK
 - id: battery-sweep
   ac: AC7
+  cwd: repos/tart
   timeout: 1800
   cmd: |
     # The re-purposed drift probe + the FULL settled-screen battery at the
@@ -768,6 +772,7 @@ vocabulary default did not flip to false").
     stdout_match: BATTERY_SWEEP_OK
 - id: lock-repin
   ac: AC5
+  cwd: repos/tart
   timeout: 300
   cmd: |
     # The lock re-pin discriminator (declared-RED at base: the committed
@@ -790,6 +795,7 @@ vocabulary default did not flip to false").
     stdout_match: LOCK_REPIN_OK
 - id: lock-pins
   ac: AC6
+  cwd: repos/tart
   timeout: 120
   cmd: |
     # The #10741 tart-side echo re-seating (declared-RED at base). The
@@ -820,6 +826,7 @@ vocabulary default did not flip to false").
     stdout_match: LOCK_PINS_OK
 - id: lock-scope
   ac: AC6
+  cwd: repos/tart
   timeout: 120
   cmd: |
     # The lock lane touch-set + frozen-neighbor guard. Base arm: porcelain
@@ -886,6 +893,7 @@ vocabulary default did not flip to false").
     stdout_match: LOCK_SCOPE_OK
 - id: gem-suite
   ac: AC2
+  cwd: repos/fast-llm
   timeout: 600
   cmd: |
     # The gem's own suite (the plan's AC): green at BOTH arms — at base
@@ -908,6 +916,7 @@ vocabulary default did not flip to false").
     stdout_match: GEM_SUITE_OK
 - id: gem-state
   ac: AC1
+  cwd: repos/fast-llm
   timeout: 120
   cmd: |
     # The three-fix + re-pin discriminator (declared-RED at base: every
@@ -960,6 +969,7 @@ vocabulary default did not flip to false").
     stdout_match: GEM_STATE_OK
 - id: gem-scope
   ac: AC3
+  cwd: repos/fast-llm
   timeout: 120
   cmd: |
     # The gem lane touch-set + frozen-neighbor guard (GREEN at BOTH arms;
