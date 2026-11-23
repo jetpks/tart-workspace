@@ -1,0 +1,44 @@
+{
+  "default": "fireworks/accounts/fireworks/models/glm-5p3",
+  "providers": {
+    "fireworks": {
+      "name": "Fireworks",
+      "baseUrl": "https://api.fireworks.ai/inference/v1",
+      "apiKey": "REPLACE_WITH_FIREWORKS_API_KEY",
+      "models": [
+        {
+          "id": "accounts/fireworks/models/glm-5p3",
+          "name": "GLM 5.3",
+          "reasoning": true,
+          "contextWindow": 1048573,
+          "maxTokens": 262144,
+          "thinkingLevelMap": {
+            "off": "minimal",
+            "minimal": "minimal",
+            "low": "low",
+            "medium": "medium",
+            "high": "high",
+            "xhigh": "xhigh",
+            "max": "max"
+          }
+        },
+        {
+          "id": "accounts/fireworks/models/glm-5p3-flash",
+          "name": "GLM 5.3 Flash",
+          "reasoning": true,
+          "contextWindow": 1048573,
+          "maxTokens": 131072,
+          "thinkingLevelMap": {
+            "off": "low",
+            "minimal": "low",
+            "low": "low",
+            "medium": "medium",
+            "high": "high",
+            "xhigh": "xhigh",
+            "max": "max"
+          }
+        }
+      ]
+    }
+  }
+}
