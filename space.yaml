@@ -3963,7 +3963,30 @@ project:
   - name: osc8-hyperlinks
     ordinal: 111
     file: architecture/I111-osc8-hyperlinks.md
-    freeze_sha:
+    freeze_sha: 141ca1b236d7bd88588752a7471b61591267edf9
     verdict: pending
-    lanes: []
+    lanes:
+    - name: core
+      repo: tart
+      touch_set:
+      - lib/tart/capabilities.rb
+      - lib/tart/link_overlay.rb
+      - lib/tart/tui.rb
+      - lib/tart/render/markdown.rb
+      - lib/tart/render/text.rb
+      - lib/tart/render/file_blocks.rb
+      - lib/tart/render/edit_block.rb
+      - lib/tart/render/chat.rb
+      - test/test_helper.rb
+      - test/capabilities_test.rb
+      - test/link_overlay_test.rb
+      - test/markdown_test.rb
+      - test/render/text_test.rb
+      - test/render/edit_block_test.rb
+      - test/tui_test.rb
+      - test/chat_test.rb
+      - CHANGELOG.md
+    rehearsal:
+      gates_digest: 9d5fffccc6c34526e363c3c9b51396cafd4ca4c2ac5f782d29e6f144f80804fc
+      at: '2026-11-22T17:38:01-07:00'
   integration_branch: project/ratatui-event-fd-seam
