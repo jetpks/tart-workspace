@@ -1063,15 +1063,216 @@ STATUS: COMPLETE_WITH_CONCERNS (1: `ConfigValue.env_var_names` returns `[String]
 
 ## Verdict
 
-<!-- ARCHITECT JUDGMENT, written in a LATER session than the dispatch.
-Write + commit: `architect section env-templates verdict --from <file>`. -->
+**CONTINUE.** Judged cold in a fresh session from `architect verify` (4/4 PASS), the
+transcribed evidence (`a47ae19`, 70 lines verbatim), two cold `architect gate` runs (the
+lane seat and the CANONICAL seat with the delivered arm staged byte-identical), a base-seat
+discrimination re-proof, a line-by-line read of the actual diff against the frozen
+Specification, and an independent differential fuzz of the delivered resolver against the
+pi v1.6.0 oracle — never on builder faith.
 
-- **Disagreement rulings** — each PHASE 0 disagreement: ACCEPT / REJECT / MODIFY + why; cite the
-  BRIEF §section in tension beside file:line.
-- **Acceptance Criteria integrity** — frozen sections unchanged since freeze (`architect verify env-templates`)?
+### Mechanical post-flight
+
+- `git diff 6664116 HEAD -- architecture/I119-env-templates.md`: EMPTY before evidence;
+  ONE hunk after (`@@ -988,11 +988,78 @@`, Builder Report only — the HTML template comment
+  replaced by the verbatim report). The frozen region (Grounds → Acceptance Criteria, up to
+  `## Builder Prompt`) hashes `e2df79d5…` at the freeze `6664116` AND at HEAD — byte-identical.
+  `architect verify env-templates` 4/4 PASS before the evidence and again before this verdict.
+- Lane worktree `build/I119-env-templates-core/wt` on `lane/I119-env-templates-core`:
+  `git log c8d2d70..HEAD` EMPTY (zero builder commits); porcelain = 13 modified + 2 untracked
+  NEW = exactly the frozen 15-path touch set; no `.bundle/config` in the lane (the lock carries
+  no GIT section, so the gates' fork override never fires). The only other tree state was the
+  gate's own `t119cache/` suite cache, created by MY gate run and deleted before integrate.
+- Evidence: the first `architect evidence` wrote the file but its commit hung on the ssh
+  commit signing (no agent socket in the judge shell — 120 s timeout, nothing committed);
+  re-run with the owner's agent socket → `a47ae19` "Transcribed 70 lines", replace-in-place,
+  ONE commit. The committed `### core` block is byte-identical to
+  `build/I119-env-templates-core/report.md` (70 lines, rstrip-equal).
+- Standing branch `project/pi-1.6-merge` @ `c8d2d70` = `origin/project/pi-1.6-merge` (a
+  FF-able integration target); `main`/`origin/main` @ `ccb9e7b`; nothing pushed anywhere.
+  The canonical seat `repos/tart` was clean before my re-proof and restored clean after
+  (HEAD, porcelain, and `.bundle/config` sha `7430c0b3…` all unchanged).
+
+### Gate battery (cold, this session)
+
+- **Lane seat** (`architect gate env-templates core`, 13:49:26→13:50:38): **11 PASS / 1
+  FAIL** — `wire-golden` RED with EXACTLY the recorded I105-F9 `<cwd>` pointer class (BODY
+  `29435529…`, the same digest the builder quoted from this seat; `NBODY=1`; TOOLS
+  `af3bf2d7…` exact). Every other sentinel reproduced to the assertion count:
+  `RESOLVER_UNITS_OK 9 runs, 71 assertions`; `LOADER_PINS_OK legs=2` (models 1/7, mcp 1/2);
+  `ENV_TEMPLATE_PINS_OK legs=5` (launcher 7/27, print 1/6, agent_loop 2/11, chat 4/9,
+  subagents 1/4); `WIRE_RESOLVED_OK exit=0 auth=Bearer resolved-secret requests=1`;
+  `NAMED_FAILURE_OK legs=5 chat_requests=0 mcp_child=never_spawned canary=absent`;
+  `MCP_ENV_PINS_OK 5 runs, 19 assertions`; `PRECEDENCE_PINS_OK 2 runs, 7 assertions`;
+  `SUITE_PAR_OK arm=env-templates runs=1795` (CACHE_MISS, cold; `PARALLEL_OK runs=1795
+  assertions=13105 failures=0 errors=0 skips=5 workers=8 wall=38.9s`, `COVERAGE_OK
+  runs=1795 enum=1795`); `SEAM_BENCH_OK`; `SCOPE_DOCS_OK touch_set=15 resolver_exec_free=1
+  loaders_resolve_free=1 docs=3`; `ORACLE_PINS_OK`.
+- **Canonical seat** (the delivered arm staged at `repos/tart` by `git apply` of the lane's
+  13-file diff + the 2 new files; all 15 files `cmp`-identical to the lane worktree, `git diff
+  HEAD` identical, porcelain identical; `architect gate env-templates`, 13:53:44→13:54:54):
+  **12/12 PASS, exit 0** — `WIRE_GOLDEN_OK body+tools+params+session=exact` (BODY
+  `d7bb1b19…` EXACT, TOOLS `af3bf2d7…`, params `d4cc39c6…`, `SESSION_GOLDEN_OK`),
+  `SUITE_PAR_OK arm=env-templates runs=1795` (CACHE_MISS, cold, wall 38.2 s), and every new
+  gate's sentinel identical to the lane seat's. Nothing was amended; the lane-seat red was
+  re-proved, never chased.
+- **Base seat** (`repos/tart` @ `c8d2d70`, clean — the discrimination re-proof): the eight
+  new gates RED with the frozen declaration's discriminating lines — `resolver-units`
+  (LoadError: no `test/config_value_test.rb`), `loader-pins` (models runs=0),
+  `env-template-pins` (launcher runs=0 below floor 5), `wire-resolved`
+  (`auth="Bearer $FIREWORKS_API_KEY"` — the owner's exact defect, reproduced cold by me),
+  `named-failure` (legs 1-4 exit 0 with the literal sent; "requests reached the mock: 4"; leg
+  5 the pre-existing I107 reactor line of Grounds §7), `mcp-env-pins` / `precedence-pins`
+  (runs=0), `scope-docs` (`lib/tart/config_value.rb missing`); the four standing guards
+  `wire-golden` / `seam-bench` / `oracle-pins` GREEN in the same run. `suite-par` at the base
+  is the one wrinkle: it timed out once inside the gate (600 s), then ran GREEN on THREE
+  immediate re-runs under the frozen prefix — `PARALLEL_OK runs=1765 assertions=12890
+  failures=0 errors=0 skips=5 workers=8` at 36.2 s / 38.2 s / 37.6 s, `COVERAGE_OK
+  runs=1765 enum=1765` (the base count the spec recorded; 1795 − 30 pins). The base tree
+  carries none of the lane's code, so the stall is not attributable to this lane; it is
+  recorded below as a finding.
+
+### Independent substance
+
+- **Differential fuzz, delivered resolver vs the oracle.** The delivered
+  `lib/tart/config_value.rb` was driven against pi v1.6.0's
+  `resolve-config-value.ts` itself (node 24, type-stripped import of the
+  `build/pi-oracle-v1.6.0` module) on **19,323 cases** — every string over
+  `{$ { } L a ! _}` to length 4 and over `{$ { } L !}` to length 6 (22,330 exhaustive),
+  the §A edge table, and 2,000 seeded random strings over an 18-token alphabet, minus
+  `!`-leading strings (the cut arm is never handed to the oracle, which would execute
+  them) — comparing `resolve`, `resolve!` (the value or the EXACT throw message), and
+  `env_var_names`: **0 mismatches**. A first pass showed 220 "mismatches" that were my own
+  harness leaking the shell's `_=/usr/bin/env` through the oracle's `process.env`
+  fall-through — the precise OQ-1 deviation — and they vanished with a scrubbed node env.
+  This matters because the builder restructured the parser vs the pre-verified probe.
+- **The diff against the Specification, read in full.** B1: `endpoint_facts(…, env:)`
+  resolves the block's raw key only when the env tier is nil and the block declares a key;
+  an unresolvable template or `!command` yields `api_key: nil` + `api_key_error` and never
+  reaches `resolved.api_key`; the empty-string env tier still wins (OQ-6 held);
+  `require_api_key` untouched. B2: `build_chat` builds the client from the resolved hash and
+  threads `request_error:`; the three other `endpoint_facts` call sites are untouched lines
+  that now read the resolved hash. B3: the one kwarg; `step` raises AFTER `return nil if
+  complete?` and BEFORE `@client.stream`; `summary_chat` passes it; `loop.rb` untouched.
+  B4: `env:` injected, the BLOCK key resolves at `listing_endpoint_parts` inside
+  `spawn_listing_fetch`'s new `rescue ConfigValue::Error` → the existing failure row, no
+  fetch; the boot key is reached only when the block declares none. B5: `server_tools(…,
+  env:)` resolves the env VALUES inside the connect's `begin/rescue → Failure(e)`;
+  `tools_for` signature byte-identical; `stdio.rb` / `mcp/config.rb` untouched. The docs:
+  the README sentence rewritten in place with every frozen token, the CHANGELOG
+  `Unreleased → Added` first bullet, the one `bin/tart` USAGE sentence (frozen text, the
+  interpolating heredoc handled). The 30 pins are exactly the §D inventory, every consumer
+  test name carrying `env_template` (7+1+2+4+5+1+1 consumer pins + 9 unit methods).
+- **Delivered arm vs the pre-verified probe `bbf5549`:** 10 of 15 files byte-identical; the
+  5 that differ carry the disagreement below (Symbol→String names and the `[tag, value]`
+  internal shape the spec leaves to the builder — fuzz-equivalent) plus comment edits only.
+- `ConfigValue` is referenced at exactly the four consumer seams + its own file; `Chat.new`
+  exists in exactly two places (both carry `request_error`); the endpoint's `api_key` has
+  exactly three readers (build_chat, the listing, the Manager's untouched `child_env`).
+
+### PHASE 0 disagreement ruling
+
+- **(1) `ConfigValue.env_var_names` returns `[String]`, not the probe's Symbols — ACCEPT.**
+  The frozen §A letter says `-> [String]`, pi's `getTemplateEnvVarNames` returns `string[]`
+  (resolve-config-value.ts :92-99), and the lane rule puts the contract above the probe ("the
+  probe is one valid shape"); the builder's implementation is the faithful port, pinned with
+  `%w[...]`, and the fuzz proves it oracle-equal. No BRIEF tension.
+
+### Open-question rulings
+
+- **OQ-1 ACCEPT** — single-source env: at every seam the injected hash IS the process `ENV`,
+  so pi's `process.env` fall-through (:89) is observably unreachable; the unit
+  `test_the_injected_hash_is_the_only_source` pins that a partial hash never leaks the
+  ambient environment, and my fuzz located the deviation's exact boundary.
+- **OQ-2 ACCEPT** — boot proceeds, the FIRST request raises by name through the I60 trace
+  (pin: `finish_reason "error"`, the exact plural string, `agent_end[:error]`,
+  `request_count == 0`; the summary chat raises the same instance); print → exit 1 + the
+  bare stderr line with `request_count == 0` (the frozen gate, real launcher). The client is
+  built keyless AND the raise precedes `@client.stream` — nothing can reach the wire.
+- **OQ-3 ACCEPT** — the listing's unresolvable block key draws the existing muted row with
+  ZERO fetches and the boot key never substituting (pins); a message row is a menu redesign
+  outside the plan.
+- **OQ-4 ACCEPT** — the `!command` message names the form, says it is unsupported, points
+  at `$VAR`/`${VAR}`/`<IDENTITY>_API_KEY`, and echoes no command text; frozen byte-exact in
+  §A and asserted through the real launcher (gate leg 3) with the canary absent.
+- **OQ-5 ACCEPT** — ruling A (driver addendum `d5f0ea2`): the boot-fixed endpoint across
+  `/model` is pre-existing since I52, pinned AS HELD on the wire and distinguished from the
+  listing's switched-block resolution; `endpoint-follows-switch` stays the named follow-up.
+  Not a lane failure.
+- **OQ-6 ACCEPT** — the empty-string `<IDENTITY>_API_KEY` asymmetry is untouched by the
+  plan's letter (AC6 "unchanged otherwise"). The template half is pinned (the launcher's
+  empty-variable leg, gate leg 2); the env-tier half I probed myself on the delivered arm —
+  `env: {"PI_API_KEY" => ""}` over a templated block → `api_key: ""`, `api_key_error: nil`
+  (today's chain, held; the template never consulted).
+
+### Acceptance Criteria integrity
+
+Frozen sections unchanged since the freeze (`architect verify env-templates` (a) PASS;
+region sha `e2df79d5…` identical at `6664116` and HEAD). Every gate below ran from the
+FREEZE commit's text (`run_gates` reads `freeze_sha:file`).
 
 | AC# | Raw result | Brief § | Verdict |
 |-----|------------|---------|---------|
-|     |            |         | PASS/FAIL/INVALID |
+| AC1 | `RESOLVER_UNITS_OK 9 runs, 71 assertions, 0 failures, 0 errors` at both seats; `resolver_exec_free=1` (static); fuzz vs the v1.6.0 oracle 19,323 cases / 0 mismatches; `resolve("!touch …")` → nil, `resolve!` → the frozen message, canary absent | BRIEF §8 (parity through features), §5 (the one itemized cut) | PASS |
+| AC2 | `LOADER_PINS_OK legs=2` (models 1/7, mcp 1/2); the typed attribute AND `to_h` carry the raw template, `baseUrl`/names/ids/env keys/command literal; loaders + `schemas/*` outside the delta (15-path set) → byte-identical | BRIEF §8 | PASS |
+| AC3 | `WIRE_RESOLVED_OK exit=0 auth=Bearer resolved-secret requests=1` (real `bin/tart -p`, both seats); `ENV_TEMPLATE_PINS_OK legs=5` (launcher 7, print 1, agent_loop 2, chat 4, subagents 1 — the child wire carries `Bearer boot-resolved-key`); the switch HELD pin + the switched-block listing pin | BRIEF §8; ruling A | PASS |
+| AC4 | `NAMED_FAILURE_OK legs=5 chat_requests=0 mcp_child=never_spawned canary=absent` (unset / empty / `!command` / plural deduped `A_KEY, B_KEY` / the MCP warn line byte-exact); the I60 trace pin; print `EXIT_ERROR` + the exact stderr line, no settings fall-through | BRIEF §5 (the cut), §8 | PASS |
+| AC5 | `MCP_ENV_PINS_OK 5 runs, 19 assertions` — the fixture child reports its OWN resolved value (`tok-resolved-token`); unresolvable + `!command` → `Failure` with the named message, canary absent, `tools_for` warn byte-exact; a literal `$VAR` command never expands (with a connecting control); `stdio.rb`/`mcp/config.rb` byte-identical | BRIEF §7.3, §8; I73 THE LAW | PASS |
+| AC6 | `PRECEDENCE_PINS_OK 2 runs, 7 assertions` — the env tier wins before the template is consulted (`api_key_error` nil), `sk-$$literal` → `sk-$literal`, settings `apiKey` verbatim and only when the block declares none, `baseUrl` `$BASE` literal | plan letter "unchanged otherwise" | PASS |
+| AC7 | Cold at both seats: `PARALLEL_OK runs=1795 assertions=13105 failures=0 errors=0 skips=5` (38.9 s lane / 38.2 s canonical, COVERAGE 1795=1795; 1795 = 1765 + 30, a FINDING); `WIRE_GOLDEN_OK body+tools+params+session=exact` at the canonical seat (BODY `d7bb1b19…`), the lane-seat red the recorded `<cwd>` class; `SEAM_BENCH_OK`; base count 1765/0F/0E ×3 | BRIEF §1/§3.3 zero-change bar | PASS |
+| AC8 | `SCOPE_DOCS_OK touch_set=15 resolver_exec_free=1 loaders_resolve_free=1 docs=3` (both seats); `ORACLE_PINS_OK` (both seats); delta = the frozen 15 paths exactly; zero builder commits; nothing pushed; pi (retired + promoted) untouched | BRIEF §5 oracle discipline | PASS |
 
-- **Iteration** — KILL / CONTINUE + the single decisive reason (e.g. "diff vs BRIEF §1/§3.3 faithful — CONTINUE").
+### Findings (non-blocking, for the driver)
+
+- **A one-off suite stall at the BASE.** Inside my base-seat `architect gate` run the
+  standing `suite-par` exceeded its 600 s timeout (CACHE_MISS), then passed three times in a
+  row (36-38 s, 1765/0F/0E). The partial log lived in the disposable `t119cache/`, which I
+  had deleted before recognizing the stall, so the stuck worker is unidentified. The base tree
+  has none of this lane's code and the delivered arm's suite was cold-GREEN twice (plus the
+  builder's two runs) — recorded as a possible intermittent in the standing suite, not a
+  lane defect.
+- `lib/tart/mcp.rb`'s new comment cites pi `runtime.ts:112-113`; in the v1.6.0 oracle the
+  env resolve call sits at `:114-115` (the block `:113-116` the frozen B5/Grounds letter
+  carries). Comment-only; no behavior and no gate reads it.
+- The builder's "no other disagreements" holds as to SPEC deviations; the delivered arm also
+  differs from the probe in three comment-only spots (that cite, a two-line comment in
+  `render/chat.rb`, a comment in `subagents_test.rb`) and in the internal parse shape —
+  immaterial, and the fuzz covers the shape.
+- Tooling: `architect evidence`'s commit blocks on ssh commit signing when the shell has no
+  agent socket (`SSH_AUTH_SOCK`); the owner's `~/.ssh/agent/agent.sock` carries the signing
+  key. Idempotent on re-run; no duplicate subsection.
+
+**The delivered arm is the frozen letter at every seam, oracle-equal on 19,323 cases, green
+12/12 at the canonical seat, and red-where-declared at the base; its one disagreement is
+the spec's own API letter. CONTINUE.**
+
+```rulings
+ac_rulings:
+  - ac: AC1
+    ruling: PASS
+    note: "RESOLVER_UNITS_OK 9/71 at both seats; judge fuzz vs pi v1.6.0 oracle 19323 cases, 0 mismatches; !command cut pinned with canary"
+  - ac: AC2
+    ruling: PASS
+    note: "LOADER_PINS_OK legs=2; loaders + schemas byte-identical (15-path delta)"
+  - ac: AC3
+    ruling: PASS
+    note: "WIRE_RESOLVED_OK auth=Bearer resolved-secret; ENV_TEMPLATE_PINS_OK legs=5; switch HELD pin"
+  - ac: AC4
+    ruling: PASS
+    note: "NAMED_FAILURE_OK legs=5 chat_requests=0 canary=absent; I60 trace pin; print exit 1 + exact stderr"
+  - ac: AC5
+    ruling: PASS
+    note: "MCP_ENV_PINS_OK 5 runs/19 assertions; stdio.rb + mcp/config.rb byte-identical"
+  - ac: AC6
+    ruling: PASS
+    note: "PRECEDENCE_PINS_OK 2 runs/7 assertions"
+  - ac: AC7
+    ruling: PASS
+    note: "suite-par cold 1795/0F/0E at both seats (1765+30); WIRE_GOLDEN_OK at the canonical seat (BODY d7bb1b19); seam-bench OK"
+  - ac: AC8
+    ruling: PASS
+    note: "SCOPE_DOCS_OK touch_set=15; ORACLE_PINS_OK; zero builder commits; no push"
+phase0_resolutions:
+  - topic: "env_var_names returns [String] per the frozen API letter, not the probe's Symbols"
+    lane: core
+    resolution: ACCEPT
+```

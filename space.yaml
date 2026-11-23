@@ -4257,7 +4257,7 @@ project:
     ordinal: 119
     file: architecture/I119-env-templates.md
     freeze_sha: 6664116ab6e7bd4d2cc855c959b8ab2ec2f5b5f7
-    verdict: pending
+    verdict: continue
     lanes:
     - name: core
       repo: tart
@@ -4277,6 +4277,13 @@ project:
       - test/mcp_test.rb
       - test/subagents_test.rb
       - test/models_test.rb
+      base_sha: c8d2d709a2da15247de3d7b2e036e5d615af95b2
+      worktree: build/I119-env-templates-core/wt
+      integration_branch:
+      harness: pi
+      model: zai/glm-5.3-flash
+      variant: false
+      effort: high
     rehearsal:
       gates_digest: d405c4fb61b5b9acb5aaead6b1dbc575e3fcc4b9b5f9b0931d0dfbfb5d3e5f9b
       at: '2026-11-23T13:28:07-07:00'
