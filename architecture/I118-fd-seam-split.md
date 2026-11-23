@@ -1089,10 +1089,353 @@ guard property; BROKEN is advisory only.
 
 ## Builder Prompt
 
-<!-- The exact lane-prompt(s) dispatched, recorded as provenance. One ###
-subsection per lane. A copy is written to build/I118-fd-seam-split-<lane>/prompt.md
-for stdin dispatch. Record + commit:
-`architect section fd-seam-split prompt --append --lane <lane> --from build/I118-fd-seam-split-<lane>/prompt.md`. -->
+### core
+
+# I118 fd-seam-split — lane `core` (repo tart)
+
+You are the builder for ONE lane of iteration `fd-seam-split`: reconstruct the
+standing lineage FORK-FREE so main can absorb the I110–I117 content. The
+lane worktree is cut at `ccb9e7b` (main = I105 + I108); your deliverable is
+the WORKING-TREE state of that worktree carrying the I110–I117 content with
+the fork-dependent fd seam (I109 + its lock pin) surgically EXCLUDED, verified
+green on PUBLISHED DEPS ONLY. The parked fd-seam branch is NOT your work —
+it is specified per-file (§P) and constructed by the driver at landing.
+
+## The ground rules (binding)
+
+- The builder guard denies every git WRITE verb (commit/push/merge/rebase/
+  checkout/branch/cherry-pick/restore/…). `git show`, `git diff`, `git
+  status`, `git hash-object`, `git merge-file` are allowed (reads + file
+  ops). Do ALL construction as worktree FILE operations (`git show REF:path >
+  path`, ruby edits). Leave the worktree DIRTY (uncommitted); never stage,
+  never commit — the CLI owns commits.
+- The three refs you build from are already in the object store:
+  `dd178bc` (fork point), `ccb9e7b` (main = your base), `c6dd5e6` (the
+  standing tip). NEVER touch the fork repo, the standing branch, or any
+  remote.
+- Every surgical edit is an EXACTLY-ONCE string replacement. A replacement
+  count ≠ 1 means the source drifted — STOP and report a PHASE 0
+  disagreement; never "fix" it silently.
+
+## May touch (the frozen 47-path touch set — the standing stack's whole footprint)
+
+bin/tart
+  CHANGELOG.md
+  Gemfile
+  Gemfile.lock
+  gems/tui-split-rig/lib/tui_split_rig/runner.rb
+  gems/tui-split-rig/test/oracle_bin_test.rb
+  lib/tart/agent/chat.rb
+  lib/tart/agent/loop.rb
+  lib/tart/agent/session.rb
+  lib/tart/capabilities.rb
+  lib/tart/core/loop.rb
+  lib/tart/core/poller.rb
+  lib/tart/identity.rb
+  lib/tart/image_overlay.rb
+  lib/tart/link_overlay.rb
+  lib/tart/print.rb
+  lib/tart/render/chat.rb
+  lib/tart/render/edit_block.rb
+  lib/tart/render/file_blocks.rb
+  lib/tart/render/markdown.rb
+  lib/tart/render/text.rb
+  lib/tart/render/transcript.rb
+  lib/tart/settings.rb
+  lib/tart/terminal_images.rb
+  lib/tart/tools/grep.rb
+  lib/tart/tui.rb
+  tart.gemspec
+  test/agent_loop_test.rb
+  test/capabilities_test.rb
+  test/chat_test.rb
+  test/image_overlay_test.rb
+  test/kernel_carryin_test.rb
+  test/link_overlay_test.rb
+  test/loop_test.rb
+  test/markdown_test.rb
+  test/oracle_repin_test.rb
+  test/print_test.rb
+  test/render/edit_block_test.rb
+  test/render/text_test.rb
+  test/session_test.rb
+  test/settings_test.rb
+  test/signal_hygiene_test.rb
+  test/subagents_e2e_test.rb
+  test/terminal_images_test.rb
+  test/test_helper.rb
+  test/tools_test.rb
+  test/tui_test.rb
+
+## Must NOT touch
+
+- Anything outside the 47 paths in repos/tart.
+- `test/render/transcript_test.rb`'s 5 module-level-dead defs: they are
+  MAIN'S OWN pre-existing state (the I105 stray-`end` class, documented in the
+  file at :1069) — DO NOT resurrect, delete, or "fix" them.
+- The wire/session golden literals, the retired v1.1.0 dist, repos/pi,
+  repos/fast-llm, the promoted oracle worktree, ANY remote ref.
+- No `bundle config set --local local.ratatui_ruby` — the whole point is
+  the published resolution; the lock you build has no GIT section, so the
+  override would be inert anyway and setting it is a PHASE 0.
+
+## Measured spec-time facts (the delivered arm is PRE-VERIFIED — match it)
+
+- The full construction was executed and verified at the probe this
+  session: the three three-way merges produce ZERO conflict markers (the
+  hunk ranges are disjoint); the suite at the arm is **1765 runs / 0F / 0E /
+  5S, wall ≈38 s** (a FINDING, not a target — self-derive, never aim);
+  the wire golden is BODY `d7bb1b19…` exact at the canonical seat; the
+  battery is 13/13 there. At the LANE seat the recorded classes may red:
+  the wire BODY `<cwd>` pointer (one occurrence) and the s16/s9 battery
+  seat-path classes — quote them, itemize them against
+  `notes/spec-digest-20261123T062630Z-grep-resume-restore.md`, do NOT chase
+  or amend anything to make them green at the lane seat.
+- The lock re-pin ordering hazard (struck at the probe): the bare
+  `fast-completions (0.9.0)` gsub ALSO matches the CHECKSUMS line prefix —
+  do the checksum line FIRST or the published `da6ea4cd…` sha is silently
+  lost while `bundle check` still passes.
+- The 6 RESTORE-class files need NO write at all: your base (`ccb9e7b`)
+  already equals `dd178bc` for them. The construction gate proves them
+  blob-equal to `dd178bc` — verify, don't write.
+- The frozen gates are in the Acceptance Criteria section of the arch file
+  (`architecture/I118-fd-seam-split.md`); run the four declared-RED gates
+  plus suite-par from YOUR seat after the construction; all must be GREEN
+  at your arm. The gate bodies use the exact measurement prefix; the
+  `t118cache/` suite cache dir is disposable (delete it before reporting
+  if it exists — the I116/I117 bounds-check class).
+- The spec's §C is the exact procedure — follow it in order; §P/§L are
+  driver-owned context (read them, do not execute them).
+
+## Hazards (read first)
+
+- String interpolation inside single-quoted ruby -e strings does not
+  interpolate — mind quoting when you script the exactly-once edits.
+- Heredoc terminators must sit at column 0 of the script you write.
+- No wall-clock asserts anywhere; the suite is PARALLEL-ONLY.
+- Report format: the construction log (the 5 classes with per-class file
+  counts), the suite tail verbatim, the gate outputs from your own seat,
+  the PHASE 0 section, a STATUS line. Raw evidence only.
+
+## The frozen Specification (verbatim from the arch file)
+
+- **Objective.** Reconstruct the standing lineage FORK-FREE so main can absorb
+  the I110–I117 content, and specify the fd-seam park. TWO deliverables per the
+  plan (`notes/plan-20261123T070000Z-fd-seam-split.md` ENTRY 1): (1) the
+  merge-ready tree — `main` (`ccb9e7b`) carrying the I110–I117 CONTENT with
+  `114ea3f` + I109's lane commit EXCLUDED and every conflict resolved
+  fork-free — delivered by the lane as the WORKING-TREE state of its worktree
+  (the builder guard denies git writes; the CLI owns commits/branches); (2)
+  the parked fd-seam DELTA — fully specified per-file at lane time (the frozen
+  table in §P) and constructed at landing by the driver as the standing tip
+  merged onto the landed merge-ready branch. The lane's base is `ccb9e7b`
+  (origin/main; the local `main` is stale at `dd178bc` — the driver runs
+  `architect sync tart` then `architect provision fd-seam-split --base ccb9e7b`).
+- **Output format.** The builder's report (build/I118-fd-seam-split-core/report.md)
+  quotes: the construction log (the 5 classes with per-class file counts), the
+  suite output tail (`PARALLEL_OK`/`COVERAGE_OK` lines verbatim), the wire-golden
+  + battery gate outputs from ITS OWN lane seat, and any lane-seat reds
+  itemized against the recorded seat classes (the I105-F9 `<cwd>` wire pointer;
+  the s16/s9 seat-path battery classes — re-prove at the canonical seat, never
+  amend). Raw tables/numbers only; the PHASE 0 disagreement section; a STATUS
+  line.
+- **Tool guidance (exact, pre-verified cold at the probe).** The construction is
+  the frozen procedure below; the verification commands are the frozen gates
+  (AC section). Suite prefix: `P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v
+  '/mise/shims$' | paste -sd: -); U=$(env | grep '^TART_' | cut -d= -f1 | grep
+  -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')`;
+  run `env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor
+  bundle exec rake test:par` (parallel-only; the t118cache era dir is
+  disposable — delete it before reporting if it balks the bounds check, the
+  I116/I117 class). Fork override: NEVER at this arm (the lock is the published
+  resolution — setting `local.ratatui_ruby` is a PHASE 0 here; the gates set it
+  only under a GIT-bearing lock, which this arm's lock is not).
+
+#### §C The construction (the frozen per-file table — execute exactly)
+
+Work from the three refs (all present in the shared object store):
+`B=dd178bc` (fork point), `M=ccb9e7b` (main = the lane base), `S=c6dd5e6`
+(the standing tip). `git show`/`git diff`/`git status`/`git hash-object`/
+`git merge-file` are allowed reads/file-ops; NO git write verb (the guard
+denies them — leave the worktree dirty, report, done).
+
+1. **BYTE-COPY from `S`** — every path in the touch set EXCEPT the 15 classified
+   below (`git diff --name-only dd178bc c6dd5e6` minus the exclusion list):
+   `git show c6dd5e6:<path> > <path>`. 32 files (the I110–I117 content verbatim;
+   the 9 NEW files — capabilities.rb, image_overlay.rb, link_overlay.rb,
+   terminal_images.rb + their 5 test files — ride here).
+2. **RESTORE/NO-OP from `dd178bc`** — 6 pure-I109 files: `lib/tart/core/loop.rb`,
+   `lib/tart/core/poller.rb`, `tart.gemspec`, `test/kernel_carryin_test.rb`,
+   `test/loop_test.rb`, `test/signal_hygiene_test.rb`. At the base these are
+   ALREADY correct (`M` == `B` for all six) — write nothing; the construction
+   gate proves them byte-equal to `dd178bc`'s blobs.
+3. **THREE-WAY MERGE (3 files)** — `lib/tart/render/chat.rb`,
+   `lib/tart/render/transcript.rb`, `test/chat_test.rb`: `git merge-file`
+   (ours=`M`'s, base=`B`'s, theirs=`S`'s). Measured at the probe: ZERO conflict
+   markers (main's I108 hunks and the standing hunks are disjoint). For
+   `test/chat_test.rb` the THEIRS side is `S`'s file with the I109 one-line
+   re-seat reverted FIRST (exactly-once swap:
+   `assert_predicate kernel.input_seam, :stopped?, "no orphan input-seam producer"`
+   → `refute kernel.poller&.thread&.alive?, "no orphan poller"`).
+4. **SURGERY: `S` minus the I109 delta (3 files)** — `lib/tart/tui.rb` (4
+   exactly-once edits: the doc-contract line loses `+input_wait_fds+,`; the
+   poll_event doc block reverts to the GVL/poller-thread wording; the
+   `input_wait_fds` method block is DELETED; the push_event doc loses the
+   wake-byte sentence), `test/test_helper.rb` (6 edits: the pipe-pair setup in
+   initialize DELETED; the `input_wait_fds` double DELETED; the push_native
+   wake-byte DELETED; poll_event reverts to the unconditional
+   `sleep(@poll_timeout)`; the push_event wake-byte DELETED), and
+   `test/agent_loop_test.rb` (1 line swap:
+   `assert_predicate kernel.input_seam, :stopped?, "no orphan input-seam producer after interrupt"`
+   → `refute kernel.poller&.thread&.alive?, "no orphan poller after interrupt"`).
+   Every edit is exactly-once — a count ≠ 1 is a stop-and-report PHASE 0.
+5. **DEPENDENCY SURGERY** — `Gemfile` = `dd178bc`'s with the single line
+   `gem "fast-completions", "0.9.0"` → `"0.10.0"` (the fork-pin block does NOT
+   ride). `Gemfile.lock` = `M`'s (the published ratatui_ruby 1.5.0 resolution —
+   NO GIT section, no `ratatui_ruby!`, no 1.5.2) with EXACTLY 3 fast-completions
+   edits, **checksum-line FIRST** (the bare version gsub also matches the
+   CHECKSUMS line prefix — wrong order silently keeps the 0.9.0 sha `10402f60…`
+   while `bundle check` still passes; the published `da6ea4cd…` byte-matched
+   checksum is load-bearing): the CHECKSUMS line, then the DEPENDENCIES line
+   `fast-completions (= 0.9.0)` → `(= 0.10.0)`, then the specs line — each
+   exactly once. `CHANGELOG.md` = `S`'s minus the I109 "Changed" bullet (the
+   `fiber-native end to end (I109)` entry) minus the whole `### Removed` section
+   (it holds exactly one entry — the poller; `M` has no Removed section).
+   `tart.gemspec` needs NO write (class 2).
+6. **Verify with the frozen gates** (run each cold in the worktree; the four
+   declared-RED gates must be GREEN at this arm): `fork-free`, `construction`,
+   `i108-coexist`, `parked-delta`, `suite-par`, `wire-golden`, `battery-sweep`
+   (the bodies are in the AC fence; the lane-seat wire/battery reds, if any,
+   are the recorded seat classes — quote them, do not chase them).
+
+#### §P The parked fd-seam delta (the frozen per-file table)
+
+The parked branch = the landed merge-ready tip + EXACTLY the I109 content,
+constructed at LANDING by the driver as `git merge --no-ff c6dd5e6` into the
+landed `project/pi-1.6-merge` tip (the standing tip becomes a merge parent —
+history preserved, no rebase, no force-push). The delta is enumerable and was
+pre-verified end to end at the probe (`probe/I118-parked` @ `709d455`): 13
+files (derived LIVE from `8579972` + `114ea3f`), of which 12 are the standing
+tip's blobs VERBATIM (`CHANGELOG.md`, `Gemfile`, `Gemfile.lock`,
+`lib/tart/core/loop.rb`, `lib/tart/tui.rb`, `tart.gemspec`,
+`test/agent_loop_test.rb`, `test/kernel_carryin_test.rb`, `test/loop_test.rb`,
+`test/signal_hygiene_test.rb`, `test/test_helper.rb`), `lib/tart/core/poller.rb`
+is DELETED, and `test/chat_test.rb` is the merge-ready file with the one frozen
+I109 line re-seated. `Gemfile.lock` keeps its `4ad78c5` pin (the locked revision
+stays fetchable; re-seating to the reworked fork API is FUTURE work, explicitly
+NOT this plan's). NOTHING else differs in either direction. Merge conflicts
+(measured: only `CHANGELOG.md`, `Gemfile`, `Gemfile.lock` — both sides changed
+them) resolve to the STANDING side (the parked branch carries I109's entries
+back verbatim); `render/chat.rb`, `render/transcript.rb` auto-resolve to the
+merge-ready side (the standing hunks are already contained in it).
+
+#### §L The driver's landing checklist (POST-VERDICT, mechanical — not builder work)
+
+1. `architect merge fd-seam-split core --into project/pi-1.6-merge` (the CLI
+   commits the lane worktree, merges --no-ff; `project/pi-1.6-merge` @ `dd178bc`
+   is an ancestor of the lane tip — the merge is clean; delete the disposable
+   `t118cache/` first if the bounds check balks, the I116/I117 class).
+2. `git -C repos/tart push origin project/pi-1.6-merge` (a FAST-FORWARD on the
+   remote from `dd178bc` — never a force-push).
+3. Open the merge-ready PR: base `main`, head `project/pi-1.6-merge`, an honest
+   body carrying the linearization note (the standing branch's per-iteration
+   merge commits dropped; `114ea3f` + I109's lane commit excluded), the
+   conflict-resolution inventory (the §C table), and the fork-independence
+   proof (the §4 findings + the fork-free gate).
+4. Close PR #32 with a comment pointing at the new PR (its content merges via
+   the new branch).
+5. Delete `project/pi-1.6-repin-base` (remote + local) — AFTER #32 is closed.
+6. Construct the park: `git checkout -b project/fd-seam-parked
+   project/pi-1.6-merge && git merge --no-ff c6dd5e6` resolving per §P; verify
+   with the frozen `parked-delta` gate AT the constructed branch + byte-diff
+   vs the probe reference `probe/I118-parked` (`709d455`; zero diff expected);
+   the parked suite finding: 1763/0F/0E under the fork pin.
+7. Push the park: `git push origin project/fd-seam-parked:project/ratatui-event-fd-seam`
+   (a FAST-FORWARD on the remote from `114ea3f` — the parked tip's ancestry
+   includes the standing tip; the LOCAL standing branch is never moved, never
+   force-pushed, never deleted).
+8. Retitle PR #31 (`gh pr edit 31 --title …` — the fd-seam park) + an
+   explanatory comment (the retarget: PR #31's head branch now carries the
+   parked delta; the review slice moved to the new merge-ready PR).
+   NOTHING else is pushed; PRs #31/#33+ are the OWNER's to land.
+
+**Boundaries.** May touch: exactly the 47-path touch set (the standing stack's
+whole footprint — the lane plan fence). Must NOT touch: anything else in
+repos/tart; the standing branch `project/ratatui-event-fd-seam` (never
+force-pushed/destroyed/moved); the fork repo `repos/RatatuiRuby` (this
+iteration does not touch the fork AT ALL); `repos/pi`, `repos/fast-llm`,
+pi-extensions, the promoted oracle worktree `build/pi-oracle-v1.6.0`; the
+retired v1.1.0 dist (byte-stable, never deleted); the wire/session golden
+literals (BODY `d7bb1b19…`, TOOLS `af3bf2d7…`, params `d4cc39c6…` — the gates
+hold them, the code never edits literals); `test/render/transcript_test.rb`'s
+5 module-level-dead defs (main's own pre-existing state — out of scope, never
+"fixed"); no push by the builder (impossible — the guard denies it) and none by
+the driver beyond the two PR branches; no frozen gate from any past iteration
+resurrected. Out of scope: the fork rework, re-seating the seam to the reworked
+API, LaTeX (GATED), the named backlog residue, resurrecting dead defs.
+
+### Lane plan
+
+ONE lane `core` (repo tart). The lane materializes at base `ccb9e7b` and
+delivers the merge-ready tree as its working-tree state (the §C construction),
+verified by the eight frozen gates. The parked branch is NOT lane work (§P/§L —
+the driver constructs it at landing; the lane-time proof is the frozen
+`parked-delta` gate's live enumeration + the probe reference).
+
+```lanes
+- name: core
+  repo: tart
+    touch:
+      - bin/tart
+      - CHANGELOG.md
+      - Gemfile
+      - Gemfile.lock
+      - gems/tui-split-rig/lib/tui_split_rig/runner.rb
+      - gems/tui-split-rig/test/oracle_bin_test.rb
+      - lib/tart/agent/chat.rb
+      - lib/tart/agent/loop.rb
+      - lib/tart/agent/session.rb
+      - lib/tart/capabilities.rb
+      - lib/tart/core/loop.rb
+      - lib/tart/core/poller.rb
+      - lib/tart/identity.rb
+      - lib/tart/image_overlay.rb
+      - lib/tart/link_overlay.rb
+      - lib/tart/print.rb
+      - lib/tart/render/chat.rb
+      - lib/tart/render/edit_block.rb
+      - lib/tart/render/file_blocks.rb
+      - lib/tart/render/markdown.rb
+      - lib/tart/render/text.rb
+      - lib/tart/render/transcript.rb
+      - lib/tart/settings.rb
+      - lib/tart/terminal_images.rb
+      - lib/tart/tools/grep.rb
+      - lib/tart/tui.rb
+      - tart.gemspec
+      - test/agent_loop_test.rb
+      - test/capabilities_test.rb
+      - test/chat_test.rb
+      - test/image_overlay_test.rb
+      - test/kernel_carryin_test.rb
+      - test/link_overlay_test.rb
+      - test/loop_test.rb
+      - test/markdown_test.rb
+      - test/oracle_repin_test.rb
+      - test/print_test.rb
+      - test/render/edit_block_test.rb
+      - test/render/text_test.rb
+      - test/session_test.rb
+      - test/settings_test.rb
+      - test/signal_hygiene_test.rb
+      - test/subagents_e2e_test.rb
+      - test/terminal_images_test.rb
+      - test/test_helper.rb
+      - test/tools_test.rb
+      - test/tui_test.rb
+```
+
+- **Effort.** Set at dispatch: `architect dispatch fd-seam-split core --effort high` — the construction is mechanical but the surgery edits are exactly-once string replacements inside files the builder must read carefully; HIGH, not more (no novel design work).
 
 ## Builder Report
 
