@@ -1140,11 +1140,326 @@ line at base this session); `oracle-pins`, `wire-golden`, `battery-sweep` are GR
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I116-print-summary-semantics-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence print-summary-semantics --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### core
+
+# I116 `print-summary-semantics` — lane `core` builder report
+
+Repo tart, worktree `build/I116-print-summary-semantics-core/wt`, branch
+`lane/I116-print-summary-semantics-core`, base `af3b04a` (porcelain clean at dispatch).
+No git write commands were run at any point (the judge's empty `git log af3b04a..` check
+stands authoritative). Report written incrementally; raw evidence only below the PHASE 0
+section.
+
+## PHASE 0 — plan and disagreement check
+
+Plan (frozen contract, 6-path touch set, two pins exactly):
+
+1. `lib/tart/print.rb` — add the truncation branch after `final_response(agent, stdout)`:
+   final assistant message with `finish_reason == "length"` → the EXACT v1.6.0 literal on
+   stderr (`Response was truncated: the model reached its output token limit.` + trailing
+   newline) and `EXIT_ERROR`; all other stops keep `EXIT_OK`; the error/aborted arm keeps
+   its precedence above the branch; re-point the file's v1.1.0 citations to v1.6.0
+   (print-mode.ts:150-168; error :154-156, text :158-161, warn :163-166).
+2. `lib/tart/agent/loop.rb` — `summarize` drops the `max_output_tokens:` argument;
+   `summarization_max_tokens` REMOVED (no dead code); the :689-696 comment re-points at
+   compaction.ts:603-605 (no maxTokens) + :647/:699 (reserveTokens unused for the cap).
+3. `lib/tart/agent/chat.rb` — `summary_chat`'s `max_output_tokens:` becomes optional
+   (nil = no per-call cap); `with_max_output_tokens` itself stays (the chat's public seam).
+4. `test/print_test.rb` — add EXACTLY `test_print_truncation_warns_and_exits_one`
+   (raw `chunks:` delta injection, D4).
+5. `test/agent_loop_test.rb` — add EXACTLY `test_summarization_cap_ignores_reserve_tokens`
+   (reserve 1 vs 100, context_window 14, Pin-6/Pin-8 turn shape, SUMMARIZATION_SYSTEM_PROMPT
+   selection, #9512 in the assert message).
+6. `CHANGELOG.md` — one Unreleased entry for both semantics.
+
+Verification order: base-arm probes (print-truncate / sum-cap RED evidence in THIS worktree)
+→ the two lib edits + the chat kwarg → the two pins + CHANGELOG → gate battery
+(print-truncate, sum-cap, core-scope, s7-wire, suite-par, then wire-golden/oracle-pins/
+battery-sweep guards) → report.
+
+Spec-vs-reality checks performed before any edit (all CONFIRMED, no disagreement):
+
+| Spec claim | Checked against | Result |
+| --- | --- | --- |
+| print-mode.ts:150-168; error :154-156, text :158-161, warn :163-166 (warn AFTER text) | `build/pi-oracle-v1.6.0/packages/coding-agent/src/modes/print-mode.ts` (read-only) | EXACT — warn arm is :163-166 inside the else after the text loop :158-162 |
+| compaction.ts createSummarizationOptions :595-607 sets NO maxTokens; :647/:699 reserveTokens UNUSED for the cap ("summaries use the model's output limit (#9512)" — the `_reserveTokens` param) | `build/pi-oracle-v1.6.0/packages/coding-agent/src/core/compaction/compaction.ts` | EXACT — options = { signal, apiKey, headers, env, sessionId } only; `_reserveTokens` unused |
+| gem `clamp_max_tokens` is the wire clamp (protocol.rb:61-71), `requested = max_tokens \|\| model.max_tokens`, min 1 | installed fast-completions-0.10.0 `lib/fast/completions/protocol.rb:61-71` | EXACT — nil per-call cap falls to the wire model's own `max_tokens`, so NO gem change is needed |
+| base def counts 70 / 8 | `grep -c "def test_"` in this worktree at af3b04a | 70 / 8 (agent_loop_test.rb / print_test.rb) |
+| base suite 1739/0F/0E/5S | rehearsal stamp `build/rehearse/I116-print-summary-semantics-20261122T220621.453236.md` (frozen record) | recorded 3G/5R, 1739 base |
+| `summarization_max_tokens` has NO other caller | grep across lib/test/bin | only loop.rb:706/:713 |
+| `summary_chat` has no other caller | grep across lib/test/bin | only loop.rb:705 |
+| FINISH_REASONS carries "length" (must-not-touch holds) | `lib/tart/agent/message.rb` normalize_finish_reason (Symbol → string via FINISH_REASONS) | confirmed; gem `map_stop_reason` → `:length` arrives normalized as the String `"length"` |
+| SUMMARIZATION_SYSTEM_PROMPT leading text | `lib/tart/compaction.rb:42-43` | starts `You are a context summarization assistant.` |
+
+**PHASE 0 disagreements: NONE.** Every checkable spec claim (oracle line numbers verbatim,
+measured base caps, def counts, caller census, gem clamp shape) matched reality in this
+worktree at `af3b04a`. No silent scope additions; nothing outside the 6-path fence.
+
+One note recorded for the judge (not a disagreement): the prompt's 0-vs-nil hazard says
+"passing an explicit 0 or nil cap down summary_chat would silently re-break s7 — the
+summarize path must set NO per-call cap at all". Measured reality: `Chat#step` ALWAYS
+passes `max_tokens: @max_output_tokens` (chat.rb:214) and the field's default IS nil
+(chat.rb:54), and the gem's `requested = max_tokens || model.max_tokens` (protocol.rb:62)
+falls to the wire model's own cap on nil — so `summary_chat` with the kwarg ABSENT is
+byte-equivalent to any nil shape. The delivered implementation removes the cap entirely at
+the call site (loop.rb passes no cap at all), which satisfies the hazard's operative
+requirement; the s7-wire + sum-cap gates prove the shape empirically (below).
+
+## RAW EVIDENCE
+
+Method note: the gate evidence below was produced by extracting each frozen gate body
+verbatim out of the arch fence (`architecture/I116-print-summary-semantics.md`) and running
+it unmodified with cwd = this lane worktree (the gates are cwd-relative; the runner lives at
+`/tmp/t116b/run-gate.sh`, outside the repo; for `suite-par` it sets `T116_CACHE=$PWD/t116cache`).
+Every command's exit code is recorded inline. The `IO::Buffer is experimental` warning line in
+the probe outputs is the standing advisory-noise class (I108–I115 precedent), not a failure.
+
+### 0. Base-arm probes (this worktree at af3b04a, pre-edit)
+
+Worktree state before any edit: `git rev-parse HEAD` →
+`af3b04a6a89e3051c9a78809f6b325e6932cb995`; `git status --porcelain` (non-scratch) → empty.
+
+Base `print-truncate` — exit 1 (the declared RED, the frozen discriminating line verbatim):
+
+```
+truncation must exit 1 (pi #10799 print-mode.ts:163-166), got 0
+FAIL print-truncate: probe ec=1 (no truncation branch at this arm — pi #10799)
+```
+
+Base `sum-cap` — exit 1 (the declared RED, the frozen discriminating line verbatim):
+
+```
+reserve_tokens still shapes the summarize cap: [0, 1] (pi #9512 — summaries use the model's output limit)
+FAIL sum-cap: probe ec=1
+```
+
+Base `core-scope` — exit 1 (the declared RED, the frozen discriminating line verbatim):
+
+```
+FAIL core-scope: agent_loop_test.rb def count is 70 (want 71 = base 70 + the ONE declared #9512 pin — anything else fails suite-par too)
+```
+
+Base `s7-wire` — exit 1 (the declared RED, the frozen discriminating lines verbatim):
+
+```
+S7CAP tart=0 oracle=1
+FAIL s7-wire: convergence (see the cap line above — at base tart carries the reserve-floor echo 0)
+tart summarize cap 0 != oracle same-run cap 1 (the #9512 convergence)
+```
+
+(`suite-par` base RED is implied by `core-scope`'s def-count line and was not separately
+re-run at base — the frozen rehearsal stamp
+`build/rehearse/I116-print-summary-semantics-20261122T220621.453236.md` carries it:
+"declared def test_print_truncation_warns_and_exits_one missing from test/print_test.rb".)
+
+### 1. Delivered arm — the five declared-RED gates, all GREEN
+
+`print-truncate` — exit 0:
+
+```
+PRINT_TRUNCATE_OK exit=1 stdout=text_held stderr=v1.6.0_literal
+PRINT_TRUNCATE_OK
+```
+
+`sum-cap` — exit 0 (the cap probe's `[1, 1]` at reserve 1 and 100; base was `[0, 1]`):
+
+```
+SUM_CAP_OK caps=[1, 1] reserve_independent=1
+SUM_CAP_OK
+```
+
+`core-scope` — exit 0:
+
+```
+CORE_SCOPE_OK touch_set=6 neighbors=12 agent_loop_defs=71 print_defs=9 outside_repos=clean
+```
+
+`s7-wire` — exit 0 (the cap line `S7CAP tart=1 oracle=1`):
+
+```
+S7CAP tart=1 oracle=1
+S7_WIRE_OK tart=1 oracle=1 converged=1
+S7_WIRE_OK
+```
+
+`suite-par` — exit 0 (parallel-only, t116cache, the exact declared growth):
+
+```
+ARM=core want=1741
+CACHE_MISS key=af3b04a6a89e3051c9a78809f6b325e6932cb995.f8f659e8532a630e.par-c1
+COVERAGE_OK runs=1741 enum=1741
+PARALLEL_OK runs=1741 assertions=12686 failures=0 errors=0 skips=5 workers=8 wall=36.2s
+PARALLEL_LEG runner_wall=36s (budget 150s)
+SUITE_PAR_OK arm=core want=1741 parallel_wall=36s
+```
+
+### 2. The two pin files, run individually
+
+`bundle exec ruby -Ilib -Itest test/print_test.rb` — exit 0:
+
+```
+9 runs, 39 assertions, 0 failures, 0 errors, 0 skips
+```
+
+`bundle exec ruby -Ilib -Itest test/agent_loop_test.rb` — exit 0:
+
+```
+71 runs, 366 assertions, 0 failures, 0 errors, 0 skips
+```
+
+(No existing def moved: the suites' pre-existing defs all pass untouched — the zero-reseat
+blast radius holds.)
+
+### 3. The guard gates (oracle-pins / wire-golden / battery-sweep)
+
+`oracle-pins` — exit 0:
+
+```
+ORACLE_PINS_OK retired=abe508e1b@1.1.0_dist_byte_stable promoted=faac58588@1.6.0 local_only=1
+```
+
+`wire-golden` at THIS lane seat — exit 1, the KNOWN I105-F9 adjudication class (the
+non-canonical-seat `<cwd>` seat pointer; one occurrence; TOOLS literal byte-held):
+
+```
+BODY=5e3740147cdb9342cc073bd8e1154c84d698286e00b743abef86eeda22920188
+NBODY=1
+TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15
+FAIL wire-golden: normalized message-body bytes moved
+```
+
+Seat-swap re-prove (the recorded I114/I115 adjudication shape): same s1 rig leg, same
+digester, ONLY the lane seat path swapped for the canonical seat path —
+`…/build/I116-print-summary-semantics-core/wt` → `…/repos/tart`:
+
+```
+LANE_SEAT  body=5e3740147cdb9342cc073bd8e1154c84d698286e00b743abef86eeda22920188
+SEAT_SWAP  body=d7bb1b19c0476a0a1fe6c207d5e6e4f247315dcfd530031bf4e6a3b6cccdb49b
+SWAP_MATCH=d7bb1b19_EXACT
+```
+
+The BODY delta is a pure path substitution — i.e. the lane-seat red is SOLELY the `<cwd>`
+seat pointer; the message bytes themselves are byte-held (the standing AC4 adjudication;
+the judge re-proves GREEN at the canonical seat, measured at base).
+
+`battery-sweep` at this lane seat — exit 1 on ONE leg, s16, the seat-path-length class;
+the other 12 legs clean:
+
+```
+s1_text_turn ec=0 ok=true candidates=[]
+s2_tool_turn ec=0 ok=true candidates=[]
+s3_tool_turn_files ec=0 ok=true candidates=[]
+s4_bash_variants ec=0 ok=true candidates=[]
+s5_bash_truncation ec=1 ok=true candidates=["+ of 2100 lines]", "-"]   <- the recorded BOTH-ARMS wrap pair, tolerated
+s6_long_calls ec=0 ok=true candidates=[]
+s7_compaction ec=0 ok=true candidates=[]
+s8_zero_usage_compaction ec=0 ok=true candidates=[]
+s9_startup_help ec=0 ok=true candidates=[]
+s10_editor_wrap ec=0 ok=true candidates=[]
+s16_resize_wrap ec=1 ok=false candidates=["-/Users/eric/architect/spaces/20261009-pi-port/build/I116-print-summary-semant...", "+/Users/eric/architect/spaces/20261009-pi-port/build/I116-print-summary-semantics"]
+s9_startup_help ec=0 ok=true candidates=[]
+s9_startup_help ec=0 ok=true candidates=[]
+FAIL battery-sweep: a leg red (candidates above; the standing lane-seat s9-depth and wire-path classes judge by canonical-path re-prove — never amend a frozen gate)
+```
+
+The s16 lane-seat candidates are the 100+-char lane seat path itself wrapping at the
+120-col pane (the I113 out-dir/path-length class — the lane seat
+`build/I116-print-summary-semantics-core/wt` is far longer than the canonical
+`repos/tart`). Canonical-path re-prove (the gate's own prescribed adjudication), run at
+the standing checkout `repos/tart` @ `af3b04a6a89e3051c9a78809f6b325e6932cb995`:
+
+```
+rig ec=0
+rig_failure=nil candidates=[]
+```
+
+s16 is clean at the canonical seat; neither moved surface renders on any settled screen
+(the truncation warn is print-mode-only — the s-legs never run print mode; the summarize
+cap is wire-only — proven by s7's `candidates=[]` in the same sweep). The lane-seat s16
+red is recorded, never chased.
+
+### 4. Hygiene / blast radius
+
+- `git status --porcelain` at the delivered arm (after every leg):
+  exactly the 6 touch paths modified + the excluded `?? t116cache/` scratch:
+
+```
+ M CHANGELOG.md
+ M lib/tart/agent/chat.rb
+ M lib/tart/agent/loop.rb
+ M lib/tart/print.rb
+ M test/agent_loop_test.rb
+ M test/print_test.rb
+?? t116cache/
+```
+
+- `git diff --stat`:
+
+```
+ CHANGELOG.md            |  2 ++
+ lib/tart/agent/chat.rb  | 14 +++++++++-----
+ lib/tart/agent/loop.rb  | 31 +++++++++++++------------------
+ lib/tart/print.rb       | 37 +++++++++++++++++++++++++++++--------
+ test/agent_loop_test.rb | 37 +++++++++++++++++++++++++++++++++++++
+ test/print_test.rb      | 18 ++++++++++++++++++
+ 6 files changed, 108 insertions(+), 31 deletions(-)
+```
+
+- `summarization_max_tokens` residue grep across lib/test/CHANGELOG: ZERO code hits (the
+  method is fully removed; the only `floor(0.8` hit is the CHANGELOG prose DESCRIBING the
+  dead mechanism). `summary_chat`'s only caller is the loop's `summarize`, which now passes
+  no cap at all; `with_max_output_tokens` itself stays (no production caller post-fix —
+  the chat's public seam, kept per the contract).
+- NO git write command was ever run (no commit/add/branch/reset/checkout; the judge's
+  empty `git log af3b04a..` check holds).
+- No gem/lock file touched; no repo outside tart touched (core-scope's outside-repos leg
+  GREEN); the oracle worktree was only ever READ.
+
+### 5. The truncation pin's transcript (raw)
+
+Probe over the suite's MockLLMServer, raw `chunks:` deltas ending `finish_reason:
+"length"` (D4 — injected, never ambient):
+
+```
+exit=1
+stdout="partial answer\n"
+stderr="Response was truncated: the model reached its output token limit.\n"
+```
+
+exit code of the probe run: 0.
+
+### 6. Command exit codes (consolidated)
+
+| Leg | exit |
+| --- | --- |
+| base print-truncate | 1 (declared RED) |
+| base sum-cap | 1 (declared RED) |
+| base core-scope | 1 (declared RED) |
+| base s7-wire | 1 (declared RED) |
+| delivered print-truncate | 0 |
+| delivered sum-cap | 0 |
+| delivered core-scope (run twice: before and after suite-par populated the cache) | 0 / 0 |
+| delivered s7-wire | 0 |
+| delivered suite-par | 0 |
+| ruby -Ilib -Itest test/print_test.rb | 0 |
+| ruby -Ilib -Itest test/agent_loop_test.rb | 0 |
+| oracle-pins | 0 |
+| wire-golden (lane seat) | 1 (recorded I105-F9 `<cwd>` class; seat-swap re-proves `d7bb1b19…` EXACT) |
+| battery-sweep (lane seat) | 1 (solely s16, the seat-path-length class; canonical re-prove ec=0, candidates=[]) |
+| truncation transcript probe | 0 |
+
+## STATUS
+
+STATUS: COMPLETE — all five declared-RED gates GREEN at the delivered arm with the exact
+frozen sentinels (PRINT_TRUNCATE_OK / SUM_CAP_OK caps=[1, 1] / S7CAP tart=1 oracle=1 /
+SUITE_PAR_OK want=1741 0F/0E/5S wall 36.2s / CORE_SCOPE_OK 71+9 defs); base REDs reproduced
+with the verbatim frozen discriminating lines; the two guard reds at this lane seat are
+exactly the pre-recorded adjudication classes (wire-golden I105-F9 `<cwd>` — seat-swap
+re-proves `d7bb1b19…` EXACT; battery-sweep s16 seat-path-length — canonical re-prove
+clean), re-proven per the gates' own prescribed shapes; blast radius exactly the 6-path
+fence; no commits, no pushes, no gem movement.
+
+<tool_call>bash<arg_key>command</arg_key><arg_value>cd /Users/eric/architect/spaces/20261009-pi-port/build/I116-print-summary-semantics-core/wt && git status --porcelain | grep -vE '^\?\? t[0-9]' ; echo "porcelain-non-scratch-end"; git rev-parse HEAD
 
 ## Verdict
 
