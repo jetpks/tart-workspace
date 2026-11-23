@@ -1661,11 +1661,179 @@ the architecture file, the gates, or anything outside your touch set.
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I115-gem-wire-1.6-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence gem-wire-1.6 --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### gem
+
+# I115 gem-wire-1.6 — lane `gem` builder report (raw evidence)
+
+Worktree: `build/I115-gem-wire-1.6-gem/wt` @ base `b4f1ea6` (branch `lane/I115-gem-wire-1.6-gem`).
+Scratch: `build/I115-gem-wire-1.6-gem/capture/` (capture twins + outputs). No git writes anywhere.
+
+## PHASE 0
+
+Verified premises against the actual trees before any edit (objections below; otherwise the
+spec reads sound):
+
+- pi-ai v1.6.0 sources, re-verified at
+  `build/pi-oracle-v1.6.0/node_modules/@earendil-works/pi-ai/dist/`:
+  - `api/openai-completions.js:890` `const instructionRole = model.reasoning && compat.supportsDeveloperRole ? "developer" : "system";`
+    and `:1262-1263` the `#10741` comment + `supportsDeveloperRole: isOpenAI` (inside the
+    detected-compat return the prompt calls `:1259-1265`). ✓
+  - `api/transform-messages.js:98-105`: `if (!isSameModel) return [];` for thinking blocks —
+    "Thinking from another model is dropped…" (the prompt cites :99-105; actual block is
+    :98-105 — same lines to the byte level of the change). Note v1.6.0 drops cross-model
+    REDACTED blocks too via the same early `return []` — the gem's existing redacted arm
+    (`return same_model ? [block] : []`) already matches that, so only the non-redacted
+    cross-model fall-through moves, exactly as the contract says. ✓
+  - `api/openai-completions.js:596` `else if (compat.requiresToolsWithToolHistory && hasToolHistory(context.messages)) { params.tools = []; }`
+    and `:1273` detected `requiresToolsWithToolHistory: false` (the prompt cites :595-597 —
+    actual gate line :596; same statement). ✓
+- The gem's shipped trio: `:zai`/`:deepseek` declare `supports_developer_role false`
+  explicitly (`dialects.rb:157/:166`), `:fireworks` is the empty declaration — byte-held by
+  the fix (default only). ✓
+- No shipped dialect declares `requires_tools_with_tool_history` (the key does not exist
+  yet anywhere). ✓
+- Docs prose still claiming the old truth: `docs/reference/dialects.md:3` ("closed 14-key
+  vocabulary") and `:17` (`supports_developer_role | true`). README.md and the
+  explanation/how-to docs are byte-held neighbors and contain no default/14-key claims
+  (README:96 `supports_developer_role false` is the :zai declaration — stays). ✓
+- Gem suite at base: `bundle exec rspec` → `290 examples, 0 failures` (exit 0, 8.03 s). ✓
+- CAPTURE.mjs provenance conflict check: the in-repo driver's import line points at the
+  global pi-coding-agent install (the 1.1.0-era dist). Re-pinning it to the v1.6.0 dist is
+  exactly the contract's "driver reproduces the frozen bytes" provenance — verified by
+  actually running the twin (below). ✓
+
+**Objections: NONE.** Two line-number nitpicks only (595-597 → the gate statement is at
+:596; 99-105 → the drop branch is at :98-105); no material conflict, nothing escalated.
+
+## Capture manifest (hermetic, v1.6.0 dist)
+
+Drivers: scratch twins `capture/CAPTURE-11-v16.mjs` + `capture/CAPTURE-2-v16.mjs` — verbatim
+copies of the in-repo drivers with ONLY the `streamSimple` import swapped to
+`build/pi-oracle-v1.6.0/node_modules/@earendil-works/pi-ai/dist/api/openai-completions.js`.
+TCP mock, no network, no API keys.
+
+- `node CAPTURE-11-v16.mjs out11` → `CAPTURE_DONE 11` (exit 0)
+- `node CAPTURE-2-v16.mjs out2` → `CAPTURE_DONE 2` (exit 0)
+
+SHA256 of each captured `request_body` (out11 + out2):
+
+| tag | digest | vs FROZEN_DIGESTS |
+|---|---|---|
+| fireworks_plain | `0b9da927d3cab0b8b41ecb634fde099729e03f817ef6ba3aba26720df2130d93` | stable, byte-exact |
+| openai_ladder_on | `a7569746d7d76f927e56a63935c34c6005bca38f48346a572d858e86db6a8c77` | mover, == Grounds §2 literal |
+| openai_ladder_off | `5def24d7711819d5a609d94b515c3c89bf05e4b1b36434dab4ff2923a9aa2533` | mover, == Grounds §2 literal |
+| zai_on | `9a23aee6b115cce0bd6a608465f2c56332123e47a0f22c491793c0a4d0e45c13` | stable, byte-exact |
+| zai_off | `88dd5af69ceb68bbc41aad9ddfbc4dcb36e0dd66fec3563054d484cc0f727f7c` | stable, byte-exact |
+| deepseek_on | `ce98edaee2ecb634dcd4461e3e56cfc4f973cd37026fc390b63ac2bdfbfec5f5` | stable, byte-exact |
+| tool_roundtrip | `940d8f5b262f59a3db7b27a70471ac96a40c170264edc83219bef83dce1e9038` | stable, byte-exact |
+| thinking_replay | `7093eff382dc5af5f2cb74f1d031b8b3e5330cc85f899b1b4858c550b57bc89a` | mover, == Grounds §2 literal |
+| reasoning_details_replay | `f910f27e72efaf5dca1be07ab7703830482c093fc0e46efe8503d5263830cb6a` | mover, == Grounds §2 literal |
+| cross_model_thinking_replay | `7b737b8f59590d748f31286aa597ec87e1933fd59fb853069e4756994e4d891f` | mover, == Grounds §2 literal |
+| budget_field | `1e6dd9ae04ff155060a4ea65fea65e8680ff5d22d232e20c83d8f0d210d5d00f` | mover, == Grounds §2 literal |
+| zai_strict_tool | `d7470202a2f66216b3d0381bb18d3c5c29082e5c334b7fb87c2410d65ce824a8` | strict, byte-exact |
+| zai_strict_undeclared | `fead3755e34689d502cbb865d6d424ccc84b4453d8724aa8fee713f9516a60c9` | strict, byte-exact |
+
+Byte-file comparison against the current committed fixtures: the 7 stable + 2 strict rows are
+**byte-identical files** (`cmp` clean ×9); the 6 movers moved, as expected.
+
+### Field-level diff proof (6 movers, request_body JSON)
+
+- openai_ladder_on / openai_ladder_off / thinking_replay / reasoning_details_replay /
+  budget_field: exactly ONE field moves — `messages[0].role`: `"developer"` → `"system"`
+  (#10741). Everything else byte-held.
+- cross_model_thinking_replay: two fields — `messages[0].role` `"developer"` → `"system"`
+  AND `messages[2].content`: `"let me thinkHi!"` → `"Hi!"` (#10741 + #10995; the cross-model
+  thinking fold died). Everything else byte-held.
+
+## Delivered-tree verification
+
+### Fix sites (the three v1.6.0 wire fixes, as landed)
+
+- `lib/fast/completions/dialects.rb` — `supports_developer_role: [false, nil]` (the
+  #10741 default flip; the vocabulary comment cites pi openai-completions.js:1259-1265
+  `supportsDeveloperRole = isOpenAI` + :890 `instructionRole`); the new 15th key
+  `requires_tools_with_tool_history: [false, nil]` appended LAST in canonical order
+  (comment cites openai-completions.js:595-597 + detected :1273). The shipped trio's
+  declarations (`:zai`/`:deepseek` explicit `false`, `:fireworks` empty) byte-held.
+- `lib/fast/completions/codec.rb` — the cross-model fall-through
+  `[{type: :text, text: block[:thinking]}]` → `[]` (#10995); comment re-cites
+  transform-messages.js:98-118. The redacted arm, the same-model signature keep, and the
+  empty-text drop are untouched.
+- `lib/fast/completions/protocol.rb` — `elsif dialect.requires_tools_with_tool_history &&
+  tool_history?(messages)` (the gate literal the frozen gem-state gate greps).
+- `lib/fast/completions/version.rb` — `VERSION = "0.10.0"`.
+
+### Suite (primary gate)
+
+- Base arm (pre-fix, for the record): `unset BUNDLE_GEMFILE && bundle exec rspec` →
+  `290 examples, 0 failures` (exit 0, 8.03 s). ✓
+- Delivered tree, intermediate probe right after the three fixes + fixture re-pin, BEFORE
+  the spec re-seats: `290 examples, 5 failures` — EXACTLY the 5 contract-named pre-fix pins:
+  `dialects_spec.rb:9`, `dialects_spec.rb:71`, `codec_spec.rb:76`, `codec_spec.rb:191`,
+  `protocol_spec.rb:80` (matches the spec-time scratch-0.10.0 blast radius line for line).
+- Delivered tree, final: `unset BUNDLE_GEMFILE && bundle exec rspec` →
+  `294 examples, 0 failures` (exit 0; run twice — seeds 48147 and 27832 — both green; no
+  telemetry flake observed). 294 = 290 + 4 new fixed-semantics pins (dialects_spec ×2,
+  codec_spec ×1, protocol_spec ×1); no pin weakened, none deleted.
+
+### Frozen gates, run locally at the delivered tree (read-only; cwd = worktree root)
+
+- `gem-state`: `GEM_STATE_OK fixes=3 version=0.10.0 repin=6 stale=0` (exit 0)
+- `gem-scope`: `GEM_SCOPE_OK touch_set=18 neighbors=47 outside_repos=clean` (exit 0;
+  porcelain = exactly the 18 frozen touch paths; the 47-file sha table byte-held at the
+  delivered arm, including the 9 byte-held fixtures + CAPTURE-STRICT.mjs)
+
+### String-literal hazard sweep (post-patch hit counts)
+
+- `supports_developer_role: [false, nil]` in dialects.rb: 1 hit; the `[true, nil]` form: 0.
+- `requires_tools_with_tool_history` in dialects.rb: 1 declaration hit (comment + key =
+  the gate greps the `[false, nil]` form: 1); protocol.rb: 2 (comment + gate line, the
+  gate greps the elsif literal: present).
+- The pre-fix fold literal `[{type: :text, text: block[:thinking]}]`: 0 hits in lib.
+- Old (pre-repin) digests anywhere in gems/ or Gemfile.lock: 0 hits. Old mise import path
+  in CAPTURE.mjs: 0 hits.
+- "14-key/14 keys" stale claims in the touched docs/spec/CHANGELOG: 0 in dialects.md; the
+  dialects_spec :71 describe title re-worded ("the 14th key at its landing; the 15th is
+  requires_tools_with_tool_history"); CHANGELOG's RELEASED historical sections (which
+  accurately describe older 14-key-era landings) untouched.
+
+### CAPTURE.mjs provenance, as committed (re-pinned with the fix)
+
+- Import line now points at
+  `build/pi-oracle-v1.6.0/node_modules/@earendil-works/pi-ai/dist/api/openai-completions.js`.
+- Header digest table re-pinned to the 11 re-measured values (the 6 movers at the Grounds
+  §2 literals; the 7 stable byte-held).
+- Dated provenance note added (first capture 2026-10-13 at the 1.1.0-era dist;
+  re-imported at the v1.6.0 dist 2026-11-23, I115).
+- REPRODUCTION PROOF of the committed driver: `node <worktree>/gems/completions/spec/
+  fixtures/wire/CAPTURE.mjs <scratch outdir>` from a scratch cwd → `CAPTURE_DONE 11`
+  (exit 0) and all 11 output fixture files byte-equal (cmp) to the committed fixture
+  bytes at the delivered tree. (The driver remains suite-never-executed provenance; run
+  once, hermetically, TCP mock.)
+- `CAPTURE-STRICT.mjs` byte-held (gem-scope sha check). Its strict-surface twin capture
+  (`CAPTURE_DONE 2`) reproduced `zai_strict_tool` `d7470202…` + `zai_strict_undeclared`
+  `fead3755…` byte-exactly — the strict surface is byte-stable across 1.1.0→1.6.0.
+
+### Version, lock, CHANGELOG, docs
+
+- `Gemfile.lock`: `bundle install` (exit 0) moved exactly the two fast-completions lines —
+  PATH `fast-completions (0.9.0)` → `(0.10.0)` (line 4) and the CHECKSUMS entry (line 80);
+  2 insertions / 2 deletions, nothing else.
+- `CHANGELOG.md`: `## 0.10.0` section added (the three fixes with v1.6.0 source cites, the
+  digest re-pin, the CAPTURE.mjs provenance move). Released sections untouched.
+- `docs/reference/dialects.md`: "closed 14-key" → "closed 15-key" prose; the
+  `supports_developer_role` table row → `false`; the new `requires_tools_with_tool_history
+  | false | boolean` row appended after `supports_strict_mode` (canonical order); a new
+  prose paragraph explaining both v1.6.0 letters. No byte-held doc touched.
+
+### Not done (per contract)
+
+- No commit (the judge's `git log b4f1ea6..` check is authoritative), no `gem build`/`gem
+  install` into the shared gem home (the lock lane's first act against the MERGED tree),
+  no `gem push` (the owner's). Scratch capture drivers + outputs live under
+  `build/I115-gem-wire-1.6-gem/capture/` only — never in the repo.
+
+STATUS: DONE
 
 ## Verdict
 
