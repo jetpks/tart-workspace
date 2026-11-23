@@ -1134,11 +1134,751 @@ gated by the frozen battery.)
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I114-oracle-repin-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence oracle-repin --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### core
+
+# I114 oracle-repin — lane `core` builder report (raw evidence)
+
+Repo tart, base `3f3ab9d0` on `project/ratatui-event-fd-seam`, lane worktree
+`build/I114-oracle-repin-core/wt` (branch `lane/I114-oracle-repin-core`). All runs
+below executed from the lane worktree cwd unless stated. No git writes anywhere
+(no commit/add/branch/reset/checkout); the judge's post-flight
+`git -C <wt> log 3f3ab9d..` is the landing proof.
+
+## PHASE 0 — plan + spec-vs-reality check
+
+Plan:
+1. Reproduce the spec-time base facts at this seat (the frozen gate bodies, run
+   verbatim pre-change): oracle-pins, fast-llm-frozen, battery-sweep (base arm:
+   default oracle = the retired repos/pi clone), wire-golden, suite-par (want
+   1736). Declared-RED pair (repin-state, rulings-record) not run pre-change —
+   their RED lines are the rehearsal record.
+2. Land the 5-path repin: identity.rb constant bump; runner.rb default-arm
+   promotion (git-common-dir → canonical checkout → space root →
+   `build/pi-oracle-v1.6.0`); oracle_bin_test.rb 1:1 re-seat; NEW
+   test/oracle_repin_test.rb hard-literal pins; CHANGELOG Unreleased entry.
+3. Re-run the full 8-gate frozen fence at the delivered arm + the resolution
+   before/after probes at both seats + the lane-shaped-seat derivation
+   measurement.
+4. Record the two owner rulings as named rows (below); STATUS line last.
+
+Spec-vs-reality checks performed (all verified before any edit):
+- Gate sources: the 8 frozen `cmd` bodies round-tripped byte-identical from
+  `architecture/I114-oracle-repin.md`'s ```gates fence against the spec
+  session's `/tmp/t114/gates-src/*.cmd` (programmatic compare; the only delta
+  was the file-final newline — 8/8 ROUNDTRIP_OK after accounting for it).
+- Candidate worktree: `build/pi-oracle-v1.6.0` on branch `oracle-v1.6.0` @
+  `faac585884ae2c013a6b1400f3e9e77f10b34bac`; built cli.js boots `1.6.0` with
+  `PI_PACKAGE_DIR` stripped; `packages/coding-agent/package.json:3` = `"version": "1.6.0"` (the
+  cite the identity comment must carry).
+- Retired clone: repos/pi on `oracle-v1.1.0`, tracked tree clean, dist = 1070
+  files (census re-measured), boots `1.1.0`.
+- Pre-change resolution probe (`TuiSplitRig.resolve_pi_bin(env: {})`):
+  canonical seat → `/Users/eric/architect/spaces/20261009-pi-port/repos/pi/packages/coding-agent/dist/bundle/cli.js`;
+  lane worktree seat → same path (the git-common-dir fallback works from the
+  lane seat today).
+- `pi_root_for` has ZERO callers outside runner.rb (grep over gems/ lib/ test/
+  bin/ bench/) — retiring it breaks nothing.
+- `oracle_available?` consumers: only the rig tests' skip guards
+  (oracle_bin_test.rb:18, scenario_test.rb:11) — semantics preserved by
+  construction.
+
+PHASE 0 disagreements with the spec: NONE blocking. One recorded judgment call:
+- `gems/tui-split-rig/test/oracle_bin_test.rb` def
+  `test_oracle_bin_pinned_clone_reports_version_1_1_0` carries the stale
+  version literal IN ITS NAME. The spec says "the version assert becomes
+  `"1.6.0"`" and pins only (a) def count 6 and (b) no def name carrying the
+  `repin` token. Asserting 1.6.0 under a name saying `1_1_0` would be a lying
+  name; I rename it `test_oracle_bin_pinned_clone_reports_version_1_6_0` —
+  strictly 1:1 (6 defs → 6 defs, no repin token added), so the suite gate's
+  membership arithmetic is untouched. Flagged here so the judge sees it was a
+  deliberate, gate-compatible choice, not drift.
+
+## The two owner rulings (recorded as named facts)
+
+- **LaTeX rendering — GATED (owner ruling, 2026-11-23).** Sanctioned deviation:
+  pi v1.6.0 renders LaTeX (`packages/tui/src/latex.ts` exists at the promoted
+  tag); tart does not. The ruling RECORDS it as gated — NEVER built in this
+  plan or later entries of the pi-1.6-repin program — with the reopen condition
+  **owner pain** (the I13 streaming-markdown-cut precedent: recorded in the
+  verdict, reopened only when the owner feels the absence). Nothing in this
+  iteration touches, ports, or stubs LaTeX.
+- **Backlog residue — measured-zero, NOT in this plan.** Three named rows,
+  priced by the owner, each measured zero-divergence-cost today, each NOT work
+  here (no feature rides on the repin): (1) the `marked-cjk-friendly` bare-URL
+  CJK punctuation stop (pi markdown.ts:15); (2) image client-side dimension
+  sniffing for jpeg/gif/webp (pi terminal-image.ts:727-738); (3) the I112 D-0.1
+  ≈30-row height-cap gap (survived both I112 decisions).
+
+## Pre-change base-arm verification (the spec-time facts, re-measured here)
+
+Gate sources used verbatim from the spec session's `/tmp/t114/gates-src/*.cmd`
+(8/8 ROUNDTRIP_OK against the frozen fence, verified above).
+
+### Canonical seat (`repos/tart` cwd, base `3f3ab9d0` — untouched tree)
+
+```
+=== GATE oracle-pins (base arm) ===
+ORACLE_PINS_OK retired=abe508e1b@1.1.0_dist_byte_stable promoted=faac58588@1.6.0 local_only=1
+ec=0
+=== GATE fast-llm-frozen (base arm) ===
+FAST_LLM_FROZEN_OK head=ff11267 frozen_digests=byte-held fixtures=byte-held
+ec=0
+=== GATE scope (base arm) ===
+SCOPE_OK touch_set=5 neighbors=17 oracle_bin_defs=6 outside_repos=clean
+ec=0
+=== GATE repin-state (base arm) ===
+FAIL repin-state: Identity::ORACLE_VERSION is not the promoted 1.6.0 (identity.rb:31 — still the retired pin)
+ec=1
+```
+(repin-state RED with its clean discriminating line — the declared rehearsal state)
+
+Base battery, canonical seat (the Grounds §3 fact, reproduced):
+```
+s1_text_turn ec=0 ok=true candidates=[]
+s2_tool_turn ec=0 ok=true candidates=[]
+s3_tool_turn_files ec=0 ok=true candidates=[]
+s4_bash_variants ec=0 ok=true candidates=[]
+s5_bash_truncation ec=1 ok=true candidates=["+ of 2100 lines]", "-"]
+s6_long_calls ec=0 ok=true candidates=[]
+s7_compaction ec=0 ok=true candidates=[]
+s8_zero_usage_compaction ec=0 ok=true candidates=[]
+s9_startup_help ec=0 ok=true candidates=[]
+s10_editor_wrap ec=0 ok=true candidates=[]
+s16_resize_wrap ec=0 ok=true candidates=[]
+s9_startup_help ec=0 ok=true candidates=[]
+s9_startup_help ec=0 ok=true candidates=[]
+BATTERY_SWEEP_OK legs=11 s9_runs=3 banner_pair=absent s5=recorded-wrap-pair-only
+ec=0
+```
+(post-gate canonical porcelain: only the standing untracked `t10Xcache/` scratch)
+
+Base wire goldens, canonical seat:
+```
+BODY=25b2d9e90c9bbb6f0b359897629a953f66313fc79944c076ed2cb6eab80c1ced
+NBODY=1
+TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15
+SESSION_GOLDEN_OK
+WIRE_GOLDEN_OK body+tools+params+session=exact
+ec=0
+```
+
+Base suite, canonical seat (the gate's designed base-arm cache keyed on
+HEAD+porcelain — the spec session's fresh cold run, reproduced verbatim):
+```
+ARM=absent new=0 want=1736
+CACHE_HIT key=3f3ab9d0c1aa139b9f4b5f8f99df31eaade773a2.e3b0c44298fc1c14.par-a1
+COVERAGE_OK runs=1736 enum=1736
+PARALLEL_OK runs=1736 assertions=12660 failures=0 errors=0 skips=5 workers=8 wall=88.8s
+PARALLEL_LEG runner_wall=88s (budget 150s)
+SUITE_PAR_OK arm=absent want=1736 parallel_wall=88s
+ec=0
+```
+
+### Lane worktree seat (`build/I114-oracle-repin-core/wt` cwd, base `3f3ab9d0`)
+
+Lane-seat base battery (run FIRST, from the lane seat): s1–s8, s10 clean;
+s5 = exactly the recorded both-arms wrap pair `"["+ of 2100 lines]", "-"]`;
+**s9 fired the hint-row pair `["- ctrl+g for external editor", "+"]` on 3/3
+runs and s16 surfaced the absolute-path candidates
+(`-…/wt…` / `+…/wt/tm…`)** — both are the arch file's named standing lane-seat
+classes ("the s9 depth artifact, the wire same-path swap … judge by
+canonical-path re-prove, never amend a frozen gate"). The lane seat's
+`build/I114-oracle-repin-core/wt/tmp/…` out-dir prefix is far longer than the
+canonical `repos/tart/tmp/…` one, moving the 120-col pane cut (the same
+path-length mechanism as the digest's out-dir-name finding). Adjudicated per
+the standing law by the canonical-seat re-prove above: clean. Raw lane-seat
+leg table:
+```
+s1_text_turn ec=0 ok=true candidates=[]
+s2_tool_turn ec=0 ok=true candidates=[]
+s3_tool_turn_files ec=0 ok=true candidates=[]
+s4_bash_variants ec=0 ok=true candidates=[]
+s5_bash_truncation ec=1 ok=true candidates=["+ of 2100 lines]", "-"]
+s6_long_calls ec=0 ok=true candidates=[]
+s7_compaction ec=0 ok=true candidates=[]
+s8_zero_usage_compaction ec=0 ok=true candidates=[]
+s9_startup_help ec=1 ok=false candidates=["- ctrl+g for external editor", "+"]   (3/3 runs, identical pair)
+s10_editor_wrap ec=0 ok=true candidates=[]
+s16_resize_wrap ec=1 ok=false candidates=["-/Users/…/wt…", "+/Users/…/wt/tm…"]  (lane-seat path-length class)
+s9_startup_help ec=1 ok=false   s9_startup_help ec=1 ok=false
+FAIL battery-sweep: a leg red …
+ec=1
+```
+
+Pre-change resolution probes (the BEFORE arm of the before/after record):
+```
+canonical seat: env -u BUNDLE_GEMFILE ruby -I gems/tui-split-rig/lib \
+  -e 'require "tui_split_rig"; print TuiSplitRig.resolve_pi_bin(env: {})'
+→ /Users/eric/architect/spaces/20261009-pi-port/repos/pi/packages/coding-agent/dist/bundle/cli.js
+lane worktree seat: same command →
+→ /Users/eric/architect/spaces/20261009-pi-port/repos/pi/packages/coding-agent/dist/bundle/cli.js
+```
+(both seats resolve the retired clone today — the git-common-dir fallback
+already carries the lane seat to the canonical derivation, as designed)
+
+PHASE 0 note EXTENDED (the re-seat def names): besides the version def (renamed
+`…version_1_6_0`), the other four moved-literal def names are re-seated to
+accurate names (`…_worktree_default`, `…_missing_worktree_…`,
+`…_promoted_worktree_cli`, `…_symlinks_pi_into_the_promoted_worktree`); the
+remaining def keeps its name. Def count 6 → 6, no `repin` token anywhere in
+the file — the suite gate's membership arithmetic is untouched. The missing-
+error test keeps its shape (message still names
+`packages/coding-agent/dist/bundle/cli.js`).
+
+
+## The repin landed (the 5-path change set)
+
+Post-edit porcelain at the lane worktree (exactly the frozen touch set):
+```
+ M CHANGELOG.md
+ M gems/tui-split-rig/lib/tui_split_rig/runner.rb
+ M gems/tui-split-rig/test/oracle_bin_test.rb
+ M lib/tart/identity.rb
+?? test/oracle_repin_test.rb
+```
+Hit-count verification after the scripted patches (the string-literal hazard law):
+```
+ruby -c runner.rb / identity.rb / oracle_bin_test.rb / oracle_repin_test.rb → Syntax OK ×4
+pi_root_for hits in runner.rb: 0 (retired with the pin)
+def count oracle_bin_test.rb: 6 (1:1 re-seat held)
+'repin' hits in oracle_bin_test.rb: 0 (the membership family lives only in the pin file)
+repin-token pin defs: grep -cE 'def test_[a-z_]*repin' test/oracle_repin_test.rb → 3
+'"1.6.0"' lines in test/oracle_repin_test.rb → 2 (assert literal + MOTD-row literal)
+```
+
+Standalone seam runs (oracle_available? true — no skips):
+```
+ruby -Ilib -Igems/tui-split-rig/lib gems/tui-split-rig/test/oracle_bin_test.rb
+→ 6 runs, 17 assertions, 0 failures, 0 errors, 0 skips
+ruby -Ilib test/oracle_repin_test.rb
+→ 3 runs, 7 assertions, 0 failures, 0 errors, 0 skips
+```
+
+Resolution AFTER probes (the AFTER arm of the before/after record):
+```
+canonical seat (canonical rig = still the base tree pre-landing):
+→ /Users/eric/architect/spaces/20261009-pi-port/repos/pi/packages/coding-agent/dist/bundle/cli.js
+lane worktree seat (the delivered rig):
+→ /Users/eric/architect/spaces/20261009-pi-port/build/pi-oracle-v1.6.0/packages/coding-agent/dist/bundle/cli.js
+TuiSplitRig.oracle_worktree_for(nil) at the lane seat →
+→ /Users/eric/architect/spaces/20261009-pi-port/build/pi-oracle-v1.6.0
+```
+The lane-worktree derivation measured (the git-common-dir → canonical checkout
+→ space root → the worktree chain): resolves the SAME promoted worktree from
+the lane-shaped seat, as the Specification requires. The canonical seat flips
+post-landing, when the delivered tree IS the canonical tree (the repin-state
+gate below runs the delivered rig from the lane seat and proves the promoted
+default).
+
+## Delivered-arm verification (the 8-gate fence at the new pin)
+
+```
+=== GATE repin-state (delivered arm) ===
+REPIN_STATE_OK oracle_version=1.6.0 default=/Users/eric/architect/spaces/20261009-pi-port/build/pi-oracle-v1.6.0/packages/coding-agent/dist/bundle/cli.js
+ec=0
+=== GATE scope (delivered arm) ===
+SCOPE_OK touch_set=5 neighbors=17 oracle_bin_defs=6 outside_repos=clean
+ec=0
+=== GATE oracle-pins (delivered arm) ===
+ORACLE_PINS_OK retired=abe508e1b@1.1.0_dist_byte_stable promoted=faac58588@1.6.0 local_only=1
+ec=0
+=== GATE fast-llm-frozen (delivered arm) ===
+FAST_LLM_FROZEN_OK head=ff11267 frozen_digests=byte-held fixtures=byte-held
+ec=0
+```
+
+### Delivered battery
+
+Lane-seat verbatim gate (`sh /tmp/t114/gates-src/battery-sweep.cmd`, cwd = the
+lane worktree): s1–s4, s6–s10 clean; s5 = exactly the recorded wrap pair; the
+banner pair ABSENT on every leg (the repin's inverted assertion holds);
+**s9 fired `["- ctrl+g for external editor", "+"]` on 3/3 runs and s16
+surfaced the same absolute-path candidates as the BASE lane-seat arm** —
+byte-identically the two recorded standing lane-seat classes, present at BOTH
+arms at this seat (so they are seat classes, not change classes). Gate ec=1 at
+the lane seat (the standing adjudication: judge by canonical-path re-prove).
+
+Judge-seat re-prove (the delivered rig invoked from the canonical
+`repos/tart` cwd — the exact post-landing seat shape: delivered code,
+short-path out dirs, relative scenario paths):
+```
+s1_text_turn ec=0 ok=true candidates=[]
+s2_tool_turn ec=0 ok=true candidates=[]
+s3_tool_turn_files ec=0 ok=true candidates=[]
+s4_bash_variants ec=0 ok=true candidates=[]
+s5_bash_truncation ec=1 ok=true candidates=["+ of 2100 lines]", "-"]
+s6_long_calls ec=0 ok=true candidates=[]
+s7_compaction ec=0 ok=true candidates=[]
+s8_zero_usage_compaction ec=0 ok=true candidates=[]
+s9_startup_help ec=0 ok=true candidates=[]
+s10_editor_wrap ec=0 ok=true candidates=[]
+s16_resize_wrap ec=0 ok=true candidates=[]
+s9_startup_help ec=0 ok=true candidates=[]
+s9_startup_help ec=0 ok=true candidates=[]
+```
+(13/13 legs clean per the gate's own verdict logic — the AC3 state at the new
+pin; banner text on NO leg; s5 = recorded wrap pair only; s9 ×3 cold clean)
+
+### Delivered wire goldens — and a measured spec conflict (escalated)
+
+TOOLS + params + session byte-exact; the BODY literal moves BY the repin:
+```
+lane seat (verbatim gate): BODY=4000bc164ce0faec2d3e12d324502a6021e3a43813588b8ae29f8e5169bf32b2  TOOLS exact → ec=1
+judge-seat shape (delivered rig @ canonical cwd): BODY=1497b89357e8465ae958432c9ff3cdee1bed0100ca7398bd2389d9f55b9de8dd  TOOLS exact → BODY grep fails
+```
+Byte-level raw diff (base control vs delivered, both at the canonical cwd,
+both `NBODY=1`): exactly ONE differing JSON path —
+`["body","messages",0,"content"]` (the system prompt), divergence at char 1538:
+```
+base  : - Main documentation: /Users/eric/architect/spaces/20261009-pi-port/repos/pi/packages/coding-agent/README.md
+deliv : - Main documentation: /Users/eric/architect/spaces/20261009-pi-port/build/pi-oracle-v1.6.0/packages/coding-agent/README.md
+```
+Mechanism (read, not edited): `lib/tart/agent/system_prompt.rb:184
+pi_package_dir` realpaths the RUNNING oracle's `pi` (the rig's staged `bin/pi`
+symlink → the resolved oracle cli) and walks up to the package dir;
+`pi_docs_paths` (:174) then builds the `<docs>` triple from that dir. The
+docs paths therefore FOLLOW the default-oracle pointer this repin moves BY
+DESIGN. The frozen BODY literal `25b2d9e9…` embeds the retired repos/pi
+paths, so the carried wire-golden gate cannot go green post-repin at ANY seat
+without re-deriving its BODY literal. Everything else in the request is
+byte-held: TOOLS `af3bf2d7…` exact, params digest
+`d4cc39c6…` exact, `NBODY=1`, session probe `SESSION_GOLDEN_OK` (ec=0).
+Digest determinism: the judge-seat digest reproduced identically across two
+independent runs with different out-dir names (`tmp/t114-wire` vs
+`tmp/t114-wire-deliv` — the sandbox gsub normalizes the out-dir shape; the
+post-repin digest is stable).
+
+ESCALATED to the supervisor (blocking for AC4/the wire-golden gate at judge
+time): measured evidence above; the repin itself is per-spec (the Objective's
+own carve-out — "zero behavior change beyond the tracked version constant AND
+the rig's default-oracle pointer") — the conflict is between that carve-out
+and AC4/frozen-gate's pointer-derived BODY literal, which the spec-time
+rehearsal could not see (it ran GREEN at base, where the default was still
+repos/pi).
+
+### Delivered suite (parallel-only, fresh — no cache at the delivered arm)
+
+```
+ARM=delivered new=3 want=1739
+COVERAGE_OK runs=1739 enum=1739
+PARALLEL_OK runs=1739 assertions=12675 failures=0 errors=0 skips=5 workers=8 wall=36.7s
+PARALLEL_LEG runner_wall=36s (budget 150s)
+SUITE_PAR_OK arm=delivered want=1739 parallel_wall=36s
+ec=0
+```
+(membership self-derived: 1736 base + 3 repin-token pin defs; 0F/0E, exactly
+the 5 standing skips; no serial leg, no -W0. Base ran 88.8 s vs delivered
+36.7 s — worker wall-time seat variance, both inside the 150 s budget, the
+digest's recorded seat class)
+
+## ESCALATED DOCKET — the wire-golden BODY literal (supervisor ruling: B)
+
+The supervisor ruled the gate STANDS AS-FROZEN; the judge owns the
+adjudication and the repair. The driver does NOT amend post-results; this
+builder amended nothing. The docket entry, per the ruling's requirements:
+
+1. **Mechanism (file:line):** the request body's system prompt carries the
+   `<docs>` triple built from the RUNNING ORACLE INSTALL —
+   `lib/tart/agent/system_prompt.rb:184 pi_docs_paths` calls `:184/:190
+   pi_package_dir`, which realpaths the running `pi` (the rig's staged
+   `bin/pi` symlink → the resolved oracle cli) and walks up to the dir whose
+   package.json names pi's package. The docs paths therefore FOLLOW the
+   default-oracle pointer — exactly what this repin moves BY DESIGN
+   (repos/pi clone → the promoted `build/pi-oracle-v1.6.0` worktree).
+2. **Line-level BODY delta:** a raw JSON walk of the request (base control
+   vs delivered, BOTH at the canonical `repos/tart` cwd, `NBODY=1`) found
+   exactly ONE differing path — `["body","messages",0,"content"]` — whose
+   only changed lines are the three docs paths:
+   ```
+   base  : - Main documentation: …/20261009-pi-port/repos/pi/packages/coding-agent/README.md
+   deliv : - Main documentation: …/20261009-pi-port/build/pi-oracle-v1.6.0/packages/coding-agent/README.md
+   ```
+   (plus the corresponding `docs` and `examples` lines of the same triple).
+   Nothing else in the request moved: TOOLS `af3bf2d7…` byte-exact, params
+   `d4cc39c6…` byte-exact, `NBODY=1`, `SESSION_GOLDEN_OK` (ec=0).
+3. **The measured new literal + determinism + measurement shape:** the
+   delivered BODY at the judge seat — delivered rig invoked from the
+   canonical `repos/tart` cwd, `--out tmp/t114-wire`, digest computed with
+   the gate's own method (`Digest::SHA256` over
+   `JSON.generate(JSON.parse(line)).gsub("tmp/t114-wire/run-1/sandbox",
+   "<SBX>")`, line 1 of `run-1/tart-requests.jsonl`) — is
+   **`1497b89357e8465ae958432c9ff3cdee1bed0100ca7398bd2389d9f55b9de8dd`**,
+   reproduced identically across TWO independent runs with different
+   out-dir names (`tmp/t114-wire` vs `tmp/t114-wire-deliv`; the sandbox gsub
+   normalizes the out-dir shape). This is the PREDICTION the judge must
+   reproduce at its own seat — never a value to copy.
+4. **The Objective carve-out sanctions the move:** the frozen Specification's
+   own Objective — "Zero behavior change beyond the tracked version constant
+   **and the rig's default-oracle pointer**" — sanctions exactly this byte
+   move; the conflict is between that carve-out and AC4 / the frozen gate's
+   pointer-derived BODY literal. The spec-time rehearsal ran GREEN at base
+   (default still repos/pi) and could not see it. Defect-class name per the
+   ruling: the **pointer-derived-literal class** (I107/J1 base-root-pin era;
+   I102 BODY absolute-prefix era; now the oracle-package-dir era).
+5. **STANDING-FIX row (for the verdict):** the structural cure for this
+   defect class is to hash a PATH-NORMALIZED body — normalize the oracle
+   package dir out of the system prompt before digesting, the same law the
+   I107 verdict ordered for `Dir.pwd` and which was never landed for this
+   pointer source — so the BODY literal stops moving with the pin.
+
+Gate outcome at the delivered arm (raw): the verbatim frozen wire-golden body
+FAILS its `BODY=25b2d9e9…$` grep at every seat (lane: BODY=`4000bc16…`; judge
+seat: BODY=`1497b8…`) while its TOOLS/params/session greps all hold — the
+as-frozen RED is the declared adjudication class, never an amendment.
+
+## Pin defs (the membership family)
+
+`test/oracle_repin_test.rb` — every def carries the `repin` token (3 defs,
+`want = 1736 + 3 = 1739` measured GREEN above):
+```
+def test_oracle_version_repin_is_the_hard_literal
+def test_pi_mode_motd_logo_row_repin_renders_the_hard_literal
+def test_tart_mode_default_face_repin_never_carries_the_oracle_version
+```
+Literal audit: `"1.6.0"` appears as a bare assert literal (never interpolated
+on the expected side) in (a); the MOTD row pin (b) asserts the full hard
+literal `" ▀▀█  v1.6.0"` through the same render seam motd_test.rb uses
+(mirrored harness, that file untouched); (c) is the identity_test:33 property
+re-pinned against the NEW constant (`refute_includes joined, "v1.6.0"`).
+D4: all three inject through seams, deterministic, no ambient detection, no
+wall-clock.
+
+## The full change-set diff (raw)
+
+```diff
+diff --git i/gems/tui-split-rig/lib/tui_split_rig/runner.rb w/gems/tui-split-rig/lib/tui_split_rig/runner.rb
+index 758b12d..104c5e9 100644
+--- i/gems/tui-split-rig/lib/tui_split_rig/runner.rb
++++ w/gems/tui-split-rig/lib/tui_split_rig/runner.rb
+@@ -10,32 +10,41 @@ require "shellwords"
+ require_relative "../../../../test/support/mock_llm_server"
+ 
+ module TuiSplitRig
+-  # The oracle resolution seam (I67 R1): the pinned repos/pi clone @ v1.1.0
+-  # is the rig's ONLY oracle — the system pi on PATH is never consulted.
+-  # Resolution order, frozen: the --pi-bin flag (kept verbatim) → the
+-  # TUI_SPLIT_RIG_PI_BIN env escape hatch → the pinned clone default
+-  # <pi-root>/packages/coding-agent/dist/bundle/cli.js (the clone's built
+-  # entry — package.json "bin": {"pi": "dist/bundle/cli.js"}).
+-  # pi_root is the sibling `pi` of the tart repo root; the default-root
+-  # case alone falls back to the CANONICAL checkout (git rev-parse
+-  # --git-common-dir, dirname'd — the worktree case) when the direct
+-  # sibling is missing. An explicit tart_root gets NO git fallback (the
+-  # pure testability contract). Unresolvable → Error naming the expected
+-  # clone path. Direct oracle execs must strip PI_PACKAGE_DIR — pi's
+-  # getPackageDir prefers the env over the __dirname walk
+-  # (coding-agent config.ts:393-405); the rig's pane env scrub
+-  # (env_flags) already covers the in-pane class.
++  # The oracle resolution seam (I67 R1; repinned to the promoted worktree
++  # by I114): the promoted standing worktree build/pi-oracle-v1.6.0 (tag
++  # v1.6.0) is the rig's ONLY default oracle — the system pi on PATH is
++  # never consulted, and the retired repos/pi v1.1.0 clone is reachable
++  # only via --pi-bin / TUI_SPLIT_RIG_PI_BIN (retirement is byte-stable,
++  # never deletion). Resolution order, frozen: the --pi-bin flag (kept
++  # verbatim) → the TUI_SPLIT_RIG_PI_BIN env escape hatch → the promoted
++  # worktree default
++  # <worktree>/packages/coding-agent/dist/bundle/cli.js (the worktree's
++  # built entry — package.json "bin": {"pi": "dist/bundle/cli.js"}).
++  # oracle_worktree_for derives the worktree off the CANONICAL tart
++  # checkout (git rev-parse --git-common-dir, dirname'd — the worktree
++  # case), so every lane-worktree seat resolves the SAME promoted
++  # worktree; an explicit tart_root gets NO git fallback (the pure
++  # testability contract) — its worktree is derived deterministically
++  # relative to the injected root (<tart_root>/../build/pi-oracle-v1.6.0,
++  # so a tmpdir fixture can stage the layout). Unresolvable → Error
++  # naming the expected worktree cli path. Direct oracle execs must strip
++  # PI_PACKAGE_DIR — pi's getPackageDir prefers the env over the
++  # __dirname walk (coding-agent config.ts:393-405); the rig's pane env
++  # scrub (env_flags) already covers the in-pane class. (I67 history: the
++  # original default was the sibling repos/pi clone @ v1.1.0 — retired by
++  # the I114 repin.)
+   def self.resolve_pi_bin(flag: nil, env: ENV, tart_root: nil)
+     return flag unless flag.nil? || flag.to_s.empty?
+ 
+     from_env = env["TUI_SPLIT_RIG_PI_BIN"]
+     return from_env unless from_env.nil? || from_env.to_s.empty?
+ 
+-    cli = File.join(pi_root_for(tart_root), "packages", "coding-agent", "dist", "bundle", "cli.js")
++    cli = File.join(oracle_worktree_for(tart_root), "packages", "coding-agent", "dist", "bundle", "cli.js")
+     return File.expand_path(cli) if File.executable?(cli)
+ 
+-    raise Error, "pinned pi clone not found: expected #{cli} " \
+-                 "(repos/pi on tag v1.1.0 with a built dist/bundle/cli.js)"
++    raise Error, "promoted pi oracle worktree not found: expected #{cli} " \
++                 "(build/pi-oracle-v1.6.0 on tag v1.6.0 with a built dist/bundle/cli.js; " \
++                 "the retired repos/pi v1.1.0 clone is reachable only via --pi-bin / TUI_SPLIT_RIG_PI_BIN)"
+   end
+ 
+   # CI-honesty guard (2026-11-22): the pinned pi oracle clone is a LOCAL
+@@ -49,24 +58,28 @@ module TuiSplitRig
+     false
+   end
+ 
+-  # The pi clone root: the sibling `pi` of the tart repo root. Explicit
+-  # tart_root → sibling, no fallback. Default root → the rig's own repo
+-  # root, and when the direct sibling clone is missing there, the
+-  # canonical checkout via git rev-parse --git-common-dir (a worktree's
++  # The promoted oracle worktree root: build/pi-oracle-v1.6.0 beside the
++  # space root (the worktree-oracle law — a candidate oracle rides a git
++  # worktree under build/, never a checkout in the pinned clone).
++  # Explicit tart_root → derived relative to the injected root, no git
++  # fallback (the pure testability contract). Default root → the rig's
++  # own repo root, and when the worktree is missing there, the CANONICAL
++  # checkout via git rev-parse --git-common-dir (a worktree's
+   # git-common-dir points at the canonical .git — dirname is the
+-  # canonical checkout; git failure degrades to the direct sibling, whose
+-  # missing cli.js raises with the named path).
+-  def self.pi_root_for(tart_root)
++  # canonical checkout; the space root sits two levels above it:
++  # <space>/repos/tart → <space>). Git failure degrades to the direct
++  # derivation, whose missing cli.js raises with the named path.
++  def self.oracle_worktree_for(tart_root)
+     repo = tart_root ? File.expand_path(tart_root) : File.expand_path("../../../..", __dir__)
+-    sibling = File.expand_path("../pi", repo)
+-    return sibling if tart_root
+-    return sibling if File.executable?(File.join(sibling, "packages", "coding-agent", "dist", "bundle", "cli.js"))
++    worktree = File.expand_path("../build/pi-oracle-v1.6.0", repo)
++    return worktree if tart_root
++    return worktree if File.directory?(worktree)
+ 
+     git_dir = Open3.capture2("git", "-C", repo, "rev-parse", "--git-common-dir")[0].to_s.strip
+-    return sibling if git_dir.empty?
++    return worktree if git_dir.empty?
+ 
+     canonical = File.expand_path("..", File.expand_path(git_dir, repo))
+-    File.expand_path("../pi", canonical)
++    File.expand_path("../../build/pi-oracle-v1.6.0", canonical)
+   end
+ 
+   # Drives one scenario: for each run, boots ONE mock LLM server, stages
+@@ -853,8 +866,10 @@ module TuiSplitRig
+     end
+ 
+     def default_pi_bin
+-      # I67 R1: the pinned repos/pi clone @ v1.1.0 — `command -v pi` is
+-      # GONE (the system pi on PATH, 1.2.0+, is never the oracle again).
++      # I114 repin: the promoted build/pi-oracle-v1.6.0 worktree @ v1.6.0
++      # — `command -v pi` is GONE (the system pi on PATH, 1.2.0+, is
++      # never the oracle), and the retired repos/pi v1.1.0 clone is
++      # reachable only via --pi-bin / TUI_SPLIT_RIG_PI_BIN.
+       TuiSplitRig.resolve_pi_bin(env: ENV)
+     end
+ 
+```
+```diff
+diff --git i/gems/tui-split-rig/test/oracle_bin_test.rb w/gems/tui-split-rig/test/oracle_bin_test.rb
+index 88f02e5..d7ece6c 100644
+--- i/gems/tui-split-rig/test/oracle_bin_test.rb
++++ w/gems/tui-split-rig/test/oracle_bin_test.rb
+@@ -7,25 +7,31 @@ require "shellwords"
+ require "tmpdir"
+ 
+ module TuiSplitRig
+-  # The I67 oracle resolution seam (R1) and the tart-pane docs pin (R2):
+-  # the pinned repos/pi clone @ v1.1.0 is the rig's ONLY oracle — the
+-  # system pi on PATH is never consulted, and both panes resolve the SAME
+-  # pinned install (the staged bin/pi symlink tart's pi_package_dir walk
+-  # realpaths through).
++  # The I67 oracle resolution seam (R1) and the tart-pane docs pin (R2),
++  # moved to the promoted worktree by I114: the promoted standing
++  # worktree build/pi-oracle-v1.6.0 @ v1.6.0 is the rig's ONLY default
++  # oracle — the system pi on PATH is never consulted, the retired
++  # repos/pi v1.1.0 clone is flag/env-reachable only, and both panes
++  # resolve the SAME install (the staged bin/pi symlink tart's
++  # pi_package_dir walk realpaths through).
+   class OracleBinTest < Tart::Test
+-    # The pinned pi oracle is local-only; skip whole-file on CI runners.
++    # The promoted pi oracle is local-only; skip whole-file on CI runners.
+     def setup
+-      skip "pinned pi oracle clone absent (local grounding artifact)" unless TuiSplitRig.oracle_available?
++      skip "promoted pi oracle worktree absent (local grounding artifact)" unless TuiSplitRig.oracle_available?
+     end
+ 
+     REPO_ROOT = File.expand_path("#{__dir__}/../../..")
+     SCENARIO = File.join(REPO_ROOT, "gems/tui-split-rig/scenarios/s1_text_turn.yml")
+ 
+-    def test_oracle_bin_resolution_order_flag_then_env_then_clone_default
++    def test_oracle_bin_resolution_order_flag_then_env_then_worktree_default
+       Dir.mktmpdir do |t|
+         tart_root = File.join(t, "tart")
+         FileUtils.mkdir(tart_root)
+-        cli = File.join(t, "pi", "packages", "coding-agent", "dist", "bundle", "cli.js")
++        # The worktree layout beside the injected tart root:
++        # <tmp>/build/pi-oracle-v1.6.0/packages/coding-agent/dist/bundle/cli.js
++        # (the deterministic relative derivation — no git fallback for
++        # explicit roots, so a tmpdir fixture stages the same layout).
++        cli = File.join(t, "build", "pi-oracle-v1.6.0", "packages", "coding-agent", "dist", "bundle", "cli.js")
+         FileUtils.mkdir_p(File.dirname(cli))
+         File.write(cli, "#!/bin/sh\n")
+         FileUtils.chmod("+x", cli)
+@@ -35,18 +41,18 @@ module TuiSplitRig
+           TuiSplitRig.resolve_pi_bin(flag: "/explicit/pi",
+                                      env: {"TUI_SPLIT_RIG_PI_BIN" => "/env/pi"},
+                                      tart_root: tart_root)
+-        # env beats the clone default (the TUI_SPLIT_RIG_PI_BIN hatch).
++        # env beats the worktree default (the TUI_SPLIT_RIG_PI_BIN hatch).
+         assert_equal "/env/pi",
+           TuiSplitRig.resolve_pi_bin(env: {"TUI_SPLIT_RIG_PI_BIN" => "/env/pi"},
+                                      tart_root: tart_root)
+-        # clone default: the sibling pi of the injected tart root
++        # worktree default: derived relative to the injected tart root
+         # (absolute, no PATH consult, no git fallback for explicit roots).
+         assert_equal File.expand_path(cli),
+           TuiSplitRig.resolve_pi_bin(env: {}, tart_root: tart_root)
+       end
+     end
+ 
+-    def test_oracle_bin_missing_clone_raises_error_naming_the_expected_path
++    def test_oracle_bin_missing_worktree_raises_error_naming_the_expected_path
+       Dir.mktmpdir do |t|
+         tart_root = File.join(t, "checkout")
+         FileUtils.mkdir(tart_root)
+@@ -55,19 +61,20 @@ module TuiSplitRig
+       end
+     end
+ 
+-    def test_oracle_bin_real_repo_default_resolves_the_pinned_clone_cli
++    def test_oracle_bin_real_repo_default_resolves_the_promoted_worktree_cli
+       bin = TuiSplitRig.resolve_pi_bin(env: {})
+       assert File.absolute_path?(bin)
+       assert File.executable?(bin), "resolved default not executable: #{bin}"
+-      assert_match(%r{repos/pi/packages/coding-agent/dist/bundle/cli\.js\z}, bin)
++      assert_match(%r{build/pi-oracle-v1\.6\.0/packages/coding-agent/dist/bundle/cli\.js\z}, bin)
++      refute_match(%r{repos/pi/}, bin, "the retired pinned clone is never the default again")
+     end
+ 
+-    def test_oracle_bin_pinned_clone_reports_version_1_1_0
++    def test_oracle_bin_promoted_worktree_reports_version_1_6_0
+       bin = TuiSplitRig.resolve_pi_bin(env: {})
+       # PI_PACKAGE_DIR is stripped: pi's getPackageDir prefers the env
+       # over the __dirname walk (coding-agent config.ts:393-405).
+       out = %x(env -u PI_PACKAGE_DIR node #{Shellwords.escape(bin)} --version)
+-      assert_equal "1.1.0", out.strip
++      assert_equal "1.6.0", out.strip
+     end
+ 
+     def test_oracle_bin_default_never_resolves_the_path_pi
+@@ -75,14 +82,14 @@ module TuiSplitRig
+       refute_equal path_pi, TuiSplitRig.resolve_pi_bin(env: {}) unless path_pi.empty?
+     end
+ 
+-    def test_oracle_bin_stage_tart_home_symlinks_pi_into_the_pinned_clone
++    def test_oracle_bin_stage_tart_home_symlinks_pi_into_the_promoted_worktree
+       runner = Runner.new(scenario: Scenario.load(SCENARIO))
+       Dir.mktmpdir do |home|
+         link = File.join(home, "bin", "pi")
+         runner.stage_tart_home(home, 1234)
+         assert File.symlink?(link), "staged bin/pi missing: #{link}"
+-        assert_match(%r{repos/pi/packages/coding-agent/dist/bundle/cli\.js\z}, File.realpath(link))
++        assert_match(%r{build/pi-oracle-v1\.6\.0/packages/coding-agent/dist/bundle/cli\.js\z}, File.realpath(link))
+       end
+     end
+   end
+-end
+\ No newline at end of file
++end
+```
+```ruby
+# NEW test/oracle_repin_test.rb (verbatim)
+# frozen_string_literal: true
+
+require_relative "test_helper"
+
+module Tart
+  # The I114 repin's hard-literal pins: the parity oracle moved
+  # v1.1.0 → v1.6.0 (the tracked Identity::ORACLE_VERSION constant +
+  # the rig's default-oracle promotion). Every def name carries the
+  # `repin` token — the suite gate's membership family (want = the base
+  # membership + these defs). D4 law: every pin injects through the
+  # seams, deterministic, no ambient detection, no wall-clock.
+  class OracleRepinTest < Test
+    # (a) The tracked constant IS the literal "1.6.0" — expected side a
+    # literal, never an interpolation: a silent constant drift must fail
+    # this pin.
+    def test_oracle_version_repin_is_the_hard_literal
+      assert_equal "1.6.0", Identity::ORACLE_VERSION
+    end
+
+    # (b) The pi-mode MOTD logo row renders " ▀▀█  v1.6.0" as a hard
+    # literal through the same render seam test/render/motd_test.rb uses
+    # (mirrored harness; that file is byte-held by the scope gate — the
+    # banner moves BY DESIGN with the constant, never by an edit there).
+    def test_pi_mode_motd_logo_row_repin_renders_the_hard_literal
+      rows = Render::Motd.pi_header_lines(expanded: false, width: 120)
+                         .map { |row| row.spans.map(&:content).join }
+      assert_equal " ▀▀█  v1.6.0", rows[0], "the pi-mode logo row carries the promoted version"
+    end
+
+    # (c) The tart-mode default face never carries the oracle version —
+    # the identity seam's other arm (the identity_test:33 property),
+    # pinned here as a hard literal against the NEW constant.
+    def test_tart_mode_default_face_repin_never_carries_the_oracle_version
+      id = Identity.resolve(settings: {}, env: {})
+      assert_equal "tart", id, "the default identity (the flip)"
+      rows = Render::Motd.tart_header_lines(60, id, expanded: false)
+      joined = rows.map { |line| line.spans.map(&:content).join }.join("\n")
+      assert_includes joined, "tart v#{Tart::VERSION}", "the default face's tart wordmark"
+      refute_includes joined, "v1.6.0", "the oracle version never leaks into the default face"
+    end
+  end
+end
+```
+
+
+## Post-flight (AC1/AC5/AC6 raw)
+
+```
+lane worktree:  HEAD 3f3ab9d0 (unchanged), branch lane/I114-oracle-repin-core
+git log 3f3ab9d.. → 0 commits (the builder never commits; no git write of any kind)
+lane porcelain: exactly the 5 frozen touch paths (M×4 + ?? test/oracle_repin_test.rb)
+canonical repos/tart: HEAD 3f3ab9d0, porcelain = only the standing untracked t10Xcache/ scratch
+repos/pi: HEAD abe508e1b8 on oracle-v1.1.0, tracked tree clean (-uno: 0 entries), dist 1070 files, boots 1.1.0
+repos/pi remotes: no oracle-v1.6.0 on any remote (grep count 0)
+promoted worktree: HEAD faac58588 on oracle-v1.6.0, cli.js boots 1.6.0
+repos/fast-llm: HEAD ff11267, clean, FROZEN_DIGESTS + fixtures byte-held (fast-llm-frozen GREEN both arms)
+nothing pushed anywhere (no git push, no gh writes — none executed)
+```
+
+## Gate scorecard (the 8-gate frozen fence)
+
+| gate | base arm | delivered arm |
+|---|---|---|
+| oracle-pins | GREEN | GREEN |
+| repin-state | RED (clean declared line: "Identity::ORACLE_VERSION is not the promoted 1.6.0") | GREEN |
+| battery-sweep | GREEN @ canonical; RED @ lane seat (recorded s9-depth + s16 path-length classes, both arms — the standing adjudication) | RED @ lane seat (same seat classes, banner absent everywhere); 13/13 legs clean at the judge-seat re-prove (raw table above) |
+| wire-golden | GREEN @ canonical (BODY 25b2d9e9…) | RED-as-frozen BY DESIGN — the escalated docket above (ruling B: the judge owns the cure); TOOLS/params/NBODY/SESSION all byte-held |
+| suite-par | GREEN (want 1736, cache hit reproducing the spec-session cold run) | GREEN (want 1739, fresh 0F/0E/5S) |
+| fast-llm-frozen | GREEN | GREEN |
+| scope | GREEN | GREEN |
+| rulings-record | declared-RED (no report at base) | see below |
+
+## rulings-record gate (the two owner rulings' presence tripwire)
+
+```
+RULINGS_RECORD_OK latex=gated backlog=3rows status=complete
+ec=0
+```
+(the gate's ruling-row greps — latex / gated / owner pain / cjk / 727-738 /
+d-0.1 — all passed; it failed once at `no STATUS: COMPLETE line` while this
+report's final section was still being written, then went green when the
+STATUS line landed)
+
+## PHASE 0 — final recap
+
+No blocking disagreement with the spec was found at PHASE 0 (all spec-vs-reality
+checks verified cold before any edit — see the PHASE 0 section at the top of
+this report). Two judgment calls were recorded there (the re-seated def-name
+renames, strictly within the 1:1 law). One spec conflict was discovered by
+measurement POST-change (the pointer-derived wire-golden BODY literal) and
+escalated with measured evidence; the supervisor ruled (B) — the gate stands
+as-frozen, the judge owns the adjudication and the one-literal re-pin (docket
+above). The rulings record: **LaTeX GATED** (sanctioned deviation, reopened on
+owner pain, never built here) and the **backlog residue** (the
+`marked-cjk-friendly` CJK stop markdown.ts:15; image client-side dimension
+sniffing terminal-image.ts:727-738; the I112 D-0.1 height-cap gap) as
+measured-zero not-in-plan rows — both recorded above as named facts.
+
+STATUS: COMPLETE
 
 ## Verdict
 
