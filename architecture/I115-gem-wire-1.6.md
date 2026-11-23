@@ -416,51 +416,638 @@ rehearsal stamp is the record).
 
 ## Acceptance Criteria
 
-<!-- PROOF. Write the prose conditions of correctness (AC1, AC2, …) that the
-architect judges against. Calibrate precision to the property (SKILL.md §4): a
-property criterion is bounded from the defect's side only — freeze a floor, not
-an equality; exactness is for criteria whose number is itself the deliverable.
-A presence-grep gate on prose is a tripwire, never the proof — its criterion
-should say which. Runnable checks live in the fenced ```gates block below
-(parsed at freeze time — absent or empty is allowed; malformed fails freeze).
-Pre-freeze check — snapshot: no count/name-set/byte-identity frozen at merely
-today's value; control: every baseline actually run this session; mechanism: no
-*how* where the *what* is the requirement; interface: every CLI surface the
-Specification names (verb, flag spelling, subcommand) executed once before it
-freezes; dry-run:
-`architect rehearse gem-wire-1.6` — RED (clean non-zero) discriminates; GREEN
-is a declared regression guard or a gate that measures nothing; BROKEN is
-advisory (a correct RED can look broken — confirm it); EMPTY is no gates or an
-untouched placeholder.
-`architect freeze gem-wire-1.6` needs a fresh rehearsal stamp — editing gates
-stales it; `--skip-rehearse REASON` records the skip. The stamp records that you
-looked, never that gates passed. Freeze commits this file and records its SHA as
-freeze_sha. Read-only afterward — any change to Grounds/Specification/Acceptance
-Criteria = automatic iteration FAIL. -->
+**AC1.** The gem absorbs the three v1.6.0 wire fixes EXACTLY: the dialect vocabulary default
+flips `supports_developer_role` true → false (pi-ai `openai-completions.js:1259-1265` +
+`:890`; the shipped trio's explicit declarations byte-held); cross-model non-empty thinking
+DROPS, never folds to text (`transform-messages.js:99-105`); the `tools: []` fallback on
+tool history gates behind the new `requires_tools_with_tool_history` vocabulary key,
+default false (`openai-completions.js:595-597` + detected `:1273`). The vocabulary stays
+closed (the one new key is the only addition). (Gate: `gem-state`.)
 
-> Gate-pass is necessary, not sufficient: the architect also reads the diff against the
-> cited **BRIEF §sections** intent and the §1 cardinal invariant before the verdict.
+**AC2.** The 6 movers re-pin EXACTLY at the frozen literals (Grounds §2 — openai_ladder_on
+`a7569746…`, openai_ladder_off `5def24d7…`, thinking_replay `7093eff3…`,
+reasoning_details_replay `f910f27e…`, cross_model_thinking_replay `7b737b8f…`,
+budget_field `1e6dd9ae…`), the pre-repin literals are gone, and the 7 stable rows + both
+zai_strict rows are byte-held — the strict-sampling surface byte-stable across the whole
+1.1.0→1.6.0 range (the regression proof). The gem's own suite is green at BOTH arms (at
+base the old table against the old bytes; delivered, the re-pinned table against the
+re-captured v1.6.0 bytes — the fixed gem reproduces all 13 capture bytes byte-exactly,
+proved at freeze time). (Gates: `gem-state`, `gem-suite`.)
 
-**AC1.** ...
+**AC3.** The gem version bumps 0.9.0 → 0.10.0 (0.9.0 is the owner's published, checksummed
+artifact — reusing it would collide), the repo-root lock records the PATH gem's 0.10.0, a
+`## 0.10.0` CHANGELOG section lands, and the docs vocabulary table is coherent (15 keys,
+the false default, the new row). The gem's public surface is otherwise frozen: the 47-file
+byte-held table (the 9 byte-held fixtures + `CAPTURE-STRICT.mjs`, every lib file outside
+the three fix sites, the gemspec, every spec file outside the four re-seated ones, the
+untouched docs) holds at BOTH arms. (Gates: `gem-state`, `gem-scope`.)
 
+**AC4.** tart's wire/session goldens are byte-held at the delivered arm under the
+PATH-NORMALIZED body digester — the I114-ordered STANDING FIX lands in this entry's frozen
+gate: the digester resolves the running oracle's package dir through tart's own
+`SystemPrompt.pi_package_dir` and normalizes it to `<ORACLE_PKG>` before hashing; the
+standing literal is `d7bb1b19c0476a0a1fe6c207d5e6e4f247315dcfd530031bf4e6a3b6cccdb49b`
+(pointer-independent — the alt-install-path simulation at freeze time proves the literal
+survives every future repin that moves the oracle install path; it supersedes the raw
+`1497b893…` docket literal, which remains the recorded I114 judge state). TOOLS
+`af3bf2d7…`, params `d4cc39c6…`, and the session goldens are unchanged; the `<cwd>` seat
+pointer stays the I105-F9 same-path-swap adjudication. (Gate: `wire-golden`.)
+
+**AC5.** tart's lock re-pins IN-LANE to the lane-built 0.10.0 artifact with NO publish
+dependency: the Gemfile pin is the version-pin shape ("0.10.0" — I52 D8 stands, never a
+path pin), the lock records `fast-completions (0.10.0)` resolved from the locally-installed
+lane-built gem (bundler resolves an unpublished version only from the installed gem,
+verified at freeze time; no checksum entry until the remote has it), and the seat-resolved
+gem IS 0.10.0. Cold seats resolve only after the owner's `gem push` of the lane-built
+artifact — the `114ea3` recorded-transient class, noted in the lane PR body; the publish
+stays the owner's. (Gate: `lock-repin`.)
+
+**AC6.** The two #10741 tart-side pins are RE-SEATED IN PLACE (never deleted): Pin 8
+(`test_compat_nil_summarization_request_keeps_todays_shapes`) and Pin 9
+(`test_switch_model_swaps_the_compat_dialect_and_restores`) assert `system` on the DEFAULT
+dialect arm (compat nil — non-OpenAI hosts per pi v1.6.0 #10741; the v1.6.0 source cite
+present), exactly ONE `developer` role assert remains (the zai explicit-true pin), the
+system-role count is base+4, both def names are byte-held, agent_loop_test's def count
+stays 70, suite membership stays 1739 at BOTH arms (0F/0E/5S; assertion counts never
+pinned), and one Unreleased CHANGELOG entry documents the visible default-arm role change.
+Nothing else rides in the file. (Gates: `lock-pins`, `suite-par`, `lock-scope`.)
+
+**AC7.** Zero screen movement: the full settled-screen battery (s1–s10 + s16, s9 ×3 cold,
+the s5 recorded both-arms wrap pair tolerated, the version-banner pair absent) is clean at
+the delivered arm against the standing v1.6.0 oracle — the census's proof that these wire
+fields never render on a settled screen, re-proved end-to-end. (Gate: `battery-sweep`.)
+
+**AC8.** The standing oracle discipline is byte-held: the retired repos/pi clone
+(`oracle-v1.1.0` @ `abe508e1b`, dist 1070 files / tree digest `c486fb88…` / boots 1.1.0)
+and the promoted worktree (branch `oracle-v1.6.0` = tag `faac58588`, local-only, boots
+1.6.0) never move; retirement ≠ deletion. (Gate: `oracle-pins`.)
+
+Rehearsal declaration (pre-freeze, all ten gates cold-verified at the bases this session —
+`repos/tart @ 72f8598` + `repos/fast-llm @ b4f1ea6`): GREEN at base — `oracle-pins`,
+`wire-golden` (BODY `d7bb1b19…` ×2 cold + the alt-install simulation), `suite-par`
+(1739/0F/0E/5S, wall 37 s), `battery-sweep` (13/13 legs ok), `lock-scope`, `gem-suite`
+(290/0), `gem-scope`. Declared-RED at base (the genuinely-new deliverables, each with a
+clean discriminating FAIL line) — `lock-repin` ("Gemfile does not pin 0.10.0"),
+`lock-pins` ("developer-role assert count is 5 (want 1…)"), `gem-state` ("#10741: the
+vocabulary default did not flip to false").
 ```gates
-# Each gate backs one prose AC above. Remove the comment markers to activate.
-# `cmd` paths resolve against the REPO TREE; `cwd` is relative to the SPACE
-# ROOT. The judge-time remap is asymmetric: a `cwd` under repos/<repo> is
-# remapped into the lane worktree, one outside it passes through unchanged.
-# End a multi-step `cmd` with `echo SENTINEL` + `stdout_match`: /bin/sh (the
-# gate runner's shell) has no `set -e`, so an early branch can exit 0 — the
-# sentinel proves the command reached its end.
-# Draft, then run `architect rehearse gem-wire-1.6` — before the freeze, while
-# a bad gate still costs nothing.
-# - id: suite-green        # unique slug within the iteration (required)
-#   ac: AC1                # which prose AC this gate backs (required)
-#   cwd: repos/my-repo     # run dir, space-root-relative (optional)
-#   cmd: |-                # block style by default — a plain scalar breaks on `: `
-#     bundle exec rake test && echo SUITE_OK
-#   expect:                # at least one of: exit_code, stdout_match, threshold
-#     exit_code: 0
-#     stdout_match: SUITE_OK
+- id: oracle-pins
+  ac: AC8
+  timeout: 120
+  cmd: |
+    # The retirement + promotion guard (GREEN at base, judge re-proves): the
+    # retired v1.1.0 pin NEVER moved and its I67-built dist is BYTE-STABLE
+    # (retirement != deletion — the worktree-oracle law), the promoted
+    # oracle-v1.6.0 branch == tag v1.6.0 and is LOCAL-ONLY (never pushed),
+    # the worktree sits ON that branch and its built cli.js boots 1.6.0, and
+    # repos/pi local main stays at the I67 freeze. All paths absolute (the
+    # FORK-precedent law — this gate runs from any seat incl. the
+    # lane-worktree remap).
+    S=/Users/eric/architect/spaces/20261009-pi-port
+    PI=$S/repos/pi
+    WT=$S/build/pi-oracle-v1.6.0
+    CAN=$WT/packages/coding-agent/dist/bundle/cli.js
+    RET=$PI/packages/coding-agent/dist/bundle/cli.js
+    fail() { echo "FAIL oracle-pins: $1"; exit 1; }
+    [ "$(git -C "$PI" branch --show-current)" = "oracle-v1.1.0" ] || fail "repos/pi HEAD moved off the retired pin branch"
+    [ "$(git -C "$PI" rev-parse HEAD)" = "abe508e1b89912adde45528136c3221eb69acdd7" ] || fail "retired pinned HEAD moved"
+    [ "$(git -C "$PI" rev-parse oracle-v1.1.0)" = "abe508e1b89912adde45528136c3221eb69acdd7" ] || fail "oracle-v1.1.0 branch moved"
+    [ -z "$(git -C "$PI" status --porcelain -uno)" ] || fail "repos/pi tracked tree dirty"
+    [ "$(git -C "$PI" rev-parse main)" = "f1b2e77f5b13b2a199b1052cb79c235451afe7d7" ] || fail "repos/pi local main moved (I67 froze f1b2e77f)"
+    [ "$(git -C "$PI" rev-parse oracle-v1.6.0)" = "faac585884ae2c013a6b1400f3e9e77f10b34bac" ] || fail "promoted branch != tag v1.6.0"
+    git -C "$PI" branch -r | grep -q 'oracle-v1.6.0' && fail "promoted branch exists on a remote (pushed!)"
+    [ "$(git -C "$WT" rev-parse HEAD)" = "faac585884ae2c013a6b1400f3e9e77f10b34bac" ] || fail "the candidate worktree moved off oracle-v1.6.0"
+    [ -x "$CAN" ] || fail "promoted cli.js missing/not executable (rebuild IN THE WORKTREE ONLY: npm ci && npm run build at build/pi-oracle-v1.6.0 — NEVER in repos/pi)"
+    v=$(env -u PI_PACKAGE_DIR node "$CAN" --version 2>/dev/null)
+    [ "$v" = "1.6.0" ] || fail "promoted cli.js --version said '$v' (PI_PACKAGE_DIR hazard: I67 — strip it)"
+    [ -x "$RET" ] || fail "the retired v1.1.0 dist cli.js is GONE (retirement is byte-stable, never deletion)"
+    rv=$(env -u PI_PACKAGE_DIR node "$RET" --version 2>/dev/null)
+    [ "$rv" = "1.1.0" ] || fail "the retired dist no longer boots 1.1.0 (said '$rv')"
+    n=$(find "$PI/packages/coding-agent/dist" -type f | wc -l | tr -d ' ')
+    [ "$n" = "1070" ] || fail "retired dist file census moved: $n != 1070"
+    d=$(find "$PI/packages/coding-agent/dist" -type f -exec shasum -a 256 {} + | sort -k2 | shasum -a 256 | cut -d' ' -f1)
+    [ "$d" = "c486fb88b4993f0562d571786d04c7b24a2a518c9201052ac3229a14cb560411" ] || fail "retired dist BYTES moved (tree digest $d)"
+    echo "ORACLE_PINS_OK retired=abe508e1b@1.1.0_dist_byte_stable promoted=faac58588@1.6.0 local_only=1"
+  expect:
+    exit_code: 0
+    stdout_match: ORACLE_PINS_OK
+- id: wire-golden
+  ac: AC4
+  timeout: 600
+  cmd: |
+    # Carried from I114's frozen fence, AMENDED per the I114 verdict's
+    # STANDING FIX (the pointer-derived-literal class, third strike:
+    # I107/J1 base-root-pin, I102 BODY absolute-prefix, I114
+    # oracle-package-dir): the body digester now PATH-NORMALIZES the
+    # running oracle's package dir out of the <docs> triple before
+    # hashing, resolving the pointer through tart's OWN
+    # SystemPrompt.pi_package_dir on the rig's DEFAULT oracle — the
+    # literal survives every future repin that moves the oracle install
+    # path (proved by the alt-install-path simulation at freeze time).
+    # The normalized literal d7bb1b19 (measured cold twice at 72f8598,
+    # two different out dirs) SUPERSEDES the raw 1497b893 docket literal;
+    # the <cwd> seat pointer stays the I105-F9 same-path-swap
+    # adjudication (unchanged). TOOLS/params/session literals unchanged.
+    # Private-tmux prefix + BOTH rail kill switches + HERDR_*/detection
+    # scrubs.
+    FORK=/Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby
+    if [ "$(git -C "$FORK" rev-parse --abbrev-ref HEAD)" = "event-fd-seam" ]; then
+      bundle config set --local local.ratatui_ruby "$FORK" >/dev/null 2>&1
+    fi
+    TM=$(mktemp -d /tmp/t115tm.XXXXXX)
+    H=$(env | grep '^HERDR_' | cut -d= -f1 | sed 's/^/-u /' | tr '\n' ' ')
+    V=$(env | grep -E '^(TERM_PROGRAM|TERMINAL_EMULATOR|KITTY_WINDOW_ID|GHOSTTY_RESOURCES_DIR|WEZTERM_PANE|ITERM_SESSION_ID|WT_SESSION|WARP_SESSION_ID|WARP_TERMINAL_SESSION_UUID)=' | cut -d= -f1 | sed 's/^/-u /' | tr '\n' ' ')
+    rm -rf tmp/t115-wire
+    env $H $V -u BUNDLE_GEMFILE TART_HYPERLINKS=0 TART_IMAGE_PROTOCOL=none TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$TM" gems/tui-split-rig/bin/tui-split-rig run gems/tui-split-rig/scenarios/s1_text_turn.yml --out tmp/t115-wire >/dev/null 2>&1
+    ec=$?
+    tmux -S "$TM/default" kill-server 2>/dev/null
+    rm -rf "$TM"
+    [ "$ec" -eq 0 ] || { echo "FAIL wire-golden: rig ec=$ec (unknown-candidate classes present — check the tmux server env leak)"; exit 1; }
+    dig=$(env -u BUNDLE_GEMFILE ruby -Ilib -Igems/tui-split-rig/lib -rjson -rdigest -e '
+    require "tart"
+    require "tui_split_rig"
+    pkg = Tart::Agent::SystemPrompt.pi_package_dir(pi_bin: TuiSplitRig.resolve_pi_bin(env: {}))
+    abort "oracle package dir unresolved (pi_package_dir walked past package.json)" unless pkg
+    lines = File.readlines("tmp/t115-wire/run-1/tart-requests.jsonl")
+    b = lines.map { |l| Digest::SHA256.hexdigest(JSON.generate(JSON.parse(l)).gsub("tmp/t115-wire/run-1/sandbox", "<SBX>").gsub(pkg, "<ORACLE_PKG>")) }
+    t = Digest::SHA256.hexdigest(JSON.generate(JSON.parse(lines[0])["body"]["tools"]))
+    puts "BODY=#{b[0]}"
+    puts "NBODY=#{b.size}"
+    puts "TOOLS=#{t}"')
+    rm -rf tmp/t115-wire
+    echo "$dig"
+    printf '%s\n' "$dig" | grep -q 'NBODY=1$' || { echo "FAIL wire-golden: request count"; exit 1; }
+    printf '%s\n' "$dig" | grep -q 'BODY=d7bb1b19c0476a0a1fe6c207d5e6e4f247315dcfd530031bf4e6a3b6cccdb49b$' || { echo "FAIL wire-golden: normalized message-body bytes moved"; exit 1; }
+    printf '%s\n' "$dig" | grep -q 'TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15$' || { echo "FAIL wire-golden: TOOLS literal moved"; exit 1; }
+    decl=$(env -u BUNDLE_GEMFILE ruby -Ilib -e 'require "tart"; require "digest"; require "json"; m = {"read"=>Tart::Tools::Read,"edit"=>Tart::Tools::Edit,"write"=>Tart::Tools::Write,"bash"=>Tart::Tools::Bash,"find"=>Tart::Tools::Find,"grep"=>Tart::Tools::Grep,"ls"=>Tart::Tools::Ls,"web_search"=>Tart::Tools::WebSearch,"web_fetch"=>Tart::Tools::WebFetch,"memory"=>Tart::Tools::Memory,"subagent"=>Tart::Tools::Subagent,"contact_supervisor"=>Tart::Tools::ContactSupervisor,"architect_loop"=>Tart::Tools::ArchitectLoop,"architect_compact"=>Tart::Tools::ArchitectCompact}; puts Digest::SHA256.hexdigest(m.keys.sort.map { |n| "#{n}:#{JSON.generate(m[n].parameters)}" }.join("\n"))')
+    [ "$decl" = "d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30" ] || { echo "FAIL wire-golden: parameters digest moved ($decl)"; exit 1; }
+    S=$(mktemp -d /tmp/t115sg.XXXXXX)
+    cat > "$S/sg.rb" <<'RUBY'
+        require "tart"
+        require "tmpdir"
+        require "json"
+        require "digest"
+        FakeMsg = Struct.new(:role, :attrs) do def to_h = attrs end
+        VOLATILE = %w[id parentId timestamp parentSession cwd firstKeptEntryId].freeze
+        normalize = lambda do |obj|
+          case obj
+          when Hash then obj.each_with_object({}) { |(k, v), h| h[k] = VOLATILE.include?(k) && !v.nil? ? "<#{k}>" : normalize.call(v) }
+          when Array then obj.map { |v| normalize.call(v) }
+          else obj
+          end
+        end
+        digest_lines = lambda { |path| Digest::SHA256.hexdigest(File.readlines(path).map { |l| JSON.generate(normalize.call(JSON.parse(l))) }.join("\n")) }
+        out = {}
+        Dir.mktmpdir do |dir|
+          root = File.join(dir, "agent")
+          plain = Tart::Agent::Session::Recorder.new(cwd: dir, root: root)
+          plain.append_message(FakeMsg.new(:user, {role: "user", content: "list the files"}))
+          plain.append_message(FakeMsg.new(:assistant, {role: "assistant", content: nil, tool_calls: [{id: "call_1", name: "ls", arguments: {path: "."}}]}))
+          plain.append_message(FakeMsg.new(:tool, {role: "tool", tool_call_id: "call_1", content: "fixture.txt"}))
+          plain.append_message(FakeMsg.new(:assistant, {role: "assistant", content: "the listing is above"}))
+          rec = Tart::Agent::Session::Recorder.new(cwd: dir, root: root)
+          rec.append_message(FakeMsg.new(:user, {role: "user", content: "list the files"}))
+          rec.append_message(FakeMsg.new(:assistant, {role: "assistant", content: nil, tool_calls: [{id: "call_1", name: "ls", arguments: {path: "."}}]}))
+          rec.append_message(FakeMsg.new(:tool, {role: "tool", tool_call_id: "call_1", content: "fixture.txt"}))
+          rec.append_message(FakeMsg.new(:assistant, {role: "assistant", content: "the listing is above"}))
+          rec.append_bash_execution(Tart::Agent::Session.bash_execution_message(command: "echo hi", output: "hi", exit_code: 0, cancelled: false, truncated: false, full_output_path: nil))
+          rec.append_compaction(summary: "Earlier turns summarized.", first_kept_entry_id: nil, tokens_before: 15, details: "auto")
+          forked = Tart::Agent::Session::Recorder.new(cwd: dir, root: root, parent_session: rec.path)
+          forked.append_message(FakeMsg.new(:user, {role: "user", content: "after the fork"}))
+          out[:plain] = digest_lines.call(plain.path)
+          out[:plain_context] = Digest::SHA256.hexdigest(JSON.generate(Tart::Agent::Session.context_messages(plain.path)))
+          out[:plain_roles] = Tart::Agent::Session.context_messages(plain.path).map { |m| m[:role] }.inspect
+          out[:primary] = digest_lines.call(rec.path)
+          out[:forked] = digest_lines.call(forked.path)
+          out[:context] = Digest::SHA256.hexdigest(JSON.generate(Tart::Agent::Session.context_messages(rec.path)))
+          out[:fork_roles] = Tart::Agent::Session.context_messages(forked.path).map { |m| m[:role] }.inspect
+        end
+        want = {plain: "928183de7736e9ad59237d6eb4bf7eb0215f8933ac1e1c2c4d8cb0e61ca38728", plain_context: "d3c1574f049f9688309656a21d42100e32b0203025f77f8afbed70819cb228ee", plain_roles: "[:user, :assistant, :tool, :assistant]", primary: "cb29e42e1ba9ecc29e28ce3d833e68fbd8f17ddfa2700b02b1b6bd98b24baa29", forked: "3a5f6d606f5952fd2e0e25bf085d442c386d18bb0d60a4bdd7c43b04b203ae8d", context: "f75f99b4516b3e69f41d847bb5266d7cac897e3fd320190f588d83e26497a029", fork_roles: "[:user, :user]"}
+        bad = want.keys.select { |k| out[k] != want[k] }
+        abort "session bytes moved: #{bad.inspect}" unless bad.empty?
+        puts "SESSION_GOLDEN_OK"
+    RUBY
+    sgout=$(env -u BUNDLE_GEMFILE bundle exec ruby -Ilib "$S/sg.rb" 2>&1); sgec=$?
+    rm -rf "$S"
+    printf '%s\n' "$sgout" | tail -2
+    [ "$sgec" -eq 0 ] || { echo "FAIL wire-golden: session-golden probe ec=$sgec"; exit 1; }
+    printf '%s\n' "$sgout" | grep -q 'SESSION_GOLDEN_OK' || { echo "FAIL wire-golden: session sentinel"; exit 1; }
+    echo "WIRE_GOLDEN_OK body+tools+params+session=exact"
+  expect:
+    exit_code: 0
+    stdout_match: WIRE_GOLDEN_OK
+- id: suite-par
+  ac: AC6
+  timeout: 600
+  cmd: |
+    # PARALLEL-ONLY (the owner law; serial retired). Membership: want =
+    # 1739 flat — the measured 72f8598 base membership (re-measured cold
+    # under this gate at freeze time). This lane declares ZERO new defs:
+    # the two agent_loop_test pins are RE-SEATED in place (def names
+    # byte-held — pins that pinned the pre-fix behavior are re-seated
+    # with the fix, never deleted), so any new/renamed def fails this
+    # gate. At the DELIVERED arm the suite runs against the locally
+    # installed lane-built 0.10.0 artifact (the lock re-pin — cold seats
+    # resolve only after the owner publishes; the recorded-transient
+    # class). Assertion counts vary — NEVER pinned. No serial leg, no
+    # -W0, no retry belt: any red is fatal (itemize-and-defend). The
+    # fork override is set FIRST; Gemfile.lock is IN this lane's touch
+    # set. Measurement prefix per the I112-I114 digests (PATH mise-shim
+    # scrub + TART_* env scrub minus the exempt pair).
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')
+    FORK=/Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby
+    if [ "$(git -C "$FORK" rev-parse --abbrev-ref HEAD)" = "event-fd-seam" ]; then
+      bundle config set --local local.ratatui_ruby "$FORK" >/dev/null 2>&1
+    fi
+    want=1739
+    arm=absent
+    grep -q 'fast-completions", "0.10.0"' Gemfile 2>/dev/null && arm=delivered
+    echo "ARM=$arm want=$want"
+    ck_dir=${T115_CACHE:-$PWD/t115cache}
+    mkdir -p "$ck_dir"
+    ck_key() { printf '%s.%s.%s' "$(git rev-parse HEAD)" "$(git status --porcelain | grep -vE '^\?\? t[0-9]' | shasum -a 256 | cut -c1-16)" "$1"; }
+    if [ "$arm" = absent ]; then
+      ck_k=$(ck_key par-a1); ck_t="$ck_dir/$ck_k.log"; ck_e="$ck_dir/$ck_k.ec"
+      if [ -s "$ck_t" ] && [ -f "$ck_e" ]; then
+        echo "CACHE_HIT key=$ck_k"
+        pout=$(cat "$ck_t"); pec=$(cat "$ck_e")
+      else
+        echo "CACHE_MISS key=$ck_k"
+        env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par > "$ck_t" 2>&1
+        pec=$?
+        echo "$pec" > "$ck_e"
+        pout=$(cat "$ck_t")
+      fi
+    else
+      env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par > /tmp/t115-sp-par.log 2>&1
+      pec=$?
+      pout=$(cat /tmp/t115-sp-par.log)
+    fi
+    printf '%s\n' "$pout" | grep -E '^PARALLEL|^COVERAGE'
+    [ "$pec" -eq 0 ] || { echo "FAIL suite-par: parallel leg ec=$pec"; printf '%s\n' "$pout" | tail -5; exit 1; }
+    printf '%s\n' "$pout" | grep -q "^PARALLEL_OK runs=$want " || { echo "FAIL suite-par: parallel runs drift (want $want)"; exit 1; }
+    printf '%s\n' "$pout" | grep -q 'failures=0 errors=0 skips=5 ' || { echo "FAIL suite-par: parallel F/E/S drift"; exit 1; }
+    printf '%s\n' "$pout" | grep -q "^COVERAGE_OK runs=$want enum=$want$" || { echo "FAIL suite-par: coverage audit literal"; exit 1; }
+    pw=$(printf '%s\n' "$pout" | sed -n 's/^PARALLEL_OK .*wall=\([0-9]*\)\.[0-9]*s$/\1/p')
+    [ -n "$pw" ] || { echo "FAIL suite-par: no PARALLEL wall literal"; exit 1; }
+    echo "PARALLEL_LEG runner_wall=${pw}s (budget 150s)"
+    [ "$pw" -le 150 ] || { echo "FAIL suite-par: parallel wall ${pw}s exceeds 150s"; exit 1; }
+    echo "SUITE_PAR_OK arm=$arm want=$want parallel_wall=${pw}s"
+  expect:
+    exit_code: 0
+    stdout_match: SUITE_PAR_OK
+- id: battery-sweep
+  ac: AC7
+  timeout: 1800
+  cmd: |
+    # The re-purposed drift probe + the FULL settled-screen battery at the
+    # DEFAULT oracle (GREEN at BOTH arms by design: it pins the settled-screen
+    # parity property, and repin-state is the arm discriminator. Post-repin the
+    # default IS the promoted v1.6.0 worktree; at base it is the retired v1.1.0
+    # clone — either way every leg must hold). The I113 drift-probe's assertion
+    # is INVERTED here: the tracked version-banner pair must be GONE from every
+    # leg (I113 asserted it present on s1; BRIEF §8 — it "bumps when the oracle
+    # pin moves"). s5 carries the recorded BOTH-ARMS environmental wrap pair
+    # (tart's $TMPDIR spill path wraps at 120 cols — the drift report's finding,
+    # a named rig-seat backlog candidate, NEVER a repin item): its candidates
+    # are tolerated iff each is one of the two recorded strings and no banner
+    # text rides along. s9 runs 3x cold (the I113 judge-side transient-capture
+    # finding: ONE of EIGHT cold re-runs produced a hint-row pair — re-run with
+    # repetition when re-baselining). Out dirs use the standing SHORT-name
+    # convention (tmp/t115-<short3>): the parity-run-path anchor 'run-\d+/' is
+    # cut by the 120-col pane when the out-dir name is longer (measured this
+    # session — an out dir 2 chars longer moved the cut INSIDE the anchor and
+    # surfaced a false candidate). Private-tmux prefix + BOTH rail kill
+    # switches + HERDR_*/detection-env scrubs (the I112/I113 caps law).
+    FORK=/Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby
+    if [ "$(git -C "$FORK" rev-parse --abbrev-ref HEAD)" = "event-fd-seam" ]; then
+      bundle config set --local local.ratatui_ruby "$FORK" >/dev/null 2>&1
+    fi
+    ok=1
+    run_leg() {
+      s="$1"; short=$(printf '%s' "$s" | cut -c1-3); out="tmp/t115-$short"
+      TM=$(mktemp -d /tmp/t115tm.XXXXXX)
+      H=$(env | grep '^HERDR_' | cut -d= -f1 | sed 's/^/-u /' | tr '\n' ' ')
+      V=$(env | grep -E '^(TERM_PROGRAM|TERMINAL_EMULATOR|KITTY_WINDOW_ID|GHOSTTY_RESOURCES_DIR|WEZTERM_PANE|ITERM_SESSION_ID|WT_SESSION|WARP_SESSION_ID|WARP_TERMINAL_SESSION_UUID)=' | cut -d= -f1 | sed 's/^/-u /' | tr '\n' ' ')
+      rm -rf "$out"
+      env $H $V -u BUNDLE_GEMFILE TART_HYPERLINKS=0 TART_IMAGE_PROTOCOL=none TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$TM" gems/tui-split-rig/bin/tui-split-rig run "gems/tui-split-rig/scenarios/$s.yml" --out "$out" >"/tmp/t115-$short.log" 2>&1
+      ec=$?
+      tmux -S "$TM/default" kill-server 2>/dev/null
+      rm -rf "$TM"
+      verdict=$(env -u BUNDLE_GEMFILE ruby -rjson -e '
+        s = ARGV[0]; ec = Integer(ARGV[1])
+        wrap = ["+ of 2100 lines]", "-"].freeze
+        j = JSON.parse(File.read("tmp/t115-#{s[0,3]}/summary.json"))
+        abort "rig_failure=#{j["rig_failure"].inspect}" unless j["rig_failure"].nil?
+        cand = j["candidates"] || []
+        if s == "s5_bash_truncation"
+          extra = cand - wrap
+          ok = ec <= 1 && extra.empty? && !cand.any? { |c| c.include?("\u2580\u2580\u2588") }
+        else
+          ok = ec == 0 && cand.empty?
+        end
+        puts "#{s} ec=#{ec} ok=#{ok} candidates=#{cand.inspect}"
+      ' "$s" "$ec" 2>&1) || ok=0
+      echo "$verdict"
+      case "$verdict" in
+        *"ok=true"*) ;;
+        *) ok=0; tail -5 "/tmp/t115-$short.log";;
+      esac
+      rm -rf "$out"
+    }
+    for s in s1_text_turn s2_tool_turn s3_tool_turn_files s4_bash_variants s5_bash_truncation s6_long_calls s7_compaction s8_zero_usage_compaction s9_startup_help s10_editor_wrap s16_resize_wrap; do
+      run_leg "$s"
+    done
+    run_leg s9_startup_help
+    run_leg s9_startup_help
+    [ "$ok" -eq 1 ] || { echo "FAIL battery-sweep: a leg red (candidates above; the standing lane-seat s9-depth and wire-path classes judge by canonical-path re-prove — never amend a frozen gate)"; exit 1; }
+    echo "BATTERY_SWEEP_OK legs=11 s9_runs=3 banner_pair=absent s5=recorded-wrap-pair-only"
+  expect:
+    exit_code: 0
+    stdout_match: BATTERY_SWEEP_OK
+- id: lock-repin
+  ac: AC5
+  timeout: 300
+  cmd: |
+    # The lock re-pin discriminator (declared-RED at base: the committed
+    # pin is the owner-published 0.9.0). GREEN only when tart's Gemfile
+    # pins 0.10.0, the lock records fast-completions (0.10.0), AND the
+    # seat-resolved gem IS 0.10.0 — the lane-built artifact, installed
+    # locally (bundler resolves an unpublished version only from the
+    # installed gem, verified at freeze time; the lock entry carries no
+    # checksum until the remote has it). Cold seats resolve only after
+    # the owner's gem push of the lane-built artifact — the 114ea3
+    # recorded-transient class, recorded in the lane PR body.
+    fail() { echo "FAIL lock-repin: $1"; exit 1; }
+    grep -q '^gem "fast-completions", "0.10.0"$' Gemfile || fail "Gemfile does not pin 0.10.0"
+    grep -q 'fast-completions (0.10.0)' Gemfile.lock || fail "Gemfile.lock does not record 0.10.0"
+    v=$(env -u BUNDLE_GEMFILE bundle exec ruby -e 'require "fast/completions/version"; print Fast::Completions::VERSION' 2>/dev/null) || fail "bundle exec could not resolve the gem"
+    [ "$v" = "0.10.0" ] || fail "seat-resolved gem is $v, not the lane-built 0.10.0"
+    echo "LOCK_REPIN_OK pin=0.10.0 lock=0.10.0 resolved=$v"
+  expect:
+    exit_code: 0
+    stdout_match: LOCK_REPIN_OK
+- id: lock-pins
+  ac: AC6
+  timeout: 120
+  cmd: |
+    # The #10741 tart-side echo re-seating (declared-RED at base). The
+    # two agent_loop_test pins that asserted the PRE-fix developer role
+    # on the DEFAULT dialect arm (compat nil — Pin 8's main+summary
+    # requests, Pin 9's boot+restore requests) are RE-SEATED to system,
+    # the pi v1.6.0 #10741 letter for non-OpenAI hosts
+    # (openai-completions.js:890 instructionRole + :1259-1265
+    # supportsDeveloperRole = isOpenAI) — and NOTHING else rides in that
+    # file: exactly ONE developer-role assert remains (the zai
+    # explicit-true pin), the system-role assert count is exactly
+    # base+4, both def names are byte-held, and the v1.6.0 source cite
+    # is present. The CHANGELOG Unreleased entry documents the visible
+    # default-arm role change (presence tripwires — the proof is the
+    # judge reading the diff).
+    fail() { echo "FAIL lock-pins: $1"; exit 1; }
+    d=$(grep -c 'assert_equal "developer"' test/agent_loop_test.rb)
+    [ "$d" = "1" ] || fail "developer-role assert count is $d (want 1 — only the zai explicit-true pin keeps developer)"
+    sy=$(grep -c 'assert_equal "system"' test/agent_loop_test.rb)
+    [ "$sy" = "10" ] || fail "system-role assert count is $sy (want 10 = base 6 + the 4 re-seats)"
+    grep -q 'def test_compat_nil_summarization_request_keeps_todays_shapes' test/agent_loop_test.rb || fail "Pin 8 def name moved"
+    grep -q 'def test_switch_model_swaps_the_compat_dialect_and_restores' test/agent_loop_test.rb || fail "Pin 9 def name moved"
+    grep -q 'openai-completions.js:890' test/agent_loop_test.rb || fail "no v1.6.0 #10741 source cite"
+    sed -n '/^## Unreleased/,/^## [0-9]/p' CHANGELOG.md | grep -q '0\.10\.0' || fail "CHANGELOG Unreleased does not mention 0.10.0"
+    echo "LOCK_PINS_OK developer=1 system=10 cite=present changelog=entry"
+  expect:
+    exit_code: 0
+    stdout_match: LOCK_PINS_OK
+- id: lock-scope
+  ac: AC6
+  timeout: 120
+  cmd: |
+    # The lock lane touch-set + frozen-neighbor guard. Base arm: porcelain
+    # tolerance = the ^t[0-9] scratch caches (prefix-stripped matching,
+    # the I109-verdict F-C corrective) — Gemfile.lock is IN this touch
+    # set, so the I114 override-heal tolerance is moot. Lane arm: every
+    # porcelain path is additionally INSIDE the 4-path frozen touch set.
+    # The 19-file frozen-neighbor sha table byte-held at BOTH arms
+    # (every sha generated programmatically at 72f8598 — never re-typed;
+    # the 17 I114 neighbors re-verified identical at 72f8598, plus
+    # models.rb and agent/system_prompt.rb — the #10741 seam and the
+    # <docs> pointer source, byte-held by this lane). agent_loop_test.rb
+    # is IN the touch set but its def count is held at 70 (the in-place
+    # re-seating law the suite gate want=1739 depends on). repos outside
+    # tart stay clean (-uno) — repos/pi + the promoted oracle live in
+    # oracle-pins; repos/fast-llm is the gem lane sibling's repo.
+    S=/Users/eric/architect/spaces/20261009-pi-port
+    fail() { echo "FAIL lock-scope: $1"; exit 1; }
+    touch_set="Gemfile Gemfile.lock test/agent_loop_test.rb CHANGELOG.md"
+    stat_tmp=$(mktemp /tmp/t115lscope.XXXXXX)
+    git status --porcelain | grep -vE '^\?\? t[0-9]' > "$stat_tmp" || true
+    while IFS= read -r line; do
+      [ -z "$line" ] && continue
+      p=$(printf '%s' "$line" | sed -E 's/^...//')
+      hit=0
+      for t in $touch_set; do [ "$p" = "$t" ] && hit=1; done
+      [ "$hit" -eq 1 ] || fail "porcelain path outside the frozen touch set: $line"
+    done < "$stat_tmp"
+    rm -f "$stat_tmp"
+    n=$(grep -c 'def test_' test/agent_loop_test.rb)
+    [ "$n" = "70" ] || fail "agent_loop_test.rb def count moved ($n != 70 — re-seating is strictly in-place; the suite gate want=1739 depends on it)"
+    hold() {
+      want=$1; shift
+      for f in "$@"; do
+        got=$(shasum -a 256 "$f" | cut -d' ' -f1)
+        [ "$got" = "$want" ] || fail "frozen neighbor moved: $f ($got != $want)"
+      done
+    }
+    hold 1fbf284bf87c372eedd1df005d3140102a1eadb2b94ffd82b69df6b3f10addc5 lib/tart/render/motd.rb
+    hold a4c07b40794f18dab0ffce09b32a703bbc2227703fb7cda34a28ba362e5d8b36 test/render/motd_test.rb
+    hold 4ebb2b1d5d67f13fe2aacf708f94906354443a8cbee68f15732fe26728dee732 test/chat_test.rb
+    hold 86aeb0b9144678db2a23af26ccbb918d136abc185a6ceaea123dd2898b4bd496 test/identity_test.rb
+    hold 6b355675beb51f3d00270b37bd39f5cdee5365383ecda01c213545aa9f96f449 lib/tart/version.rb
+    hold c28516b5a6d6097656f8db9eaf89b566b4a9c87d09bbf0a1eb91cc3730b1acea gems/tui-split-rig/registry.yml
+    hold 4d082d92ebb7da09f988e2f981679c0acdd18dea0c0ad5d7e8d9a73400423992 gems/tui-split-rig/scenarios/s1_text_turn.yml
+    hold 53195070315883cbfc8912ade9d39bbce6c1744f45796197f757b7054ddea51c gems/tui-split-rig/scenarios/s2_tool_turn.yml
+    hold 879f8ec7f5cb99e47f072f7fce48116fa081476f56766083153ccd08f414b21e gems/tui-split-rig/scenarios/s3_tool_turn_files.yml
+    hold a87382424b79b1a6342a039c749d99e671a30806abc460cad20b684807087245 gems/tui-split-rig/scenarios/s4_bash_variants.yml
+    hold a3adc8b02eed302b9c599bfff0592420c36b5695e664547184bb727ffd1ce236 gems/tui-split-rig/scenarios/s5_bash_truncation.yml
+    hold eaad233c8e1ac69ae5e58081ce419852da86679efa2aefd5d23aa57cc83867d8 gems/tui-split-rig/scenarios/s6_long_calls.yml
+    hold 492a99fc810fee82999e020f386052ccd8e5646574427d200594aade750678e9 gems/tui-split-rig/scenarios/s7_compaction.yml
+    hold 6b75aceea2dff16d7b65d9fa4d296cb34332ef8bfd431184cea133dc82f099a1 gems/tui-split-rig/scenarios/s8_zero_usage_compaction.yml
+    hold 6689f21ad03a26e727038c08897d44e7278f3e2c45e4de7d60d1b24609fe8fc3 gems/tui-split-rig/scenarios/s9_startup_help.yml
+    hold 979d074a7db05d2ca3ddf5da31c359fd97af0295ecc74f72fe72a6ac18045e35 gems/tui-split-rig/scenarios/s10_editor_wrap.yml
+    hold 93fec84f39988bc89f90daac3567ea422f9e5148d0f9ea780675bc6d45b8d77c gems/tui-split-rig/scenarios/s16_resize_wrap.yml
+    hold 6ee0fe5bb6c602da46ee1ec7d6d6d66b749b37877b3019ecc8990ae6cbe33884 lib/tart/models.rb
+    hold ad48b19f5bef4eeb9443eff28e669a670370db8fdc31d5534ca6ef65e9018acc lib/tart/agent/system_prompt.rb
+    for r in pi fast-llm pi-extensions RatatuiRuby; do
+      [ -z "$(git -C "$S/repos/$r" status --porcelain -uno)" ] || fail "repos/$r tracked tree dirty (outside this lane's scope)"
+    done
+    echo "LOCK_SCOPE_OK touch_set=4 neighbors=19 agent_loop_defs=70 outside_repos=clean"
+  expect:
+    exit_code: 0
+    stdout_match: LOCK_SCOPE_OK
+- id: gem-suite
+  ac: AC2
+  timeout: 600
+  cmd: |
+    # The gem's own suite (the plan's AC): green at BOTH arms — at base
+    # the frozen table asserts the v1.1.0-era fixture bytes against the
+    # pre-fix behavior; delivered, the re-pinned table asserts the
+    # v1.6.0 capture bytes against the fixed behavior. The rspec summary
+    # line is the check (example count UNPINNED — the re-seated + new
+    # pins move it; assertion counts never pinned). Known flake: the
+    # telemetry median tripwire can flake on a loaded seat (measured
+    # 1/5 at freeze time) — a single flake is the re-run adjudication
+    # class, never an auto-kill (record it in the report; the judge
+    # re-runs).
+    out=$(env -u BUNDLE_GEMFILE bundle exec rspec 2>&1); ec=$?
+    printf '%s\n' "$out" | grep -E 'examples, ' | tail -1
+    [ "$ec" -eq 0 ] || { echo "FAIL gem-suite: rspec ec=$ec"; printf '%s\n' "$out" | grep -E 'Failure/Error|examples, ' | head -20; exit 1; }
+    printf '%s\n' "$out" | grep -qE '[0-9]+ examples, 0 failures' || { echo "FAIL gem-suite: no clean summary line"; exit 1; }
+    echo "GEM_SUITE_OK"
+  expect:
+    exit_code: 0
+    stdout_match: GEM_SUITE_OK
+- id: gem-state
+  ac: AC1
+  timeout: 120
+  cmd: |
+    # The three-fix + re-pin discriminator (declared-RED at base: every
+    # check names the delivered state, absent at b4f1ea6). #10741: the
+    # dialect vocabulary default flips supports_developer_role true ->
+    # false (pi-ai openai-completions.js:1259-1265
+    # supportsDeveloperRole = isOpenAI + :890 instructionRole; the
+    # shipped trio's explicit declarations stay byte-held — gem-scope
+    # holds them inside dialects.rb's touched file by the re-pinned
+    # table's own byte-parity). #10995: cross-model non-empty thinking
+    # DROPS (transform-messages.js:99-105), never folds to text — the
+    # pre-fix fold literal must be GONE. #11843: the tools:[] fallback
+    # on tool history is gated behind the new
+    # requires_tools_with_tool_history vocabulary key (default false,
+    # pi-ai openai-completions.js:595-597 + detected :1273). Version
+    # 0.9.0 -> 0.10.0 (the owner published 0.9.0; reusing it would
+    # collide with the checksummed installed artifact). The 6 movers'
+    # FROZEN_DIGESTS literals re-pinned EXACTLY (measured cold from the
+    # worktree pi-ai re-capture at freeze time); the 6 pre-repin
+    # literals GONE. The repo-root lock records the PATH gem's 0.10.0.
+    # CHANGELOG 0.10.0 section + the docs vocabulary table row +
+    # default flip (presence tripwires; the judge reads the diff).
+    FL=gems/completions
+    fail() { echo "FAIL gem-state: $1"; exit 1; }
+    grep -q 'supports_developer_role: \[false, nil\]' $FL/lib/fast/completions/dialects.rb || fail "#10741: the vocabulary default did not flip to false"
+    grep -q 'supports_developer_role: \[true, nil\]' $FL/lib/fast/completions/dialects.rb && fail "#10741: the pre-fix true default is still present"
+    grep -q 'requires_tools_with_tool_history: \[false, nil\]' $FL/lib/fast/completions/dialects.rb || fail "#11843: no requires_tools_with_tool_history vocabulary key (default false)"
+    grep -qF '[{type: :text, text: block[:thinking]}]' $FL/lib/fast/completions/codec.rb && fail "#10995: the cross-model text-fold is still present"
+    grep -q 'elsif dialect.requires_tools_with_tool_history && tool_history?(messages)' $FL/lib/fast/completions/protocol.rb || fail "#11843: the tools gate is not behind the compat letter"
+    grep -q 'VERSION = "0.10.0"' $FL/lib/fast/completions/version.rb || fail "version.rb is not 0.10.0"
+    grep -q 'a7569746d7d76f927e56a63935c34c6005bca38f48346a572d858e86db6a8c77' $FL/spec/fast/completions/wire_parity_spec.rb || fail "the re-pinned digest for openai_ladder_on is absent"
+    grep -q '5def24d7711819d5a609d94b515c3c89bf05e4b1b36434dab4ff2923a9aa2533' $FL/spec/fast/completions/wire_parity_spec.rb || fail "the re-pinned digest for openai_ladder_off is absent"
+    grep -q '7093eff382dc5af5f2cb74f1d031b8b3e5330cc85f899b1b4858c550b57bc89a' $FL/spec/fast/completions/wire_parity_spec.rb || fail "the re-pinned digest for thinking_replay is absent"
+    grep -q 'f910f27e72efaf5dca1be07ab7703830482c093fc0e46efe8503d5263830cb6a' $FL/spec/fast/completions/wire_parity_spec.rb || fail "the re-pinned digest for reasoning_details_replay is absent"
+    grep -q '7b737b8f59590d748f31286aa597ec87e1933fd59fb853069e4756994e4d891f' $FL/spec/fast/completions/wire_parity_spec.rb || fail "the re-pinned digest for cross_model_thinking_replay is absent"
+    grep -q '1e6dd9ae04ff155060a4ea65fea65e8680ff5d22d232e20c83d8f0d210d5d00f' $FL/spec/fast/completions/wire_parity_spec.rb || fail "the re-pinned digest for budget_field is absent"
+    grep -q 'b05b45aeb3a4f7bdfa12d142e839882855688a246ead4d016fbe474188dfaed2' $FL/spec/fast/completions/wire_parity_spec.rb && fail "the pre-repin digest for openai_ladder_on is still pinned"
+    grep -q '60914406494e2e8403de6b932f01cd5d901c9ae4c4de75e283b25656fa6304b1' $FL/spec/fast/completions/wire_parity_spec.rb && fail "the pre-repin digest for openai_ladder_off is still pinned"
+    grep -q 'c9259d5da9ca8c63186522c24b9bdfd1fe81aa0903187b0f50634b56eb3c7e6c' $FL/spec/fast/completions/wire_parity_spec.rb && fail "the pre-repin digest for thinking_replay is still pinned"
+    grep -q 'c21da08d520e246652b33bedf76d89db581692a7775de5181dc8c63013a0ae4e' $FL/spec/fast/completions/wire_parity_spec.rb && fail "the pre-repin digest for reasoning_details_replay is still pinned"
+    grep -q '809a9b7ecc99399379031524ed5810677e31c22cac2f64eb6e728602ea5939fc' $FL/spec/fast/completions/wire_parity_spec.rb && fail "the pre-repin digest for cross_model_thinking_replay is still pinned"
+    grep -q 'fb29e70650e9708f394c319d3c8ecacb840c134d214f9ce2747151356b86d1b7' $FL/spec/fast/completions/wire_parity_spec.rb && fail "the pre-repin digest for budget_field is still pinned"
+    grep -q 'fast-completions (0.10.0)' Gemfile.lock || fail "the repo-root lock does not record the PATH gem's 0.10.0"
+    grep -q '^## 0.10.0' $FL/CHANGELOG.md || fail "no 0.10.0 CHANGELOG section"
+    grep -q '`requires_tools_with_tool_history` | `false` | boolean |' $FL/docs/reference/dialects.md || fail "the docs vocabulary table has no requires_tools_with_tool_history row"
+    grep -q '`supports_developer_role` | `false`' $FL/docs/reference/dialects.md || fail "the docs vocabulary table still shows the true default"
+    echo "GEM_STATE_OK fixes=3 version=0.10.0 repin=6 stale=0"
+  expect:
+    exit_code: 0
+    stdout_match: GEM_STATE_OK
+- id: gem-scope
+  ac: AC3
+  timeout: 120
+  cmd: |
+    # The gem lane touch-set + frozen-neighbor guard (GREEN at BOTH arms;
+    # a declared regression guard — these bytes are the deliverable's
+    # "otherwise frozen" surface). Base arm: the canonical tree is clean.
+    # Lane arm: every porcelain path is INSIDE the 18-path frozen touch
+    # set. The 47-file sha table byte-held at BOTH arms (every sha
+    # generated programmatically at b4f1ea6 — never re-typed): the 7
+    # byte-stable fixtures + both strict fixtures + CAPTURE-STRICT.mjs
+    # (the strict surface is byte-stable across the whole 1.1.0-1.6.0
+    # range — the census + this entry's re-capture prove it), every lib
+    # file outside the three fix sites, the gemspec, every spec file
+    # outside the four re-seated ones, the untouched docs, the
+    # repo-root Gemfile. repos outside fast-llm stay clean (-uno).
+    S=/Users/eric/architect/spaces/20261009-pi-port
+    fail() { echo "FAIL gem-scope: $1"; exit 1; }
+    touch_set="gems/completions/lib/fast/completions/dialects.rb gems/completions/lib/fast/completions/codec.rb gems/completions/lib/fast/completions/protocol.rb gems/completions/lib/fast/completions/version.rb gems/completions/docs/reference/dialects.md gems/completions/CHANGELOG.md gems/completions/spec/fast/completions/wire_parity_spec.rb gems/completions/spec/fast/completions/dialects_spec.rb gems/completions/spec/fast/completions/codec_spec.rb gems/completions/spec/fast/completions/protocol_spec.rb gems/completions/spec/fixtures/wire/openai_ladder_on.json gems/completions/spec/fixtures/wire/openai_ladder_off.json gems/completions/spec/fixtures/wire/thinking_replay.json gems/completions/spec/fixtures/wire/reasoning_details_replay.json gems/completions/spec/fixtures/wire/cross_model_thinking_replay.json gems/completions/spec/fixtures/wire/budget_field.json gems/completions/spec/fixtures/wire/CAPTURE.mjs Gemfile.lock"
+    stat_tmp=$(mktemp /tmp/t115gscope.XXXXXX)
+    git status --porcelain > "$stat_tmp" || true
+    while IFS= read -r line; do
+      [ -z "$line" ] && continue
+      p=$(printf '%s' "$line" | sed -E 's/^...//')
+      hit=0
+      for t in $touch_set; do [ "$p" = "$t" ] && hit=1; done
+      [ "$hit" -eq 1 ] || fail "porcelain path outside the frozen touch set: $line"
+    done < "$stat_tmp"
+    rm -f "$stat_tmp"
+    hold() {
+      want=$1; shift
+      for f in "$@"; do
+        got=$(shasum -a 256 "$f" | cut -d' ' -f1)
+        [ "$got" = "$want" ] || fail "frozen neighbor moved: $f ($got != $want)"
+      done
+    }
+    hold 3d73bfe285a8ea13a1a6cadc92223e7c59825186be64f2f0d9946d8f38492c54 gems/completions/spec/fixtures/wire/fireworks_plain.json
+    hold 40f90830ab4701efa90b7508e42ef338516179ea8dced14786752b65e6b5796c gems/completions/spec/fixtures/wire/zai_on.json
+    hold 9b6f7479b9aa795c7cc139e86c2dfe1c9237fa397ca63bd7864173735d68789e gems/completions/spec/fixtures/wire/zai_off.json
+    hold 7539bc651ef24971f86b97dc807fbb89b0df7c058ae412732b38b57388d3b8ba gems/completions/spec/fixtures/wire/deepseek_on.json
+    hold da91454297e4697f6001b1d3f8eda20bc1c58cd7526c801c761a574df7bb2b8f gems/completions/spec/fixtures/wire/tool_roundtrip.json
+    hold ee40a1e098063cd6e71289c26f51da0fa1f701e25f2a86bb8637d7609b07727d gems/completions/spec/fixtures/wire/zai_strict_tool.json
+    hold 70df5cc951d9f8935247a4f3b2635d863a56f8eb45ac4bd456ad05f432f35419 gems/completions/spec/fixtures/wire/zai_strict_undeclared.json
+    hold 1e8c61448aae056adb69503056d8e4bbcbde2948bd7fa0c5e8a61e35324c7128 gems/completions/spec/fixtures/wire/CAPTURE-STRICT.mjs
+    hold 0b1b0befe17c7f0e270d2e63cb7620eac882dd166b4f897ad74aee31846b8b04 gems/completions/lib/fast/completions.rb
+    hold 9cd512fe692d5e48736245a86fa4c029f8ca0652b6286910393a7e47b90951a9 gems/completions/lib/fast/completions/chat.rb
+    hold 6ab79abd0894a6b61ed2c55e316a0a10de59bd6800b7316bf183c18818f2c444 gems/completions/lib/fast/completions/client.rb
+    hold 0928bb0150a388d4fa3adbb8479b3a8a64189711fa106c1e8ccb87087a5c8348 gems/completions/lib/fast/completions/sse.rb
+    hold 7011adf3ebaa2ca1ee81fe04172678f70923948ebebb9a67d98ca8d88dd3830b gems/completions/lib/fast/completions/tool.rb
+    hold e6f1b3c2ee32046d10e32952b9eb1dc972eac2a08d32e30a18d4a8b90515914b gems/completions/lib/fast/completions/types.rb
+    hold de5b06141994e1851e7922167233e1ad509e93b262e8bf717c7f430287b12f02 gems/completions/lib/fast/completions/args_streamer.rb
+    hold a0cc03dffa7a38bd404dfff267eac1336470360999108d51a07ab2dead6c0f42 gems/completions/lib/fast/completions/cancellation.rb
+    hold dd9a3567c3814106ed9ef6cb5666e80082efd70898579226661fe2fef3b5aaa2 gems/completions/lib/fast/completions/telemetry.rb
+    hold 17b03baa1cda3c7ef31380cff9da9c3e44d3873eb00355b3a14c61ee3cab2c68 gems/completions/lib/fast/completions/constrained_sampling.rb
+    hold c1f593439da1b8cb06e49d7762c456d0c359e15348588669080f6b33c5e61f76 gems/completions/lib/fast/completions/errors.rb
+    hold eab88e14aa8ac02115e2ce98a0bb7cc03fb8132d617cb344c25bb078cd1970c2 gems/completions/fast-completions.gemspec
+    hold 62df27fac4e3559cc875946abb3d2d32570652e7625371a95365d6350ee21db4 gems/completions/spec/spec_helper.rb
+    hold d5b7ed7841eedd25096dfa1369db4348b756e11c662eff666988994f20f2bc76 gems/completions/spec/support/mock_llm_server.rb
+    hold 339320caae44a98c051c8554f4e9616f18a5ff3d06fc40dba6f925b6d0f2a33a gems/completions/spec/fast/completions/sse_spec.rb
+    hold d03cd48c2088952c9924ad6baa0a389fd52af6a95f42f501a6075f8c3be90893 gems/completions/spec/fast/completions/cancellation_spec.rb
+    hold 823b80c75b068874fe52c0c23c828de8ad074b2413a377c1efdca72baedd354a gems/completions/spec/fast/completions/client_spec.rb
+    hold 68a1e58cc0e27db56feebbab10790ba63550e3c15da0970c0de2c2516c097cfb gems/completions/spec/fast/completions/args_streamer_spec.rb
+    hold ff748634e86f3cf1c198d54908e565c74f76170948be059109af4fea09bcb06c gems/completions/spec/fast/completions/chat_spec.rb
+    hold a7639fbd3cfd6dc1f2d336cf0560bbd099b23f7f84656deb96d5a2063bfd81db gems/completions/spec/fast/completions/constrained_sampling_spec.rb
+    hold ee8c9b53974636be18212902b53dbeea693e468a8c34db23ef1c9c5e3f5fd3a0 gems/completions/spec/fast/completions/tool_spec.rb
+    hold f01f44cacbe16825124fe38e0e33527dfa44226205d71a555e8df7990ecd5019 gems/completions/spec/fast/completions/malformed_wire_spec.rb
+    hold cdac1f8ebfceda5a4434ce07a77c34784ac976dd9f2fe965b3d037e6059c2ae9 gems/completions/spec/fast/completions/docs_links_spec.rb
+    hold 26f088d8351af55fdcbb1dae67cede003c7674c783d54ec3f41da5e7f4976c4a gems/completions/spec/fast/completions/telemetry_spec.rb
+    hold 58fb256e3b2c75d516c16f5a0ca04c9ab411ca6b8f0cbbefc0f011d993bb5ba0 gems/completions/spec/fast/completions/errors_spec.rb
+    hold 38b793a13d668a94f283914c6ac59453b1a4c8569a64074971dca2ca438e8a58 gems/completions/spec/fast/completions/raw_stream_spec.rb
+    hold df847193471e60786b52da213f9d9a21500024119907ee11d274ca14c91f7fa2 gems/completions/spec/fast/completions/stream_cancel_spec.rb
+    hold 044744d06dce87d1d0f9aed2f62326ca8e20156d8cfe68b8f90937f516664c53 gems/completions/spec/fast/completions/batch_cancel_spec.rb
+    hold cf71e1bdc82af46fbae9a1c50df0e356432112625aafdab24cf607e74bb6f3b0 gems/completions/spec/fast/completions/tool_concurrency_spec.rb
+    hold 18b69e769b7d80d11add897ea1316823237a42f1dfc151c80b9872317bee5a8e gems/completions/spec/fast/completions/tool_args_failure_spec.rb
+    hold bda8c863addf27450afe0f9b035f10c25288cf505300be7e2dbfa7fb15372163 gems/completions/README.md
+    hold 8a0266566fd4eabd7fcf313bce72443eab027b38dedab822a18ab4c86a241059 gems/completions/docs/reference/errors.md
+    hold 9b4a175fcd90b1fcfde129a4b11908bd17d528a400c2ca8d86ac9470989aef7a gems/completions/docs/reference/raw-stream.md
+    hold 7e2c7491e2e262acddb42b6d687357502a921d8e20167959b482383e45a3ee2e gems/completions/docs/reference/stream-events.md
+    hold 93960fcd3ae362a502b53f0ca6e2d65a6c3937316c057e6914870cfdeb1e2b4a gems/completions/docs/reference/telemetry.md
+    hold 382817b086fb3cf7241f5bc51f94e989f03b68aabe2da07d3860ff97218f84a7 gems/completions/docs/reference/tools.md
+    hold 680dbadfa4516230cdb1cfcfd5d874172ed2c4719419ec1e47b10caa3ba0a638 gems/completions/docs/explanation/why-dialects-as-data.md
+    hold 36f39ad1f4468937d4d29f58e3acb3befd5095e55b2add072b555c7a461c6bfe gems/completions/docs/how-to/declare-a-custom-dialect.md
+    hold 7b9544bc9166a81c1f5efbb5e081ec30448b6cd497cdcfca4717e64d1901f2d6 Gemfile
+    for r in tart pi pi-extensions RatatuiRuby; do
+      [ -z "$(git -C "$S/repos/$r" status --porcelain -uno)" ] || fail "repos/$r tracked tree dirty (outside this lane's scope)"
+    done
+    echo "GEM_SCOPE_OK touch_set=18 neighbors=47 outside_repos=clean"
+  expect:
+    exit_code: 0
+    stdout_match: GEM_SCOPE_OK
 ```
 
 ## Builder Prompt
