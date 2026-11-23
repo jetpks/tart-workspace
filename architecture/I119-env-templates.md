@@ -988,11 +988,78 @@ ONE lane `core` (repo tart). The lane roots at `project/pi-1.6-merge` @ `c8d2d70
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I119-env-templates-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence env-templates --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### core
+
+### PHASE 0
+
+Plan: NEW pure resolver `lib/tart/config_value.rb` (`Tart::ConfigValue`, module_function, env injected — the pi `resolve-config-value.ts` template arm verbatim, `!command` arm cut) + the four consumer seams (bin/tart `endpoint_facts`/`build_chat`/USAGE; `Agent::Chat#request_error`; `Render::Chat` `env:`/listing block-key resolution/`spawn_listing_fetch` rescue; `Mcp.server_tools` env resolution) + the 30-pin battery across 7 test files + 3 docs.
+
+Checked before concluding the spec is sound: pi oracle byte-identical in `repos/pi` and `build/pi-oracle-v1.6.0` (`diff` empty; all §A line cites match the file); pi MCP citation `runtime.ts:112-113` real; every seam anchor in this worktree matches the exactly-once ranges (`build_chat` :922, `endpoint_facts` :932, `require_api_key` :701-706, call sites :300/:453-454/:473-475/:324, `Render::Chat#initialize`, `listing_endpoint_parts`, `spawn_listing_fetch`, `Mcp.server_tools`); doc anchors (README :115 sentence, MCP :250-251, CHANGELOG `### Added` :84, bin/tart "still override)." :140 inside interpolating `<<~USAGE`); frozen helper signatures exist (`Shapes::ResolvedSettings.from_load(env:)`, `Models.resolve_boot_model(env:)`, `Models.load(root:)`); all test helpers used by the battery exist; the twelve gate bodies recovered verbatim at `tmp/i119/gates119/`.
+
+Disagreement (1): the pre-verified probe arm (`tmp/i119/wt` @ `bbf5549`) returns **Symbols** from `ConfigValue.env_var_names` (its unit asserts `%i[...]`), but the spec's frozen API letter says `env_var_names(config) -> [String]`. Per the lane rule "the spec's contract governs, the probe is one valid shape", I implemented String returns end-to-end (env parts carry String names internally; the to_sym lookup hazard disappears structurally). Unit asserts `%w[...]`. No other disagreements; no silent scope additions.
+
+### Delta (raw)
+
+HEAD stays `c8d2d70`; `git log c8d2d70..HEAD` = 0 commits. Working tree dirty:
+13 modified (bin/tart, lib/tart/agent/chat.rb, lib/tart/mcp.rb, lib/tart/render/chat.rb, README.md, CHANGELOG.md, test/{agent_loop,chat,launcher_smoke,mcp,models,print,subagents}_test.rb) + 2 new (lib/tart/config_value.rb, test/config_value_test.rb) — exactly the frozen 15-path touch set. `t119cache/`, `tmp/t119-wire/` deleted before reporting. MUST-NOT files byte-identical to base (scope-docs gate leg (b) green).
+
+### Suite tail (verbatim)
+
+```
+COVERAGE_OK runs=1795 enum=1795
+PARALLEL_OK runs=1795 assertions=13105 failures=0 errors=0 skips=5 workers=8 wall=84.3s
+```
+1795 = base 1765 + 30 pins (9 units + 7 launcher + 1 print + 2 agent_loop + 4 chat + 5 mcp + 1 subagents + 1 models). Measurement prefix per the spec (mise-shim PATH scrub + TART_* scrub minus the exempt pair).
+
+### The twelve gates (each .cmd run from the lane seat; verbatim sentinels + leg lines)
+
+| gate | result |
+|---|---|
+| resolver-units | `RESOLVER_UNITS_OK 9 runs, 71 assertions, 0 failures, 0 errors, 0 skips (runs a FINDING; floor 8)` |
+| precedence-pins | `PRECEDENCE_PINS_OK 2 runs, 7 assertions, 0 failures, 0 errors, 0 skips` |
+| loader-pins | `LEG_OK test/models_test.rb 1 runs, 7 assertions, 0 failures, 0 errors, 0 skips` / `LEG_OK test/mcp_test.rb 1 runs, 2 assertions, 0 failures, 0 errors, 0 skips` / `LOADER_PINS_OK legs=2` |
+| mcp-env-pins | `MCP_ENV_PINS_OK 5 runs, 19 assertions, 0 failures, 0 errors, 0 skips` |
+| env-template-pins | `LEG_OK test/launcher_smoke_test.rb 7 runs, 27 assertions, 0 failures, 0 errors, 0 skips` / `LEG_OK test/print_test.rb 1 runs, 6 assertions, 0 failures, 0 errors, 0 skips` / `LEG_OK test/agent_loop_test.rb 2 runs, 11 assertions, 0 failures, 0 errors, 0 skips` / `LEG_OK test/chat_test.rb 4 runs, 9 assertions, 0 failures, 0 errors, 0 skips` / `LEG_OK test/subagents_test.rb 1 runs, 4 assertions, 0 failures, 0 errors, 0 skips` / `ENV_TEMPLATE_PINS_OK legs=5 (runs are FINDINGS)` |
+| scope-docs | `SCOPE_DOCS_OK touch_set=15 resolver_exec_free=1 loaders_resolve_free=1 docs=3` |
+| oracle-pins | `ORACLE_PINS_OK retired=abe508e1b@1.1.0_dist_byte_stable promoted=faac58588@1.6.0 local_only=1` |
+| seam-bench | `SEAM_BENCH_OK` + `SEAM_BENCH_SENTINEL` (ec=0) |
+| wire-resolved | `WIRE_RESOLVED_OK exit=0 auth=Bearer resolved-secret requests=1` + `WIRE_RESOLVED_SENTINEL` |
+| named-failure | `NAMED_FAILURE_OK legs=5 chat_requests=0 mcp_child=never_spawned canary=absent` + `NAMED_FAILURE_SENTINEL` |
+| suite-par | `ARM=lane/I119-env-templates-core want=FINDING` / `CACHE_MISS key=c8d2d709a2da15247de3d7b2e036e5d615af95b2.379f1fce2089c926.par-c1` / `COVERAGE_OK runs=1795 enum=1795` / `PARALLEL_OK runs=1795 assertions=13105 failures=0 errors=0 skips=5 workers=8 wall=39.1s` / `PARALLEL_LEG runner_wall=39s (budget 150s)` / `SUITE_PAR_OK arm=env-templates runs=1795 finding=never-a-target parallel_wall=39s` |
+| wire-golden | RED at this seat — see below |
+
+### Per-file `env_template` pin counts (each > 0)
+
+| file | filter | runs |
+|---|---|---|
+| test/config_value_test.rb | (whole file) | 9 |
+| test/launcher_smoke_test.rb | /env_template/ | 7 |
+| test/print_test.rb | /env_template/ | 1 |
+| test/agent_loop_test.rb | /env_template/ | 2 |
+| test/chat_test.rb | /env_template/ | 4 |
+| test/subagents_test.rb | /env_template/ | 1 |
+| test/mcp_test.rb | /env_template/ | 5 |
+| test/models_test.rb | /env_template_load/ | 1 |
+| test/mcp_test.rb | /env_template_load/ | 1 |
+| test/launcher_smoke_test.rb | /env_template_precedence/ | 2 |
+
+### Lane-seat red (recorded class — quoted, NOT chased)
+
+`wire-golden` gate ec=1 at the lane seat, verbatim output:
+```
+BODY=294355296b7f9f3f7915529816774633fc6d634e8613438e6d24d4a9bd89a084
+NBODY=1
+TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15
+FAIL wire-golden: normalized message-body bytes moved
+```
+This is the recorded I105-F9 `<cwd>` pointer class the spec declared for lane seats (probe's worktree seat measured BODY `36913c87…`; this lane seat's absolute path differs, so the path-derived BODY digest differs again; the spec directs: quote, do not chase, the judge re-proves at the canonical seat where `d7bb1b19…` holds). Stable legs re-proven separately at this seat: `NBODY=1`; `TOOLS=af3bf2d7…` EXACT; parameters digest `d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30` EXACT; `SESSION_GOLDEN_OK` (sgec=0, gate body lines 57-99 executed verbatim).
+
+### Status of declared HELD/defect items
+
+- `/model` switch endpoint: HELD, pinned (`test_env_template_switch_keeps_the_boot_endpoint_and_resolved_key_held`, and the chat listing switch pin) — boot-resolved key + boot endpoint ride the wire after a switch; the listing resolves the switched provider's block.
+- Print-mode MCP reactor defect (bin/tart builds tools outside a reactor): NOT touched; recorded (named-failure gate NOTE — its leg 5 proves the NAMED resolve line precedes that check).
+
+STATUS: COMPLETE_WITH_CONCERNS (1: `ConfigValue.env_var_names` returns `[String]` per the spec's frozen API letter, deliberately diverging from the pre-verified probe arm's Symbol returns — spec governs over probe; no gate or seam observes the difference, but the delivered arm is not byte-identical to the probe file. 2: wire-golden BODY red at this lane seat = the spec-declared I105-F9 `<cwd>` pointer class; all stable legs exact — judge re-proves the `d7bb1b19…` body at the canonical seat.)
 
 ## Verdict
 
