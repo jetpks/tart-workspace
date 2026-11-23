@@ -312,51 +312,603 @@ line at base this session); `oracle-pins`, `wire-golden`, `battery-sweep` are GR
 
 ## Acceptance Criteria
 
-<!-- PROOF. Write the prose conditions of correctness (AC1, AC2, …) that the
-architect judges against. Calibrate precision to the property (SKILL.md §4): a
-property criterion is bounded from the defect's side only — freeze a floor, not
-an equality; exactness is for criteria whose number is itself the deliverable.
-A presence-grep gate on prose is a tripwire, never the proof — its criterion
-should say which. Runnable checks live in the fenced ```gates block below
-(parsed at freeze time — absent or empty is allowed; malformed fails freeze).
-Pre-freeze check — snapshot: no count/name-set/byte-identity frozen at merely
-today's value; control: every baseline actually run this session; mechanism: no
-*how* where the *what* is the requirement; interface: every CLI surface the
-Specification names (verb, flag spelling, subcommand) executed once before it
-freezes; dry-run:
-`architect rehearse print-summary-semantics` — RED (clean non-zero) discriminates; GREEN
-is a declared regression guard or a gate that measures nothing; BROKEN is
-advisory (a correct RED can look broken — confirm it); EMPTY is no gates or an
-untouched placeholder.
-`architect freeze print-summary-semantics` needs a fresh rehearsal stamp — editing gates
-stales it; `--skip-rehearse REASON` records the skip. The stamp records that you
-looked, never that gates passed. Freeze commits this file and records its SHA as
-freeze_sha. Read-only afterward — any change to Grounds/Specification/Acceptance
-Criteria = automatic iteration FAIL. -->
+**AC1.** Print-mode truncation lands EXACTLY pi v1.6.0 #10799 (`print-mode.ts:163-166`): a
+final assistant message whose stop reason is `"length"` still lands its text blocks on
+stdout FIRST, then writes the exact warning `Response was truncated: the model reached its
+output token limit.` (trailing newline) to stderr and returns exit 1; every other stop on an
+assistant message returns exit 0 with the text and NO stderr; the error/aborted arms keep
+their existing precedence and bytes (stderr + exit 1, no text); a non-assistant last message
+behaves exactly as today. No gem change, no new seam — the stop reason arrives through the
+existing `map_stop_reason` → `Message#finish_reason` path. (Gate: `print-truncate`.)
 
-> Gate-pass is necessary, not sufficient: the architect also reads the diff against the
-> cited **BRIEF §sections** intent and the §1 cardinal invariant before the verdict.
+**AC2.** Summarize output-limit semantics land EXACTLY pi v1.6.0 #9512
+(`compaction.ts:603-605` + `:647`/`:699`): the summary one-shot sets NO per-call output cap
+— the `min(floor(0.8 · reserve_tokens), model max)` floor is GONE (the
+`summarization_max_tokens` method removed, no dead code), and the wire cap is the gem's
+clamp of the wire model's own `max_tokens` (the pi clampMaxTokensToContext port — zero gem
+changes, measured). The cap is therefore reserve-INDEPENDENT: two compaction runs over the
+same scripted turns at `reserve_tokens: 1` and `: 100` carry the SAME max-token value on
+the summarize request (measured: base `[0, 1]`, delivered `[1, 1]`). The compaction TRIGGER
+arithmetic is untouched — start-time gating stays reserveTokens' job (the suite's trigger
+pins byte-hold). (Gate: `sum-cap`.)
 
-**AC1.** ...
+**AC3.** The s7 `max_completion_tokens` wire field — the I113 census's one new wire class,
+this entry's deliverable — CONVERGES to the oracle's shape: in the same rig s7 run, tart's
+summarize request (selected by its SUMMARIZATION_SYSTEM_PROMPT leading system message)
+carries the SAME max-token value as the v1.6.0 oracle's, and that value is the frozen
+literal `1` (the pi-ai/gem clamp of the mock's `max_tokens` to the rig `contextWindow:10`).
+Measured at base: tart `0` (the pre-fix reserve-floor echo — a `0`-valued key, the
+Ruby-truthy emission) vs oracle `1`; at the delivered arm `1 == 1`. The equality with the
+same-run oracle is the primary property; the literal re-measures (never weakens) if a
+future rig/mock change moves BOTH arms. (Gate: `s7-wire`.)
 
+**AC4.** tart's wire/session goldens are byte-held at the delivered arm under the standing
+PATH-NORMALIZED digester: BODY `d7bb1b19…` (the I115 standing law — the `<ORACLE_PKG>`
+normalization, pointer-independent), TOOLS `af3bf2d7…`, params `d4cc39c6…`, and the session
+goldens unchanged. At a NON-canonical lane seat the gate's known red is solely the I105-F9
+`<cwd>` seat pointer (one occurrence; seat-swap re-proves the literal) — the recorded I114/
+I115 adjudication class, judge-side; at the canonical seat the gate is GREEN (measured at
+base this session). (Gate: `wire-golden`.)
+
+**AC5.** The suite is green with DECLARED growth: `PARALLEL_OK runs=1741 failures=0
+errors=0 skips=5` — base 1739 plus EXACTLY the two named defs
+(`test_print_truncation_warns_and_exits_one` in `test/print_test.rb`;
+`test_summarization_cap_ignores_reserve_tokens` in `test/agent_loop_test.rb`); any other
+membership move fails. Parallel-only (no serial leg, no `-W0`, no retry belt — any red is
+fatal, itemize-and-defend); assertion counts never pinned; wall within the 150 s gate
+budget. Measured at the delivered-arm probe: 1741/0F/0E/5S, wall 36.7 s. (Gate:
+`suite-par`.)
+
+**AC6.** Zero screen movement: the full settled-screen battery (s1–s10 + s16, s9 ×3 cold,
+the s5 recorded both-arms wrap pair tolerated, the version-banner pair absent) is clean at
+the delivered arm against the standing v1.6.0 oracle — the census's proof that these
+fields never render on a settled screen (the truncation warn is print-mode-only; the
+summarize cap is wire-only), re-proved end-to-end. Measured at base: 13/13 legs ok; the
+delivered-arm s7 leg: `candidates=[] style=[] ec=0`. (Gate: `battery-sweep`.)
+
+**AC7.** The standing oracle discipline is byte-held: the retired repos/pi clone
+(`oracle-v1.1.0` @ `abe508e1b`, dist 1070 files / tree digest `c486fb88…` / boots 1.1.0)
+and the promoted worktree (branch `oracle-v1.6.0` = tag `faac58588`, local-only, boots
+1.6.0) never move; retirement ≠ deletion; repos/pi local main stays at the I67 freeze.
+(Gate: `oracle-pins`.)
+
+**AC8.** The lane's blast radius is exactly the 6-path fence (`lib/tart/print.rb`,
+`lib/tart/agent/loop.rb`, `lib/tart/agent/chat.rb`, `test/print_test.rb`,
+`test/agent_loop_test.rb`, `CHANGELOG.md`): every porcelain path inside it, the def counts
+move exactly +1 in each pin file (agent_loop 70 → 71, print 8 → 9), the 12-file
+frozen-neighbor table (the compaction settings/prompt seam, the finish_reason normalizer,
+the session recorder, the bin/tart print wiring, the DEFAULT_DIALECT seam, the `<docs>`
+pointer source, the trigger/compaction pin families, the mock server, the s7 scenario,
+version.rb) is byte-held at BOTH arms, no existing test def moves or re-seats (the measured
+blast radius is zero pins), repos outside tart stay clean, and the gem + its lock move in
+NO lane this entry. (Gate: `core-scope`.)
+
+Rehearsal declaration (pre-freeze, all eight gates cold-verified at the base `af3b04a`
+this session, canonical seat): GREEN at base — `oracle-pins`, `wire-golden` (BODY
+`d7bb1b19…` exact), `battery-sweep` (13/13 legs ok). Declared-RED at base (all five trace
+to the two new pins, each with a clean discriminating FAIL line, verified this session) —
+`print-truncate` ("truncation must exit 1 (pi #10799 print-mode.ts:163-166), got 0"),
+`sum-cap` ("reserve_tokens still shapes the summarize cap: [0, 1]"), `s7-wire` ("tart
+summarize cap 0 != oracle same-run cap 1"), `suite-par` ("declared def
+test_print_truncation_warns_and_exits_one missing from test/print_test.rb"), `core-scope`
+("agent_loop_test.rb def count is 70 (want 71 …)"). The delivered-arm probe (a scratch
+worktree at `af3b04a` + the two fixes + the two declared pins) proved the GREEN side before
+the freeze: suite 1741/0F/0E/5S wall 36.7 s; `print-truncate` + `sum-cap` + `s7-wire` +
+`core-scope` + `suite-par` all GREEN; `wire-golden` red solely the I105-F9 `<cwd>` seat
+pointer, seat-swap-proven to `d7bb1b19…` exact (Grounds §2).
 ```gates
-# Each gate backs one prose AC above. Remove the comment markers to activate.
-# `cmd` paths resolve against the REPO TREE; `cwd` is relative to the SPACE
-# ROOT. The judge-time remap is asymmetric: a `cwd` under repos/<repo> is
-# remapped into the lane worktree, one outside it passes through unchanged.
-# End a multi-step `cmd` with `echo SENTINEL` + `stdout_match`: /bin/sh (the
-# gate runner's shell) has no `set -e`, so an early branch can exit 0 — the
-# sentinel proves the command reached its end.
-# Draft, then run `architect rehearse print-summary-semantics` — before the freeze, while
-# a bad gate still costs nothing.
-# - id: suite-green        # unique slug within the iteration (required)
-#   ac: AC1                # which prose AC this gate backs (required)
-#   cwd: repos/my-repo     # run dir, space-root-relative (optional)
-#   cmd: |-                # block style by default — a plain scalar breaks on `: `
-#     bundle exec rake test && echo SUITE_OK
-#   expect:                # at least one of: exit_code, stdout_match, threshold
-#     exit_code: 0
-#     stdout_match: SUITE_OK
+- id: oracle-pins
+  ac: AC7
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # The retirement + promotion guard (GREEN at base, judge re-proves): the
+    # retired v1.1.0 pin NEVER moved and its I67-built dist is BYTE-STABLE
+    # (retirement != deletion — the worktree-oracle law), the promoted
+    # oracle-v1.6.0 branch == tag v1.6.0 and is LOCAL-ONLY (never pushed),
+    # the worktree sits ON that branch and its built cli.js boots 1.6.0, and
+    # repos/pi local main stays at the I67 freeze. All paths absolute (the
+    # FORK-precedent law — this gate runs from any seat incl. the
+    # lane-worktree remap).
+    S=/Users/eric/architect/spaces/20261009-pi-port
+    PI=$S/repos/pi
+    WT=$S/build/pi-oracle-v1.6.0
+    CAN=$WT/packages/coding-agent/dist/bundle/cli.js
+    RET=$PI/packages/coding-agent/dist/bundle/cli.js
+    fail() { echo "FAIL oracle-pins: $1"; exit 1; }
+    [ "$(git -C "$PI" branch --show-current)" = "oracle-v1.1.0" ] || fail "repos/pi HEAD moved off the retired pin branch"
+    [ "$(git -C "$PI" rev-parse HEAD)" = "abe508e1b89912adde45528136c3221eb69acdd7" ] || fail "retired pinned HEAD moved"
+    [ "$(git -C "$PI" rev-parse oracle-v1.1.0)" = "abe508e1b89912adde45528136c3221eb69acdd7" ] || fail "oracle-v1.1.0 branch moved"
+    [ -z "$(git -C "$PI" status --porcelain -uno)" ] || fail "repos/pi tracked tree dirty"
+    [ "$(git -C "$PI" rev-parse main)" = "f1b2e77f5b13b2a199b1052cb79c235451afe7d7" ] || fail "repos/pi local main moved (I67 froze f1b2e77f)"
+    [ "$(git -C "$PI" rev-parse oracle-v1.6.0)" = "faac585884ae2c013a6b1400f3e9e77f10b34bac" ] || fail "promoted branch != tag v1.6.0"
+    git -C "$PI" branch -r | grep -q 'oracle-v1.6.0' && fail "promoted branch exists on a remote (pushed!)"
+    [ "$(git -C "$WT" rev-parse HEAD)" = "faac585884ae2c013a6b1400f3e9e77f10b34bac" ] || fail "the candidate worktree moved off oracle-v1.6.0"
+    [ -x "$CAN" ] || fail "promoted cli.js missing/not executable (rebuild IN THE WORKTREE ONLY: npm ci && npm run build at build/pi-oracle-v1.6.0 — NEVER in repos/pi)"
+    v=$(env -u PI_PACKAGE_DIR node "$CAN" --version 2>/dev/null)
+    [ "$v" = "1.6.0" ] || fail "promoted cli.js --version said '$v' (PI_PACKAGE_DIR hazard: I67 — strip it)"
+    [ -x "$RET" ] || fail "the retired v1.1.0 dist cli.js is GONE (retirement is byte-stable, never deletion)"
+    rv=$(env -u PI_PACKAGE_DIR node "$RET" --version 2>/dev/null)
+    [ "$rv" = "1.1.0" ] || fail "the retired dist no longer boots 1.1.0 (said '$rv')"
+    n=$(find "$PI/packages/coding-agent/dist" -type f | wc -l | tr -d ' ')
+    [ "$n" = "1070" ] || fail "retired dist file census moved: $n != 1070"
+    d=$(find "$PI/packages/coding-agent/dist" -type f -exec shasum -a 256 {} + | sort -k2 | shasum -a 256 | cut -d' ' -f1)
+    [ "$d" = "c486fb88b4993f0562d571786d04c7b24a2a518c9201052ac3229a14cb560411" ] || fail "retired dist BYTES moved (tree digest $d)"
+    echo "ORACLE_PINS_OK retired=abe508e1b@1.1.0_dist_byte_stable promoted=faac58588@1.6.0 local_only=1"
+  expect:
+    exit_code: 0
+    stdout_match: ORACLE_PINS_OK
+- id: wire-golden
+  ac: AC4
+  cwd: repos/tart
+  timeout: 600
+  cmd: |
+    # Carried from I114's frozen fence, AMENDED per the I114 verdict's
+    # STANDING FIX (the pointer-derived-literal class, third strike:
+    # I107/J1 base-root-pin, I102 BODY absolute-prefix, I114
+    # oracle-package-dir): the body digester now PATH-NORMALIZES the
+    # running oracle's package dir out of the <docs> triple before
+    # hashing, resolving the pointer through tart's OWN
+    # SystemPrompt.pi_package_dir on the rig's DEFAULT oracle — the
+    # literal survives every future repin that moves the oracle install
+    # path (proved by the alt-install-path simulation at freeze time).
+    # The normalized literal d7bb1b19 (measured cold twice at 72f8598,
+    # two different out dirs) SUPERSEDES the raw 1497b893 docket literal;
+    # the <cwd> seat pointer stays the I105-F9 same-path-swap
+    # adjudication (unchanged). TOOLS/params/session literals unchanged.
+    # Private-tmux prefix + BOTH rail kill switches + HERDR_*/detection
+    # scrubs.
+    FORK=/Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby
+    if [ "$(git -C "$FORK" rev-parse --abbrev-ref HEAD)" = "event-fd-seam" ]; then
+      bundle config set --local local.ratatui_ruby "$FORK" >/dev/null 2>&1
+    fi
+    TM=$(mktemp -d /tmp/t116tm.XXXXXX)
+    H=$(env | grep '^HERDR_' | cut -d= -f1 | sed 's/^/-u /' | tr '\n' ' ')
+    V=$(env | grep -E '^(TERM_PROGRAM|TERMINAL_EMULATOR|KITTY_WINDOW_ID|GHOSTTY_RESOURCES_DIR|WEZTERM_PANE|ITERM_SESSION_ID|WT_SESSION|WARP_SESSION_ID|WARP_TERMINAL_SESSION_UUID)=' | cut -d= -f1 | sed 's/^/-u /' | tr '\n' ' ')
+    rm -rf tmp/t116-wire
+    env $H $V -u BUNDLE_GEMFILE TART_HYPERLINKS=0 TART_IMAGE_PROTOCOL=none TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$TM" gems/tui-split-rig/bin/tui-split-rig run gems/tui-split-rig/scenarios/s1_text_turn.yml --out tmp/t116-wire >/dev/null 2>&1
+    ec=$?
+    tmux -S "$TM/default" kill-server 2>/dev/null
+    rm -rf "$TM"
+    [ "$ec" -eq 0 ] || { echo "FAIL wire-golden: rig ec=$ec (unknown-candidate classes present — check the tmux server env leak)"; exit 1; }
+    dig=$(env -u BUNDLE_GEMFILE ruby -Ilib -Igems/tui-split-rig/lib -rjson -rdigest -e '
+    require "tart"
+    require "tui_split_rig"
+    pkg = Tart::Agent::SystemPrompt.pi_package_dir(pi_bin: TuiSplitRig.resolve_pi_bin(env: {}))
+    abort "oracle package dir unresolved (pi_package_dir walked past package.json)" unless pkg
+    lines = File.readlines("tmp/t116-wire/run-1/tart-requests.jsonl")
+    b = lines.map { |l| Digest::SHA256.hexdigest(JSON.generate(JSON.parse(l)).gsub("tmp/t116-wire/run-1/sandbox", "<SBX>").gsub(pkg, "<ORACLE_PKG>")) }
+    t = Digest::SHA256.hexdigest(JSON.generate(JSON.parse(lines[0])["body"]["tools"]))
+    puts "BODY=#{b[0]}"
+    puts "NBODY=#{b.size}"
+    puts "TOOLS=#{t}"')
+    rm -rf tmp/t116-wire
+    echo "$dig"
+    printf '%s\n' "$dig" | grep -q 'NBODY=1$' || { echo "FAIL wire-golden: request count"; exit 1; }
+    printf '%s\n' "$dig" | grep -q 'BODY=d7bb1b19c0476a0a1fe6c207d5e6e4f247315dcfd530031bf4e6a3b6cccdb49b$' || { echo "FAIL wire-golden: normalized message-body bytes moved"; exit 1; }
+    printf '%s\n' "$dig" | grep -q 'TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15$' || { echo "FAIL wire-golden: TOOLS literal moved"; exit 1; }
+    decl=$(env -u BUNDLE_GEMFILE ruby -Ilib -e 'require "tart"; require "digest"; require "json"; m = {"read"=>Tart::Tools::Read,"edit"=>Tart::Tools::Edit,"write"=>Tart::Tools::Write,"bash"=>Tart::Tools::Bash,"find"=>Tart::Tools::Find,"grep"=>Tart::Tools::Grep,"ls"=>Tart::Tools::Ls,"web_search"=>Tart::Tools::WebSearch,"web_fetch"=>Tart::Tools::WebFetch,"memory"=>Tart::Tools::Memory,"subagent"=>Tart::Tools::Subagent,"contact_supervisor"=>Tart::Tools::ContactSupervisor,"architect_loop"=>Tart::Tools::ArchitectLoop,"architect_compact"=>Tart::Tools::ArchitectCompact}; puts Digest::SHA256.hexdigest(m.keys.sort.map { |n| "#{n}:#{JSON.generate(m[n].parameters)}" }.join("\n"))')
+    [ "$decl" = "d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30" ] || { echo "FAIL wire-golden: parameters digest moved ($decl)"; exit 1; }
+    S=$(mktemp -d /tmp/t116sg.XXXXXX)
+    cat > "$S/sg.rb" <<'RUBY'
+        require "tart"
+        require "tmpdir"
+        require "json"
+        require "digest"
+        FakeMsg = Struct.new(:role, :attrs) do def to_h = attrs end
+        VOLATILE = %w[id parentId timestamp parentSession cwd firstKeptEntryId].freeze
+        normalize = lambda do |obj|
+          case obj
+          when Hash then obj.each_with_object({}) { |(k, v), h| h[k] = VOLATILE.include?(k) && !v.nil? ? "<#{k}>" : normalize.call(v) }
+          when Array then obj.map { |v| normalize.call(v) }
+          else obj
+          end
+        end
+        digest_lines = lambda { |path| Digest::SHA256.hexdigest(File.readlines(path).map { |l| JSON.generate(normalize.call(JSON.parse(l))) }.join("\n")) }
+        out = {}
+        Dir.mktmpdir do |dir|
+          root = File.join(dir, "agent")
+          plain = Tart::Agent::Session::Recorder.new(cwd: dir, root: root)
+          plain.append_message(FakeMsg.new(:user, {role: "user", content: "list the files"}))
+          plain.append_message(FakeMsg.new(:assistant, {role: "assistant", content: nil, tool_calls: [{id: "call_1", name: "ls", arguments: {path: "."}}]}))
+          plain.append_message(FakeMsg.new(:tool, {role: "tool", tool_call_id: "call_1", content: "fixture.txt"}))
+          plain.append_message(FakeMsg.new(:assistant, {role: "assistant", content: "the listing is above"}))
+          rec = Tart::Agent::Session::Recorder.new(cwd: dir, root: root)
+          rec.append_message(FakeMsg.new(:user, {role: "user", content: "list the files"}))
+          rec.append_message(FakeMsg.new(:assistant, {role: "assistant", content: nil, tool_calls: [{id: "call_1", name: "ls", arguments: {path: "."}}]}))
+          rec.append_message(FakeMsg.new(:tool, {role: "tool", tool_call_id: "call_1", content: "fixture.txt"}))
+          rec.append_message(FakeMsg.new(:assistant, {role: "assistant", content: "the listing is above"}))
+          rec.append_bash_execution(Tart::Agent::Session.bash_execution_message(command: "echo hi", output: "hi", exit_code: 0, cancelled: false, truncated: false, full_output_path: nil))
+          rec.append_compaction(summary: "Earlier turns summarized.", first_kept_entry_id: nil, tokens_before: 15, details: "auto")
+          forked = Tart::Agent::Session::Recorder.new(cwd: dir, root: root, parent_session: rec.path)
+          forked.append_message(FakeMsg.new(:user, {role: "user", content: "after the fork"}))
+          out[:plain] = digest_lines.call(plain.path)
+          out[:plain_context] = Digest::SHA256.hexdigest(JSON.generate(Tart::Agent::Session.context_messages(plain.path)))
+          out[:plain_roles] = Tart::Agent::Session.context_messages(plain.path).map { |m| m[:role] }.inspect
+          out[:primary] = digest_lines.call(rec.path)
+          out[:forked] = digest_lines.call(forked.path)
+          out[:context] = Digest::SHA256.hexdigest(JSON.generate(Tart::Agent::Session.context_messages(rec.path)))
+          out[:fork_roles] = Tart::Agent::Session.context_messages(forked.path).map { |m| m[:role] }.inspect
+        end
+        want = {plain: "928183de7736e9ad59237d6eb4bf7eb0215f8933ac1e1c2c4d8cb0e61ca38728", plain_context: "d3c1574f049f9688309656a21d42100e32b0203025f77f8afbed70819cb228ee", plain_roles: "[:user, :assistant, :tool, :assistant]", primary: "cb29e42e1ba9ecc29e28ce3d833e68fbd8f17ddfa2700b02b1b6bd98b24baa29", forked: "3a5f6d606f5952fd2e0e25bf085d442c386d18bb0d60a4bdd7c43b04b203ae8d", context: "f75f99b4516b3e69f41d847bb5266d7cac897e3fd320190f588d83e26497a029", fork_roles: "[:user, :user]"}
+        bad = want.keys.select { |k| out[k] != want[k] }
+        abort "session bytes moved: #{bad.inspect}" unless bad.empty?
+        puts "SESSION_GOLDEN_OK"
+    RUBY
+    sgout=$(env -u BUNDLE_GEMFILE bundle exec ruby -Ilib "$S/sg.rb" 2>&1); sgec=$?
+    rm -rf "$S"
+    printf '%s\n' "$sgout" | tail -2
+    [ "$sgec" -eq 0 ] || { echo "FAIL wire-golden: session-golden probe ec=$sgec"; exit 1; }
+    printf '%s\n' "$sgout" | grep -q 'SESSION_GOLDEN_OK' || { echo "FAIL wire-golden: session sentinel"; exit 1; }
+    echo "WIRE_GOLDEN_OK body+tools+params+session=exact"
+  expect:
+    exit_code: 0
+    stdout_match: WIRE_GOLDEN_OK
+- id: suite-par
+  ac: AC5
+  cwd: repos/tart
+  timeout: 600
+  cmd: |
+    # PARALLEL-ONLY (the owner law; serial retired). Membership: want =
+    # 1741 — the measured af3b04a base 1739 plus EXACTLY the two declared
+    # new defs (the genuinely new deliverables, named so any other
+    # membership move fails this gate):
+    #   test_print_truncation_warns_and_exits_one        (test/print_test.rb)
+    #   test_summarization_cap_ignores_reserve_tokens    (test/agent_loop_test.rb)
+    # The def-name greps run FIRST (a fast clean declared-RED at base); the
+    # suite then proves the count + green. Assertion counts vary — NEVER
+    # pinned. No serial leg, no -W0, no retry belt: any red is fatal
+    # (itemize-and-defend). The fork override is set FIRST. Measurement
+    # prefix per the I112-I115 digests (PATH mise-shim scrub + TART_* env
+    # scrub minus the exempt pair). Cache: t116cache (era-swapped — the
+    # t115 cache is stale for this iteration).
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')
+    FORK=/Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby
+    if [ "$(git -C "$FORK" rev-parse --abbrev-ref HEAD)" = "event-fd-seam" ]; then
+      bundle config set --local local.ratatui_ruby "$FORK" >/dev/null 2>&1
+    fi
+    grep -q 'def test_print_truncation_warns_and_exits_one' test/print_test.rb || { echo "FAIL suite-par: declared def test_print_truncation_warns_and_exits_one missing from test/print_test.rb (the #10799 pin)"; exit 1; }
+    grep -q 'def test_summarization_cap_ignores_reserve_tokens' test/agent_loop_test.rb || { echo "FAIL suite-par: declared def test_summarization_cap_ignores_reserve_tokens missing from test/agent_loop_test.rb (the #9512 pin)"; exit 1; }
+    want=1741
+    echo "ARM=core want=$want"
+    ck_dir=${T116_CACHE:-$PWD/t116cache}
+    mkdir -p "$ck_dir"
+    ck_key() { printf '%s.%s.%s' "$(git rev-parse HEAD)" "$(git status --porcelain | grep -vE '^\?\? t[0-9]' | shasum -a 256 | cut -c1-16)" "$1"; }
+    ck_k=$(ck_key par-c1); ck_t="$ck_dir/$ck_k.log"; ck_e="$ck_dir/$ck_k.ec"
+    if [ -s "$ck_t" ] && [ -f "$ck_e" ]; then
+      echo "CACHE_HIT key=$ck_k"
+      pout=$(cat "$ck_t"); pec=$(cat "$ck_e")
+    else
+      echo "CACHE_MISS key=$ck_k"
+      env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par > "$ck_t" 2>&1
+      pec=$?
+      echo "$pec" > "$ck_e"
+      pout=$(cat "$ck_t")
+    fi
+    printf '%s\n' "$pout" | grep -E '^PARALLEL|^COVERAGE'
+    [ "$pec" -eq 0 ] || { echo "FAIL suite-par: parallel leg ec=$pec"; printf '%s\n' "$pout" | tail -5; exit 1; }
+    printf '%s\n' "$pout" | grep -q "^PARALLEL_OK runs=$want " || { echo "FAIL suite-par: parallel runs drift (want $want = base 1739 + the 2 declared defs)"; exit 1; }
+    printf '%s\n' "$pout" | grep -q 'failures=0 errors=0 skips=5 ' || { echo "FAIL suite-par: parallel F/E/S drift"; exit 1; }
+    printf '%s\n' "$pout" | grep -q "^COVERAGE_OK runs=$want enum=$want$" || { echo "FAIL suite-par: coverage audit literal"; exit 1; }
+    pw=$(printf '%s\n' "$pout" | sed -n 's/^PARALLEL_OK .*wall=\([0-9]*\)\.[0-9]*s$/\1/p')
+    [ -n "$pw" ] || { echo "FAIL suite-par: no PARALLEL wall literal"; exit 1; }
+    echo "PARALLEL_LEG runner_wall=${pw}s (budget 150s)"
+    [ "$pw" -le 150 ] || { echo "FAIL suite-par: parallel wall ${pw}s exceeds 150s"; exit 1; }
+    echo "SUITE_PAR_OK arm=core want=$want parallel_wall=${pw}s"
+  expect:
+    exit_code: 0
+    stdout_match: SUITE_PAR_OK
+- id: core-scope
+  ac: AC8
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # The lane's touch-set + frozen-neighbor guard. Base arm: porcelain
+    # tolerance = the ^t[0-9] scratch caches (prefix-stripped matching, the
+    # I109-verdict F-C corrective). Lane arm: every porcelain path is
+    # additionally INSIDE the 6-path frozen touch set (the two lib seams +
+    # the optional-kwarg chat factory + the two pin files + CHANGELOG).
+    # The 12-file frozen-neighbor sha table byte-held at BOTH arms (every
+    # sha generated programmatically at af3b04a — never re-typed): the
+    # compaction settings/prompt seam, the finish_reason normalizer, the
+    # session recorder, the bin/tart print wiring (the -p seam rides
+    # Print.run unchanged), the DEFAULT_DIALECT seam, the <docs> pointer
+    # source, the trigger/compaction pin families, the mock server, the s7
+    # scenario, version.rb. agent_loop_test.rb is IN the touch set but its
+    # def count moves exactly +1 (the declared #9512 pin — 70 -> 71);
+    # print_test.rb likewise 8 -> 9 (the declared #10799 pin). repos outside
+    # tart stay clean (-uno) — repos/pi + the promoted oracle live in
+    # oracle-pins; fast-llm is FENCED OUT of this entry (no gem changes).
+    S=/Users/eric/architect/spaces/20261009-pi-port
+    fail() { echo "FAIL core-scope: $1"; exit 1; }
+    touch_set="lib/tart/print.rb lib/tart/agent/loop.rb lib/tart/agent/chat.rb test/print_test.rb test/agent_loop_test.rb CHANGELOG.md"
+    stat_tmp=$(mktemp /tmp/t116cscope.XXXXXX)
+    git status --porcelain | grep -vE '^\?\? t[0-9]' > "$stat_tmp" || true
+    while IFS= read -r line; do
+      [ -z "$line" ] && continue
+      p=$(printf '%s' "$line" | sed -E 's/^...//')
+      hit=0
+      for t in $touch_set; do [ "$p" = "$t" ] && hit=1; done
+      [ "$hit" -eq 1 ] || fail "porcelain path outside the frozen touch set: $line"
+    done < "$stat_tmp"
+    rm -f "$stat_tmp"
+    n=$(grep -c 'def test_' test/agent_loop_test.rb)
+    [ "$n" = "71" ] || fail "agent_loop_test.rb def count is $n (want 71 = base 70 + the ONE declared #9512 pin — anything else fails suite-par too)"
+    n=$(grep -c 'def test_' test/print_test.rb)
+    [ "$n" = "9" ] || fail "print_test.rb def count is $n (want 9 = base 8 + the ONE declared #10799 pin)"
+    hold() {
+      want=$1; shift
+      for f in "$@"; do
+        got=$(shasum -a 256 "$f" | cut -d' ' -f1)
+        [ "$got" = "$want" ] || fail "frozen neighbor moved: $f ($got != $want)"
+      done
+    }
+    hold c93f77d346f2518a6a90726f9f3a64c131ad46dcb01ad0d37ad4aa6a259edfbe lib/tart/compaction.rb
+    hold fcd96933ea3eb1fd35fe1c94d0d3feb6977437703875a7c6789812cddf71b1ed lib/tart/agent/message.rb
+    hold bb2c4b71a097d8bf4d29a80395f9e3787e019044a77fd46d254cb8f6b781b1e0 lib/tart/agent/session.rb
+    hold daac3560bcd00a01f23e693a36702aeba969e70ff4f0a3dc0cf1f4c45032068d bin/tart
+    hold 6ee0fe5bb6c602da46ee1ec7d6d6d66b749b37877b3019ecc8990ae6cbe33884 lib/tart/models.rb
+    hold ad48b19f5bef4eeb9443eff28e669a670370db8fdc31d5534ca6ef65e9018acc lib/tart/agent/system_prompt.rb
+    hold e6df6adc8962bf8e28d90844ad59116fc57d2861045d1f8df98eba049c292319 test/compaction_test.rb
+    hold 406a8b42ad716d1d42968a61ad5ec501e09b71a21db5f806647c6d87045ebe5a test/e2e_session_test.rb
+    hold 75882d6569e00b672b0ccd4cb450b8d63a64439a87b1d506357f234cc2655bc6 test/support/mock_llm_server.rb
+    hold a09b5268c4e883469a91943d18b59158875ead8971cbe7ca789ce49fab9416da test/session_sink_test.rb
+    hold 492a99fc810fee82999e020f386052ccd8e5646574427d200594aade750678e9 gems/tui-split-rig/scenarios/s7_compaction.yml
+    hold 6b355675beb51f3d00270b37bd39f5cdee5365383ecda01c213545aa9f96f449 lib/tart/version.rb
+    for r in pi fast-llm pi-extensions RatatuiRuby; do
+      [ -z "$(git -C "$S/repos/$r" status --porcelain -uno)" ] || fail "repos/$r tracked tree dirty (outside this lane's scope)"
+    done
+    echo "CORE_SCOPE_OK touch_set=6 neighbors=12 agent_loop_defs=71 print_defs=9 outside_repos=clean"
+  expect:
+    exit_code: 0
+    stdout_match: CORE_SCOPE_OK
+- id: print-truncate
+  ac: AC1
+  cwd: repos/tart
+  timeout: 300
+  cmd: |
+    # The #10799 print-mode truncation property (declared-RED at base — the
+    # genuinely new deliverable): a finish_reason "length" reply still lands
+    # its streamed text on stdout, then the EXACT v1.6.0 warning on stderr and
+    # exit 1 (pi print-mode.ts:163-166 — the warn comes AFTER the text; the
+    # error/aborted arms keep their existing precedence, byte-held by the
+    # suite's print defs). Hermetic: the real fast-completions client against
+    # the suite's MockLLMServer on 127.0.0.1, raw deltas injecting
+    # finish_reason "length" (D4: the truncation rides the injected stream,
+    # never ambient state); StringIO stdout/stderr (the injectable seams).
+    probe=$(mktemp /tmp/t116pt.XXXXXX.rb)
+    cat > "$probe" <<'RUBY'
+    require "tart"
+    require File.expand_path("test/support/mock_llm_server", Dir.pwd)
+    require "stringio"
+    server = MockLLMServer.new.start
+    server.script([{type: :stream, chunks: [
+      {choices: [{delta: {role: "assistant", content: "partial answer"}}]},
+      {choices: [{delta: {}, finish_reason: "length"}]},
+    ]}])
+    client = Fast::Completions::Client.new(base_url: server.url, api_key: "test-key", timeout: 10)
+    chat = Tart::Agent::Chat.new(client:, model_id: "tart-test-model", provider_key: "mock")
+    chat.with_instructions("test prompt")
+    stdout = StringIO.new
+    stderr = StringIO.new
+    code = Tart::Print.run(prompt: "hello", chat:, tools: {}, stdout:, stderr:)
+    server.stop
+    abort "truncation must exit 1 (pi #10799 print-mode.ts:163-166), got #{code.inspect}" unless code == 1
+    abort "stdout must still carry the streamed text, got #{stdout.string.inspect}" unless stdout.string == "partial answer\n"
+    abort "stderr literal wrong: #{stderr.string.inspect}" unless stderr.string == "Response was truncated: the model reached its output token limit.\n"
+    puts "PRINT_TRUNCATE_OK exit=1 stdout=text_held stderr=v1.6.0_literal"
+    RUBY
+    out=$(env -u BUNDLE_GEMFILE bundle exec ruby -Ilib -Itest "$probe" 2>&1); ec=$?
+    rm -f "$probe"
+    printf '%s\n' "$out" | tail -2
+    [ "$ec" -eq 0 ] || { echo "FAIL print-truncate: probe ec=$ec (no truncation branch at this arm — pi #10799)"; exit 1; }
+    printf '%s\n' "$out" | grep -q 'PRINT_TRUNCATE_OK' || { echo "FAIL print-truncate: sentinel"; exit 1; }
+    echo "PRINT_TRUNCATE_OK"
+  expect:
+    exit_code: 0
+    stdout_match: PRINT_TRUNCATE_OK
+- id: sum-cap
+  ac: AC2
+  cwd: repos/tart
+  timeout: 300
+  cmd: |
+    # The #9512 summarize output-limit property (declared-RED at base — the
+    # genuinely new deliverable): the summary one-shot's output cap is
+    # INDEPENDENT of reserve_tokens (pi v1.6.0 compaction.ts:603-605 —
+    # createSummarizationOptions sets NO maxTokens; :647/:699 reserveTokens
+    # is UNUSED for the cap, "summaries use the model's output limit
+    # (#9512)"; the gem's clamp_max_tokens — pi's clampMaxTokensToContext
+    # port, protocol.rb:61-71 — is the clamp that rides the wire). Two
+    # compaction runs over the SAME scripted turn shape at reserve 1 and
+    # reserve 100 must carry the SAME max-token value on the summarize
+    # request (the request whose leading system message is the
+    # SUMMARIZATION_SYSTEM_PROMPT). Measured cold at base af3b04a: [0, 1] —
+    # the pre-fix floor(0.8*reserve) echo (the clean FAIL line); at the
+    # delivered arm: [1, 1]. The TRIGGER arithmetic (start-time gating —
+    # reserveTokens' surviving job per #9512) stays OUTSIDE this probe's
+    # asserts: the probe varies ONLY the cap semantics, the scripted turns
+    # are identical, and the suite's trigger pins byte-hold.
+    probe=$(mktemp /tmp/t116sc.XXXXXX.rb)
+    cat > "$probe" <<'RUBY'
+    require "tart"
+    require "tart/core/loop"
+    require File.expand_path("test/support/mock_llm_server", Dir.pwd)
+    class ProbeSession
+      NONE = Class.new do
+        def none? = true
+      end.new.freeze
+      def poll_event(timeout:) = sleep(timeout)
+      def synthetic_pending? = false
+      def drain_synthetic = 0
+    end
+    caps = []
+    [1, 100].each do |reserve|
+      server = MockLLMServer.new.start
+      server.script([
+        {type: :stream, content: "first answer"},
+        {type: :message, content: "a summary of the first turn"},
+        {type: :stream, content: "second answer"},
+        {type: :message, content: "a summary of the second turn"},
+      ])
+      client = Fast::Completions::Client.new(base_url: server.url, api_key: "test-key", timeout: 10)
+      chat = Tart::Agent::Chat.new(client:, model_id: "tart-test-model", provider_key: "mock")
+      chat.with_instructions("test prompt")
+      agent = Tart::Agent::Loop.new(chat:, tools: {}, on_event: ->(event) {},
+        compaction: {reserve_tokens: reserve, keep_recent_tokens: 1}, context_window: 14)
+      agent.push_message("second question")
+      Tart::Core::Loop.new(session: ProbeSession.new).run { agent.run("first question") }
+      reqs = server.captured_requests
+      abort "expected 4 requests at reserve=#{reserve}, got #{reqs.size}" unless reqs.size == 4
+      summary = reqs.find do |r|
+        m = r["messages"].is_a?(Array) && r["messages"][0]
+        m.is_a?(Hash) && m["content"].to_s.start_with?("You are a context summarization assistant.")
+      end
+      abort "no summarize request found at reserve=#{reserve}" unless summary
+      cap = summary["max_completion_tokens"] || summary["max_tokens"]
+      abort "the summarize request carries NO max-token key at reserve=#{reserve} (the model's output cap must ride the wire)" unless cap.is_a?(Integer)
+      caps << cap
+      server.stop
+    end
+    abort "reserve_tokens still shapes the summarize cap: #{caps.inspect} (pi #9512 — summaries use the model's output limit)" unless caps[0] == caps[1]
+    puts "SUM_CAP_OK caps=#{caps.inspect} reserve_independent=1"
+    RUBY
+    out=$(env -u BUNDLE_GEMFILE bundle exec ruby -Ilib -Itest "$probe" 2>&1); ec=$?
+    rm -f "$probe"
+    printf '%s\n' "$out" | tail -2
+    [ "$ec" -eq 0 ] || { echo "FAIL sum-cap: probe ec=$ec"; exit 1; }
+    printf '%s\n' "$out" | grep -q 'SUM_CAP_OK' || { echo "FAIL sum-cap: sentinel"; exit 1; }
+    echo "SUM_CAP_OK"
+  expect:
+    exit_code: 0
+    stdout_match: SUM_CAP_OK
+- id: s7-wire
+  ac: AC3
+  cwd: repos/tart
+  timeout: 900
+  cmd: |
+    # The s7 wire convergence — the drift census's ONE new wire class, owned
+    # by mapped #9512, THIS entry's deliverable (declared-RED at base): the
+    # rig's s7_compaction leg runs BOTH apps against the same mock; the
+    # summarize request's max-token field must EQUAL the ORACLE's same-run
+    # value AND the frozen literal 1 (the measured I113 census row: pi-ai
+    # clamps model.maxTokens=512 to the rig mock's contextWindow:10 ->
+    # MIN_MAX_TOKENS=1, simple-options.js:32; under a real context window
+    # the field is the model's output cap). Measured cold at base af3b04a:
+    # tart=0 (the pre-fix floor(0.8*reserve)=0 echo, the truthy-Ruby-0
+    # shape — JS omits at 0, the gem emits it) vs oracle=1 — the clean FAIL
+    # line. The summarize request is selected by its SUMMARIZATION_SYSTEM_PROMPT
+    # leading system message (never by index). Caps prefix + BOTH rail kill
+    # switches + HERDR_*/detection scrubs + private tmux (the standing law).
+    FORK=/Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby
+    if [ "$(git -C "$FORK" rev-parse --abbrev-ref HEAD)" = "event-fd-seam" ]; then
+      bundle config set --local local.ratatui_ruby "$FORK" >/dev/null 2>&1
+    fi
+    TM=$(mktemp -d /tmp/t116tm.XXXXXX)
+    H=$(env | grep '^HERDR_' | cut -d= -f1 | sed 's/^/-u /' | tr '\n' ' ')
+    V=$(env | grep -E '^(TERM_PROGRAM|TERMINAL_EMULATOR|KITTY_WINDOW_ID|GHOSTTY_RESOURCES_DIR|WEZTERM_PANE|ITERM_SESSION_ID|WT_SESSION|WARP_SESSION_ID|WARP_TERMINAL_SESSION_UUID)=' | cut -d= -f1 | sed 's/^/-u /' | tr '\n' ' ')
+    rm -rf tmp/t116-s7
+    env $H $V -u BUNDLE_GEMFILE TART_HYPERLINKS=0 TART_IMAGE_PROTOCOL=none TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$TM" gems/tui-split-rig/bin/tui-split-rig run gems/tui-split-rig/scenarios/s7_compaction.yml --out tmp/t116-s7 >/tmp/t116-s7.log 2>&1
+    ec=$?
+    tmux -S "$TM/default" kill-server 2>/dev/null
+    rm -rf "$TM"
+    [ "$ec" -eq 0 ] || { echo "FAIL s7-wire: rig ec=$ec (leg must complete clean — battery-sweep owns the screen verdict)"; exit 1; }
+    caps=$(env -u BUNDLE_GEMFILE ruby -rjson -e '
+    def summarize_cap(path)
+      reqs = File.readlines(path).map { |l| JSON.parse(l) }
+      hits = reqs.select do |r|
+        m = r["body"] && r["body"]["messages"].is_a?(Array) && r["body"]["messages"][0]
+        m.is_a?(Hash) && m["content"].to_s.start_with?("You are a context summarization assistant.")
+      end
+      abort "expected exactly one summarize request in #{path}, got #{hits.size}" unless hits.size == 1
+      body = hits[0]["body"]
+      cap = body["max_completion_tokens"] || body["max_tokens"]
+      abort "the summarize request in #{path} carries no max-token field" unless cap.is_a?(Integer)
+      cap
+    end
+    tart = summarize_cap("tmp/t116-s7/run-1/tart-requests.jsonl")
+    oracle = summarize_cap("tmp/t116-s7/run-1/pi-requests.jsonl")
+    puts "S7CAP tart=#{tart} oracle=#{oracle}"
+    abort "tart summarize cap #{tart} != oracle same-run cap #{oracle} (the #9512 convergence)" unless tart == oracle
+    abort "the converged cap is #{tart}, want the frozen literal 1 (the rig mock contextWindow:10 clamp)" unless tart == 1
+    puts "S7_WIRE_OK tart=#{tart} oracle=#{oracle} converged=1"')
+    rm -rf tmp/t116-s7
+    printf '%s\n' "$caps"
+    printf '%s\n' "$caps" | grep -q 'S7_WIRE_OK' || { echo "FAIL s7-wire: convergence (see the cap line above — at base tart carries the reserve-floor echo 0)"; exit 1; }
+    echo "S7_WIRE_OK"
+  expect:
+    exit_code: 0
+    stdout_match: S7_WIRE_OK
+- id: battery-sweep
+  ac: AC6
+  cwd: repos/tart
+  timeout: 1800
+  cmd: |
+    # The re-purposed drift probe + the FULL settled-screen battery at the
+    # DEFAULT oracle (GREEN at BOTH arms by design: it pins the settled-screen
+    # parity property, and repin-state is the arm discriminator. Post-repin the
+    # default IS the promoted v1.6.0 worktree; at base it is the retired v1.1.0
+    # clone — either way every leg must hold). The I113 drift-probe's assertion
+    # is INVERTED here: the tracked version-banner pair must be GONE from every
+    # leg (I113 asserted it present on s1; BRIEF §8 — it "bumps when the oracle
+    # pin moves"). s5 carries the recorded BOTH-ARMS environmental wrap pair
+    # (tart's $TMPDIR spill path wraps at 120 cols — the drift report's finding,
+    # a named rig-seat backlog candidate, NEVER a repin item): its candidates
+    # are tolerated iff each is one of the two recorded strings and no banner
+    # text rides along. s9 runs 3x cold (the I113 judge-side transient-capture
+    # finding: ONE of EIGHT cold re-runs produced a hint-row pair — re-run with
+    # repetition when re-baselining). Out dirs use the standing SHORT-name
+    # convention (tmp/t116-<short3>): the parity-run-path anchor 'run-\d+/' is
+    # cut by the 120-col pane when the out-dir name is longer (measured this
+    # session — an out dir 2 chars longer moved the cut INSIDE the anchor and
+    # surfaced a false candidate). Private-tmux prefix + BOTH rail kill
+    # switches + HERDR_*/detection-env scrubs (the I112/I113 caps law).
+    FORK=/Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby
+    if [ "$(git -C "$FORK" rev-parse --abbrev-ref HEAD)" = "event-fd-seam" ]; then
+      bundle config set --local local.ratatui_ruby "$FORK" >/dev/null 2>&1
+    fi
+    ok=1
+    run_leg() {
+      s="$1"; short=$(printf '%s' "$s" | cut -c1-3); out="tmp/t116-$short"
+      TM=$(mktemp -d /tmp/t116tm.XXXXXX)
+      H=$(env | grep '^HERDR_' | cut -d= -f1 | sed 's/^/-u /' | tr '\n' ' ')
+      V=$(env | grep -E '^(TERM_PROGRAM|TERMINAL_EMULATOR|KITTY_WINDOW_ID|GHOSTTY_RESOURCES_DIR|WEZTERM_PANE|ITERM_SESSION_ID|WT_SESSION|WARP_SESSION_ID|WARP_TERMINAL_SESSION_UUID)=' | cut -d= -f1 | sed 's/^/-u /' | tr '\n' ' ')
+      rm -rf "$out"
+      env $H $V -u BUNDLE_GEMFILE TART_HYPERLINKS=0 TART_IMAGE_PROTOCOL=none TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$TM" gems/tui-split-rig/bin/tui-split-rig run "gems/tui-split-rig/scenarios/$s.yml" --out "$out" >"/tmp/t116-$short.log" 2>&1
+      ec=$?
+      tmux -S "$TM/default" kill-server 2>/dev/null
+      rm -rf "$TM"
+      verdict=$(env -u BUNDLE_GEMFILE ruby -rjson -e '
+        s = ARGV[0]; ec = Integer(ARGV[1])
+        wrap = ["+ of 2100 lines]", "-"].freeze
+        j = JSON.parse(File.read("tmp/t116-#{s[0,3]}/summary.json"))
+        abort "rig_failure=#{j["rig_failure"].inspect}" unless j["rig_failure"].nil?
+        cand = j["candidates"] || []
+        if s == "s5_bash_truncation"
+          extra = cand - wrap
+          ok = ec <= 1 && extra.empty? && !cand.any? { |c| c.include?("\u2580\u2580\u2588") }
+        else
+          ok = ec == 0 && cand.empty?
+        end
+        puts "#{s} ec=#{ec} ok=#{ok} candidates=#{cand.inspect}"
+      ' "$s" "$ec" 2>&1) || ok=0
+      echo "$verdict"
+      case "$verdict" in
+        *"ok=true"*) ;;
+        *) ok=0; tail -5 "/tmp/t116-$short.log";;
+      esac
+      rm -rf "$out"
+    }
+    for s in s1_text_turn s2_tool_turn s3_tool_turn_files s4_bash_variants s5_bash_truncation s6_long_calls s7_compaction s8_zero_usage_compaction s9_startup_help s10_editor_wrap s16_resize_wrap; do
+      run_leg "$s"
+    done
+    run_leg s9_startup_help
+    run_leg s9_startup_help
+    [ "$ok" -eq 1 ] || { echo "FAIL battery-sweep: a leg red (candidates above; the standing lane-seat s9-depth and wire-path classes judge by canonical-path re-prove — never amend a frozen gate)"; exit 1; }
+    echo "BATTERY_SWEEP_OK legs=11 s9_runs=3 banner_pair=absent s5=recorded-wrap-pair-only"
+  expect:
+    exit_code: 0
+    stdout_match: BATTERY_SWEEP_OK
 ```
 
 ## Builder Prompt
