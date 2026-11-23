@@ -14,9 +14,10 @@ the previous digest is `notes/spec-digest-20261123T050812Z-print-summary-semanti
   `core` (repo tart, 8-path touch set: `lib/tart/tools/grep.rb`,
   `lib/tart/agent/session.rb`, `lib/tart/settings.rb`, `bin/tart`,
   `test/tools_test.rb`, `test/session_test.rb`, `test/settings_test.rb`,
-  `CHANGELOG.md`). The lane worktree is NOT yet cut — the driver provisions it
-  (`architect provision grep-resume-restore`; unlike I116, freeze did NOT
-  auto-provision — provision before dispatch).
+  `CHANGELOG.md`). The lane worktree is ALREADY cut: `build/I117-grep-resume-restore-core/wt`
+  @ `438fa57` on branch `lane/I117-grep-resume-restore-core` (materialized with the
+  freeze/verify flow's lane metadata; `--base` unnecessary at dispatch — the
+  provision cut at `438fa57` is the intended base).
 - Operative rehearsal stamp (all eight gates cold at base `repos/tart @ 438fa57`,
   canonical seat): **`build/rehearse/I117-grep-resume-restore-20261122T232017.252701.md`**
   = **3 GREEN / 5 RED** — GREEN exactly on the three standing guards
@@ -275,10 +276,9 @@ final entry; judge's CONTINUE = closure, KILL = reopen).
   `<cwd>` seat pointer, seat-swap-proven `d7bb1b19…`; battery 12/13 at the lane
   seat, s16 re-proven clean at a canonical-length seat)) → assembled into
   `/tmp/t117/AC-body.md` (the fence round-trip-proven gates=8/8).
-- Post-landing: the driver PROVISIONS the lane worktree
-  (`architect provision grep-resume-restore` — freeze did not auto-cut it this
-  time), dispatches lane `core` as a TART SUBAGENT (effort HIGH; the standing
-  builder routing) into the provisioned worktree (base `438fa57`), judges +
+- Post-landing: the driver dispatches lane `core` as a TART SUBAGENT
+  (effort HIGH; the standing builder routing) into the ALREADY-CUT worktree
+  `build/I117-grep-resume-restore-core/wt` (base `438fa57`), judges +
   integrates `--into project/ratatui-event-fd-seam` (NO PUSH — the owner lands PRs
   #1/#31). On the judge's CONTINUE the pi-1.6-repin plan is CLOSED. The judge may
   diff the lane against the scratch branch `probe/t117` (`cd7379b`, LOCAL, in
