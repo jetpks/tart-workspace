@@ -4045,7 +4045,7 @@ project:
       - build/I113-pi-1.6-repin-feasibility-core/drift-data.json
       - build/I113-pi-1.6-repin-feasibility-core/report.md
       base_sha: 3f3ab9d0c1aa139b9f4b5f8f99df31eaade773a2
-      worktree: build/I113-pi-1.6-repin-feasibility-core/wt
+      worktree:
       integration_branch:
       harness: pi
       model: zai/glm-5.3-flash
