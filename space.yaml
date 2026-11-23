@@ -102,7 +102,7 @@ tickets: []
 tags: []
 project:
   status: active
-  current_iteration: gfm-tables
+  current_iteration: osc8-hyperlinks
   iterations:
   - name: seam-spike
     ordinal: 1
@@ -3960,4 +3960,10 @@ project:
     rehearsal:
       gates_digest: 017aca87ddc7f88de27a5590071ad4ce349dec40bd875d1c6d13aba6584c36f3
       at: '2026-11-22T15:32:28-07:00'
+  - name: osc8-hyperlinks
+    ordinal: 111
+    file: architecture/I111-osc8-hyperlinks.md
+    freeze_sha:
+    verdict: pending
+    lanes: []
   integration_branch: project/ratatui-event-fd-seam
