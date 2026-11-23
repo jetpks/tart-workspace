@@ -1508,11 +1508,503 @@ judges by canonical-path re-prove — the I110 D3 class).
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I111-osc8-hyperlinks-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence osc8-hyperlinks --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### core
+
+# I111 osc8-hyperlinks — lane `core` builder report
+
+Worktree: `/Users/eric/architect/spaces/20261009-pi-port/build/I111-osc8-hyperlinks-core/wt` (branch `lane/I111-osc8-hyperlinks-core`, base `cf26f84`). All line numbers at base unless noted. The builder never committed (`git log cf26f84..` is empty — judge-verified).
+
+## §status
+
+COMPLETE_WITH_CONCERNS (list):
+1. **D3 (adjudicated)**: the delivered parallel suite carries 1 failure —
+   `SubagentsE2ETest#test_leg_f_profiles_end_to_end` — a PRE-EXISTING
+   cross-worker hygiene race in a frozen test (full mechanism + worker-log
+   evidence in §phase0 D3; supervisor ruling: record as-is at the lane,
+   root cure is a driver-owned integrate commit).
+2. **Rig-bearing gates at the lane seat**: s19-rig and parity-sweep
+   (s16/s9) red at the lane worktree purely on the tree's deep real path
+   (the footer pwd/stats rows diverge from pi at long cwd — proven
+   PRE-EXISTING by a base-tree A/B at an equally deep real path, §gates
+   table); both GREEN at the canonical repos/tart seat. The lane's own
+   wire bytes proven equal to base at a swapped identical path (§wire).
+3. The suite-par gate's frozen 0F letter is therefore not met as-written;
+   the underlying property (no deliverable-caused regression: 1708/1708
+   enumeration, 0 errors, 5 known skips, all 24 pins green standalone ×4,
+   everything else green in every run) is proven and docketed for judge
+   adjudication per the I105/I107 flake precedent.
+
+## §phase0
+
+### D1 — the ivar carrier is impossible: gem `Data` objects are frozen
+
+- Spec (frozen): "`TUI.markdown_line` (tui.rb :585-587) records, for every
+  href-carrying source span, the href (and its fg/modifiers) on the
+  produced ratatui span **as a tart-owned ivar** the gem's Rust render
+  never reads" (OQ-4 "frozen design"); digest convention: "tart-owned
+  ivars on gem-produced objects (set at `TUI.markdown_line`) are the
+  sanctioned metadata channel".
+- Reality: `RatatuiRuby::Text::Span` is `Data.define(:content, :style)`
+  (fork clone `lib/ratatui_ruby/text/span.rb:21`). Ruby `Data` instances
+  are frozen at construction — verified live:
+  ```
+  $ ruby -e 'require "./lib/tart"; sp = RatatuiRuby::Text::Span.new(content: "hi", style: nil)
+  sp.instance_variable_set(:@tart_href, "x")'
+  -e: can't modify frozen RatatuiRuby::Text::Span:
+      #<data RatatuiRuby::Text::Span content="hi", style=nil> (FrozenError)
+  ```
+  `RatatuiRuby::Style::Style` and `Text::Line` are likewise `Data` and
+  frozen (verified same run). No ivar can be set on ANY gem-produced
+  span/line/style. The "sanctioned precedent" the digest cites has no
+  concrete instance in `lib/tart` (`instance_variable_set` appears only on
+  tart-owned objects: tui.rb:145, shapes/session.rb:105/:154).
+- Underlying property (the ruling's intent) preserved: a tart-only side
+  channel the Rust render never reads (§mechanism).
+
+### D2 — the frozen `Transcript.markdown_lines` rebuild drops `href` before the carrier ever sees it
+
+- Spec: markdown links in the chat transcript ride the carrier
+  (`markdown_line` is "the SINGLE Markdown::Span→ratatui conversion —
+  every markdown site flows through it", digest seam map).
+- Reality: the transcript's markdown path is `Transcript.markdown_lines`
+  (transcript.rb:540-558) — it REBUILDS every span:
+  `Render::Markdown::Span.new(text: span.text, fg:, modifiers:)`
+  (:552-554). `href` is not copied → dropped before `Panel.padded_row`
+  (panel.rb:36-38) hands the row to `TUI.markdown_line`. transcript.rb is
+  sha-row 1 of the frozen scope gate — untouchable.
+- Saving fact: the rebuild copies the `modifiers` ARRAY **by reference**
+  (the `| prose_modifiers` merge fires only for nil-fg prose spans, never
+  structure spans) — the converter's link modifiers-array OBJECT arrives
+  at `markdown_line` intact.
+
+### Resolution (supervisor-ratified this session): the side-table carrier
+
+1. `Render::Markdown::Span` gains the `href` field exactly as specified.
+2. `markdown.rb`'s :link case (ON arm) additionally records
+   (child modifiers-array object → href) into an identity registry owned
+   by the hyperlink seam (`lib/tart/link_overlay.rb`); every child span's
+   own modifiers array is registered (nested em/strong create fresh
+   arrays — each registered), so all descendant fragments resolve.
+3. `TUI.markdown_line` resolves href per source span (field first, array
+   registry fallback) and records (produced span object → href) into the
+   span registry; `Text.span_row`'s regrouping re-registers rebuilt
+   fragments. Both registries are WeakRef-keyed AND
+   `compare_by_identity` (WeakRef delegates hash/== to the frozen-Data
+   target — a plain Hash aliases value-equal spans; found and fixed
+   mid-build), compacted synchronously at every overlay evaluation.
+4. The overlay matches final-row spans by object identity (`equal?`).
+
+### D3 — pre-existing cross-worker hygiene race in `test_leg_f_profiles_end_to_end` (frozen file; supervisor ruling: recorded, unscored at the lane, root cure at integrate)
+
+- Mechanism: `i49_stage_home` (subagents_e2e_test.rb:871) stages
+  `Dir.mktmpdir("i49-e2e-home-")` for BOTH leg E and leg F; leg F's
+  teardown bar `assert_i49_hygiene` (:947-950) asserts a GLOBAL glob
+  `Dir.glob(Dir.tmpdir + "i49-e2e-*")` is empty. The parallel runner's
+  shard law (round-robin over the sorted Klass#method list) can put leg E
+  and leg F on DIFFERENT workers; when they overlap, F's assertion
+  catches leg E's live scratch dir.
+- Evidence (delivered tree): 4/4 parallel runs red on exactly this test;
+  1708/1708 enumeration otherwise clean (0 errors, the 5 known skips;
+  every other test green in every run). Worker logs of
+  t84par-20261122-86002-wieaym prove the overlap: worker-1's filter
+  includes `Tart::SubagentsE2ETest#test_leg_e_print_parent_intercom_shape`,
+  worker-2's includes `…#test_leg_f_profiles_end_to_end`.
+- A/B: base (repos/tart @ cf26f84, same measurement prefix) 3/3 green
+  (1684 runs, 0F); serial runs of legs E and F in the delivered tree 3×
+  each green, no leftovers. The +24 pins all sort before SubagentsE2E
+  (same shard indices — +24 ≡ 0 mod 8), so they shifted worker
+  wall-times, not the race's existence.
+- Supervisor ruling (this session): (b) — the lane stays untouched; the
+  delivered suite-par is recorded AS-IS (1 failure) with this entry; the
+  root cure (scope the hygiene assert to the leg's own scratch prefix, or
+  serialize E/F) is a driver-owned integrate commit AFTER the judge's
+  verdict, proven A/B ×3, per the I51/I53 judge-fix-at-integrate
+  precedent.
+
+### Binding-condition folds (supervisor ruling items 1-3; census stays 24)
+
+- NO ALIASING (condition 1): folded into
+  `test_osc8_chat_frame_submits_transcript_link_rows` (two links, one
+  frame, distinct hrefs at distinct (y,x)) and
+  `test_osc8_link_span_carries_href_and_drops_url_suffix_when_capable`
+  (two links in one converter row resolve independently). Registration is
+  fresh-array-per-link-subtree by construction.
+- RESOLUTION ORDER (condition 2): folded into
+  `test_osc8_tool_call_rows_carry_file_url_href` — a registered decoy on
+  the source span's modifiers array never overrides a field-carrying
+  span; the array registry is the fallback channel only.
+- BOUNDED REGISTRIES (condition 3): both registries WeakRef-keyed +
+  `compare_by_identity`; compaction synchronous at every overlay
+  evaluation; the deterministic prune (GC.start + sweep) folded into
+  `test_osc8_overlay_geometry_epoch_change_reemits_all_visible`. Growth
+  law: entries ≤ live link-bearing objects (the transcript holds them)
+  plus dead-but-unGC'd renders since the last GC; compaction never
+  resurrects and never retains a dead target.
+- GEM-NEUTRALITY (condition 5): markdown.rb names neither RatatuiRuby nor
+  any escape byte — the md-battery-hold gate green cold at this tree.
+
+### Recorded under-emission residuals (cosmetic; zero wrong bytes)
+
+Composition sites that rebuild spans (losing the object identity the
+overlay matches on) make a link miss ONE frame's emission on the affected
+row; departing links leave silently (Grounds §5, ruled):
+
+- selection highlight: `reverse_cells` rebuilds all row spans
+  (selection.rb:253-277, frozen);
+- rail straddle: `clip_before_rail` rebuilds only the rail-covering span
+  (viewport.rb:214+, frozen);
+- flash row: `clip_spans` rebuilds only the trailing partial span
+  (text.rb:197-215, frozen);
+- jump-pill rows: `pill_row`/`pill_group_span` regroup every span
+  (chat.rb:2149-2175; touchable but left untouched — minimal-touch);
+- bg-panel markdown (skill/custom panels) bypasses `markdown_line`
+  entirely (`Panel.panel_markdown_row`, transcript.rb:563, frozen).
+
+### Scope correction caught by the frozen scope gate (fixed during build)
+
+The first scope-gate run failed: `lib/tart.rb` carried the new requires —
+**lib/tart.rb is NOT in the 17-path touch set** (an under-counted touch
+surface in the plan's wiring, not in the lanes fence). Fix: the requires
+moved into `lib/tart/tui.rb` (in the touch set): `require_relative
+"capabilities"` + `require_relative "link_overlay"`; lib/tart.rb
+restored byte-intact. All entry points load through lib/tart.rb →
+tui.rb, verified. Re-run: SCOPE_OK.
+
+### Additional PHASE 0 notes
+
+- The `Suite#draw` emission ordering matches the gem's flush presentation
+  (modifier SGR first, then fg) — verified live (§sgr).
+- The tool-path cwd seam: pi threads the agent cwd into `linkPath`; the
+  frozen tool-block builders don't thread one, so `tool_path_href`
+  defaults to `Dir.pwd` (the launcher's cwd — pi's cwd semantic) with an
+  injectable `cwd:` kwarg for the pins. Relative paths in real runs
+  resolve against the launcher's cwd; absolute paths pass through.
+
+## §pins
+
+24 delivered pins, 0 superseded, all green standalone (verified 4×
+including random-seed order changes):
+
+| # | Pin | file:line |
+|---|-----|-----------|
+| 1 | test_capability_env_matrix_kitty_family_iterm_vscode_herdr | test/capabilities_test.rb:38 |
+| 2 | test_capability_tmux_probe_letter_via_injected_probe | test/capabilities_test.rb:63 |
+| 3 | test_capability_screen_and_unknown_terminals_stay_off | test/capabilities_test.rb:86 |
+| 4 | test_capability_override_env_forces_on_and_off | test/capabilities_test.rb:100 |
+| 5 | test_capability_cached_after_first_read | test/capabilities_test.rb:114 |
+| 6 | test_capability_reset_seam_restores_detection | test/capabilities_test.rb:126 |
+| 7 | test_osc8_overlay_emits_exact_bytes_for_entering_link_row | test/link_overlay_test.rb:29 |
+| 8 | test_osc8_overlay_static_frame_emits_zero_bytes | test/link_overlay_test.rb:38 |
+| 9 | test_osc8_overlay_row_move_reemits_at_new_y | test/link_overlay_test.rb:48 |
+| 10 | test_osc8_overlay_geometry_epoch_change_reemits_all_visible | test/link_overlay_test.rb:62 |
+| 11 | test_osc8_overlay_rebuilt_row_identity_reemits_at_new_width | test/link_overlay_test.rb:85 |
+| 12 | test_osc8_overlay_wrapped_link_emits_fragment_per_row | test/link_overlay_test.rb:98 |
+| 13 | test_osc8_overlay_positions_two_links_with_span_offsets | test/link_overlay_test.rb:122 |
+| 14 | test_osc8_overlay_clips_link_text_to_row_width | test/link_overlay_test.rb:135 |
+| 15 | test_osc8_file_url_letter_resolves_and_percent_encodes | test/link_overlay_test.rb:146 |
+| 16 | test_osc8_tool_call_rows_carry_file_url_href | test/link_overlay_test.rb:161 |
+| 17 | test_osc8_link_span_carries_href_and_drops_url_suffix_when_capable | test/markdown_test.rb:197 |
+| 18 | test_osc8_link_fallback_bytes_held_when_capability_off | test/markdown_test.rb:214 |
+| 19 | test_osc8_autolinks_and_titled_links_carry_href_when_capable | test/markdown_test.rb:226 |
+| 20 | test_osc8_wrap_row_propagates_href_through_regrouping | test/render/text_test.rb:113 |
+| 21 | test_osc8_edit_header_path_span_carries_file_url | test/render/edit_block_test.rb:282 |
+| 22 | test_osc8_session_draw_emits_nothing_when_capability_off | test/tui_test.rb:256 |
+| 23 | test_osc8_session_draw_overlays_visible_link_post_flush | test/tui_test.rb:275 |
+| 24 | test_osc8_chat_frame_submits_transcript_link_rows | test/chat_test.rb:6213 |
+
+Name-filtered legs (the executable `-e` forms; measurement prefix; each
+verified 4× across random seeds):
+
+- Leg A (the two NEW files):
+  ```
+  bundle exec ruby -Ilib -Itest -e 'ARGV.replace(["-n", "/osc8|capabilit/"]);
+    ["test/capabilities_test", "test/link_overlay_test"].each { |f| require_relative f if File.exist?("#{f}.rb") }'
+  → 16 runs, 62 assertions, 0 failures, 0 errors, 0 skips
+  ```
+- Leg B (the five existing files):
+  ```
+  bundle exec ruby -Ilib -Itest -e 'ARGV.replace(["-n", "/osc8|capabilit/"]);
+    %w[test/markdown_test test/render/text_test test/render/edit_block_test
+       test/tui_test test/chat_test].each { |f| require_relative "#{f}.rb" }'
+  → 8 runs, 22 assertions, 0 failures, 0 errors, 0 skips
+  ```
+- Gate leg: `OSC8_UNITS_OK runs=24 legs=16+8` (the frozen osc8-units gate
+  green at this tree).
+
+## §suite
+
+Delivered arm (measured 4×; the exact lines from run 3, /tmp/t111-sp-par3.log):
+
+```
+COVERAGE_OK runs=1708 enum=1708
+PARALLEL_FAIL runs=1708 assertions=12369 failures=1 errors=0 skips=5 workers=8 wall=41.5s
+```
+
+- 1708 = 1684 (base, measured) + 24 (the §g pins; def-grep census 6+10+3+
+  1+1+2+1 = 24, `grep -cE 'def test_[a-z_]*(osc8|capabilit)'` per file).
+- The single failure is D3 (§phase0) — `test_leg_f_profiles_end_to_end`,
+  the pre-existing cross-worker scratch-glob race; every OTHER test green
+  in all 4 runs; 0 errors; the 5 known skips intact.
+- Absent arm (base, repos/tart @ cf26f84, same prefix, 3 runs):
+  `PARALLEL_OK runs=1684 assertions=12235 failures=0 errors=0 skips=5
+  workers=8 wall=36.2s / 35.9s / 33.6s` + `COVERAGE_OK runs=1684
+  enum=1684`.
+- The suite-par gate at this tree: gate body run as-is; its frozen 0F
+  letter not met (D3). Everything else in the gate (the membership
+  derivation want=1708, the PARALLEL/COVERAGE literal shapes, the
+  wall-time budget 41.5s ≤ 150s) holds.
+
+## §battery-hold
+
+- Fixture sha: `4ecd9cc2a5937dda7254c6553c6b9927b7af725e111ea02acf9226c2e01ac883` (unchanged).
+- 48-case filter at this tree:
+  ```
+  bundle exec ruby -Ilib -Itest -e 'ARGV.replace(["-n", "/md_battery/"]); require_relative "test/markdown_test"'
+  → 48 runs, 48 assertions, 0 failures, 0 errors, 0 skips
+  MD_BATTERY_HOLD_OK sha=4ecd9cc2 runs=48   (the frozen gate, green at this tree)
+  ```
+- The battery compares field-wise (text/fg/modifiers) and runs the OFF
+  arm (test-helper force-off) — the converter's byte-identity to base is
+  doubly held.
+
+## §sgr
+
+Live flush verification (build-time; raw pty capture via tmux pipe-pane —
+the gem's real CrosstermBackend stream, xterm-256color + COLORTERM=
+truecolor, 100×30):
+
+- `:light_blue` + `:underlined` cell — the flush presents:
+  `\e[4m\e[38;5;12;49m` (modifier diff FIRST, then SetColors;
+  LightBlue → crossterm Blue → indexed 12; the trailing `;49` is the
+  flush's bg-reset piggyback inside SetColors). Source mapping read:
+  ratatui-crossterm-0.1.0/src/lib.rs:414-417 (LightBlue→Blue) +
+  crossterm-0.29.0/src/style/types/colored.rs:140 (`Color::Blue →
+  "5;12"`), attribute.rs Underlined = 4.
+- `:accent` (`#a798d7`, the Theme hex) — the flush presents:
+  `\e[38;2;167;152;215;49m` (RGB truecolor; 0xa7=167, 0x98=152,
+  0xd7=215).
+- The overlay's emission derives the SAME vocabulary, fg-only (the
+  transcript's link cells ride the terminal-default bg; the write ends
+  with `\e[0m`, so no bg state leaks):
+  - `:light_blue`+`:underlined` → `\e[4m\e[38;5;12m`
+  - `#a798d7` (`:accent`) → `\e[38;2;167;152;215m`
+  - the chat transcript's markdown-link fg (Theme.md_fg(:light_blue) →
+    md_link `#69add0`) → `\e[38;2;105;173;208m`
+- The EXACT frozen emission literals the pins assert:
+  - markdown link, overlay-level (`test_osc8_overlay_emits_exact_bytes…`,
+    pins 7/9/10/11):
+    `\e[1;5H\e[4m\e[38;5;12m\e]8;;https://pi.dev\e\pi\e]8;;\e\\e[0m`
+  - two links (`…positions_two_links…`, pin 13):
+    `\e[1;3H…\e]8;;https://one.dev\e\one\e]8;;\e\\e[0m` +
+    `\e[1;11H…\e]8;;https://two.dev\e\two\e]8;;\e\\e[0m`
+  - clip (`…clips_link_text…`, pin 14): `\e[1;4H…\e\cdef\e]8;;\e\\e[0m`
+    (remaining width 4 from x=3 at epoch width 7)
+  - Session#draw post-flush (pin 23): the same single-entry literal
+    through the injected writer.
+  - chat frame (pin 24): `\e[{y+1};6H\e[4m\e[38;2;105;173;208m\e]8;;
+    https://pi.dev\e\pi\e]8;;\e\\e[0m` + `\e[{y+1};13H…\e]8;;
+    https://docs.dev\e\docs\e]8;;\e\\e[0m` (COLORTERM=truecolor pinned
+    in the pin for seat-independence).
+
+## §mechanism
+
+- **Capability seam** `lib/tart/capabilities.rb` (`Tart::Capabilities`,
+  the frozen namespace): pi terminal-image.ts:50-175's hyperlinks arm —
+  the detection matrix in pi's exact arm order (tmux→screen→herdr
+  BEFORE the leak-prone kitty/iterm vars→kitty→ghostty→wezterm→warp→
+  iterm→WT_SESSION→alacritty/vscode/zed→jediterm→windows→unknown→false),
+  the tmux probe (`tmux display-message -p '#{client_termfeatures}'`,
+  250 ms IO/wait budget — IO.popen + select/read_nonblock deadline loop,
+  no Thread/Mutex; ANY error → false), `TART_HYPERLINKS=1|0` overriding
+  everything (pi's final spread, :160), the cached capabilities HASH
+  (`{images:, true_color:, hyperlinks:}` — ENTRY 9 additive), `reset!` +
+  injectable probe.
+- **Converter arm** `lib/tart/render/markdown.rb`: `Span` gains `href`
+  (:44-53); the :link case (:1080-1107) — ON arm: children keep href on
+  every fragment (nested em/strong/table/quote rebuilds propagate it:
+  :875, :1017, :1130-1134 with href joined into the merge equality —
+  no cross-href coalescing, :1141) and NO ` (href)` fallback span;
+  OFF arm: byte-identical to base (the fallback + mailto comparison
+  unchanged). The converter never emits an escape and never names the
+  gem.
+- **Wrap propagation** `lib/tart/render/text.rb`: `styled_row` (:56-65)
+  carries `href` through the Markdown::Span regrouping;
+  `span_row` (:160-172) re-registers rebuilt ratatui fragments via
+  `LinkOverlay.copy_span_href`.
+- **Carrier** `lib/tart/tui.rb` `markdown_line` (:591-607): per source
+  span — href FIELD first, else the array-identity registry (crossing the
+  frozen markdown_lines rebuild via the modifiers array the rebuild
+  copies by reference); the resolution lands on the PRODUCED span object
+  in the span registry (`LinkOverlay.record_span_href`). The requires
+  live here too (lib/tart.rb byte-held).
+- **Overlay** `lib/tart/link_overlay.rb` `TUI::LinkOverlay`: per-frame
+  `emissions(rows, y0:, x0:, epoch:)` — walks the submitted rows in
+  order, y = y0 + row index, x = x0 + cumulative `TUI.text_width`; every
+  href-carrying span (identity lookup) yields one entry; the visible
+  text is `Render::Text.clip_text`-clipped to the row's remaining width
+  (epoch width − x); delta keyed on (row-object identity, y) with the
+  PREVIOUS frame's key set (identity-compared pairs — no object_id/GC
+  reuse hazard); an epoch (viewport width, height) change re-bases (all
+  visible re-emit); departures leave silently. Emission bytes per entry:
+  `\e[{y+1};{x+1}H` + SGR(modifiers then fg — the flush's order) +
+  `\e]8;;{url}\e\\` + text + `\e]8;;\e\\` + `\e[0m`, sorted (y, x).
+  `file_url` (the one URL helper): `File.expand_path(raw, cwd)` +
+  byte-wise WHATWG path percent-encoding (unreserved set
+  `[A-Za-z0-9\-._~!$&'()*+,;=:@/]` kept; space/%20, UTF-8 bytes, `#`%23,
+  `?`%3F, `/` kept).
+- **Session wiring** `lib/tart/tui.rb`: `Session#writer` (default
+  `$stdout`, the osc52_copy idiom, flushed after), `submit_link_rows`,
+  `draw` → after `RatatuiRuby.draw` returns, `emit_link_overlay`
+  (capability-gated, submission-gated, epoch from `viewport_area`
+  nil-safe [80, 24]).
+- **Submission site** `lib/tart/render/chat.rb` `transcript_widget`
+  (:2088-2121): after the jump-pill composition, the FINAL window rows go
+  to `@session.submit_link_rows(window, y0: 0, x0: 0)` — gated on
+  `Capabilities.hyperlinks?` (+ the duck-typed session guard); the
+  transcript area is the fullscreen layout's TOP child → origin (0,0).
+- **Tool-path un-cut** `lib/tart/render/file_blocks.rb` +
+  `lib/tart/render/edit_block.rb`: `tool_path_href(args, cwd: Dir.pwd)`
+  (capability-gated, raw path, nil when absent/empty/off) attached to the
+  read call row (:113-116), the write call row (:172-177), and the edit
+  header (:112-120); the DISPLAY stays today's shortened form.
+
+## §diff-map
+
+Porcelain (prefix-stripped, `git status --porcelain`) — EXACTLY the 17
+touch paths, nothing else:
+
+```
+CHANGELOG.md                      lib/tart/render/chat.rb
+lib/tart/capabilities.rb (NEW)    lib/tart/render/edit_block.rb
+lib/tart/link_overlay.rb (NEW)    lib/tart/render/file_blocks.rb
+lib/tart/tui.rb                   lib/tart/render/markdown.rb
+test/capabilities_test.rb (NEW)   lib/tart/render/text.rb
+test/chat_test.rb                 test/test_helper.rb
+test/link_overlay_test.rb (NEW)   test/tui_test.rb
+test/markdown_test.rb             test/render/text_test.rb
+test/render/edit_block_test.rb
+```
+
+(Gemfile.lock untouched — the lock already records `4ad78c5`; no heal
+needed. No `tmp/` or cache residue at report time.)
+
+Frozen-neighbor discipline: the 18-row sha table re-verified at this
+tree — the aggregate sha over all 18 neighbors is byte-identical to the
+base tree's (`c63fe26a…` both) — and the frozen scope gate green:
+`SCOPE_OK arm=lane neighbors=18 porcelain=clean`.
+
+Per-file diff summaries:
+
+- `lib/tart/capabilities.rb` (NEW, ~170 lines): the detection matrix +
+  probe + override + cache/reset/inject.
+- `lib/tart/link_overlay.rb` (NEW, ~230 lines): the two identity
+  registries (WeakRef + compare_by_identity + synchronous sweep), the
+  file-URL builder, the SGR derivation tables, the per-session delta
+  overlay (Entry struct + emissions + compute).
+- `lib/tart/tui.rb`: the two requires at the top; `markdown_line`'s
+  carrier resolution (field → array registry → produced-span record);
+  `Session` gains initialize/@link_overlay, writer accessor,
+  submit_link_rows, the post-draw emit_link_overlay (private).
+- `lib/tart/render/markdown.rb`: Span +href; the :link case rewritten
+  (fresh child-modifiers array, capability branch, href registration);
+  href threaded through quote_rows/table_cell_lines/merge_adjacent
+  (href joins the merge equality)/split_rows.
+- `lib/tart/render/text.rb`: styled_row +href; span_row + copy_span_href.
+- `lib/tart/render/file_blocks.rb`: tool_path_href helper (with the
+  gem-neutrality comment updated); read + write call rows attach href.
+- `lib/tart/render/edit_block.rb`: header_rows attaches href (the I18
+  cut un-cut comment).
+- `lib/tart/render/chat.rb`: transcript_widget's submission block only.
+- `test/test_helper.rb`: the `ENV["TART_HYPERLINKS"] ||= "0"` rail +
+  `with_hyperlinks` (set/reset/restore).
+- `test/capabilities_test.rb` (NEW), `test/link_overlay_test.rb` (NEW):
+  the 16 §g pins + the detection-env scrub helper.
+- `test/markdown_test.rb` (+3), `test/render/text_test.rb` (+1),
+  `test/render/edit_block_test.rb` (+1), `test/tui_test.rb` (+2),
+  `test/chat_test.rb` (+1): the 8 §g pins (the chat pin placed in the
+  PUBLIC region — the file's `private` directive at :6246 would otherwise
+  hide it from minitest discovery; caught because leg B ran 7/8).
+- `CHANGELOG.md`: one Unreleased/Added entry (verbatim below).
+
+Gate results at this tree / canonical:
+
+| gate | at the lane worktree | canonical repos/tart (base tree) |
+|------|----------------------|----------------------------------|
+| osc8-units | GREEN `OSC8_UNITS_OK runs=24 legs=16+8` | n/a (0 runs at base = the declared RED) |
+| marked-oracle | GREEN `MARKED_ORACLE_OK version=18.0.11 cases=19` | GREEN |
+| md-battery-hold | GREEN `MD_BATTERY_HOLD_OK sha=4ecd9cc2 runs=48` | GREEN |
+| scope | GREEN `SCOPE_OK arm=lane neighbors=18 porcelain=clean` | GREEN (base arm) |
+| s19-rig | RED — the deep-path footer artifact (§concerns 2) | GREEN `S19_RIG_OK ec=0 continuations=present` |
+| parity-sweep | RED on s16+s9 (the same artifact class; s2/s7/s10 GREEN) | GREEN `PARITY_SWEEP_OK 5/5` |
+| suite-par | 1 failure = D3 (recorded as-is) | GREEN ×3 |
+| wire-golden | BODY moves by cwd (the adjudicated same-path law) — §wire | GREEN `WIRE_GOLDEN_OK body+tools+params+session=exact` |
+
+The deep-path artifact proof (independent of the lane): the BASE tree
+copied to an equally deep real path
+(`build/t111-probe/deep-a/b/c/tartbase`, zero lane changes) reproduces
+the EXACT s19 footer divergence (`unknown-candidate` + 
+`footer-provider-prefix`, pi truncates the long pwd with `…` and carries
+the `(mock)` provider tag where tart's rows differ) — the artifact is
+the frozen scenario letter at long tree paths, cured by the
+canonical-path re-prove (the digest's D3-class law), never by lane work.
+
+§wire (the same-path swap A/B for the wire-golden BODY literal):
+
+- At the canonical repos/tart seat (base): `WIRE_GOLDEN_OK
+  body+tools+params+session=exact` (BODY `25b2d9e9…`).
+- At the lane worktree: BODY = `73b2fa15…` — moved ONLY by the cwd
+  embedded in the request body (the I105 F9 same-path adjudication).
+- Same-path swap proof: the base tree copied to
+  `build/t111-probe/swap/wt` measured BODY `f6c8acf2…` TWICE (stable);
+  the LANE tree copied to the SAME path measured BODY `f6c8acf2…` —
+  IDENTICAL to base at the identical path. TOOLS `af3bf2d7…` exact at
+  the lane tree directly; the parameters digest `d4cc39c6…` exact
+  (PARAMS_OK); SESSION_GOLDEN_OK at the lane tree (all seven recorder
+  digests byte-held). No OSC-8 byte enters the wire body (the gate runs
+  TART_HYPERLINKS=0 and the hashes equal base).
+
+## §changelog
+
+The CHANGELOG "Unreleased" → "Added" entry, verbatim:
+
+- **Markdown links and tool file paths render as OSC-8 hyperlinks when
+  the terminal supports them (I111); today's printed-URL fallback is
+  byte-intact otherwise.** The mechanism is the supervisor-ruled
+  post-flush overlay (pi-shaped, Grounds §1 ruling A): the buffer renders
+  link rows PLAIN — no OSC-8 byte ever enters a buffer cell — and after
+  `RatatuiRuby.draw` returns, `TUI::Session#draw` writes each visible
+  link's wrap (`CUP` + the span's SGR (the same color vocabulary the
+  gem's flush presents, modifier-first) + `\e]8;;{url}\e\` + the clipped
+  visible text + close + reset) to stdout, the `osc52_copy` direct-write
+  idiom, injectable writer. The delta is keyed on (row-object identity,
+  y) at a geometry epoch (the session viewport's size): static frames
+  emit ZERO escapes, sweep-rebuilt rows re-emit at the new width's
+  positions, any terminal-size change re-bases the emitted set, and
+  departing links leave silently (a recorded residual stale-fragment
+  bound). A new `Tart::Capabilities` seam ports pi
+  `terminal-image.ts:50-175`'s hyperlinks detection verbatim (tmux
+  `client_termfeatures` probe with a 250 ms IO/wait budget, the env
+  matrix with herdr checked before the leak-prone kitty/iterm vars,
+  unknown→false, `TART_HYPERLINKS=1|0` override beating everything,
+  cached once, a `reset!`/inject seam); the module's shape takes ENTRY
+  9's image arms additively. `Markdown::Span` gains `href` — when capable
+  the ` (href)` fallback span is not appended, href survives the wrap
+  regrouping, and the tool-path spans (read/write call rows, the edit
+  header) carry the `file://` URL per pi `linkPath` (raw path resolved
+  against the cwd, WHATWG percent-encoding; the ~ contraction stays
+  display-only). Because the gem's span objects are frozen `Data` (no
+  ivar channel) and the frozen transcript converter rebuild drops the
+  href field, the carrier rides tart-only identity registries the Rust
+  render never reads (converter link-modifiers arrays → href; produced
+  span objects → href), compacted synchronously at every overlay
+  evaluation. The chat surface submits its final transcript window rows
+  to the session's overlay only when capable (capability-off: zero cost,
+  zero bytes); test_helper pins `TART_HYPERLINKS=0` so every existing
+  golden stays seat-independent, with the reset/inject seam forcing the
+  ON arm in pins. No new runtime dependencies (stdlib only, `weakref`
+  included); no gem/fork/upstream change.
+
+STATUS: COMPLETE_WITH_CONCERNS (see §status: the D3 pre-existing flake recorded as-is per the supervisor ruling; the rig-gate deep-path artifact proven pre-existing by A/B; the wire-golden BODY's cwd law proven equal at the swapped identical path)
 
 ## Verdict
 
