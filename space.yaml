@@ -102,7 +102,7 @@ tickets: []
 tags: []
 project:
   status: active
-  current_iteration: print-summary-semantics
+  current_iteration: grep-resume-restore
   iterations:
   - name: seam-spike
     ordinal: 1
@@ -4158,4 +4158,10 @@ project:
     rehearsal:
       gates_digest: a26d4a0865cc8b78b190038509cd6acefbb21867baf885003cbe368bddda8893
       at: '2026-11-22T22:06:21-07:00'
+  - name: grep-resume-restore
+    ordinal: 117
+    file: architecture/I117-grep-resume-restore.md
+    freeze_sha:
+    verdict: pending
+    lanes: []
   integration_branch: project/ratatui-event-fd-seam
