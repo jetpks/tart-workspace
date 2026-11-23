@@ -102,7 +102,7 @@ tickets: []
 tags: []
 project:
   status: active
-  current_iteration: fd-seam-split
+  current_iteration: env-templates
   iterations:
   - name: seam-spike
     ordinal: 1
@@ -4253,4 +4253,10 @@ project:
     rehearsal:
       gates_digest: 69eb5bd8b2247b00b25e1f3c04bd9b39f2b1c99715c1a091e484b1d10a0826a5
       at: '2026-11-23T00:28:00-07:00'
+  - name: env-templates
+    ordinal: 119
+    file: architecture/I119-env-templates.md
+    freeze_sha:
+    verdict: pending
+    lanes: []
   integration_branch: project/pi-1.6-merge
