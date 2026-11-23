@@ -4022,12 +4022,13 @@ project:
       - test/chat_test.rb
       - CHANGELOG.md
       base_sha: 7ce29289bc055969b587a3ff34899db33fccfa65
-      worktree: build/I112-terminal-images-core/wt
-      integration_branch:
+      worktree:
+      integration_branch: project/ratatui-event-fd-seam
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: e9f910e6de9792d47b3bef8d402369dac5c2dc69
     rehearsal:
       gates_digest: 6de2548df803400bb2b7008810e176097a3d41f9002488ad39013bbd1fe651e9
       at: '2026-11-22T18:31:02-07:00'
