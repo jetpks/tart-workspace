@@ -1743,11 +1743,252 @@ suite/battery legs' exact summary lines, and every command's exit code.
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I117-grep-resume-restore-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence grep-resume-restore --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### core
+
+# I117 `grep-resume-restore` — lane `core` builder report
+
+Branch `lane/I117-grep-resume-restore-core`, base `438fa57`. Frozen prompt:
+`build/I117-grep-resume-restore-core/prompt.md` (333 lines, sha
+`01788bd2a21990fc83937bd397cab14fabe1a6b95e02058bab2d72c88e158069`). Digest:
+`notes/spec-digest-20261123T062630Z-grep-resume-restore.md`.
+
+## PHASE 0 — spec-vs-reality check + the ONE adjudicated deviation
+
+### Checks that came back SOUND (before any code)
+
+- Base def counts on disk at `438fa57` (measured, `grep -c 'def test_'`):
+  `test/tools_test.rb` 24, `test/session_test.rb` 35 (32 running — three I47
+  pins sit below the stray `private` at the file's tail, confirmed by reading
+  base `test/session_test.rb:629`), `test/settings_test.rb` 47. The gate wants
+  28/39/49 and membership 1741 + 10 + 3 = 1754 — arithmetic holds.
+- Every pi v1.6.0 citation verified against the oracle worktree
+  (`build/pi-oracle-v1.6.0`): `grep.ts:70-76` decodeRgText (text else base64
+  `bytes` force-UTF-8-scrubbed), `:168` `--context` rides the invocation, the
+  `:172-190` pushLine/proof law (byte cap counts-not-stores, `outputBytes - 1
+  <= DEFAULT_MAX_BYTES`, `limitHit`/`trailingContextEnd`, the proof match
+  shown as context, finish on one-more-match), `:231/:276-302` the totals
+  override + notices; `agent-session.ts:284-293/:562/:1907-1948`
+  (`_restoreToolsFromTranscript` — "No recorded loadout: keep the current
+  tools", `getCurrentTools` replay, modifiers on top); `transcript.ts:10-30/
+  :58-66`; `settings-manager.ts:88-118` (`isToolModifier`/`getToolListError`
+  literals/`applyToolModifiers`). The probe arm's port of each matches.
+- The eight gate bodies present and byte-round-trip-verified by the spec at
+  `/tmp/t117/gates117/*.cmd` (rehearsal: 3 GREEN / 5 declared-RED, each RED
+  line quoted in the arch file).
+- Base `test/session_test.rb` matches the re-seat context byte-for-byte: the
+  `private` barrier sits above the three OpenStruct I47 pins; the latent
+  assertion in
+  `test_custom_message_replays_as_a_user_role_context_message` is mis-shaped
+  as written (`[%i[user user], ["hi", "RECALL"]]` — a nested role-pair against
+  `messages.map { [m[:role], m[:content]] }`); the re-seat to
+  `[[:user, "hi"], [:user, "RECALL"]]` is the correct shape.
+- `test_null_and_missing_content_tolerated_on_load`'s fixture (roles system/
+  user/assistant with null content) re-seats exactly as the spec's re-seat
+  class names it; the tolerance asserts ride the user/assistant arms.
+
+### THE ADJUDICATED DEVIATION (supervisor ruling (B), PHASE 0 item 1)
+
+**The frozen launcher-wiring letter contradicts the frozen invariant
+"byte-identical default sessions".** The letter fixes
+`default_tool_names = Settings.selected_tools(settings)` feeding the fast-path
+condition `effective == boot_tools.keys`. Measured at the letter-exact arm
+(the pre-verified probe branch `probe/t117` `cd7379b`, clean `HOME=/tmp/t117/
+cleanhome`, worktree `build/t117probe`):
+
+- `Settings.selected_tools(settings)` = `["read","bash","edit","write"]`
+  (settings.rb:285-291, DEFAULT_TOOLS).
+- The boot-built loadout's keys are `["read","bash","edit","write","subagent"]`
+  — subagent merges LAST through `hooks.registered_tools`
+  (`bin/tart:485` build_tools call + `lib/tart/tools/registry.rb:92` merge),
+  because the I70 subagents gate defaults ON.
+- So `effective == boot_tools.keys` is FALSE on EVERY default boot → the
+  rebuild arm slices `effective`'s names only → **SUBAGENT_DROPPED=true** —
+  the default interactive boot loses the subagent tool vs base `438fa57`, and
+  the fresh-boot loadout record omits it.
+
+Gate-blindness: every frozen rig boot stages `<PREFIX>SUBAGENTS=0`
+(`gems/tui-split-rig/lib/tui_split_rig/runner.rb:627-631`, the I70 note "no
+parity path rides the app default") and the restore probe stages
+`PI_SUBAGENTS=0` — NO frozen gate can discriminate the two readings. The
+discriminating instrument is the probe script `/tmp/t117/sa-probe.rb`
+(reproduces the launcher's exact computation, lib-only):
+
+```
+cd build/t117probe && HOME=/tmp/t117/cleanhome env -u BUNDLE_GEMFILE \
+  bundle exec ruby /tmp/t117/sa-probe.rb
+# letter-exact arm: fast_path_hit=false … SUBAGENT_DROPPED=true
+```
+
+Ruling (supervisor, this session): the INVARIANT governs — build the
+boot-default-names cure: `default_tool_names = tools.keys` (the BOOT-BUILT
+loadout, read immediately after `build_tools` in `interactive()`), the
+one-line change; everything else rides the reviewed probe arm byte-for-byte.
+Under the cure the default fresh boot fast-paths (byte-identical including
+subagent; the invariant is TRUE), and the fresh-boot loadout record pins the
+default loadout INCLUDING subagent where applicable. Explicit/modifier/restore
+paths compose identically under both readings (explicit overrides the base;
+recorded deltas compose on the restored loadout; the restore probe's four
+boots stage subagents off, so their outcomes are byte-identical either way).
+Gate-equivalence is carried in the evidence below; any moved frozen gate
+output would have been a new PHASE 0 item — none moved.
+
+---
+
+## RAW EVIDENCE (appended incrementally as legs run)
+
+### Gate legs — hermetic + suite (run from the lane worktree, gates cwd-relative)
+
+| leg | command | result | exit |
+|---|---|---|---|
+| grep-context | `/bin/sh /tmp/t117/run-gate2.sh /tmp/t117/gates117/grep-context.cmd <lane-wt>` | `GREP_CONTEXT_OK events=1 matched_file_reads=0 hostile=bounded proof=pi_limit_semantics` | 0 |
+| loadout-record | same runner, `loadout-record.cmd` | `LOADOUT_RECORD_OK entry=pi_system_shape replay=converged persist=non_conversation wire_skip=1` | 0 |
+| core-scope | same runner, `core-scope.cmd` | `CORE_SCOPE_OK touch_set=8 neighbors=15 tools_defs=28 session_defs=39 settings_defs=49 outside_repos=clean` | 0 |
+| suite-par | same runner, `suite-par.cmd` | `ARM=core want=1754` / `CACHE_MISS key=438fa575ff07cc1ac60d3fa3e30b550a97a580aa.520c4224ab147be7.par-c1` / `COVERAGE_OK runs=1754 enum=1754` / `PARALLEL_OK runs=1754 assertions=12766 failures=0 errors=0 skips=5 workers=8 wall=38.7s` / `PARALLEL_LEG runner_wall=38s (budget 150s)` / `SUITE_PAR_OK arm=core want=1754 parallel_wall=38s` | 0 |
+| resume-restore | same runner, `resume-restore.cmd` (tmux, ~1 leg) | `RESTORE_PROBE_OK boots=4 wire=[read,bash]->[read,bash,find]->[read,find]->[read,find] recorded=converged` | 0 |
+
+The suite hit the declared membership **1754 = 1741 + 10 declared defs + 3 resurrected** on the FIRST run, 0F/0E/5S, wall 38.7 s (spec pre-measurement: 39.5–41.8 s).
+
+### wire-golden — the BODY leg adjudicated as the recorded I105-F9 `<cwd>` seat class
+
+At the lane seat the gate fails ONLY on the BODY literal (`FAIL wire-golden:
+normalized message-body bytes moved`; TOOLS/params/session all hold). Proof
+chain that the move is exactly and only the seat path:
+
+1. Lane seat (first run): `BODY=7da2478c45eb3ae8ee85961cbd0cfb0a30cfbf00d47ebafee14ff9c94cfb9227`,
+   `TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15` (byte-held), NBODY=1.
+2. Seat-swap to `build/wt17` (a detached git worktree of this repo at 438fa57
+   with the lane's 8 files copied over; created with `git worktree add
+   --detach` — no branch ref, no commit): lane arm
+   `BODY=39281619cee1f6a36c70d24a4377299e8952feb8cacabbb69fa77fe8a7f059e8`.
+3. **Arm-swap control at the SAME wt17 seat**: the 8 lane files overwritten
+   with base bytes (`git show 438fa57:<path>`; `git status --porcelain` = 0
+   entries) → base arm BODY = `39281619…` — **IDENTICAL to the lane arm**. The
+   lane arm (and the (B) cure) moves NOTHING on the wire body; the seat does.
+4. Prefix-substitution proof: the wt17 body, normalized as the gate digests it
+   and with the seat prefix `…/build/wt17` substituted by the canonical
+   `…/repos/tart`, hashes
+   `SUBSTITUTED_BODY=d7bb1b19c0476a0a1fe6c207d5e6e4f247315dcfd530031bf4e6a3b6cccdb49b`
+   — **the frozen literal EXACTLY**. The only seat-dependent bytes in the body
+   are the `<cwd>` row's seat prefix (`/Users/…/build/wt17/tmp/t117-wire/
+   run-1/sandbox/tart` — the `<SBX>` gsub strips the sandbox tail, the seat
+   prefix remains; the `<ORACLE_PKG>` gsub already normalizes the docs rows).
+5. The remaining wire-golden legs, run explicitly at the lane worktree (the
+   BODY check aborts before them in-gate):
+   - params digest: `PARAMS=d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30` (held);
+   - session-golden probe: `SESSION_GOLDEN_OK` (exit 0).
+
+Verdict: wire-golden = the recorded adjudication class exactly — one
+occurrence, seat-swap-proven, arm-swap-proven, substitution-proven; the judge
+re-proving at the canonical seat re-runs the frozen literal directly.
+
+### The PHASE-0 ruling (B) observable — the default-boot subagent survival
+
+Probe `/tmp/t117/default-boot-probe.rb` (one LIVE tmux boot of the real
+`bin/tart` with the APP DEFAULT env — NO `<PREFIX>_SUBAGENTS` staging —
+against the suite's MockLLMServer; the restore probe's settle/typed-line/
+request_count/teardown discipline):
+
+```text
+DEFAULT_BOOT_OK wire=read,bash,edit,write,subagent recorded=read,bash,edit,write,subagent
+PROBE_EXIT=0
+```
+
+At the delivered arm the default boot declares AND records the merged
+subagent tool — the byte-identity invariant's observable. The rejected
+letter-exact arm's transcript (probe branch `probe/t117` `cd7379b` at clean
+HOME, script `/tmp/t117/sa-probe.rb`):
+
+```text
+selected_tools=["read", "bash", "edit", "write"]
+boot_tools.keys=["read", "bash", "edit", "write", "subagent"]
+effective=["read", "bash", "edit", "write"]
+fast_path_hit=false
+builtins=["read", "bash", "edit", "write"]
+full.keys=["read", "bash", "edit", "write", "subagent"]
+session_tools.keys=["read", "bash", "edit", "write"]
+SUBAGENT_DROPPED=true
+```
+
+(The first sa-probe invocation without the clean HOME also exposed the
+ambient-settings hazard: the operator's ~/.tart/settings.json rows
+composed in — all subsequent probes stage an isolated HOME.)
+
+### Gate legs — remaining
+
+| leg | seat | result | exit |
+|---|---|---|---|
+| oracle-pins | space root | `ORACLE_PINS_OK retired=abe508e1b@1.1.0_dist_byte_stable promoted=faac58588@1.6.0 local_only=1` | 0 |
+| battery-sweep (all 11 scenario legs + s9 ×3 cold) | lane worktree | s1–s10 + s9×3 all `ec=0 ok=true candidates=[]`; s5 `ec=1 ok=true candidates=["+ of 2100 lines]", "-"]` (the recorded BOTH-ARMS wrap pair, tolerated); **s16 `ec=1 ok=false`** — candidates are literally the lane seat's own path pane-cut at 120 cols: `"-/Users/eric/…/build/I117-grep-resume-restore-…", "+/Users/eric/…/build/I117-grep-resume-restore-cor"` | 1 (the s16 seat class) |
+| s16 re-prove at canonical length | `build/wt17` (detached worktree, the LANE arm copied in — `git status --porcelain` = 8) | `s16_resize_wrap ec=0 ok=true candidates=[]` (twice: first on the base-bytes control copy, then on the lane arm — both clean) | 0 |
+
+The lane-seat s16 candidate strings ARE the seat path (`…/I117-grep-resume-restore-…`
+cut at the pane edge) — the recorded seat-path-length class, never an arm
+failure; the canonical-length re-prove is clean. Battery verdict: **zero
+screen movement on the arm** — 12/13 at the lane seat + s16 clean at
+canonical length, matching the spec's delivered-arm adjudication exactly.
+
+### Direct def-run proof (the 10 declared + 3 resurrected pins RUN and pass)
+
+- `ruby -Ilib -Itest test/session_test.rb -n "/custom_message|tool_loadout|
+  context_projection_skips|restore_slices/"` → `7 runs, 23 assertions,
+  0 failures, 0 errors, 0 skips` — the three RESURRECTED I47 custom_message
+  pins plus the four new #10785 pins, all running (they were 0-of-3 at base).
+- `… test/tools_test.rb -n "/grep_context|overlapping_match|limit_notice|
+  hostile_large/"` → `6 runs, 21 assertions, 0 failures, 0 errors, 0 skips`.
+- `… test/settings_test.rb -n "/parse_tool_selection|
+  resolve_session_tool_names/"` → `2 runs, 16 assertions, 0 failures,
+  0 errors, 0 skips`.
+
+### Final-state checks
+
+- `git log --oneline 438fa57..` → empty (0 lines) — NO commits anywhere.
+- Final porcelain: the 8 frozen touch paths modified + `?? t117cache/` (the
+  gate-created era cache, inside the gate's own `^\?\? t[0-9]` tolerance).
+- `test/session_test.rb`: 39 `def test_` on disk, ALL above the `private`
+  barrier (line 759; only helpers below) — the three resurrected I47 pins at
+  :646/:661/:674 + the four new #10785 pins at :689/:717/:735/:749.
+- `lib/tart/agent/session.rb`: `persist_non_conversation` serves BOTH
+  `append_tool_loadout` (:537) and `append_custom_message` (:558); no
+  `persist_custom_message` remains.
+- core-scope re-run at the FINAL tree state: `CORE_SCOPE_OK touch_set=8
+  neighbors=15 tools_defs=28 session_defs=39 settings_defs=49
+  outside_repos=clean` (exit 0).
+- `build/wt17` torn down after the proofs (`git worktree remove --force`;
+  `git worktree list` shows 0 wt17 entries).
+- Gate-runner note (the digest's vacuous-heredoc hazard): every gate body was
+  run through `/tmp/t117/run-gate2.sh` (de-indents the col-4 cmd body, runs
+  /bin/sh from the given tree) and every GREEN verdict above is the gate's
+  final SENTINEL line, not just the exit code.
+
+### Delivered-arm summary
+
+- Five declared-RED gates: **grep-context GREEN, loadout-record GREEN,
+  resume-restore GREEN (four LIVE boots, first run, exact pre-measured wire
+  sequence), suite-par GREEN (1754/0F/0E/5S, wall 38.7 s), core-scope GREEN**.
+- Standing guards: **oracle-pins GREEN; wire-golden TOOLS/params/session
+  EXACT with the BODY leg the recorded I105-F9 `<cwd>` seat class
+  (arm-swap-proven byte-identical to base at the same seat;
+  prefix-substitution-proven `d7bb1b19…` EXACT)**; battery **zero screen
+  movement** (s16 the recorded lane-seat class, re-proven clean at canonical
+  length on the lane arm).
+- The ONE adjudicated deviation (supervisor ruling B) is in bin/tart's
+  `default_tool_names = tools.keys` — documented above with both arms'
+  transcripts.
+
+STATUS: COMPLETE_WITH_CONCERNS — the shipped arm is the supervisor-ruled (B)
+cure for the default-boot subagent drop (the frozen launcher-wiring letter
+contradicted the frozen byte-identity invariant; both transcripts recorded
+above for the judge). Every frozen gate holds; wire-golden's BODY red at any
+non-canonical seat is the recorded seat class (proven, not assumed); the
+battery's s16 red at the lane seat is the recorded seat-path-length class
+(canonical-length re-prove clean). Concerns: (1) the (B) deviation is the
+lane's one letter-level change — the closing verdict must carry it as its
+headline adjudication per the supervisor's binding conditions; (2) the
+subagents-on interactive boot path is exercised by NO frozen gate (the
+rig stages SUBAGENTS=0 on every parity boot) — the default-boot probe
+(/tmp/t117/default-boot-probe.rb) is the only discriminating instrument and
+the judge should re-run it first-hand; (3) build/wt17 scratch worktree was
+torn down after the proofs (metadata pruned via worktree remove).
 
 ## Verdict
 
