@@ -1463,15 +1463,94 @@ fence; no commits, no pushes, no gem movement.
 
 ## Verdict
 
-<!-- ARCHITECT JUDGMENT, written in a LATER session than the dispatch.
-Write + commit: `architect section print-summary-semantics verdict --from <file>`. -->
+- **Disagreement rulings** — the builder's PHASE 0 raised **NONE** (every checkable spec claim
+  re-measured in-worktree and CONFIRMED). The one recorded NOTE (not filed as a
+  disagreement): the prompt's 0-vs-nil hazard overstated — `Chat#step` always passes
+  `max_tokens: @max_output_tokens` whose default IS nil, and the gem's
+  `requested = max_tokens || model.max_tokens` (protocol.rb:62) makes kwarg-absent
+  byte-equivalent to any nil shape. **ACCEPT** — the operative property (NO per-call cap on
+  the summarize path) is satisfied the stronger way: the call site passes no cap at all
+  (loop.rb passes only `instructions:`), and the wire shape is proven empirically by my own
+  cold gate runs (`SUM_CAP_OK caps=[1, 1]`, `S7CAP tart=1 oracle=1 converged=1`).
 
-- **Disagreement rulings** — each PHASE 0 disagreement: ACCEPT / REJECT / MODIFY + why; cite the
-  BRIEF §section in tension beside file:line.
-- **Acceptance Criteria integrity** — frozen sections unchanged since freeze (`architect verify print-summary-semantics`)?
+- **Frozen OQs.**
+  - **OQ-1 ACCEPT** — membership growth ratified: my fresh-cache suite run reads
+    `PARALLEL_OK runs=1741 assertions=12686 failures=0 errors=0 skips=5 wall=34.1s` +
+    `COVERAGE_OK runs=1741 enum=1741` (CACHE_MISS, judge-fresh), def counts 71/9, exactly
+    the two named defs (core-scope's count asserts + the suite green).
+  - **OQ-2 ACCEPT** — s7 convergence shape ratified: same-run oracle equality is the
+    primary assert, the literal 1 frozen (my run: `S7_WIRE_OK tart=1 oracle=1
+    converged=1`); the re-measure-never-weaken clause stands.
+  - **OQ-3 ACCEPT** — blast radius ratified: zero pins re-seated (suite 1741/0F/0E at
+    judge-fresh cache; Pin 6/Pin 8 key-presence asserts green inside it); only the
+    loop.rb comment re-points; `compaction.rb` byte-held by core-scope's frozen
+    neighbor table (my run `CORE_SCOPE_OK … neighbors=12`).
+  - **OQ-4 ACCEPT** — the §5 net arithmetic (7 at I113 → 4 after I115 → 2 after this
+    entry → 0 after ENTRY 4) ratified over the plan letter's "7 → 5" (same two closures
+    under the older count).
+
+- **Acceptance Criteria integrity** — `architect verify print-summary-semantics`: (a)
+  frozen sections untouched PASS, (b) no builder commits PASS, (c) scratch report
+  exists PASS, (d) in-bounds FAIL = the known tolerated class, re-proven by me at the
+  lane worktree: the 7th porcelain entry is the UNTRACKED `t116cache/` scratch dir (the
+  standing "t-caches exempt" convention, `^\?\? t[0-9]` prefix-stripped in the
+  core-scope gate since I109); the six TRACKED paths match the frozen touch set exactly
+  (`M CHANGELOG.md`, `M lib/tart/agent/chat.rb`, `M lib/tart/agent/loop.rb`,
+  `M lib/tart/print.rb`, `M test/agent_loop_test.rb`, `M test/print_test.rb`).
+  `git diff a1cda992… HEAD -- architecture/I116-…` is append-only (Builder Report
+  section; zero hunks touch Grounds/Specification/AC). `git -C wt log af3b04a..` is
+  EMPTY (lanes commit nothing). Scope ruled: (d)'s FAIL is the scratch-cache exemption
+  class, NOT a fence breach.
+
+- **Mechanical cold-run record (judge's own runs, never builder faith):**
+  `architect gate print-summary-semantics core` at the lane worktree: oracle-pins
+  PASS (`ORACLE_PINS_OK retired=abe508e1b@1.1.0_dist_byte_stable
+  promoted=faac58588@1.6.0 local_only=1`); suite-par PASS on the builder's cache and
+  **re-proven judge-fresh** (`T116_CACHE` swap → CACHE_MISS → 1741/0F/0E/5S wall
+  34.1s); core-scope PASS (71/9 defs, 12 neighbors byte-held, outside repos clean);
+  print-truncate PASS (exit 1, stdout text held, stderr the exact v1.6.0 literal);
+  sum-cap PASS (`caps=[1, 1]`); s7-wire PASS (`S7CAP tart=1 oracle=1 converged=1` —
+  the I113 census's one new wire class closed on the tart side); wire-golden lane-seat
+  FAIL = the recorded I105-F9 `<cwd>` class (my own seat-swap re-prove: lane body
+  `5e374014…`, ONE occurrence of the lane seat path, path-only swap →
+  `d7bb1b19c0476a0a1fe6c207d5e6e4f247315dcfd530031bf4e6a3b6cccdb49b` EXACT; TOOLS
+  `af3bf2d7…` held; params `d4cc39c6…` EXACT and session goldens `SESSION_GOLDEN_OK`
+  re-proven by me at the delivered arm — the gate body exits at BODY before those
+  legs, so I ran them directly); battery-sweep lane-seat FAIL solely s16 (the
+  seat-path-length class — the 100+-char lane path wraps the 120-col pane), canonical
+  re-prove by me at `repos/tart @ af3b04a`: `rig ec=0 rig_failure=nil candidates=[]`;
+  all other 12 legs green in my own run, s7 `candidates=[]` inside it.
+
+- **Oracle literal verification (against the dist sources, not the arch prose):**
+  v1.6.0 `print-mode.ts:150-168` read directly — error/aborted :154-156 (stderr + 1),
+  text :158-161, `if (assistantMsg.stopReason === "length") { console.error("Response
+  was truncated: the model reached its output token limit."); exitCode = 1; }` :163-166
+  AFTER the text loop — the delivered `print.rb` matches exactly (warn-after-text;
+  `error_exit` precedence above `truncated_exit`). `compaction.ts`
+  `createSummarizationOptions` sets NO maxTokens (options = signal/apiKey/headers/env/
+  sessionId + reasoning branch only) and `_reserveTokens` carries the "Unused … summaries
+  use the model's output limit (#9512)" comment at :647/:699 — the delivered
+  `loop.rb`/`chat.rb` match: `summarization_max_tokens` removed with ZERO code residue
+  (judge grep across lib/test/bin: no hits), `summary_chat`'s kwarg optional, the call
+  site passes no cap, `with_max_output_tokens` survives, the TRIGGER arithmetic
+  untouched (`threshold_exceeded?`/`Compaction.prepare`/`Settings` outside the diff;
+  `compaction.rb` sha-held).
 
 | AC# | Raw result | Brief § | Verdict |
 |-----|------------|---------|---------|
-|     |            |         | PASS/FAIL/INVALID |
+| AC1 | print-truncate GREEN (judge run): exit 1, stdout `"partial answer\n"` before the warn, stderr the exact v1.6.0 literal — verified against print-mode.ts:163-166; error/aborted precedence byte-held in the diff and pinned by the existing print defs (9/9 green) | §8 | PASS |
+| AC2 | sum-cap GREEN (judge run): `caps=[1, 1]` reserve-independent; `summarization_max_tokens` gone, zero residue; `summary_chat` kwarg optional; trigger arithmetic byte-held (compaction.rb neighbor sha + suite trigger pins) | §8 | PASS |
+| AC3 | s7-wire GREEN (judge run): `S7CAP tart=1 oracle=1 converged=1` — same-run oracle equality + frozen literal 1; census wire class closed | §8 | PASS |
+| AC4 | wire-golden: lane-seat red SOLELY the I105-F9 `<cwd>` pointer (judge seat-swap: 1 occurrence, `d7bb1b19…` EXACT); TOOLS/params/session EXACT at the delivered arm (judge-run) | §8 | PASS |
+| AC5 | suite-par GREEN judge-fresh: 1741/0F/0E/5S wall 34.1s, `COVERAGE_OK runs=1741 enum=1741`; exactly the two named defs (71/9 counts) | §8 | PASS |
+| AC6 | battery-sweep: 12/13 legs green in the judge's own lane-seat run incl. s7 `candidates=[]` and s9 ×3; s16 lane-seat red = the seat-path-length class, canonical re-prove by the judge `ec=0 candidates=[]`; s5 the recorded wrap pair only | §8 | PASS |
+| AC7 | oracle-pins GREEN (judge run): retired dist byte-stable, promoted v1.6.0 local-only, I67 main freeze held | §8 | PASS |
+| AC8 | core-scope GREEN (judge run): 6-path fence exact (6 tracked porcelain paths, `t116cache/` the exempt scratch), 71/9 def counts, 12 neighbors byte-held, outside repos clean, no gem/lock movement | §8 | PASS |
 
-- **Iteration** — KILL / CONTINUE + the single decisive reason (e.g. "diff vs BRIEF §1/§3.3 faithful — CONTINUE").
+- **Iteration** — **CONTINUE**. The decisive reason: the diff against the Specification's
+  intent is faithful at byte granularity — both semantics ports match the v1.6.0 oracle
+  sources I read directly (the warn-after-text order, the exact stderr literal, the
+  no-cap summarize shape), the two declared pins land exactly (membership 1739→1741
+  judge-fresh), the s7 wire class converges (`1 == 1`) with zero gem changes, and every
+  red in the battery is a pre-recorded seat class independently re-proven clean at the
+  canonical shape by this judge.
