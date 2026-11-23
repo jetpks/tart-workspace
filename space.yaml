@@ -4161,7 +4161,21 @@ project:
   - name: grep-resume-restore
     ordinal: 117
     file: architecture/I117-grep-resume-restore.md
-    freeze_sha:
+    freeze_sha: 4313ed6b11b4053c5ac6f593e8496099347f6fec
     verdict: pending
-    lanes: []
+    lanes:
+    - name: core
+      repo: tart
+      touch_set:
+      - lib/tart/tools/grep.rb
+      - lib/tart/agent/session.rb
+      - lib/tart/settings.rb
+      - bin/tart
+      - test/tools_test.rb
+      - test/session_test.rb
+      - test/settings_test.rb
+      - CHANGELOG.md
+    rehearsal:
+      gates_digest: 5ee9e475d0cab75b29696b55d97821b81fdb5fc9335b8ae5d80bf2411fc2a06d
+      at: '2026-11-22T23:20:17-07:00'
   integration_branch: project/ratatui-event-fd-seam
