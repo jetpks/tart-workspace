@@ -4082,7 +4082,38 @@ project:
   - name: gem-wire-1.6
     ordinal: 115
     file: architecture/I115-gem-wire-1.6.md
-    freeze_sha:
+    freeze_sha: e1f7c51ba0f093fbf87307f0ce94b38d59cb012b
     verdict: pending
-    lanes: []
+    lanes:
+    - name: gem
+      repo: fast-llm
+      touch_set:
+      - gems/completions/lib/fast/completions/dialects.rb
+      - gems/completions/lib/fast/completions/codec.rb
+      - gems/completions/lib/fast/completions/protocol.rb
+      - gems/completions/lib/fast/completions/version.rb
+      - gems/completions/docs/reference/dialects.md
+      - gems/completions/CHANGELOG.md
+      - gems/completions/spec/fast/completions/wire_parity_spec.rb
+      - gems/completions/spec/fast/completions/dialects_spec.rb
+      - gems/completions/spec/fast/completions/codec_spec.rb
+      - gems/completions/spec/fast/completions/protocol_spec.rb
+      - gems/completions/spec/fixtures/wire/openai_ladder_on.json
+      - gems/completions/spec/fixtures/wire/openai_ladder_off.json
+      - gems/completions/spec/fixtures/wire/thinking_replay.json
+      - gems/completions/spec/fixtures/wire/reasoning_details_replay.json
+      - gems/completions/spec/fixtures/wire/cross_model_thinking_replay.json
+      - gems/completions/spec/fixtures/wire/budget_field.json
+      - gems/completions/spec/fixtures/wire/CAPTURE.mjs
+      - Gemfile.lock
+    - name: lock
+      repo: tart
+      touch_set:
+      - Gemfile
+      - Gemfile.lock
+      - test/agent_loop_test.rb
+      - CHANGELOG.md
+    rehearsal:
+      gates_digest: 51dd282316580b11bc995d1414b98374aacd52f600160c9a199817233794530e
+      at: '2026-11-22T21:08:08-07:00'
   integration_branch: project/ratatui-event-fd-seam
