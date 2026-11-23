@@ -4122,12 +4122,13 @@ project:
       - test/agent_loop_test.rb
       - CHANGELOG.md
       base_sha: 72f85986311a4ce6cee2d9234fa74bf82c4af550
-      worktree: build/I115-gem-wire-1.6-lock/wt
+      worktree:
       integration_branch: project/ratatui-event-fd-seam
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: c27327ad28bfafc241b8c5cf5a0a3b5811b1a8c1
     rehearsal:
       gates_digest: 51dd282316580b11bc995d1414b98374aacd52f600160c9a199817233794530e
       at: '2026-11-22T21:08:08-07:00'
