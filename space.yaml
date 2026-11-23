@@ -4190,7 +4190,7 @@ project:
     ordinal: 118
     file: architecture/I118-fd-seam-split.md
     freeze_sha: fc91f30c496d3dbd3b4b1ce0766cf23154ecf7c0
-    verdict: pending
+    verdict: continue
     lanes:
     - name: core
       repo: tart
@@ -4242,6 +4242,13 @@ project:
       - test/test_helper.rb
       - test/tools_test.rb
       - test/tui_test.rb
+      base_sha: ccb9e7b30a46d7b25b432b847e9c5f7fe8fa9c9d
+      worktree: build/I118-fd-seam-split-core/wt
+      integration_branch:
+      harness: pi
+      model: zai/glm-5.3-flash
+      variant: false
+      effort: high
     rehearsal:
       gates_digest: 69eb5bd8b2247b00b25e1f3c04bd9b39f2b1c99715c1a091e484b1d10a0826a5
       at: '2026-11-23T00:28:00-07:00'

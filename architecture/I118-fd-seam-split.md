@@ -1589,15 +1589,98 @@ STATUS: COMPLETE
 
 ## Verdict
 
-<!-- ARCHITECT JUDGMENT, written in a LATER session than the dispatch.
-Write + commit: `architect section fd-seam-split verdict --from <file>`. -->
+**CONTINUE.** Judged from `architect verify` (4/4 PASS), the cold `architect gate` run, and an
+INDEPENDENT re-execution of every deliverable-gate substance at the lane worktree
+`build/I118-fd-seam-split-core/wt` and at the canonical seat — never on builder faith.
 
-- **Disagreement rulings** — each PHASE 0 disagreement: ACCEPT / REJECT / MODIFY + why; cite the
-  BRIEF §section in tension beside file:line.
-- **Acceptance Criteria integrity** — frozen sections unchanged since freeze (`architect verify fd-seam-split`)?
+### Mechanical post-flight
 
-| AC# | Raw result | Brief § | Verdict |
-|-----|------------|---------|---------|
-|     |            |         | PASS/FAIL/INVALID |
+- Freeze `fc91f30` → HEAD diff on the arch file is ONE pure-append hunk (Builder
+  Prompt/Report/Verdict only); frozen Grounds/Specification/AC untouched.
+- Lane worktree: `git log ccb9e7b..HEAD` EMPTY (zero builder commits); porcelain 41 = 32
+  modified + 9 untracked NEW files = the frozen 47-path construction minus the 6 no-write
+  restores; no `t118cache/`, no `.bundle/config`.
+- Standing branch `project/ratatui-event-fd-seam` @ `c6dd5e6` clean and unmoved; every
+  remote ref at its recorded sha (`origin/main ccb9e7b`, `origin/project/ratatui-event-fd-seam
+  114ea3f`, `origin/project/pi-1.6-repin c6dd5e6`, `origin/project/pi-1.6-repin-base 3f3ab9d`,
+  `origin/project/pi-1.6-merge dd178bc`); the fork repo untouched, clean @ `4ad78c5` on
+  `event-fd-seam`, `4ad78c5` still an ancestor of `origin/event-fd-seam` @ `994ec9f`;
+  `project/pi-1.6-merge` (local+origin) still at `dd178bc` — a FF-able integration target.
 
-- **Iteration** — KILL / CONTINUE + the single decisive reason (e.g. "diff vs BRIEF §1/§3.3 faithful — CONTINUE").
+### Gate battery (cold, this session)
+
+`fork-free`, `construction`, `i108-coexist`, `parked-delta`, `suite-par`, `oracle-pins`
+GREEN at the lane seat. `wire-golden` + `battery-sweep` RED at the lane seat with EXACTLY the
+recorded seat-class signatures (BODY seat-path occurrence one, `NBODY=1`, TOOLS exact; s16
+path-wrap pair; s9 depth pair) — both re-proved GREEN by me at the CANONICAL seat with the
+delivered arm staged (`git checkout --detach f24260b`, verified byte-identical to the lane
+tree, restored clean after): `WIRE_GOLDEN_OK body+tools+params+session=exact` (BODY
+`d7bb1b19…` EXACT) and `BATTERY_SWEEP_OK legs=11 s9_runs=3 banner_pair=absent` (13/13 legs,
+s16 ec=0). Nothing was amended; the frozen laws held.
+
+### Per-AC rollup
+
+- **AC1 fork-free — PASS.** Independently: `bundle check` clean on published sources with no
+  local override; cold boot probe re-run by me: `RatatuiRuby::VERSION` 1.5.0,
+  `input_wait_fds` ABSENT at runtime, `Tart::Core::Poller` defined; tree sweep
+  `input_wait_fds|InputSeam|input_seam|event-fd-seam` = ZERO hits; lock: no GIT section, no
+  1.5.2, no `ratatui_ruby!`, published 1.5.0 checksum `85b164c4…` + fast-completions 0.10.0
+  checksum `da6ea4cd…` byte-present; gemspec dep `ratatui_ruby 1.5.0`; no `github:` pin.
+- **AC2 suite-par — PASS.** Fresh cold run by me (cache deleted): **1765 runs / 0F / 0E /
+  5S, wall 35.6 s**, `COVERAGE_OK runs=1765 enum=1765`. The count finding reproduces the
+  builder's two cold runs and the spec's twice-measured 1765 exactly; count ratified as
+  FINDING, never a target.
+- **AC3 parity — PASS.** Wire + session goldens exact at the canonical seat (re-proved by
+  me, above); battery 13/13 at the canonical seat. The lane-seat reds were the recorded
+  I105-F9 `<cwd>` / s16-s9 classes, itemized correctly by the builder, never chased.
+- **AC4 construction — PASS.** The frozen re-derivation gate GREEN (`rederived=9
+  verbatim=32 restored=6 def_census=8 barrier=clean named_pins=8`); independently, my OWN
+  `git merge-file` re-derivation of the three merged files (chat.rb, transcript.rb,
+  chat_test.rb with the theirs-side one-line revert) matches the worktree BYTE-FOR-BYTE,
+  ec=0, ZERO conflict markers — the disjoint-hunk prediction holds; the 6 no-write restores
+  blob-equal to `dd178bc`; the 9 NEW files + the whole tracked tree byte-identical to the
+  pre-verified probe `f24260b`; the lock re-pin carries the checksum-first cure (the
+  published `da6ea4cd…` sha present, `bundle check` passing for the right reason).
+- **AC5 i108-coexist — PASS.** Gate GREEN cold: I108 pins 3+7, I105 reweave 4, I111 overlay
+  8, I112 image 12, tui resize/image 4 — every named filter runs > 0 and green on the SAME
+  tree. This is the coexistence proof the entry exists for.
+- **AC6 parked-delta — PASS.** Live-derived enumeration = exactly 13 files from
+  `8579972`+`114ea3f`; poller.rb deleted in the park; the `4ad78c5` revision pin ridden in
+  the parked lock; chat_test = the merged file + the one frozen line re-seated (swap applies
+  exactly once); parked probe diff vs merge-ready probe = EXACTLY those 13 files, +283/−268,
+  byte-matching I109's own stats; `114ea3f` is an ancestor of the parked probe, so the PR-#31
+  remote retarget is a genuine FAST-FORWARD. Zero leaks in either direction.
+- **AC7 oracle-pins — PASS.** `ORACLE_PINS_OK` — retired v1.1.0 dist byte-stable, promoted
+  v1.6.0 local-only, repos/pi unmoved.
+- **AC8 process laws — PASS.** Zero builder commits; in-bounds against the frozen 47-path
+  touch set; standing branch/fork repo/oracle worktree/all remotes untouched; no past frozen
+  gate resurrected (this fence's suite-par is count-agnostic — no I117-era literal anywhere).
+
+### Open-question rulings
+
+- **OQ-1 ACCEPT** — the 5-class construction table, the 47-path touch set, and the
+  zero-marker auto-merges are ratified: I re-derived all three merges myself (byte-match,
+  ec=0), and the semantic proof (coexistence + suite green on the same tree) holds.
+- **OQ-2 ACCEPT** — 1765 ratified as FINDING (reproduced cold by me); the per-file def
+  census is frozen inside the construction gate (verified); the 42-of-47 transcript_test
+  dead-def state is main's own pre-existing condition, byte-held, out of scope.
+- **OQ-3 ACCEPT** — the merge-based park (standing tip as a merge parent, no rebase, no
+  force-push) is verified at the probe and the FF retarget precondition
+  (`114ea3f` ancestor) holds.
+- **OQ-4 ACCEPT** — the PR mechanics are driver-owned POST-VERDICT steps; state at verdict:
+  PR #31 OPEN @ `114ea3f`, PR #32 OPEN @ `c6dd5e6` (base `3f3ab9d` present), the merge-ready
+  PR not yet opened, nothing pushed. Close-#32-then-delete-base order ratified. NOT executed
+  by the judge.
+- **OQ-5 ACCEPT** — no past frozen gate resurrected; verified no lineage-bound want literal
+  rode into this fence.
+
+### Record nits (non-blocking)
+
+- Grounds §4 prose records the parked delta as "284/−268"; the measured combined delta is
+  **+283/−268** (8579972's own stats; 114ea3f's 1-line lock pin overlaps the same file).
+  The operative §C/§P tables carry no such literal, so no criterion is affected.
+- The builder report's "wall 37.9 s on the warm run" line mislabels run 2 (both runs were
+  CACHE_MISS cold); immaterial — the gate's own wall leg (≤150 s) is the binding check.
+
+**The merge-ready lineage is fork-free, byte-traceable to the three refs, green on published
+deps, and coexistent with I108; the park is exactly the fd seam. CONTINUE.**
