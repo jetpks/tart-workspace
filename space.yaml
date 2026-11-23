@@ -3950,12 +3950,13 @@ project:
       - test/markdown_test.rb
       - CHANGELOG.md
       base_sha: 114ea3f067d8d9ea12530fc5281edf5b485566e8
-      worktree: build/I110-gfm-tables-core/wt
-      integration_branch:
+      worktree:
+      integration_branch: project/ratatui-event-fd-seam
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: 98ab5d4cf93e5b36cdffac103ca07aa6773f965f
     rehearsal:
       gates_digest: 017aca87ddc7f88de27a5590071ad4ce349dec40bd875d1c6d13aba6584c36f3
       at: '2026-11-22T15:32:28-07:00'
