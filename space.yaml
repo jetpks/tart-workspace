@@ -102,7 +102,7 @@ tickets: []
 tags: []
 project:
   status: active
-  current_iteration: gem-wire-1.6
+  current_iteration: print-summary-semantics
   iterations:
   - name: seam-spike
     ordinal: 1
@@ -4106,9 +4106,9 @@ project:
       - gems/completions/spec/fixtures/wire/budget_field.json
       - gems/completions/spec/fixtures/wire/CAPTURE.mjs
       - Gemfile.lock
-      base_sha: b4f1ea615b106ccbd8e6691df45747879e69e5ea
-      worktree:
-      integration_branch: project/gem-wire-1.6
+      base_sha: b21632ddd0d0b4cfb0e44385816e4dc50bf43711
+      worktree: build/I115-gem-wire-1.6-gem/wt
+      integration_branch:
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
@@ -4121,9 +4121,9 @@ project:
       - Gemfile.lock
       - test/agent_loop_test.rb
       - CHANGELOG.md
-      base_sha: 72f85986311a4ce6cee2d9234fa74bf82c4af550
-      worktree:
-      integration_branch: project/ratatui-event-fd-seam
+      base_sha: af3b04a6a89e3051c9a78809f6b325e6932cb995
+      worktree: build/I115-gem-wire-1.6-lock/wt
+      integration_branch:
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
@@ -4132,4 +4132,10 @@ project:
     rehearsal:
       gates_digest: 51dd282316580b11bc995d1414b98374aacd52f600160c9a199817233794530e
       at: '2026-11-22T21:08:08-07:00'
+  - name: print-summary-semantics
+    ordinal: 116
+    file: architecture/I116-print-summary-semantics.md
+    freeze_sha:
+    verdict: pending
+    lanes: []
   integration_branch: project/ratatui-event-fd-seam
