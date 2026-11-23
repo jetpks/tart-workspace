@@ -4162,7 +4162,7 @@ project:
     ordinal: 117
     file: architecture/I117-grep-resume-restore.md
     freeze_sha: 4313ed6b11b4053c5ac6f593e8496099347f6fec
-    verdict: pending
+    verdict: continue
     lanes:
     - name: core
       repo: tart
