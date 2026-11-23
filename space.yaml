@@ -4001,7 +4001,7 @@ project:
     ordinal: 112
     file: architecture/I112-terminal-images.md
     freeze_sha: 886cc6847df3888c779bda5b0d25ac594b1281f8
-    verdict: pending
+    verdict: continue
     lanes:
     - name: core
       repo: tart
