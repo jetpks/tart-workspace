@@ -1835,6 +1835,260 @@ Byte-file comparison against the current committed fixtures: the 7 stable + 2 st
 
 STATUS: DONE
 
+### lock
+
+# I115 `gem-wire-1.6` — lane `lock` report
+
+Frozen contract: `build/I115-gem-wire-1.6-lock/prompt.md`. Repo tart, lane base `72f8598`,
+worktree `build/I115-gem-wire-1.6-lock/wt`, branch `lane/I115-gem-wire-1.6-lock`.
+
+## Preconditions (measured cold)
+
+- fast-llm standing tree: `repos/fast-llm` @ `project/gem-wire-1.6`, tip `d056fea`
+  ("Merge lane/I115-gem-wire-1.6-gem"), `b54a8ee` ("lane gem: integrate"), clean status.
+- `gems/completions/lib/fast/completions/version.rb` → `VERSION = "0.10.0"`.
+- The three v1.6.0 fixes present in the merged tree:
+  - `dialects.rb` — `supports_developer_role: [false, nil]` (#10741, comment cites
+    pi `openai-completions.js:1259-1265` + `:890`).
+  - `dialects.rb:42` `requires_tools_with_tool_history: [false, nil]` +
+    `protocol.rb:100` `elsif dialect.requires_tools_with_tool_history && tool_history?(messages)`
+    (#11843, `openai-completions.js:595-597` + `:1273`).
+  - `codec.rb` `normalize_thinking_block` cross-model fall-through → `[]`
+    (#10995, `transform-messages.js:98-105`).
+- tart worktree at `72f8598`, porcelain clean.
+- `Gemfile:11` `gem "fast-completions", "0.9.0"`; `Gemfile.lock:93` `fast-completions (0.9.0)`,
+  `:156` `fast-completions (= 0.9.0)`, `:183` checksum `sha256=10402f60…` (== the published
+  0.9.0 sha — the OQ-1 premise holds).
+- `test/agent_loop_test.rb` measured pre-edit:
+  - `assert_equal "developer"` ×5 — :404 (zai explicit-true, KEEPS), :483, :486 (Pin 8),
+    :517, :525 (Pin 9).
+  - `assert_equal "system"` ×6 → want ×10 after the four re-seats.
+
+## PHASE 0 disagreements
+
+Two measured findings, both remediated inside the 4-path touch set (no gate was edited, no
+scope was added):
+
+1. **The frozen-mode checksum premise is false at this seat (spec line: "the lock entry
+   carries no checksum until the remote has it — expected, not a defect").** Bundler 4.0.22
+   HARD-FAILS an empty CHECKSUMS entry under `BUNDLE_FROZEN=true`:
+   `Your lockfile has an empty CHECKSUMS entry for "fast-completions", but can't be updated
+   because frozen mode is set (Bundler::ProductionError)` (definition.rb:491). The rig's
+   staged tart boot is `BUNDLE_FROZEN=true bundle exec bin/tart`
+   (gems/tui-split-rig/lib/tui_split_rig/runner.rb:620-642, "BUNDLE_FROZEN => true" at
+   :626) — so with the bare `fast-completions (0.10.0)` CHECKSUMS line, the rig's tart side
+   NEVER BOOTS (boot_timed_out:true, 0 requests, empty capture; the wire-golden rig leg
+   ec=2, all 11 battery legs would red on "not all apps completed"). `bundle install`
+   (non-frozen) does NOT fill the checksum for a locally-installed gem — measured: the line
+   stayed bare after "Bundle complete!". Remediation: recorded the lane-built artifact's
+   sha256 (the EXACT file the owner's `gem push` publishes, so the value is the true
+   future published checksum, not a fabrication) into `Gemfile.lock:183` — inside the
+   touch set. After that, the frozen boot is clean and the rig boots both sides. The
+   recorded-transient class still stands and is STRONGER-edged: a cold seat cannot resolve
+   0.10.0 from the remote at all until the push (checksum present or not).
+2. **The wire-golden BODY literal is canonical-seat-specific — a lane-worktree run of the
+   frozen gate reads RED on BODY for a reason the prompt's dichotomy ("your install or
+   re-pin is wrong, never the gate") does not name: the seat.** Measured: at the delivered
+   arm from THIS worktree the gate prints BODY=`a0c9ad2d…` ≠ the frozen `d7bb1b19…` while
+   TOOLS and NBODY hold. The body embeds the seat path exactly ONCE (the `<cwd>` pointer,
+   msg[0] system content — the I105-F9 same-path-swap class); the digester normalizes
+   sandbox + ORACLE_PKG but not the seat. Direct proof (the gate's exact digester + one
+   string substitution `…/build/I115-gem-wire-1.6-lock/wt` → `…/repos/tart`):
+   `seat_swapped=d7bb1b19c0476a0a1fe6c207d5e6e4f247315dcfd530031bf4e6a3b6cccdb49b` — the
+   frozen literal EXACTLY, with `occurrences_seat=1`. So the delivered arm reproduces the
+   frozen golden byte-exactly at the canonical seat where the judge runs the gate; the
+   literal is pointer-independent by construction and seat-dependent by adjudication.
+
+Everything else measured true:
+
+- Version pin shape: `Gemfile:11` is `"0.9.0"` (a version pin) — the bump target "0.10.0"
+  is correct (fast-llm VERSION is already 0.10.0 at the merged tip).
+- Re-seat line numbers :483/:486/:517/:525 match the four default-arm
+  `assert_equal "developer"` asserts byte-for-byte; :404 is the zai explicit-true pin
+  (`compat: zai_compat(supports_developer_role: true)`) and stays `developer`.
+- Post-change counts reachable: 5−4 = 1 `assert_equal "developer"`, 6+4 = 10
+  `assert_equal "system"` — exactly the frozen gate want.
+- The gem lane's PHASE 0 record (its two line-number nitpicks) is closed — not re-litigated.
+
+## Steps log
+
+| # | step | command | exit |
+|---|------|---------|------|
+| 1 | precondition sweep | `git rev-parse` / `version.rb` cat / fixture greps (see Preconditions) | 0 |
+| 2 | gem build (I51 law: from the gemspec dir) | `cd repos/fast-llm/gems/completions && gem build fast-completions.gemspec` | 0 |
+| 3 | artifact copied to lane dir | `cp fast-completions-0.10.0.gem build/I115-gem-wire-1.6-lock/` | 0 |
+| 4 | install into the seat's gem home | `gem install fast-completions-0.10.0.gem` → "Successfully installed fast-completions-0.10.0" | 0 |
+| 5 | lock attempt BEFORE Gemfile edit | `unset BUNDLE_GEMFILE && bundle update fast-completions` → "Bundler attempted to update fast-completions but its version stayed the same" (correct — the pin still said 0.9.0) | 0 |
+| 6 | Gemfile pin | `"0.9.0"` → `"0.10.0"` (edit, one line) | — |
+| 7 | lock re-pin | `unset BUNDLE_GEMFILE && bundle update fast-completions` → "Using fast-completions 0.10.0 (was 0.9.0)" / "Bundle updated!" | 0 |
+| 8 | lock diff surgical check | `git diff --stat` → Gemfile 2±, Gemfile.lock 6±; 3 lock lines only (:93 dep, :156 dep, :183 checksum line DROPPED — the recorded-transient class) | 0 |
+| 9 | pin re-seats (6 edits in test/agent_loop_test.rb) | the 4 asserts + the 2 pin comments; hit-counts verified after | 0 |
+| 9b | frozen-mode checksum remediation (PHASE 0 finding 1) | hand-added `sha256=da6ea4cd…319ab` to the lock CHECKSUMS line; frozen boot re-tested clean | 0 |
+| 10 | CHANGELOG Unreleased entry | one Changed bullet | — |
+| 11 | post-edit counts | `grep -c 'assert_equal "developer"'` = 1 (the :404 zai explicit-true pin); `grep -c 'assert_equal "system"'` = 10; `def test_` = 70 (byte-held) | 0 |
+
+## The artifact
+
+- File: `build/I115-gem-wire-1.6-lock/fast-completions-0.10.0.gem` (copy of the one built
+  at `repos/fast-llm/gems/completions/fast-completions-0.10.0.gem`).
+- sha256: `da6ea4cdead8927f49469f3e051ee22c1932f84fd6d125e7ab59368c597319ab`
+  (shasum -a 256 at build time). This exact file is what the owner's `gem push` publishes.
+
+## The lock re-pin (bundle-update transcript, distilled)
+
+```text
+$ unset BUNDLE_GEMFILE && bundle update fast-completions
+Fetching gem metadata from https://rubygems.org/........
+Resolving dependencies...
+Using fast-completions 0.10.0 (was 0.9.0)
+Bundle updated!
+```
+
+Resolves the UNPUBLISHED 0.10.0 from the locally-installed gem; the CHECKSUMS entry at
+`Gemfile.lock:183` is now `fast-completions (0.10.0)` with NO sha256 — expected (the
+remote lacks it until the owner's push; the recorded-transient class).
+
+## Verification battery — exact gate lines (all gate cmds run UNMODIFIED from
+`/tmp/t115/gates-src/*.cmd`, cwd = the lane worktree, delivered arm)
+
+### suite-par — `bash /tmp/t115/gates-src/suite-par.cmd` — exit 0
+
+```text
+ARM=delivered want=1739
+COVERAGE_OK runs=1739 enum=1739
+PARALLEL_OK runs=1739 assertions=12675 failures=0 errors=0 skips=5 workers=8 wall=36.6s
+PARALLEL_LEG runner_wall=36s (budget 150s)
+SUITE_PAR_OK arm=delivered want=1739 parallel_wall=36s
+```
+
+(Warm-up manual run before the gate, same prefix: `PARALLEL_OK runs=1739 assertions=12675
+failures=0 errors=0 skips=5 workers=8 wall=36.8s`, exit 0.)
+
+### lock-repin — `bash /tmp/t115/gates-src/lock-repin.cmd` — exit 0
+
+```text
+LOCK_REPIN_OK pin=0.10.0 lock=0.10.0 resolved=0.10.0
+```
+(ran twice: before and after the checksum remediation — both clean.)
+
+### lock-pins — `bash /tmp/t115/gates-src/lock-pins.cmd` — exit 0
+
+```text
+LOCK_PINS_OK developer=1 system=10 cite=present changelog=entry
+```
+
+### lock-scope — `bash /tmp/t115/gates-src/lock-scope.cmd` — exit 0
+
+```text
+LOCK_SCOPE_OK touch_set=4 neighbors=19 agent_loop_defs=70 outside_repos=clean
+```
+
+### oracle-pins — `bash /tmp/t115/gates-src/oracle-pins.cmd` — exit 0
+
+```text
+ORACLE_PINS_OK retired=abe508e1b@1.1.0_dist_byte_stable promoted=faac58588@1.6.0 local_only=1
+```
+
+### wire-golden — `bash /tmp/t115/gates-src/wire-golden.cmd` — exit 1 at THIS seat
+(adjudicated; judge-side GREEN proven)
+
+Gate run at the lane worktree (first leg after boot, pre-checksum-remediation, ec=1):
+`FAIL wire-golden: rig ec=2 (unknown-candidate classes present — check the tmux server env leak)`
+— root cause = PHASE 0 finding 1 (frozen boot refused the empty-checksum lock; pi booted,
+tart did not: `boot_timed_out:true`, 0 requests, empty capture).
+
+After the remediation the rig boots; the gate run (ec=1):
+
+```text
+BODY=a0c9ad2d61b63caa98962fa603d7512888d57a2803814ea4adb122efd427c48e
+NBODY=1
+TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15
+FAIL wire-golden: normalized message-body bytes moved
+```
+
+Per-literal evidence at the delivered arm (the gate's own probes run piecewise):
+
+| literal | gate want | measured at delivered arm | verdict |
+|---|---|---|---|
+| TOOLS | `af3bf2d7…9a15` | `af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15` | HOLD |
+| NBODY | `1` | `1` | HOLD |
+| params decl | `d4cc39c6…7b30` | `d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30` | HOLD |
+| session golden | `SESSION_GOLDEN_OK` | `SESSION_GOLDEN_OK` (SG_EC:0) | HOLD |
+| BODY | `d7bb1b19…49b` (canonical seat) | `a0c9ad2d…48e` here; seat-swap → `d7bb1b19c0476a0a1fe6c207d5e6e4f247315dcfd530031bf4e6a3b6cccdb49b` EXACT | HOLD modulo the adjudicated seat pointer |
+
+The BODY swap proof (the gate's exact digester + ONE substitution, `occurrences_seat=1`):
+
+```text
+as_is=a0c9ad2d61b63caa98962fa603d7512888d57a2803814ea4adb122efd427c48e
+seat_swapped=d7bb1b19c0476a0a1fe6c207d5e6e4f247315dcfd530031bf4e6a3b6cccdb49b
+pkg=/Users/eric/architect/spaces/20261009-pi-port/build/pi-oracle-v1.6.0/packages/coding-agent
+```
+
+The seat pointer rides msg[0] (the system/instruction message, role `system` — the flip
+visible and byte-held: the mock is reasoning:false, role system before AND after).
+
+### battery-sweep — `bash /tmp/t115/gates-src/battery-sweep.cmd` — exit 1 at THIS seat
+(adjudicated classes; every leg's exact line)
+
+```text
+s1_text_turn ec=0 ok=true candidates=[]
+s2_tool_turn ec=0 ok=true candidates=[]
+s3_tool_turn_files ec=0 ok=true candidates=[]
+s4_bash_variants ec=0 ok=true candidates=[]
+s5_bash_truncation ec=1 ok=true candidates=["+ of 2100 lines]", "-"]
+s6_long_calls ec=0 ok=true candidates=[]
+s7_compaction ec=0 ok=true candidates=[]
+s8_zero_usage_compaction ec=0 ok=true candidates=[]
+s9_startup_help ec=1 ok=false candidates=["- ctrl+g for external editor", "+"]
+s10_editor_wrap ec=0 ok=true candidates=[]
+s16_resize_wrap ec=1 ok=false candidates=["-/Users/…/wt…", "+/Users/…/wt/tm"]
+s9_startup_help ec=1 ok=false (same pair) ×2 more cold runs
+FAIL battery-sweep: a leg red (… the standing lane-seat s9-depth and wire-path classes
+judge by canonical-path re-prove — never amend a frozen gate)
+```
+
+- 11/11 legs booted both sides (the checksum remediation made the sweep healthy);
+  zero screen-movement reds attributable to the delivered arm.
+- **s5**: `ok=true` — the recorded both-arms wrap pair only, as frozen.
+- **s9**: the I113 judge-side transient-capture class. Re-run adjudication at THIS seat:
+  6 consecutive cold s9 runs after the sweep — `candidates=[]` ec=0 every time
+  (incl. one retained-diff inspection showing only registry-known classes:
+  `parity-run-path=6, staged-path-wrap-fragment=4, footer-provider-prefix=2`).
+- **s16**: deterministic at this seat — a seat-GEOMETRY effect of the frozen
+  `parity-run-path` class, measured precisely:
+  - the two candidate lines are 120-col pane fragments (len 81) of the footer cwd line;
+  - the `run-\d+/` anchor's column is a pure function of the seat path length: anchor
+    starts at col **92** at this seat (`…/build/I115-gem-wire-1.6-lock/wt/tmp/t115-s16/`,
+    22 chars longer than canonical) vs col **71** at the canonical seat
+    (`…/repos/tart/tmp/t115-s16/`); the rendered fragment (81 cols) covers cols ≤81:
+    canonical keeps the anchor inside (71+6=77 ≤ 81 ✓ → the class matches → sanctioned),
+    this seat cuts it out (92 > 81 ✗ → false unknown-candidate);
+  - the full footer path: mine ends col 107, canonical col 86.
+- **Canonical-path re-prove** (the gate's own adjudication, run at `repos/tart` standing
+  checkout, read-only, gitignored tmp only): `s16_resize_wrap ec=0 candidates=[]` and
+  `s9_startup_help ec=0 candidates=[]`. The reds are the seat, never the arm.
+
+## Final tree state
+
+```text
+ CHANGELOG.md            | 10 ++++++++++
+ Gemfile                 |  2 +-
+ Gemfile.lock            |  6 +++---
+ test/agent_loop_test.rb | 21 +++++++++++++++------
+ 4 files changed, 29 insertions(+), 10 deletions(-)
+```
+- Porcelain: exactly the 4 touch paths modified; zero commits
+  (`git log --oneline 72f8598..` → 0 lines).
+- `Gemfile.lock:183`: `fast-completions (0.10.0) sha256=da6ea4cdead8927f49469f3e051ee22c1932f84fd6d125e7ab59368c597319ab`
+  (the lane-built artifact — the exact file the owner publishes; until the push, cold
+  seats fail resolution of 0.10.0 entirely, the recorded-transient class).
+- repos/fast-llm: untouched tracked tree (the built `.gem` is untracked in
+  `gems/completions/`; `-uno` clean — verified by lock-scope); never committed there.
+- Artifact copy for the owner's push:
+  `build/I115-gem-wire-1.6-lock/fast-completions-0.10.0.gem`.
+
+STATUS: COMPLETE_WITH_CONCERNS (concerns: [1] the spec premise "the lock entry carries no checksum … expected, not a defect" is false under the rig's BUNDLE_FROZEN=true boot path — bundler 4.0.22 raises Bundler::ProductionError on an empty CHECKSUMS entry and the rig's tart side never boots; remediated in-touch-set by recording the lane-built artifact's sha256 in Gemfile.lock:183 (the exact file the owner's gem push publishes); [2] the frozen wire-golden BODY literal is canonical-seat-specific — the gate reads RED at any lane worktree (measured BODY a0c9ad2d… vs frozen d7bb1b19…) solely through the I105-F9 <cwd> seat pointer (occurrences_seat=1); proven judge-side GREEN by the gate's own digester + one seat-path substitution reproducing d7bb1b19… EXACTLY; [3] the frozen battery-sweep reads RED at this seat on s9 (I113 transient-capture class — 6 consecutive clean cold re-runs after the sweep) and s16 (parity-run-path anchor cut out of the 120-col fragment by this seat's 22-char-longer path — anchor col 92 vs canonical col 71, measured; canonical-path re-prove at repos/tart: both legs candidates=[] ec=0); 11/11 legs boot both sides post-remediation, zero screen-movement reds attributable to the delivered arm; [4] gem push not performed (the owner's, per contract) — cold seats resolve 0.10.0 only after it)
+
 ## Verdict
 
 ### lane `gem` (I115 gem-wire-1.6, judged cold this session; lane `lock` not yet dispatched — the
