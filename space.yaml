@@ -4108,7 +4108,7 @@ project:
       - Gemfile.lock
       base_sha: b4f1ea615b106ccbd8e6691df45747879e69e5ea
       worktree:
-      integration_branch: project/ratatui-event-fd-seam
+      integration_branch: project/gem-wire-1.6
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
@@ -4123,7 +4123,7 @@ project:
       - CHANGELOG.md
       base_sha: 72f85986311a4ce6cee2d9234fa74bf82c4af550
       worktree: build/I115-gem-wire-1.6-lock/wt
-      integration_branch:
+      integration_branch: project/ratatui-event-fd-seam
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
