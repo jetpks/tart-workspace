@@ -3964,7 +3964,7 @@ project:
     ordinal: 111
     file: architecture/I111-osc8-hyperlinks.md
     freeze_sha: 141ca1b236d7bd88588752a7471b61591267edf9
-    verdict: pending
+    verdict: continue
     lanes:
     - name: core
       repo: tart
@@ -3986,6 +3986,13 @@ project:
       - test/tui_test.rb
       - test/chat_test.rb
       - CHANGELOG.md
+      base_sha: cf26f842a79f8233957069b1e9c88fd3d3b760e9
+      worktree: build/I111-osc8-hyperlinks-core/wt
+      integration_branch:
+      harness: pi
+      model: zai/glm-5.3-flash
+      variant: false
+      effort: high
     rehearsal:
       gates_digest: 9d5fffccc6c34526e363c3c9b51396cafd4ca4c2ac5f782d29e6f144f80804fc
       at: '2026-11-22T17:38:01-07:00'

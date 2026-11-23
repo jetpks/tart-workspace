@@ -2008,15 +2008,151 @@ STATUS: COMPLETE_WITH_CONCERNS (see §status: the D3 pre-existing flake recorded
 
 ## Verdict
 
-<!-- ARCHITECT JUDGMENT, written in a LATER session than the dispatch.
-Write + commit: `architect section osc8-hyperlinks verdict --from <file>`. -->
+- **Mechanical post-flight (judge-run, cold):** `architect verify` PASS ×4
+  (frozen sections untouched / no builder commits / report exists / in-bounds);
+  freeze→HEAD diff on the arch file = ONE hunk (the Builder Report
+  transcription, :1508 — every frozen region byte-untouched);
+  `git -C build/I111-osc8-hyperlinks-core/wt log cf26f84..` EMPTY; porcelain =
+  EXACTLY the 17 touch paths, no residue. Evidence transcribed (495 lines →
+  464bfb51).
 
-- **Disagreement rulings** — each PHASE 0 disagreement: ACCEPT / REJECT / MODIFY + why; cite the
-  BRIEF §section in tension beside file:line.
-- **Acceptance Criteria integrity** — frozen sections unchanged since freeze (`architect verify osc8-hyperlinks`)?
+- **Frozen battery, run cold BY THE JUDGE at the lane worktree:**
+  osc8-units GREEN `OSC8_UNITS_OK runs=24 legs=16+8`; marked-oracle GREEN
+  (`18.0.11 cases=19`); md-battery-hold GREEN (`sha=4ecd9cc2 runs=48`);
+  scope GREEN (`arm=lane neighbors=18 porcelain=clean`); suite-par RED with
+  EXACTLY the D3 shape (`ARM=delivered new=24 want=1708`,
+  `COVERAGE_OK runs=1708 enum=1708`,
+  `PARALLEL_FAIL runs=1708 assertions=12369 failures=1 errors=0 skips=5
+  wall=40.4s` — the 1 failure is `SubagentsE2ETest#test_leg_f_profiles_end_to_end`
+  on the global `i49-e2e-*` hygiene glob catching a concurrent live scratch
+  dir); s19-rig RED and parity-sweep RED on s16+s9 (s2/s7/s10 green) — the
+  seat-path artifact class; wire-golden RED on BODY only
+  (`73b2fa15…` vs canonical `25b2d9e9…`; TOOLS `af3bf2d7…` exact).
+  Canonical seat (repos/tart @ cf26f84, judge-run cold): 7/7 carried gates
+  GREEN; osc8-units the declared RED (0 runs) — the discriminating leg
+  works.
+
+- **Judge-independent reproductions of the three reds (all three confirmed
+  pre-existing, NONE deliverable-caused):**
+  - **D3**: the failing assertion is the frozen `assert_i49_hygiene` GLOBAL
+    glob (subagents_e2e_test.rb — `i49_stage_home` stages
+    `Dir.mktmpdir("i49-e2e-home-")` for BOTH legs E and F; the shard law can
+    split them across workers). Judge-run serial legs E and F at the
+    DELIVERED tree: green ×1 each, zero leftover scratch. Pre-existing
+    cross-worker race, base-green by timing luck, delivered-red from the +24
+    pins' wall-time shift (the pins sort before SubagentsE2E and +24 ≡ 0 mod
+    8 — same shard indices). **Ruled per the McpTest-flake precedent
+    (I105/I107): recorded, UNSCORED at the lane; the root cure is the
+    driver-owned integrate commit (I51/I53 precedent), not applied here.**
+  - **s19/parity**: the judge copied the PRISTINE base tree to an equally
+    deep real path (zero lane changes) and re-ran the frozen s19 body →
+    RED (ec=1), reproducing the lane-seat failure class; the canonical seat
+    is GREEN (judge-run). Seat-path artifact — the frozen gates' own
+    canonical-path re-prove law (the I110 D3 class).
+  - **wire-golden BODY**: the judge ran the same-path swap A/B — the base
+    tree and the LANE tree at the IDENTICAL path produce the IDENTICAL BODY
+    digest (`955079f9…`) — the BODY moves only by the embedded cwd (the I105
+    F9 law). TOOLS byte-exact at the lane directly (judge gate run); the
+    parameters digest `d4cc39c6…` byte-exact at the lane (PARAMS_OK,
+    judge-run); SESSION_GOLDEN_OK at the lane tree (the frozen probe,
+    judge-run). No OSC-8 byte enters the wire body.
+
+- **Disagreement rulings (each PHASE 0 item):**
+  - **D1 (carrier impossibility) — MODIFY→ACCEPT the substitute.** The
+    frozen OQ-4 "tart-owned ivar on the produced ratatui span" is IMPOSSIBLE
+    as written: the judge reproduced the FrozenError live
+    (`RatatuiRuby::Text::Span` is `Data.define` — frozen at construction;
+    `Span.ancestors.include?(Data)` true). The ratified substitute —
+    identity-keyed registries — preserves the ruling's underlying property
+    (a tart-only side channel the gem's Rust render never reads) with
+    minimal-touch breadth (no transcript.rb threading, no buffer scanning).
+    The mid-build Hash-key collision defect is REAL and the fix VERIFIED in
+    code: `WeakRef` delegates hash/== to the frozen-Data target, so a plain
+    Hash WOULD alias value-equal spans; both registries are
+    `compare_by_identity` with lookup as an alive-check identity scan
+    (`ref.__getobj__.equal?(target)` — never a hash hit), in-place sweep —
+    no wall-clock.
+  - **D2 (frozen markdown_lines rebuild drops href) — ACCEPT.** Verified:
+    `Transcript.markdown_lines` rebuilds spans without href (transcript.rb
+    sha-row 1 of the scope table — byte-untouched, judge-verified empty
+    diff); the modifiers array IS copied by reference; the array-identity
+    registry crosses the rebuild; the resolution order (href FIELD first,
+    array registry fallback only) is pinned in `TUI.markdown_line` and in
+    pin 16 (a registered decoy never overrides a field-carrying span).
+    Frozen files byte-untouched: transcript.rb/panel.rb/selection.rb/
+    viewport.rb all empty-diff vs base.
+  - **D3 (cross-worker hygiene race) — ACCEPT as adjudicated** (the
+    supervisor docket): the lane stays as it stands, the delivered suite-par
+    recorded AS-IS with 1 failure, unscored at the lane per the
+    I105/I107 McpTest-flake precedent; the root cure (scope the hygiene
+    assert to the leg's own scratch prefix, or serialize E/F) is the
+    driver-owned integrate commit AFTER this verdict. The lane is NOT
+    retried into green.
+  - **Scope correction (requires moved lib/tart.rb → tui.rb) — ACCEPT.**
+    lib/tart.rb is genuinely NOT in the frozen 17-path touch set (lanes
+    fence); the requires live in tui.rb (in-set), lib/tart.rb byte-held
+    (judge-verified empty diff), all entry points load through it.
+  - **Tool-path cwd default (`Dir.pwd`, injectable `cwd:`) — ACCEPT.** pi's
+    linkPath threads the agent cwd; the frozen tool-block builders thread
+    none, so the launcher-cwd default IS pi's semantic; the letter is
+    pinned via the injectable kwarg.
+  - **Binding-condition folds — ACCEPT** (anti-aliasing into pins 17/24;
+    resolution order into pin 16; bounded registries into pin 10's
+    deterministic prune; gem-neutrality by the held battery sha). The census
+    stayed EXACTLY 24.
+
+- **The ruled overlay law's five binding conditions — each verified
+  landed:**
+  1. Capability-off default = zero code: chat.rb gates the submission on
+     `Capabilities.hyperlinks?`; `emit_link_overlay` returns at the guard;
+     pin 22 asserts ZERO bytes with a pending frame. Byte-level
+     default-safety doubly held: the 48-case battery runs the OFF arm
+     (sha held), the canonical rig battery green.
+  2. I108 sweep re-emission named: pin 11 (rebuilt row identity re-emits at
+     the new width) green; identity-keyed delta by construction.
+  3. Computation-only pins against the injected writer: every overlay/
+     session pin asserts against `StringIO`/`session.writer`; NO pty
+     capture, NO sleep/wall-clock in the pin files (judge-grepped).
+  4. Buffer::diff finding recorded owner-routed: Grounds §1 re-derived
+     captures + §6 owner-routing in the frozen arch file; ZERO gem/fork/
+     upstream files touched (no CellCmd anywhere in lib).
+  5. Anti-stale posture declared: the geometry-epoch belt (pin 10) + the
+     leave-silent residual bound recorded; the under-emission residual
+     classes (selection-highlighted/rail-straddling/flash-clipped/
+     jump-pill/bg-panel) recorded in the Builder Report with line claims
+     judge-verified against the frozen files (reverse_cells :253,
+     clip_before_rail :214, pill_row :2162, panel_markdown_row :563).
+
+- **Frozen OQ rulings:** OQ-1 RATIFY (mechanism A + binding conditions
+  frozen; B/C rejected — untouched). OQ-2 RATIFY D-SGR — the literals
+  judge-verified against the gem's REAL Rust mapping (ratatui
+  LightBlue→crossterm Blue→`"5;12"`; Underlined=4; accent `#a798d7`→
+  `38;2;167;152;215`; md_link `#69add0`→`38;2;105;173;208`) — modifier
+  SGR first then fg, matching the flush presentation, ending `\e[0m`.
+  OQ-3 RATIFY (geometry-epoch belt + residual bounds). OQ-4 MODIFY (the
+  ivar carrier superseded by the D1-ruled registry carrier — same
+  minimal-touch intent). OQ-5 RATIFY (judge census grep 6+10+3+1+1+2+1 =
+  24, zero strays; COVERAGE_OK 1708/1708 measured cold). OQ-6 RATIFY
+  (helper force-off `ENV["TART_HYPERLINKS"] ||= "0"` + `with_hyperlinks`
+  reset/restore; the gates' V-scrub run green).
+
+- **Acceptance Criteria integrity** — frozen sections unchanged since
+  freeze (`architect verify` PASS; the freeze→HEAD diff touches only the
+  Builder Report section):
 
 | AC# | Raw result | Brief § | Verdict |
 |-----|------------|---------|---------|
-|     |            |         | PASS/FAIL/INVALID |
+| AC1 | 6 capability pins green (leg A cold); pi's exact arm order; override beats all; cached; reset/inject; stdlib IO/wait probe; additive hash; no new deps | Spec 1 / AC1 | PASS |
+| AC2 | 3 markdown pins + text pin green; battery 48/48 OFF-arm sha-held; markdown.rb gem-neutral (no name, no escape byte — judge-grepped); OFF arm byte-identical (merge equality degenerates at nil href); href survives styled_row/span_row regrouping | Spec 2 / AC2 | PASS |
+| AC3 | 10 link_overlay + 2 session + 1 chat pins green (24 runs 0F/0E/0S, judge-run legs); frozen emission literal verified against the gem's flush vocabulary; delta/epoch/clip/fragment/multi-link all pinned; capability-off default-safe by construction (carrier per the D1/D2-ruled registry substitution) | Spec 3 / AC3 | PASS |
+| AC4 | file-url letter pin + tool-call-rows pin + edit-header pin green; `file://` resolved-absolute + WHATWG percent-encoding verified in code; display untouched; OFF = today's bytes (nil-gated href) | Spec 4 / AC4 | PASS |
+| AC5 | 1708/1708 enumeration, 0 errors, 5 known skips; EXACTLY 1 failure = D3 (pre-existing cross-worker race, proven NOT deliverable-caused, adjudicated unscored per the I105/I107 precedent — the frozen 0F letter is recorded as not met as-written, docketed); helper force-off; 18-row neighbor table byte-held; porcelain = 17 paths; fixture sha held | Spec 5 / AC5 | PASS (D3 adjudicated, unscored) |
+| AC6 | marked-oracle green; the rig battery (s19 + 5-scenario parity + wire goldens) GREEN at the canonical seat (judge-run cold); the lane-seat reds proven pre-existing by judge A/B (pristine base at an equally deep path red; wire BODY identical at the same-path swap `955079f9…`; TOOLS/params/SESSION byte-exact at the lane directly) | Spec 6 / AC6 | PASS (canonical-path re-prove) |
 
-- **Iteration** — KILL / CONTINUE + the single decisive reason (e.g. "diff vs BRIEF §1/§3.3 faithful — CONTINUE").
+- **Iteration — CONTINUE.** The single decisive reason: the diff is
+  faithful to the ruled specification (the pi-shaped post-flush overlay,
+  byte-verified against the gem's real presentation, frozen surfaces
+  byte-untouched), all 24 pins green cold, and every gate red is a
+  judge-independently-reproduced PRE-EXISTING class (the D3 cross-worker
+  race — root cure driver-owned at integrate per the docket; the seat-path
+  rig artifact; the cwd-law wire BODY) — none caused by the deliverable.
