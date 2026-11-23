@@ -3987,12 +3987,13 @@ project:
       - test/chat_test.rb
       - CHANGELOG.md
       base_sha: cf26f842a79f8233957069b1e9c88fd3d3b760e9
-      worktree: build/I111-osc8-hyperlinks-core/wt
-      integration_branch:
+      worktree:
+      integration_branch: project/ratatui-event-fd-seam
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: 566754c545c6d641a29024f52d9db768f5630554
     rehearsal:
       gates_digest: 9d5fffccc6c34526e363c3c9b51396cafd4ca4c2ac5f782d29e6f144f80804fc
       at: '2026-11-22T17:38:01-07:00'
