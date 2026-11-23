@@ -1837,15 +1837,100 @@ STATUS: DONE
 
 ## Verdict
 
-<!-- ARCHITECT JUDGMENT, written in a LATER session than the dispatch.
-Write + commit: `architect section gem-wire-1.6 verdict --from <file>`. -->
+### lane `gem` (I115 gem-wire-1.6, judged cold this session; lane `lock` not yet dispatched — the
+iteration stays open per the two-lane sequential declaration)
 
-- **Disagreement rulings** — each PHASE 0 disagreement: ACCEPT / REJECT / MODIFY + why; cite the
-  BRIEF §section in tension beside file:line.
-- **Acceptance Criteria integrity** — frozen sections unchanged since freeze (`architect verify gem-wire-1.6`)?
+- **Mechanical post-flight (by command):** `architect verify gem-wire-1.6` — gem lane (a)–(d) all
+  PASS (lock's (c) report-missing is the not-yet-dispatched state, expected). `git diff e1f7c51
+  HEAD -- architecture/I115-gem-wire-1.6.md` — confined to the Builder Report transcription region
+  (the @@ -1661 hunk replaces the placeholder comment with the transcribed report); Grounds /
+  Specification / Acceptance Criteria byte-untouched since the freeze. `git -C
+  build/I115-gem-wire-1.6-gem/wt log b4f1ea6..` — EMPTY (no builder commits); porcelain = exactly
+  the 18 frozen touch paths, zero untracked. The standing repos/fast-llm tree stays at `b4f1ea6`.
+
+- **Gates run cold by the judge:** `architect gate gem-wire-1.6` at the frozen bases reproduced
+  the rehearsal stamp exactly — GREEN: oracle-pins, wire-golden (BODY `d7bb1b19…` path-normalized
+  standing literal, TOOLS `af3bf2d7…`, params `d4cc39c6…`, session goldens), suite-par
+  (1739/0F/0E/5S, wall 37s, cache-hit at base arm), battery-sweep (13/13 legs, s5 recorded wrap
+  pair only), lock-scope, gem-suite (290/0), gem-scope; RED exactly on the three declared-new
+  gates with their rehearsal lines (`gem-state` "#10741: the vocabulary default did not flip to
+  false", `lock-repin`, `lock-pins`). Then the gem-lane battery run INDEPENDENTLY at the delivered
+  worktree: **gem-state `GEM_STATE_OK`, gem-suite `294 examples, 0 failures`, gem-scope
+  `GEM_SCOPE_OK`** (18-path porcelain; the 47-file frozen-neighbor sha table byte-held at the
+  delivered arm, including the 9 byte-held fixtures + CAPTURE-STRICT.mjs). No telemetry flake in
+  any judge run.
+
+- **Judge-independent re-capture (never taking builder claims):** scratch runs of the COMMITTED
+  `CAPTURE.mjs` + `CAPTURE-STRICT.mjs` from the delivered tree, hermetic TCP mock at the v1.6.0
+  dist, from a scratch cwd → `CAPTURE_DONE 11` / `CAPTURE_DONE 2`; ALL 13 digests byte-exact at
+  the frozen literals (the 6 movers included — the spec's cold values reproduced as predictions),
+  and all 11 capture outputs byte-identical (`cmp` clean ×11) to the committed fixtures. Field
+  diff base→delivered, computed programmatically: the 5 movers move on `messages[0].role`
+  `developer`→`system` alone; cross_model_thinking_replay on role + `messages[2].content`
+  `"let me thinkHi!"`→`"Hi!"` — exactly the census, nothing else.
+
+- **The three fixes against their v1.6.0 target shapes (read in the oracle dist):**
+  **#10741** — `dialects.rb` default `[true, nil]`→`[false, nil]` with the :1259-1265/:890 cite in
+  the vocabulary comment; pi-ai verified (`:890` instructionRole; `:1262-1263` `supportsDeveloperRole
+  = isOpenAI`). The shipped trio byte-held (`:zai`/`:deepseek` explicit false untouched,
+  `:fireworks` the empty declaration at `:182` riding the default — it moves WITH the flip, exactly
+  pi's letter; dialects.rb diff is 12+/2−, all in the comment/vocabulary region).
+  **#10995** — the cross-model fall-through `[{type: :text, text: block[:thinking]}]`→`[]`;
+  the redacted arm, same-model signature keep, and empty-text drop untouched; the fold literal is
+  GONE from lib (0 hits). **#11843** — the new key `requires_tools_with_tool_history: [false, nil]`
+  appended LAST in canonical order (the vocabulary's only addition — stays closed at 15);
+  `protocol.rb` `elsif dialect.requires_tools_with_tool_history && tool_history?(messages)`;
+  pi-ai verified (`:596` the gate + `:1273` detected default false).
+
+- **PHASE 0 rulings (all three, each re-verified in the dist by the judge):**
+  1. **#11843 line-cite nitpick (":595-597 → the gate statement is at :596") — ACCEPT**: the
+     `else if (compat.requiresToolsWithToolHistory …)` is at :596, inside the cited span; same
+     statement, no material conflict.
+  2. **#10995 line-cite nitpick (":99-105 → :98-105") — ACCEPT**: `if (!isSameModel) return []` is
+     at :98-99; the cited mechanism and its surroundings are the same change to the byte.
+  3. **The redacted-arm re-verification note (v1.6.0 drops cross-model REDACTED blocks too; the
+     gem's existing redacted arm already matches, so only the non-redacted fall-through moves) —
+     ACCEPT**: independently confirmed in the dist — the `if (!isSameModel) return []` at :98-99
+     sits ABOVE the redacted/signed checks, so all cross-model thinking blocks drop; the gem's
+     `return same_model ? [block] : []` redacted arm already conformed and was correctly left
+     byte-held. The delivered fix is exactly the contract's letter.
+
+- **Re-seatings + docs + version (diff-read):** the 5 pre-fix pins RE-SEATED in place, none
+  deleted — dialects_spec:9 (defaults pin → false), :71 (14-key vocabulary pin → 15, new key last
+  in canonical order, describe title reworded), codec_spec:76 (fold pin → the drop), :191
+  (developer-default pin → system), protocol_spec:80 (unconditional `tools: []` pin → the gated
+  shape: default arm NO tools key) — each with the v1.6.0 source cites. New pins added: the
+  default-flip (undeclared dialect → system for a reasoning model; explicit `true` declaration →
+  developer, pi's own API hosts), the cross-model drop (positive + redacted arms in one gate pin),
+  both #11843 arms (declared-true → `tools: []`; no history → no key). 294 = 290 + 4 new pins.
+  Docs table 14→15 keys with the false default and the new row; `version.rb` 0.10.0; repo-root
+  Gemfile.lock moved exactly the two fast-completions lines (PATH + CHECKSUMS); a `## 0.10.0`
+  CHANGELOG section with the three fixes + the re-pin + the provenance move; CAPTURE.mjs import
+  re-pinned to the promoted v1.6.0 dist, header digest table re-measured, dated provenance note —
+  and the committed driver's reproduction proof was re-proved by the judge's own scratch run.
+  Stale pre-repin digests: 0 hits anywhere in the repo. No `gem build`/install artifacts in the
+  lane tree (correctly left to the lock lane); repos outside fast-llm clean.
+
+- **Disagreement count: NONE** (objections: NONE; the two line-cite nitpicks + one re-verification
+  note, all ACCEPTED above — no grounds/spec/AC line read wrong).
 
 | AC# | Raw result | Brief § | Verdict |
 |-----|------------|---------|---------|
-|     |            |         | PASS/FAIL/INVALID |
+| AC1 | gem-state GEM_STATE_OK at wt (judge-run); three fixes verified against the v1.6.0 dist sources; trio byte-held; vocabulary closed at 15, one new key | §1 | PASS |
+| AC2 | Judge re-capture: 13/13 digests byte-exact (6 movers at the frozen literals reproduced as predictions, pre-repin literals 0 hits; 7 stable + 2 zai_strict byte-held — cmp ×9 clean); field diff role ×5 / role+content ×1 exactly the census; gem suite green at BOTH arms (base 290/0 standing tree; delivered 294/0 judge-run at wt) | §2 | PASS |
+| AC3 | version 0.10.0; lock records PATH gem 0.10.0 (exactly two lines); CHANGELOG `## 0.10.0` section; docs table 15 keys coherent; 47-file byte-held table green at BOTH arms (gem-scope at wt + base gate run); CAPTURE-STRICT.mjs + 9 byte-held fixtures byte-held | §3 | PASS |
+| AC4 | The I114-ordered standing fix is IN the frozen wire-golden gate (path-normalized `<ORACLE_PKG>` digester through tart's own SystemPrompt.pi_package_dir); judge cold run GREEN — BODY `d7bb1b19…`, TOOLS `af3bf2d7…`, params `d4cc39c6…`, session goldens OK; the delivered-arm re-proof rides the lock lane (rig mock models reasoning:false ⇒ byte-held across the flip) | §4 | PASS |
+| AC5 | Lock-lane deliverable (build + install the MERGED artifact, the 0.10.0 pin, seat resolution) — the gem lane correctly built/installed nothing (no artifacts in wt); not reachable by gem-lane evidence | §5 | INVALID (lock lane) |
+| AC6 | Lock-lane deliverable (the two agent_loop_test re-seats at the delivered arm); base arm green (suite-par 1739/0F/0E/5S, lock-scope clean, agent_loop defs 70, developer count 5 pre-fix as the gate wants post-lock 1); not reachable by gem-lane evidence | §6 | INVALID (lock lane) |
+| AC7 | Delivered-arm battery is the lock lane's verification (tart against the installed 0.10.0); the frozen battery-sweep ran 13/13 GREEN cold at the default (v1.6.0) oracle this session — the census's zero-screen-movement property holds at the gem lane's arm; not fully reachable until the lock lane lands | §7 | INVALID (lock lane) |
+| AC8 | oracle-pins GREEN cold (retired `abe508e1b`@1.1.0 dist byte-stable 1070 files; promoted `faac58588`@1.6.0 local-only, boots 1.6.0; repos/pi main frozen) | §8 | PASS |
 
-- **Iteration** — KILL / CONTINUE + the single decisive reason (e.g. "diff vs BRIEF §1/§3.3 faithful — CONTINUE").
+- **Iteration (gem-lane scope):** **CONTINUE** — the diff vs the Specification is faithful on every
+  letter (the three fixes at their v1.6.0 target shapes, the 6 digest re-pins reproduced
+  byte-exactly through the fixed tree by the judge's own hermetic capture, the 7+2 regression rows
+  byte-held, the 5 pins re-seated never deleted, version/docs/CHANGELOG/lock/provenance coherent),
+  with zero PHASE 0 objections surviving. This is a PER-LANE CONTINUE: the iteration stays OPEN —
+  lane `lock` (tart, `--base 72f8598`) dispatches next and completes AC5/AC6/AC7 at the delivered
+  arm. NOTE FOR THE DRIVER: the LOCAL integrate of the gem lane (not the PR merge) is what
+  unblocks the lock lane — its first act is `gem build` from the integrated
+  `gems/completions` tree; the fast-llm PR may open and sit under owner review in parallel.
