@@ -4175,6 +4175,13 @@ project:
       - test/session_test.rb
       - test/settings_test.rb
       - CHANGELOG.md
+      base_sha: 438fa575ff07cc1ac60d3fa3e30b550a97a580aa
+      worktree: build/I117-grep-resume-restore-core/wt
+      integration_branch:
+      harness: pi
+      model: zai/glm-5.3-flash
+      variant: false
+      effort: high
     rehearsal:
       gates_digest: 5ee9e475d0cab75b29696b55d97821b81fdb5fc9335b8ae5d80bf2411fc2a06d
       at: '2026-11-22T23:20:17-07:00'
