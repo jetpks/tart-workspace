@@ -158,51 +158,560 @@ ONE lane `core` (repo tart). The lane roots at `project/pi-1.6-merge` @ `c8d2d70
 
 ## Acceptance Criteria
 
-<!-- PROOF. Write the prose conditions of correctness (AC1, AC2, …) that the
-architect judges against. Calibrate precision to the property (SKILL.md §4): a
-property criterion is bounded from the defect's side only — freeze a floor, not
-an equality; exactness is for criteria whose number is itself the deliverable.
-A presence-grep gate on prose is a tripwire, never the proof — its criterion
-should say which. Runnable checks live in the fenced ```gates block below
-(parsed at freeze time — absent or empty is allowed; malformed fails freeze).
-Pre-freeze check — snapshot: no count/name-set/byte-identity frozen at merely
-today's value; control: every baseline actually run this session; mechanism: no
-*how* where the *what* is the requirement; interface: every CLI surface the
-Specification names (verb, flag spelling, subcommand) executed once before it
-freezes; dry-run:
-`architect rehearse env-templates` — RED (clean non-zero) discriminates; GREEN
-is a declared regression guard or a gate that measures nothing; BROKEN is
-advisory (a correct RED can look broken — confirm it); EMPTY is no gates or an
-untouched placeholder.
-`architect freeze env-templates` needs a fresh rehearsal stamp — editing gates
-stales it; `--skip-rehearse REASON` records the skip. The stamp records that you
-looked, never that gates passed. Freeze commits this file and records its SHA as
-freeze_sha. Read-only afterward — any change to Grounds/Specification/Acceptance
-Criteria = automatic iteration FAIL. -->
+**AC1. The grammar is pi's, the resolver is pure, and the `!command` arm is cut.** `Tart::ConfigValue` ports `parseConfigValueTemplate`/`resolveTemplate`/`resolveConfigValueOrThrow` letter for letter (resolve-config-value.ts :28-78, :88-90, :101-113, :229-251): `$VAR` takes the longest valid name, `${VAR}` resolves only as a full valid braced name (every other braced text, `${VAR:-x}` included, is literal), an unclosed `${` is a literal `$`, `$$` → `$`, `$!` → `!`, a stray `$` is literal, a value with no `$` resolves to itself byte-exact, and an unset OR EMPTY-STRING variable is unresolvable (Grounds §2's oracle-verified table). Every function takes the env as an injected hash and reads nothing else. A leading-`!` value is never executed and never sent: `resolve` answers nil, `resolve!` raises tart's frozen named message (§A), and `!touch <canary>` leaves the canary uncreated with no child process. The file carries no exec surface. Backed by `resolver-units` (declared-RED at the base — the file does not exist).
 
-> Gate-pass is necessary, not sufficient: the architect also reads the diff against the
-> cited **BRIEF §sections** intent and the §1 cardinal invariant before the verdict.
+**AC2. Exactly two fields expand; the loaders never resolve.** models.json `providers.<id>.apiKey` and mcp.json `mcpServers.<name>.env.<KEY>` VALUES are the only fields that ever resolve; `Models.load` and `MCP::Config.load` output is byte-identical with and without templates in the file — the typed attributes AND the `to_h` emission carry the raw template, a catalog naming unset variables LOADS exactly like today's (the never-raise boot law; the shapes/to_h pins hold untouched), and `baseUrl`, provider/model `name`s, model `id`s, env map KEYs, `command`/`args`, and settings.json's `apiKey` never expand (a `$VAR` there stays literal). No schema changes; `lib/tart/models.rb`, `mcp/config.rb`, `schemas/*`, `settings.rb`, `vendored.rb` byte-identical to the base. Backed by `loader-pins` (declared-RED at the base — runs=0) + the static legs of `scope-docs`.
 
-**AC1.** ...
+**AC3. Resolution at use; every consumer sees the resolved value.** The provider block's apiKey resolves where the raw value is consulted (B1), never at load; the client only ever receives RESOLVED keys. The chat wire, print mode, the `/model` live listing (the CURRENT provider's block at menu open), subagent children (the Manager's inherited endpoint), and the compaction summary chat all carry the resolved key — proven on the hermetic mock (`Authorization: Bearer <resolved>`, never a live API). After a mid-session `/model` switch to another provider the wire keeps the BOOT provider's endpoint and resolved key (ruling A — pre-existing behavior, PINNED AS HELD, not changed) while the listing resolves the SWITCHED provider's block. Backed by `env-template-pins` (declared-RED at the base — runs=0) + `wire-resolved` (declared-RED at the base: the mock received `Bearer $FIREWORKS_API_KEY`).
+
+**AC4. A named failure that never falls through.** A template naming an unset OR empty-string variable fails the OPERATION with pi's exact strings (`Failed to resolve API key for provider "<id>" from environment variable: <NAME>` — the plural `variables:` form for more than one MISSING name, deduped first-seen; `Failed to resolve MCP server "<name>" env "<KEY>" from environment variable: <NAME>`), on the surface that consumer already uses for a bad key: print → exit 1 + the bare message on stderr, nothing on stdout; interactive → the I60 error-transcript failure trace (the first request raises; boot proceeds); MCP → the connect-failure warn + skip; the listing → the existing failure row, no fetch. It does NOT send the literal template, does NOT fall through to settings.json's `apiKey` or any other provider's key, and spawns no child. A `!command` value fails with tart's frozen named message on the same surfaces, unexecuted. Backed by `named-failure` (declared-RED at the base: exit 0 with the literal sent, 4 requests reached the mock) + the pins of `env-template-pins`.
+
+**AC5. MCP env values resolve at connect and compose with the I73 scrub.** `server_tools` resolves the server's env VALUES before the transport exists (pi runtime.ts:113-116); the child process receives the resolved value (a fixture server reports its own env through a tool result); an unresolvable or `!command` value is THAT server's connect failure (`Failure` carrying the named message; the `tools_for` warn line byte-exact; no child spawned — a `touch <canary>` command leaves the canary uncreated); `command`/`args` never expand. `lib/tart/mcp/stdio.rb` (the I73 `spawn_child` scrub construction) and `mcp/config.rb` are byte-identical to the base — the law composes by construction. Backed by `mcp-env-pins` (declared-RED at the base — runs=0).
+
+**AC6. Precedence unchanged otherwise.** `<IDENTITY>_API_KEY` wins before the provider's key is consulted (an unresolvable template is never even looked at); a literal key rides verbatim (today's bytes, `$$` escapes included); settings.json's `apiKey` is reached only when the block declares none and is itself never expanded; `baseUrl` stays literal. Backed by `precedence-pins` (declared-RED at the base — runs=0).
+
+**AC7. The zero-change bar for non-templated configs.** The full suite is 0F/0E under the frozen measurement prefix with the count a FINDING (1765 at the base; 1795 at the probe arm = +30 pins), the wire golden (BODY `d7bb1b19…` + TOOLS `af3bf2d7…` + params `d4cc39c6…`) and the seven session goldens EXACT, the seam bench OK. Lane-seat wire-golden reds are the RECORDED I105-F9 `<cwd>` pointer class (probe: BODY `36913c87…` at the lane-shaped seat, exact at the canonical seat) — the judge re-proves at the canonical seat, never amends. Backed by `suite-par`, `wire-golden`, `seam-bench` (all GREEN at the base — standing guards).
+
+**AC8. Scope, docs, and process.** The lane's delta vs `c8d2d70` is inside the frozen 15-path touch set; the MUST-NOT files are byte-identical; the resolver has no exec surface and the loaders reference no resolver (static legs); the README's non-expansion sentence is replaced by the grammar paragraph (both fields, the named failure, `!command`), the CHANGELOG `Unreleased → Added` entry exists, the bin/tart help sentence exists; pi (the retired clone and the promoted oracle worktree) is untouched. No builder commits (`architect verify`); no push. Backed by `scope-docs` (declared-RED at the base: the resolver is missing, the old README sentence survives) + `oracle-pins` (GREEN at the base — the standing environment-static guard).
+
+### Rehearsal declaration (pre-freeze, this session)
+
+The twelve gates were cold-verified at BOTH arms this session. At the PROBE arm (`probe/I119-env-templates` @ `bbf5549`, staged at the canonical seat `repos/tart`, restored to `project/pi-1.6-merge` @ `c8d2d70` byte-clean after): all twelve GREEN — `RESOLVER_UNITS_OK 9 runs, 71 assertions`, `LOADER_PINS_OK legs=2` (models 1, mcp 1), `ENV_TEMPLATE_PINS_OK legs=5` (launcher 7, print 1, agent_loop 2, chat 4, subagents 1), `MCP_ENV_PINS_OK 5 runs`, `PRECEDENCE_PINS_OK 2 runs`, `WIRE_RESOLVED_SENTINEL` (`WIRE_RESOLVED_OK exit=0 auth=Bearer resolved-secret requests=1`), `NAMED_FAILURE_SENTINEL` (`NAMED_FAILURE_OK legs=5 chat_requests=0 mcp_child=never_spawned canary=absent`), `SCOPE_DOCS_OK touch_set=15 resolver_exec_free=1 loaders_resolve_free=1 docs=3`, `SUITE_PAR_OK arm=env-templates runs=1795` (0F/0E/5S, wall 38.4 s), `WIRE_GOLDEN_OK body+tools+params+session=exact` (BODY `d7bb1b19…`), `SEAM_BENCH_SENTINEL`, `ORACLE_PINS_OK`. At the BASE (`repos/tart` @ `c8d2d70`, the rehearsal seat): the four standing guards GREEN (`suite-par` count-agnostic by construction, `wire-golden`, `seam-bench`, `oracle-pins`) and the eight new gates DECLARED-RED with clean discriminating lines, each measured this session: `resolver-units` → "no minitest summary (ec=1) … No such file or directory -- test/config_value_test.rb"; `env-template-pins` → "test/launcher_smoke_test.rb runs=0 below floor 5"; `mcp-env-pins` → "runs=0 below floor 4"; `loader-pins` → "test/models_test.rb runs=0"; `precedence-pins` → "runs=0 below floor 2"; `wire-resolved` → `auth="Bearer $FIREWORKS_API_KEY"` (the owner's exact defect); `named-failure` → "leg1 exit=0 … requests reached the mock: 4"; `scope-docs` → "lib/tart/config_value.rb missing". At the LANE-shaped seat (`tmp/i119/wt`) the wire-golden BODY reads `36913c87…` (TOOLS exact) — the recorded `<cwd>` class. RED discriminates; GREEN at the base is the standing guard property; BROKEN is advisory only.
 
 ```gates
-# Each gate backs one prose AC above. Remove the comment markers to activate.
-# `cmd` paths resolve against the REPO TREE; `cwd` is relative to the SPACE
-# ROOT. The judge-time remap is asymmetric: a `cwd` under repos/<repo> is
-# remapped into the lane worktree, one outside it passes through unchanged.
-# End a multi-step `cmd` with `echo SENTINEL` + `stdout_match`: /bin/sh (the
-# gate runner's shell) has no `set -e`, so an early branch can exit 0 — the
-# sentinel proves the command reached its end.
-# Draft, then run `architect rehearse env-templates` — before the freeze, while
-# a bad gate still costs nothing.
-# - id: suite-green        # unique slug within the iteration (required)
-#   ac: AC1                # which prose AC this gate backs (required)
-#   cwd: repos/my-repo     # run dir, space-root-relative (optional)
-#   cmd: |-                # block style by default — a plain scalar breaks on `: `
-#     bundle exec rake test && echo SUITE_OK
-#   expect:                # at least one of: exit_code, stdout_match, threshold
-#     exit_code: 0
-#     stdout_match: SUITE_OK
+- id: resolver-units
+  ac: AC1
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # I119 AC1 — the pure resolver's unit battery (pi's test table, template arm,
+    # + the parser-letter edges), every case on an INJECTED env hash. The whole
+    # file runs (no name filter); runs is a FINDING with a floor (>= 8 test
+    # methods), never a target.
+    out=$(env -u BUNDLE_GEMFILE bundle exec ruby -Ilib -Itest test/config_value_test.rb 2>&1); ec=$?
+    line=$(printf '%s\n' "$out" | grep -E '^[0-9]+ runs, [0-9]+ assertions, [0-9]+ failures, [0-9]+ errors' | tail -1)
+    [ -n "$line" ] || { echo "FAIL resolver-units: no minitest summary (ec=$ec)"; printf '%s\n' "$out" | tail -5; exit 1; }
+    printf '%s\n' "$line" | grep -q ', 0 failures, 0 errors,' || { echo "FAIL resolver-units: not green ($line)"; exit 1; }
+    runs=$(printf '%s\n' "$line" | sed -n 's/^\([0-9]*\) runs.*/\1/p')
+    [ "$runs" -ge 8 ] || { echo "FAIL resolver-units: runs=$runs below the floor 8"; exit 1; }
+    echo "RESOLVER_UNITS_OK $line (runs a FINDING; floor 8)"
+  expect:
+    exit_code: 0
+    stdout_match: RESOLVER_UNITS_OK
+- id: loader-pins
+  ac: AC2
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # I119 AC2 — the loaders never resolve: `Models.load` and `MCP::Config.load`
+    # output carries the raw template byte-exactly (a catalog with unset vars
+    # LOADS like today's). Name filter `env_template_load` (runs > 0 asserted).
+    fail() { echo "FAIL loader-pins: $1"; exit 1; }
+    leg() {
+      out=$(env -u BUNDLE_GEMFILE bundle exec ruby -Ilib -Itest "$1" -n /env_template_load/ 2>&1); ec=$?
+      line=$(printf '%s\n' "$out" | grep -E '^[0-9]+ runs, [0-9]+ assertions, [0-9]+ failures, [0-9]+ errors' | tail -1)
+      [ -n "$line" ] || fail "$1 produced no minitest summary (ec=$ec)"
+      runs=$(printf '%s\n' "$line" | sed -n 's/^\([0-9]*\) runs.*/\1/p')
+      [ "$runs" -ge 1 ] || fail "$1 runs=$runs — the env_template_load filter must answer > 0"
+      printf '%s\n' "$line" | grep -q ', 0 failures, 0 errors,' || fail "$1 not green ($line)"
+      echo "LEG_OK $1 $line"
+    }
+    leg test/models_test.rb
+    leg test/mcp_test.rb
+    echo "LOADER_PINS_OK legs=2"
+  expect:
+    exit_code: 0
+    stdout_match: LOADER_PINS_OK
+- id: env-template-pins
+  ac: AC3
+  cwd: repos/tart
+  timeout: 600
+  cmd: |
+    # I119 AC3/AC4 — the consumer pins by NAME FILTER: every new consumer test
+    # carries `env_template` in its name; each file must answer runs > 0 (a
+    # 0-run filter exits 0 clean — the vacuous-green hazard is asserted against
+    # explicitly) and 0F/0E. Floors are minimums; the counts are FINDINGS.
+    # Legs: launcher (in-process endpoint_facts + real-launcher subprocess pins),
+    # print (the first request fails named: exit 1 + stderr), agent_loop (the
+    # I60 failure trace carries the named error; the switch keeps the BOOT
+    # endpoint + resolved key — pre-existing behavior HELD), chat (the /model
+    # listing resolves the current provider's block; unresolvable/!command =
+    # the failure row, no fetch), subagents (children inherit the resolved key).
+    fail() { echo "FAIL env-template-pins: $1"; exit 1; }
+    leg() {
+      out=$(env -u BUNDLE_GEMFILE bundle exec ruby -Ilib -Itest "$1" -n /env_template/ 2>&1); ec=$?
+      line=$(printf '%s\n' "$out" | grep -E '^[0-9]+ runs, [0-9]+ assertions, [0-9]+ failures, [0-9]+ errors' | tail -1)
+      [ -n "$line" ] || { fail "$1 produced no minitest summary (ec=$ec): $(printf '%s\n' "$out" | tail -3 | tr '\n' ' ')"; }
+      runs=$(printf '%s\n' "$line" | sed -n 's/^\([0-9]*\) runs.*/\1/p')
+      [ "$runs" -ge "$2" ] || fail "$1 runs=$runs below floor $2 ($line) — the env_template filter must answer > 0"
+      printf '%s\n' "$line" | grep -q ', 0 failures, 0 errors,' || fail "$1 not green ($line)"
+      echo "LEG_OK $1 $line"
+    }
+    leg test/launcher_smoke_test.rb 5
+    leg test/print_test.rb 1
+    leg test/agent_loop_test.rb 2
+    leg test/chat_test.rb 3
+    leg test/subagents_test.rb 1
+    echo "ENV_TEMPLATE_PINS_OK legs=5 (runs are FINDINGS)"
+  expect:
+    exit_code: 0
+    stdout_match: ENV_TEMPLATE_PINS_OK
+- id: wire-resolved
+  ac: AC3
+  cwd: repos/tart
+  timeout: 300
+  cmd: |
+    # I119 AC3 — the REAL `bin/tart -p` against the hermetic MockLLMServer with a
+    # pi-copied templated catalog: the mock receives `Authorization: Bearer
+    # <resolved>`, never the literal template. Staged HOME (hermetic), NO
+    # <IDENTITY>_API_KEY env tier (the catalog's apiKey is the ONLY key source),
+    # the child env is an EXPLICIT hash (Open3 env form — nothing ambient leaks).
+    # RED at the base: the literal `$FIREWORKS_API_KEY` rides the header.
+    S=$(mktemp -d /tmp/t119wr.XXXXXX)
+    cat > "$S/probe.rb" <<'RUBY'
+    require "open3"
+    require "tmpdir"
+    require "fileutils"
+    require "json"
+    require File.expand_path("test/support/mock_llm_server", Dir.pwd)
+    server = MockLLMServer.new.start
+    server.script([{type: :message, content: "templated answer"}])
+    begin
+      Dir.mktmpdir do |home|
+        FileUtils.mkdir_p(File.join(home, ".tart"))
+        File.write(File.join(home, ".tart", "models.json"), JSON.generate(
+          "default" => "mock/mock-1",
+          "providers" => {"mock" => {"baseUrl" => server.url, "apiKey" => "$FIREWORKS_API_KEY",
+            "models" => [{"id" => "mock-1"}]}}))
+        env = {"PATH" => ENV.fetch("PATH", nil), "HOME" => home, "TART_IDENTITY" => "pi",
+          "FIREWORKS_API_KEY" => "resolved-secret", "TART_MCP_CONFIG" => File.join(home, "absent.json")}.compact
+        stdout, stderr, status = Open3.capture3(env, RbConfig.ruby, "bin/tart", "-p", "say the magic word")
+        count = server.request_count # read BEFORE the drain below (captured_request_logs drains the queue)
+        log = server.captured_request_logs.first
+        auth = log && log[:headers]["authorization"]
+        unless status.exitstatus == 0 && stdout.include?("templated answer") && auth == "Bearer resolved-secret" && count == 1
+          abort "WIRE_RESOLVED_FAIL exit=#{status.exitstatus} stdout=#{stdout.inspect} " \
+            "stderr=#{stderr.inspect[0, 300]} requests=#{count} auth=#{auth.inspect}"
+        end
+        puts "WIRE_RESOLVED_OK exit=0 auth=#{auth} requests=#{count}"
+      end
+    ensure
+      server.stop
+    end
+    RUBY
+    out=$(env -u BUNDLE_GEMFILE bundle exec ruby -Ilib "$S/probe.rb" 2>&1); ec=$?
+    rm -rf "$S"
+    printf '%s\n' "$out" | tail -3
+    [ "$ec" -eq 0 ] || { echo "FAIL wire-resolved: probe ec=$ec (the mock did not receive the RESOLVED key)"; exit 1; }
+    printf '%s\n' "$out" | grep -q 'WIRE_RESOLVED_OK exit=0 auth=Bearer resolved-secret requests=1' || { echo "FAIL wire-resolved: sentinel missing"; exit 1; }
+    echo "WIRE_RESOLVED_SENTINEL"
+  expect:
+    exit_code: 0
+    stdout_match: WIRE_RESOLVED_SENTINEL
+- id: named-failure
+  ac: AC4
+  cwd: repos/tart
+  timeout: 300
+  cmd: |
+    # I119 AC4 — the named failure on each consumer's existing bad-key surface,
+    # through the REAL launcher (subprocess, explicit env, staged HOME).
+    # Leg 1 unset variable: print exit 1 + stderr == pi's exact line, NO request
+    #   reaches the mock, NO fall-through to settings.json's apiKey (staged).
+    # Leg 2 EMPTY-STRING variable: counts as unset (pi resolve-config-value.ts:89).
+    # Leg 3 `!command`: never executed (the canary stays uncreated), never sent
+    #   (no request), tart's named message.
+    # Leg 4 two missing names: the plural form, deduped, first-seen order.
+    # Leg 5 MCP env value unresolvable: the connect-failure surface (the warn
+    #   line on stderr), the chat proceeds (exit 0, literal key), the server
+    #   command NEVER spawns (a `touch <canary>` command — canary absent; the
+    #   in-process Sync-wrapped mcp pins carry the connect-path spawn proof).
+    # NOTE (pre-existing, OUT OF SCOPE): at the base `c8d2d70` print-mode MCP
+    #   servers never connect at all (bin/tart builds tools outside a reactor;
+    #   I107's Stdio#start raises) — the I119 resolution precedes that check, so
+    #   the NAMED line is what the delivered arm prints here.
+    S=$(mktemp -d /tmp/t119nf.XXXXXX)
+    cat > "$S/probe.rb" <<'RUBY'
+    require "open3"
+    require "tmpdir"
+    require "fileutils"
+    require "json"
+    require File.expand_path("test/support/mock_llm_server", Dir.pwd)
+    server = MockLLMServer.new.start
+    server.script([{type: :message, content: "answer"}])
+    canary_dir = Dir.mktmpdir("t119nf-")
+    canary = File.join(canary_dir, "canary")
+    failures = []
+    line = ->(names) { "Failed to resolve API key for provider \"mock\" from environment variable#{'s' if names.size > 1}: #{names.join(', ')}\n" }
+    boot = lambda do |home, extra|
+      env = {"PATH" => ENV.fetch("PATH", nil), "HOME" => home, "TART_IDENTITY" => "pi",
+        "TART_MCP_CONFIG" => File.join(home, "absent.json")}.merge(extra).compact
+      Open3.capture3(env, RbConfig.ruby, "bin/tart", "-p", "say the magic word")
+    end
+    catalog = lambda do |key|
+      JSON.generate("default" => "mock/mock-1",
+        "providers" => {"mock" => {"baseUrl" => server.url, "apiKey" => key, "models" => [{"id" => "mock-1"}]}})
+    end
+    command_line = "Failed to resolve API key for provider \"mock\": \"!command\" values are not supported — " \
+      "use a \"$VAR\" or \"${VAR}\" reference or the <IDENTITY>_API_KEY environment override\n"
+    begin
+      Dir.mktmpdir do |home|
+        FileUtils.mkdir_p(File.join(home, ".tart"))
+        File.write(File.join(home, ".tart", "settings.json"), JSON.generate("apiKey" => "settings-key-must-not-fall-through"))
+        models = File.join(home, ".tart", "models.json")
+        File.write(models, catalog.call("$FIREWORKS_API_KEY"))
+        stdout, stderr, status = boot.call(home, {})
+        failures << "leg1 exit=#{status.exitstatus} stdout=#{stdout.inspect} stderr=#{stderr.inspect}" unless
+          status.exitstatus == 1 && stdout.empty? && stderr == line.call(["FIREWORKS_API_KEY"])
+        stdout, stderr, status = boot.call(home, {"FIREWORKS_API_KEY" => ""})
+        failures << "leg2 exit=#{status.exitstatus} stderr=#{stderr.inspect}" unless
+          status.exitstatus == 1 && stderr == line.call(["FIREWORKS_API_KEY"])
+        File.write(models, catalog.call("!touch #{canary}"))
+        stdout, stderr, status = boot.call(home, {})
+        failures << "leg3 exit=#{status.exitstatus} stderr=#{stderr.inspect} canary=#{File.exist?(canary)}" unless
+          status.exitstatus == 1 && stderr == command_line && !File.exist?(canary)
+        File.write(models, catalog.call("$A_KEY$B_KEY$A_KEY"))
+        stdout, stderr, status = boot.call(home, {})
+        failures << "leg4 exit=#{status.exitstatus} stderr=#{stderr.inspect}" unless
+          status.exitstatus == 1 && stderr == line.call(["A_KEY", "B_KEY"])
+        failures << "requests reached the mock: #{server.request_count}" unless server.request_count == 0
+        # Leg 5 — MCP: the chat key is a literal; the server env names a missing var.
+        File.write(models, catalog.call("k"))
+        File.write(File.join(home, "mcp.json"), JSON.generate("mcpServers" => {"probe" =>
+          {"command" => "touch", "args" => [canary], "env" => {"TOKEN" => "$MCP_MISSING"}}}))
+        stdout, stderr, status = boot.call(home, {"TART_MCP_CONFIG" => File.join(home, "mcp.json")})
+        want = "tart: mcp server \"probe\" failed to connect: " \
+          "Failed to resolve MCP server \"probe\" env \"TOKEN\" from environment variable: MCP_MISSING\n"
+        failures << "leg5 exit=#{status.exitstatus} stdout=#{stdout.inspect} stderr=#{stderr.inspect} canary=#{File.exist?(canary)}" unless
+          status.exitstatus == 0 && stdout == "answer\n" && stderr == want && !File.exist?(canary)
+        failures << "leg5 requests=#{server.request_count}" unless server.request_count == 1
+      end
+    ensure
+      server.stop
+      FileUtils.rm_rf(canary_dir)
+    end
+    abort "NAMED_FAILURE_FAIL #{failures.join(' | ')}" unless failures.empty?
+    puts "NAMED_FAILURE_OK legs=5 chat_requests=0 mcp_child=never_spawned canary=absent"
+    RUBY
+    out=$(env -u BUNDLE_GEMFILE bundle exec ruby -Ilib "$S/probe.rb" 2>&1); ec=$?
+    rm -rf "$S"
+    printf '%s\n' "$out" | tail -4
+    [ "$ec" -eq 0 ] || { echo "FAIL named-failure: probe ec=$ec"; exit 1; }
+    printf '%s\n' "$out" | grep -q 'NAMED_FAILURE_OK legs=5' || { echo "FAIL named-failure: sentinel missing"; exit 1; }
+    echo "NAMED_FAILURE_SENTINEL"
+  expect:
+    exit_code: 0
+    stdout_match: NAMED_FAILURE_SENTINEL
+- id: mcp-env-pins
+  ac: AC5
+  cwd: repos/tart
+  timeout: 300
+  cmd: |
+    # I119 AC5 — the MCP env-value pins (name filter `env_template`; runs > 0
+    # asserted): a templated server env value resolves at CONNECT and reaches the
+    # child (the env-dump child fixture pattern); an unresolvable value and a
+    # `!command` value are the connect-failure surface (Failure carrying the named
+    # message; no child spawned — the canary); a literal `command` never expands;
+    # `MCP::Config.load` output carries the raw template (the loader untouched).
+    out=$(env -u BUNDLE_GEMFILE bundle exec ruby -Ilib -Itest test/mcp_test.rb -n /env_template/ 2>&1); ec=$?
+    line=$(printf '%s\n' "$out" | grep -E '^[0-9]+ runs, [0-9]+ assertions, [0-9]+ failures, [0-9]+ errors' | tail -1)
+    [ -n "$line" ] || { echo "FAIL mcp-env-pins: no minitest summary (ec=$ec)"; printf '%s\n' "$out" | tail -5; exit 1; }
+    runs=$(printf '%s\n' "$line" | sed -n 's/^\([0-9]*\) runs.*/\1/p')
+    [ "$runs" -ge 4 ] || { echo "FAIL mcp-env-pins: runs=$runs below floor 4 ($line)"; exit 1; }
+    printf '%s\n' "$line" | grep -q ', 0 failures, 0 errors,' || { echo "FAIL mcp-env-pins: not green ($line)"; exit 1; }
+    echo "MCP_ENV_PINS_OK $line"
+  expect:
+    exit_code: 0
+    stdout_match: MCP_ENV_PINS_OK
+- id: precedence-pins
+  ac: AC6
+  cwd: repos/tart
+  timeout: 300
+  cmd: |
+    # I119 AC6 — precedence unchanged otherwise: the <IDENTITY>_API_KEY env tier
+    # wins BEFORE the provider's raw key is consulted; a literal key rides
+    # verbatim (today's bytes); settings.json's apiKey is reached ONLY when the
+    # provider block declares none (and is itself never expanded); baseUrl and
+    # the other catalog fields stay literal. Name filter `env_template_precedence`
+    # (runs > 0 asserted).
+    out=$(env -u BUNDLE_GEMFILE bundle exec ruby -Ilib -Itest test/launcher_smoke_test.rb -n /env_template_precedence/ 2>&1); ec=$?
+    line=$(printf '%s\n' "$out" | grep -E '^[0-9]+ runs, [0-9]+ assertions, [0-9]+ failures, [0-9]+ errors' | tail -1)
+    [ -n "$line" ] || { echo "FAIL precedence-pins: no minitest summary (ec=$ec)"; printf '%s\n' "$out" | tail -5; exit 1; }
+    runs=$(printf '%s\n' "$line" | sed -n 's/^\([0-9]*\) runs.*/\1/p')
+    [ "$runs" -ge 2 ] || { echo "FAIL precedence-pins: runs=$runs below floor 2 ($line)"; exit 1; }
+    printf '%s\n' "$line" | grep -q ', 0 failures, 0 errors,' || { echo "FAIL precedence-pins: not green ($line)"; exit 1; }
+    echo "PRECEDENCE_PINS_OK $line"
+  expect:
+    exit_code: 0
+    stdout_match: PRECEDENCE_PINS_OK
+- id: suite-par
+  ac: AC7
+  cwd: repos/tart
+  timeout: 600
+  cmd: |
+    # I119 AC7 — carried from I118's frozen fence byte-for-byte apart from the
+    # era swap (t118cache -> t119cache) and this header. PARALLEL-ONLY (the
+    # owner law). THE SUITE COUNT IS A FINDING, NEVER A FROZEN LITERAL (the
+    # I119 pins add to the I118-integrated 1765; the measured value is recorded,
+    # not targeted). The gate proves 0 failures / 0 errors, the runner's
+    # coverage audit self-agrees (runs == enum), the wall inside the 150s
+    # budget, and prints the runs literal for the record — the zero-change bar
+    # for every non-templated config. Measurement prefix per the I112-I118
+    # digests (PATH mise-shim scrub + TART_* env scrub minus the exempt pair).
+    # Cache: t119cache (era-swapped; disposable — delete before integrate if
+    # the bounds check balks). Fork override: set ONLY when the lock carries a
+    # GIT section (never at this lineage — the published lock is the point).
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')
+    FORK=/Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby
+    if grep -q '^GIT' Gemfile.lock 2>/dev/null && [ "$(git -C "$FORK" rev-parse --abbrev-ref HEAD)" = "event-fd-seam" ]; then
+      bundle config set --local local.ratatui_ruby "$FORK" >/dev/null 2>&1
+    fi
+    echo "ARM=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo detached) want=FINDING"
+    ck_dir=${T119_CACHE:-$PWD/t119cache}
+    mkdir -p "$ck_dir"
+    ck_key() { printf '%s.%s.%s' "$(git rev-parse HEAD)" "$(git status --porcelain | grep -vE '^\?\? t[0-9]' | shasum -a 256 | cut -c1-16)" "$1"; }
+    ck_k=$(ck_key par-c1); ck_t="$ck_dir/$ck_k.log"; ck_e="$ck_dir/$ck_k.ec"
+    if [ -s "$ck_t" ] && [ -f "$ck_e" ]; then
+      echo "CACHE_HIT key=$ck_k"
+      pout=$(cat "$ck_t"); pec=$(cat "$ck_e")
+    else
+      echo "CACHE_MISS key=$ck_k"
+      env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par > "$ck_t" 2>&1
+      pec=$?
+      echo "$pec" > "$ck_e"
+      pout=$(cat "$ck_t")
+    fi
+    printf '%s\n' "$pout" | grep -E '^PARALLEL|^COVERAGE'
+    [ "$pec" -eq 0 ] || { echo "FAIL suite-par: parallel leg ec=$pec"; printf '%s\n' "$pout" | tail -5; exit 1; }
+    printf '%s\n' "$pout" | grep -q '^PARALLEL_OK runs=[0-9]* assertions=[0-9]* failures=0 errors=0 ' || { echo "FAIL suite-par: the PARALLEL_OK shape moved (0F/0E required)"; exit 1; }
+    cov=$(printf '%s\n' "$pout" | sed -n 's/^COVERAGE_OK runs=\([0-9]*\) enum=\([0-9]*\)$/\1 \2/p')
+    [ -n "$cov" ] || { echo "FAIL suite-par: no COVERAGE_OK literal"; exit 1; }
+    [ "$(echo "$cov" | cut -d' ' -f1)" = "$(echo "$cov" | cut -d' ' -f2)" ] || { echo "FAIL suite-par: coverage audit disagrees with the run count ($cov)"; exit 1; }
+    pw=$(printf '%s\n' "$pout" | sed -n 's/^PARALLEL_OK .*wall=\([0-9]*\)\.[0-9]*s$/\1/p')
+    [ -n "$pw" ] || { echo "FAIL suite-par: no PARALLEL wall literal"; exit 1; }
+    echo "PARALLEL_LEG runner_wall=${pw}s (budget 150s)"
+    [ "$pw" -le 150 ] || { echo "FAIL suite-par: parallel wall ${pw}s exceeds 150s"; exit 1; }
+    echo "SUITE_PAR_OK arm=env-templates runs=$(echo "$cov" | cut -d' ' -f1) finding=never-a-target parallel_wall=${pw}s"
+  expect:
+    exit_code: 0
+    stdout_match: SUITE_PAR_OK
+- id: wire-golden
+  ac: AC7
+  cwd: repos/tart
+  timeout: 600
+  cmd: |
+    # I119 AC7 — carried from I118's frozen fence byte-for-byte apart from the
+    # era swap (t117 -> t119 out-dirs) and this header. Lane-seat BODY reds are
+    # the recorded I105-F9 <cwd> pointer class — re-prove at the canonical seat,
+    # never amend.
+    # Carried from I114's frozen fence, AMENDED per the I114 verdict's
+    # STANDING FIX (the pointer-derived-literal class, third strike:
+    # I107/J1 base-root-pin, I102 BODY absolute-prefix, I114
+    # oracle-package-dir): the body digester now PATH-NORMALIZES the
+    # running oracle's package dir out of the <docs> triple before
+    # hashing, resolving the pointer through tart's OWN
+    # SystemPrompt.pi_package_dir on the rig's DEFAULT oracle — the
+    # literal survives every future repin that moves the oracle install
+    # path (proved by the alt-install-path simulation at freeze time).
+    # The normalized literal d7bb1b19 (measured cold twice at 72f8598,
+    # two different out dirs) SUPERSEDES the raw 1497b893 docket literal;
+    # the <cwd> seat pointer stays the I105-F9 same-path-swap
+    # adjudication (unchanged). TOOLS/params/session literals unchanged.
+    # Private-tmux prefix + BOTH rail kill switches + HERDR_*/detection
+    # scrubs.
+    FORK=/Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby
+    # I118 amendment: the override is set ONLY when the lock carries a GIT
+    # section (the standing base at rehearsal); at the delivered arm the
+    # published lock makes bundler ignore it anyway — never setting it is
+    # the fork-independence proof.
+    if grep -q "^GIT" Gemfile.lock 2>/dev/null && [ "$(git -C "$FORK" rev-parse --abbrev-ref HEAD)" = "event-fd-seam" ]; then
+      bundle config set --local local.ratatui_ruby "$FORK" >/dev/null 2>&1
+    fi
+    TM=$(mktemp -d /tmp/t119tm.XXXXXX)
+    H=$(env | grep '^HERDR_' | cut -d= -f1 | sed 's/^/-u /' | tr '\n' ' ')
+    V=$(env | grep -E '^(TERM_PROGRAM|TERMINAL_EMULATOR|KITTY_WINDOW_ID|GHOSTTY_RESOURCES_DIR|WEZTERM_PANE|ITERM_SESSION_ID|WT_SESSION|WARP_SESSION_ID|WARP_TERMINAL_SESSION_UUID)=' | cut -d= -f1 | sed 's/^/-u /' | tr '\n' ' ')
+    rm -rf tmp/t119-wire
+    env $H $V -u BUNDLE_GEMFILE TART_HYPERLINKS=0 TART_IMAGE_PROTOCOL=none TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$TM" gems/tui-split-rig/bin/tui-split-rig run gems/tui-split-rig/scenarios/s1_text_turn.yml --out tmp/t119-wire >/dev/null 2>&1
+    ec=$?
+    tmux -S "$TM/default" kill-server 2>/dev/null
+    rm -rf "$TM"
+    [ "$ec" -eq 0 ] || { echo "FAIL wire-golden: rig ec=$ec (unknown-candidate classes present — check the tmux server env leak)"; exit 1; }
+    dig=$(env -u BUNDLE_GEMFILE ruby -Ilib -Igems/tui-split-rig/lib -rjson -rdigest -e '
+    require "tart"
+    require "tui_split_rig"
+    pkg = Tart::Agent::SystemPrompt.pi_package_dir(pi_bin: TuiSplitRig.resolve_pi_bin(env: {}))
+    abort "oracle package dir unresolved (pi_package_dir walked past package.json)" unless pkg
+    lines = File.readlines("tmp/t119-wire/run-1/tart-requests.jsonl")
+    b = lines.map { |l| Digest::SHA256.hexdigest(JSON.generate(JSON.parse(l)).gsub("tmp/t119-wire/run-1/sandbox", "<SBX>").gsub(pkg, "<ORACLE_PKG>")) }
+    t = Digest::SHA256.hexdigest(JSON.generate(JSON.parse(lines[0])["body"]["tools"]))
+    puts "BODY=#{b[0]}"
+    puts "NBODY=#{b.size}"
+    puts "TOOLS=#{t}"')
+    rm -rf tmp/t119-wire
+    echo "$dig"
+    printf '%s\n' "$dig" | grep -q 'NBODY=1$' || { echo "FAIL wire-golden: request count"; exit 1; }
+    printf '%s\n' "$dig" | grep -q 'BODY=d7bb1b19c0476a0a1fe6c207d5e6e4f247315dcfd530031bf4e6a3b6cccdb49b$' || { echo "FAIL wire-golden: normalized message-body bytes moved"; exit 1; }
+    printf '%s\n' "$dig" | grep -q 'TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15$' || { echo "FAIL wire-golden: TOOLS literal moved"; exit 1; }
+    decl=$(env -u BUNDLE_GEMFILE ruby -Ilib -e 'require "tart"; require "digest"; require "json"; m = {"read"=>Tart::Tools::Read,"edit"=>Tart::Tools::Edit,"write"=>Tart::Tools::Write,"bash"=>Tart::Tools::Bash,"find"=>Tart::Tools::Find,"grep"=>Tart::Tools::Grep,"ls"=>Tart::Tools::Ls,"web_search"=>Tart::Tools::WebSearch,"web_fetch"=>Tart::Tools::WebFetch,"memory"=>Tart::Tools::Memory,"subagent"=>Tart::Tools::Subagent,"contact_supervisor"=>Tart::Tools::ContactSupervisor,"architect_loop"=>Tart::Tools::ArchitectLoop,"architect_compact"=>Tart::Tools::ArchitectCompact}; puts Digest::SHA256.hexdigest(m.keys.sort.map { |n| "#{n}:#{JSON.generate(m[n].parameters)}" }.join("\n"))')
+    [ "$decl" = "d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30" ] || { echo "FAIL wire-golden: parameters digest moved ($decl)"; exit 1; }
+    S=$(mktemp -d /tmp/t119sg.XXXXXX)
+    cat > "$S/sg.rb" <<'RUBY'
+        require "tart"
+        require "tmpdir"
+        require "json"
+        require "digest"
+        FakeMsg = Struct.new(:role, :attrs) do def to_h = attrs end
+        VOLATILE = %w[id parentId timestamp parentSession cwd firstKeptEntryId].freeze
+        normalize = lambda do |obj|
+          case obj
+          when Hash then obj.each_with_object({}) { |(k, v), h| h[k] = VOLATILE.include?(k) && !v.nil? ? "<#{k}>" : normalize.call(v) }
+          when Array then obj.map { |v| normalize.call(v) }
+          else obj
+          end
+        end
+        digest_lines = lambda { |path| Digest::SHA256.hexdigest(File.readlines(path).map { |l| JSON.generate(normalize.call(JSON.parse(l))) }.join("\n")) }
+        out = {}
+        Dir.mktmpdir do |dir|
+          root = File.join(dir, "agent")
+          plain = Tart::Agent::Session::Recorder.new(cwd: dir, root: root)
+          plain.append_message(FakeMsg.new(:user, {role: "user", content: "list the files"}))
+          plain.append_message(FakeMsg.new(:assistant, {role: "assistant", content: nil, tool_calls: [{id: "call_1", name: "ls", arguments: {path: "."}}]}))
+          plain.append_message(FakeMsg.new(:tool, {role: "tool", tool_call_id: "call_1", content: "fixture.txt"}))
+          plain.append_message(FakeMsg.new(:assistant, {role: "assistant", content: "the listing is above"}))
+          rec = Tart::Agent::Session::Recorder.new(cwd: dir, root: root)
+          rec.append_message(FakeMsg.new(:user, {role: "user", content: "list the files"}))
+          rec.append_message(FakeMsg.new(:assistant, {role: "assistant", content: nil, tool_calls: [{id: "call_1", name: "ls", arguments: {path: "."}}]}))
+          rec.append_message(FakeMsg.new(:tool, {role: "tool", tool_call_id: "call_1", content: "fixture.txt"}))
+          rec.append_message(FakeMsg.new(:assistant, {role: "assistant", content: "the listing is above"}))
+          rec.append_bash_execution(Tart::Agent::Session.bash_execution_message(command: "echo hi", output: "hi", exit_code: 0, cancelled: false, truncated: false, full_output_path: nil))
+          rec.append_compaction(summary: "Earlier turns summarized.", first_kept_entry_id: nil, tokens_before: 15, details: "auto")
+          forked = Tart::Agent::Session::Recorder.new(cwd: dir, root: root, parent_session: rec.path)
+          forked.append_message(FakeMsg.new(:user, {role: "user", content: "after the fork"}))
+          out[:plain] = digest_lines.call(plain.path)
+          out[:plain_context] = Digest::SHA256.hexdigest(JSON.generate(Tart::Agent::Session.context_messages(plain.path)))
+          out[:plain_roles] = Tart::Agent::Session.context_messages(plain.path).map { |m| m[:role] }.inspect
+          out[:primary] = digest_lines.call(rec.path)
+          out[:forked] = digest_lines.call(forked.path)
+          out[:context] = Digest::SHA256.hexdigest(JSON.generate(Tart::Agent::Session.context_messages(rec.path)))
+          out[:fork_roles] = Tart::Agent::Session.context_messages(forked.path).map { |m| m[:role] }.inspect
+        end
+        want = {plain: "928183de7736e9ad59237d6eb4bf7eb0215f8933ac1e1c2c4d8cb0e61ca38728", plain_context: "d3c1574f049f9688309656a21d42100e32b0203025f77f8afbed70819cb228ee", plain_roles: "[:user, :assistant, :tool, :assistant]", primary: "cb29e42e1ba9ecc29e28ce3d833e68fbd8f17ddfa2700b02b1b6bd98b24baa29", forked: "3a5f6d606f5952fd2e0e25bf085d442c386d18bb0d60a4bdd7c43b04b203ae8d", context: "f75f99b4516b3e69f41d847bb5266d7cac897e3fd320190f588d83e26497a029", fork_roles: "[:user, :user]"}
+        bad = want.keys.select { |k| out[k] != want[k] }
+        abort "session bytes moved: #{bad.inspect}" unless bad.empty?
+        puts "SESSION_GOLDEN_OK"
+    RUBY
+    sgout=$(env -u BUNDLE_GEMFILE bundle exec ruby -Ilib "$S/sg.rb" 2>&1); sgec=$?
+    rm -rf "$S"
+    printf '%s\n' "$sgout" | tail -2
+    [ "$sgec" -eq 0 ] || { echo "FAIL wire-golden: session-golden probe ec=$sgec"; exit 1; }
+    printf '%s\n' "$sgout" | grep -q 'SESSION_GOLDEN_OK' || { echo "FAIL wire-golden: session sentinel"; exit 1; }
+    echo "WIRE_GOLDEN_OK body+tools+params+session=exact"
+  expect:
+    exit_code: 0
+    stdout_match: WIRE_GOLDEN_OK
+- id: seam-bench
+  ac: AC7
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # ARCHITECT.md's per-repo verification gate, second leg: the seam bench.
+    out=$(env -u BUNDLE_GEMFILE bundle exec ruby bench/seam_bench.rb 2>&1); ec=$?
+    printf '%s\n' "$out" | tail -2
+    [ "$ec" -eq 0 ] || { echo "FAIL seam-bench: ec=$ec"; exit 1; }
+    printf '%s\n' "$out" | tail -1 | grep -q '^SEAM_BENCH_OK' || { echo "FAIL seam-bench: no SEAM_BENCH_OK"; exit 1; }
+    echo "SEAM_BENCH_SENTINEL"
+  expect:
+    exit_code: 0
+    stdout_match: SEAM_BENCH_SENTINEL
+- id: scope-docs
+  ac: AC8
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # I119 AC8 — scope + the static laws + docs, judged from the tree itself.
+    # (a) the lane's delta vs the base `c8d2d70` (tracked diff + untracked files,
+    #     the disposable t<N>cache/ scratch excluded) is INSIDE the frozen touch
+    #     set — `architect verify` enforces the same bound from the lanes block;
+    #     this gate is the judge's cold re-proof;
+    # (b) the headline MUST-NOT files are byte-identical to the base;
+    # (c) the resolver has NO exec surface (the `!command` cut is structural:
+    #     no system/exec/spawn/popen/backtick/Open3 in non-comment lines);
+    # (d) the loaders never resolve (no ConfigValue reference in models.rb /
+    #     mcp/config.rb — resolution lives at the consumers only);
+    # (e) docs: the README's non-expansion sentence is REPLACED by the grammar
+    #     paragraph (both fields, `!command` named), CHANGELOG Unreleased→Added
+    #     carries the entry, the bin/tart help carries the one sentence.
+    BASE=c8d2d70
+    fail() { echo "FAIL scope-docs: $1"; exit 1; }
+    touch_set="lib/tart/config_value.rb bin/tart lib/tart/agent/chat.rb lib/tart/render/chat.rb lib/tart/mcp.rb README.md CHANGELOG.md test/config_value_test.rb test/launcher_smoke_test.rb test/print_test.rb test/agent_loop_test.rb test/chat_test.rb test/mcp_test.rb test/subagents_test.rb test/models_test.rb"
+    delta=$(git diff --name-only "$BASE" -- .)
+    delta="$delta $(git status --porcelain | grep '^??' | cut -c4-)"
+    outside=""
+    for f in $delta; do
+      case "$f" in t[0-9]*cache/*) continue ;; esac
+      found=0
+      for t in $touch_set; do [ "$f" = "$t" ] && found=1; done
+      [ "$found" = 1 ] || outside="$outside $f"
+    done
+    [ -z "$outside" ] || fail "delta outside the frozen touch set:$outside"
+    git diff --quiet "$BASE" -- lib/tart/schemas lib/tart/settings.rb lib/tart/models.rb lib/tart/models/vendored.rb lib/tart/mcp/stdio.rb lib/tart/mcp/config.rb lib/tart/subagents lib/tart/agent/loop.rb lib/tart/print.rb Gemfile Gemfile.lock tart.gemspec test/shapes_test.rb test/settings_test.rb test/env_hermeticity_test.rb || fail "a MUST-NOT file moved vs $BASE"
+    [ -f lib/tart/config_value.rb ] || fail "lib/tart/config_value.rb missing"
+    if grep -v '^[[:space:]]*#' lib/tart/config_value.rb | grep -nE '(^|[^a-zA-Z_.])(system|exec|spawn|popen)[[:space:]]*\(|`|Open3|Process\.spawn|IO\.popen' ; then fail "the resolver carries an exec surface"; fi
+    if grep -n 'ConfigValue' lib/tart/models.rb lib/tart/mcp/config.rb; then fail "a loader references the resolver (resolution must live at the consumers)"; fi
+    grep -q 'references are NOT expanded' README.md && fail "the old README non-expansion sentence survives (rewrite in place)"
+    grep -q '"\$VAR"' README.md || fail "README does not document the \$VAR form"
+    grep -q '\${VAR}' README.md || fail "README does not document the \${VAR} form"
+    grep -q '!command' README.md || fail "README does not name the !command cut"
+    grep -q 'mcp.json' README.md || fail "README does not name the second field"
+    awk '/^## Unreleased/{u=1} /^## 0\.2\.2/{u=0} u' CHANGELOG.md | grep -q '"\$VAR"' || fail "CHANGELOG Unreleased carries no env-template entry"
+    grep -q '\${VAR}' bin/tart || fail "the bin/tart help sentence is missing"
+    echo "SCOPE_DOCS_OK touch_set=$(echo $touch_set | wc -w | tr -d ' ') resolver_exec_free=1 loaders_resolve_free=1 docs=3"
+  expect:
+    exit_code: 0
+    stdout_match: SCOPE_DOCS_OK
+- id: oracle-pins
+  ac: AC8
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # I119 AC8 — carried verbatim from I118's frozen fence (the standing
+    # environment-static guard: pi is the read-only oracle).
+    # The retirement + promotion guard (GREEN at base, judge re-proves): the
+    # retired v1.1.0 pin NEVER moved and its I67-built dist is BYTE-STABLE
+    # (retirement != deletion — the worktree-oracle law), the promoted
+    # oracle-v1.6.0 branch == tag v1.6.0 and is LOCAL-ONLY (never pushed),
+    # the worktree sits ON that branch and its built cli.js boots 1.6.0, and
+    # repos/pi local main stays at the I67 freeze. All paths absolute (the
+    # FORK-precedent law — this gate runs from any seat incl. the
+    # lane-worktree remap).
+    S=/Users/eric/architect/spaces/20261009-pi-port
+    PI=$S/repos/pi
+    WT=$S/build/pi-oracle-v1.6.0
+    CAN=$WT/packages/coding-agent/dist/bundle/cli.js
+    RET=$PI/packages/coding-agent/dist/bundle/cli.js
+    fail() { echo "FAIL oracle-pins: $1"; exit 1; }
+    [ "$(git -C "$PI" branch --show-current)" = "oracle-v1.1.0" ] || fail "repos/pi HEAD moved off the retired pin branch"
+    [ "$(git -C "$PI" rev-parse HEAD)" = "abe508e1b89912adde45528136c3221eb69acdd7" ] || fail "retired pinned HEAD moved"
+    [ "$(git -C "$PI" rev-parse oracle-v1.1.0)" = "abe508e1b89912adde45528136c3221eb69acdd7" ] || fail "oracle-v1.1.0 branch moved"
+    [ -z "$(git -C "$PI" status --porcelain -uno)" ] || fail "repos/pi tracked tree dirty"
+    [ "$(git -C "$PI" rev-parse main)" = "f1b2e77f5b13b2a199b1052cb79c235451afe7d7" ] || fail "repos/pi local main moved (I67 froze f1b2e77f)"
+    [ "$(git -C "$PI" rev-parse oracle-v1.6.0)" = "faac585884ae2c013a6b1400f3e9e77f10b34bac" ] || fail "promoted branch != tag v1.6.0"
+    git -C "$PI" branch -r | grep -q 'oracle-v1.6.0' && fail "promoted branch exists on a remote (pushed!)"
+    [ "$(git -C "$WT" rev-parse HEAD)" = "faac585884ae2c013a6b1400f3e9e77f10b34bac" ] || fail "the candidate worktree moved off oracle-v1.6.0"
+    [ -x "$CAN" ] || fail "promoted cli.js missing/not executable (rebuild IN THE WORKTREE ONLY: npm ci && npm run build at build/pi-oracle-v1.6.0 — NEVER in repos/pi)"
+    v=$(env -u PI_PACKAGE_DIR node "$CAN" --version 2>/dev/null)
+    [ "$v" = "1.6.0" ] || fail "promoted cli.js --version said '$v' (PI_PACKAGE_DIR hazard: I67 — strip it)"
+    [ -x "$RET" ] || fail "the retired v1.1.0 dist cli.js is GONE (retirement is byte-stable, never deletion)"
+    rv=$(env -u PI_PACKAGE_DIR node "$RET" --version 2>/dev/null)
+    [ "$rv" = "1.1.0" ] || fail "the retired dist no longer boots 1.1.0 (said '$rv')"
+    n=$(find "$PI/packages/coding-agent/dist" -type f | wc -l | tr -d ' ')
+    [ "$n" = "1070" ] || fail "retired dist file census moved: $n != 1070"
+    d=$(find "$PI/packages/coding-agent/dist" -type f -exec shasum -a 256 {} + | sort -k2 | shasum -a 256 | cut -d' ' -f1)
+    [ "$d" = "c486fb88b4993f0562d571786d04c7b24a2a518c9201052ac3229a14cb560411" ] || fail "retired dist BYTES moved (tree digest $d)"
+    echo "ORACLE_PINS_OK retired=abe508e1b@1.1.0_dist_byte_stable promoted=faac58588@1.6.0 local_only=1"
+  expect:
+    exit_code: 0
+    stdout_match: ORACLE_PINS_OK
 ```
 
 ## Builder Prompt
