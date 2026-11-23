@@ -1777,11 +1777,297 @@ final `STATUS: COMPLETE` / `STATUS: COMPLETE_WITH_CONCERNS` /
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I112-terminal-images-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence terminal-images --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### core
+
+# I112 terminal-images — lane `core` builder report
+
+Worktree: `build/I112-terminal-images-core/wt` (branch `lane/I112-terminal-images-core`, base `7ce2928`).
+Incremental raw evidence only.
+
+## PHASE 0 — seam verification + disagreement docket
+
+### Seams verified against the base tree (all confirmed, file:line at `7ce2928`)
+
+| Letter cite | Verified |
+|---|---|
+| `Session#draw` tui.rb:346-353; `writer` :339; `submit_link_rows` :356-359; `emit_link_overlay` :365-380 | ✓ (read; the post-flush idiom + injectable writer confirmed) |
+| `TUI.markdown_line` :642; `TUI.run` :507-537 (ensure/restore both arms) | ✓ |
+| chat.rb `transcript_widget` :2088-2119, submission :2116-2117 | ✓ (`Capabilities.hyperlinks? && respond_to?(:submit_link_rows)` — the additive sibling shape) |
+| file_blocks `read_block_rows` :54-77; `tool_path_href` :206-213; `wrapped_call_rows` :124-140 | ✓ |
+| transcript `markdown_lines` :540-551; `tool_block_builder` :866-875 (READ arm :873-874 drops `details` today); replay details :382-386 | ✓ |
+| capabilities hyperlinks? :27, `capabilities` :35, `reset!` :41, `detect_capabilities` :65, true_color :76, hash :123 | ✓ |
+| test_helper rail :11, `SEAT_SCRUB_EXEMPT` :94, inject convenience :39+, `$stdout`-swap precedent tui_test.rb:242-250 | ✓ |
+| `read.rb` details side channel: `@details = {image: {mime_type:, bytes: data.bytesize, path:}}` (read.rb:82) — **`bytes` is the byte COUNT, not the data** | ✓ (shapes the transmission design, see D-0.2) |
+| pi oracle: detection matrix terminal-image.ts:70-160, `isImageLine` :207-219, `allocateImageId` :221-224, `encodeKitty` :226-274, erase :276-291, `encodeITerm2` :293-319, metadata/placement :321-456, `cropKittyImageLine` :458-470, cell size :472-527, sniffers :529-668, `renderImage` :670-730, `imageFallback` :750-762 | ✓ (all read verbatim; the letter matches) |
+| image.ts:96-160 (60-cell width, default maxHeight, PNG transcode gate), markdown.ts:328/:344, tool-execution.ts:344-381, tui-alt-screen.ts:78-80/:396-401/:1690-1770 | ✓ |
+| Pin census: `grep -rn "def test_[a-z_]*termimg" test/` at base = **0 defs**; the 28 §g names all carry the token | ✓ |
+| Touch set: 15 paths (2 NEW lib, 2 NEW test) — none conflict with the 24-row frozen-neighbor sha table | ✓ |
+
+### PHASE 0 docket — itemized disagreements / interpretations (none blocking; all resolved IN the letter's favor)
+
+**D-0.1 — the reservation omits pi's default max-height bound (letter rules; flagged for adjudication).**
+The frozen letter (§3): "the reservation `rows = calculate_rows(dims, min(60, content_width))`". `calculate_rows`
+is the rows-only form (pi `calculateImageRows` :521-527) — **no `maxHeightCells`**. But pi's live Image component
+(components/image.ts:122-130) computes `maxHeight = options.maxHeightCells ?? max(1, ceil(maxWidth*cellW/cellH))`
+(≈30 rows at width 60) and passes it into `calculateImageCellSize`. A very tall PNG (e.g. 200×2000 px) at the
+letter's form reserves `ceil`-scaled rows with **no cap** (hundreds of blank rows); pi caps it near 30.
+Evidence: repos/pi/packages/tui/src/components/image.ts:122-130 vs the letter's `calculate_rows`.
+**Resolution: implemented the frozen letter exactly** (no height cap in the read-block reservation) — the letter
+is the contract; the deviation is presented raw for judge adjudication. Not covered by any of the seven §5
+deviations (it is a new, un-enumerated letter-vs-oracle divergence).
+
+**D-0.2 — the transmission reads image data from the anchor's `path` at emission time (forced by the frozen side channel).**
+`details[:image]` (read.rb:82, FROZEN) carries `{mime_type:, bytes:, path:}` — `bytes` is the byte COUNT, no image
+data rides the channel. The letter's transmission cache ("keyed on `[path, bytes, mime]`", "the base64 happens
+ONCE per generation") is therefore satisfied by reading the file at `spec[:path]` once per content generation at
+first emission. Consistent with the letter; recorded so the judge sees the data path.
+
+**D-0.3 — the anchor registry carries `columns` beyond the letter's enumerated list.**
+The letter (§3) enumerates the registry spec as "the raw path, mime, bytes, dimensions, the placement x offset,
+and the reserved row count" — but the kitty transmission needs `c=` (columns) too, and `rows` alone cannot derive
+it. I add `columns` (computed at build time by the same `calculate_cell_size` call whose `.rows` is the
+reservation) to the spec. Additive to the letter's minimum list; no behavior surface conflicts.
+
+**D-0.4 — a bottom-clipped anchor's FIRST sighting transmits the full geometry (uncropped); the crop applies to
+placements only.** The letter: "the TRANSMISSION (first sighting of this content generation) or the
+PLACEMENT-ONLY command … A bottom-clipped anchor places with the CROPPED r/y/h". `encode_kitty`'s letter
+(pi :226-274) has no `y=/h=` parameters, so the transmission cannot carry the crop; kitty clips the overflow at
+the screen bottom (and pi's own alt-screen path renders the transmission line uncropped and lets the terminal
+clip). Placements (every sighting after the first) use `crop_placement_rows` per the letter. Letter-consistent
+reading; recorded.
+
+**D-0.5 — a passthrough (markdown) kitty anchor whose transmission carries an unregistered `i=` re-emits the raw
+sequence on change** (pi `getKittyImagePlacement` returns undefined without registered metadata :428-433; there is
+no `c=/r=` geometry to re-place with). Tool-block anchors always register metadata at transmission, so
+placement-only applies there. Letter-consistent (the letter's placement-only letter is defined "over the
+registered metadata").
+
+No spec-vs-reality blocker found: every named seam exists at the cited lines; the details side channel, the
+battery fixture sha, the frozen-neighbor table, and the 0-def `termimg` census all verified cold.
+
+## Progress log
+
+- PHASE 0 complete. Proceeding to implementation.
+
+### Implementation — lib/ complete, smoke-proven
+
+All 8 lib files implemented (capabilities arm, terminal_images, image_overlay, tui wiring, markdown carrier,
+transcript threading, file_blocks region, chat submission) + test_helper rails. Cold smoke probe results
+(`bundle exec ruby -Ilib -e`, images injected `kitty`):
+
+- `Capabilities.capabilities` under `TART_IMAGE_PROTOCOL=kitty`: `{images: "kitty", true_color: false, hyperlinks: false}`; `=nil` → `{images: nil, …}` (the override composes independently).
+- `image_dimensions("/tmp/t112smoke.png","image/png")` → `{width_px: 3, height_px: 5}`.
+- `encode_kitty("aGVsbG8=", columns: 3, rows: 5, image_id: 7)` →
+  `"\e_Ga=T,f=100,q=2,C=1,c=3,r=5,i=7;aGVsbG8=\e\\"`.
+- `encode_iterm2("aGVsbG8=", columns: 3)` →
+  `"\e]1337;File=inline=1;size=5;width=3;height=auto:aGVsbG8=\a"`.
+- Markdown passthrough (images ON): `"text\n<esc>\nmore"` → `["text"]`, `[Span(text: "", image: <esc>)]`, `["more"]`
+  (the escape line interrupts the paragraph — the block-level arm alone never sees continuation lines; the
+  paragraph-interrupt arm added in `paragraph_block`, OFF parses byte-identically). Images OFF: the escape
+  renders as today's paragraph text (byte-held).
+- Overlay delta on a 3×5 PNG anchor (spec `{path, mime, bytes, 3×5 px, columns: 3, rows: 5, x_offset: 1}`),
+  epoch `[40, 10]`, anchor at window index 1 — the verbatim transcript is in the Final verification
+  section below.
+
+### Pin census — legs A/B (final)
+
+- Leg A (capabilities + terminal_images + image_overlay, name filter `/termimg/`): **24 runs, 222 assertions, 0F/0E/0S**.
+- Leg B (tui + chat, name filter `/termimg/`): **4 runs, 11 assertions, 0F/0E/0S**.
+- Def census (`grep -cE 'def test_[a-z_]*termimg'`): capabilities 4, terminal_images 8, image_overlay 12,
+  tui 3, chat 1 = **28** — EXACTLY the §g names.
+- Def-grep `termimg` at base: 0 (cold-verified at PHASE 0).
+
+## Final verification results
+
+### The full parallel suite (the frozen measurement prefix, lane worktree)
+
+```
+PARALLEL_OK runs=1736 assertions=12660 failures=0 errors=0 skips=5 workers=8 wall=37.5s
+COVERAGE_OK runs=1736 enum=1736
+```
+
+- Membership: 1708 (base, cold) + 28 (the §g pins, def-grep-derived) = **1736** — exact.
+- 0 failures / 0 errors / 5 skips (the known skips, unedited).
+- Suite-par gate: `ARM=delivered new=28 want=1736 … SUITE_PAR_OK arm=delivered want=1736 parallel_wall=37s`.
+
+### The 8 frozen gates (extracted from the arch fence by script, run at the lane tree)
+
+| Gate | Result | Evidence |
+|---|---|---|
+| termimg-units | GREEN | `TERMIMG_UNITS_OK runs=28 legs=24+4` (leg A 24 runs 0F/0E/0S; leg B 4 runs 0F/0E/0S) |
+| marked-oracle | GREEN | `MARKED_ORACLE_OK version=18.0.11 cases=19` |
+| md-battery-hold | GREEN | `MD_BATTERY_HOLD_OK sha=4ecd9cc2 runs=48` (fixture sha held; markdown.rb gem-neutral) |
+| suite-par | GREEN | `SUITE_PAR_OK arm=delivered want=1736 parallel_wall=37s` |
+| scope | GREEN | `SCOPE_OK arm=lane neighbors=24 porcelain=clean` |
+| s19-rig | GREEN at the short-path re-prove | `S19_RIG_OK ec=0 continuations=present` |
+| parity-sweep | GREEN at the short-path re-prove | `PARITY_SWEEP_OK 5/5` (s16/s9/s2/s7/s10 all ec=0) |
+| wire-golden | GREEN modulo the path-derived BODY (same-path swap proof) | see below |
+
+**The s19/parity rig artifact (the standing D3 layout class).** At the lane worktree
+(`…/build/I112-terminal-images-core/wt`, a 79-char path) the s19 rig reports 2 unknown-candidate
+lines (the footer cwd row + the footer provider prefix) — the frozen scenario letter at long tree
+paths, NOT lane work (the I111 report's identical artifact: `build/I111-osc8-hyperlinks-core/report.md`
+§s19). Re-prove: the lane tree copied to the short path `/tmp/t112short` runs `S19_RIG_OK ec=0
+continuations=present` and `PARITY_SWEEP_OK 5/5`. The judge re-proves at the canonical repos/tart
+path post-integration (the digest's standing class).
+
+**The wire-golden BODY (the I105 F9 same-path adjudication class).** The BODY literal is cwd-embedded:
+
+- Lane tree at `/tmp/t112short`: `BODY=067e8d014735fa28d4a12806faa9695282e0144eebf63ae707b5f3544ac01c3e`,
+  `NBODY=1`, `TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15`.
+- BASE tree (repos/tart @ 7ce2928) copied to the SAME path `/tmp/t112short`:
+  `BODY=067e8d014735fa28d4a12806faa9695282e0144eebf63ae707b5f3544ac01c3e` — **IDENTICAL to the lane
+  tree at the identical path** ⇒ the lane adds ZERO wire bytes; the frozen `25b2d9e9…` literal is the
+  canonical-path measurement (the judge re-proves there).
+- The parameters digest at the lane tree: `PARAMS=d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30`
+  → **PARAMS_OK** (byte-held).
+- The session golden at the lane tree: **SESSION_GOLDEN_OK** (all seven recorder digests byte-held).
+- The gate runs `TART_HYPERLINKS=0 TART_IMAGE_PROTOCOL=none` — no capability byte enters any wire body.
+
+### Porcelain at the lane tree (never committed)
+
+```
+ M CHANGELOG.md
+ M lib/tart/capabilities.rb
+ M lib/tart/render/chat.rb
+ M lib/tart/render/file_blocks.rb
+ M lib/tart/render/markdown.rb
+ M lib/tart/render/transcript.rb
+ M lib/tart/tui.rb
+ M test/capabilities_test.rb
+ M test/chat_test.rb
+ M test/test_helper.rb
+ M test/tui_test.rb
+?? lib/tart/image_overlay.rb
+?? lib/tart/terminal_images.rb
+?? test/image_overlay_test.rb
+?? test/terminal_images_test.rb
+```
+
+Exactly the 15-path touch set (11 modified + 4 new). `git log 7ce2928..` is empty (no commits).
+Gemfile.lock UNTOUCHED (the override resolved without a lock movement). No new fixture files
+(the sniffer pins use inline base64 literals).
+
+## Canonical transmission byte literals (a 3×5 PNG, 28 raw bytes)
+
+`PNG_3X5 = "iVBORw0KGgoAAAANSUhEUgAAAAMAAAAFAAAAAA=="` (sig + IHDR len 13 + "IHDR" + BE u32 3 + BE u32 5 + CRC):
+
+```
+encode_kitty(PNG_3X5, columns: 3, rows: 5, image_id: 7)
+  → "\e_Ga=T,f=100,q=2,C=1,c=3,r=5,i=7;iVBORw0KGgoAAAANSUhEUgAAAAMAAAAFAAAAAA==\e\\"
+
+encode_iterm2(PNG_3X5, columns: 3)
+  → "\e]1337;File=inline=1;size=28;width=3;height=auto:iVBORw0KGgoAAAANSUhEUgAAAAMAAAAFAAAAAA==\x07"
+```
+
+The erase commands (byte-exact):
+
+```
+delete_kitty_image(42)        → "\e_Ga=d,d=I,i=42,q=2\e\\"
+delete_all_kitty_images       → "\e_Ga=d,d=A,q=2\e\\"
+delete_all_kitty_placements   → "\e_Ga=d,d=a,q=2\e\\"
+```
+
+The placement-only letter (from the registered metadata, controls filtered to the placement key set):
+
+```
+kitty_placement("\e_Ga=T,f=100,q=2,C=1,c=18,r=6,i=21633447;<b64>\e\\")
+  → { sequence: "\e_Ga=p,q=2,C=1,c=18,r=6,i=21633447\e\\", rows: 6, image_id: 21633447 }
+```
+
+## The overlay's frame-by-frame byte transcript (the scroll scenario)
+
+A 3×5 PNG anchor (spec `{path, mime, bytes, 3×5 px, columns: 3, rows: 5, x_offset: 1}`) submitted at
+window index 1; epoch [40, 10]; images injected `kitty` (verbatim re-run, `bundle exec ruby -Ilib -e`):
+
+```
+F1 (transmit): "\e_Ga=d,d=a,q=2\e\\\e[2;2H\e_Ga=T,f=100,q=2,C=1,c=3,r=5,i=1944724746;iVBORw0KGgoAAAANSUhEUgAAAAMAAAAFAAAAAA==\e\\"
+F2 (static):   ""
+F3 (scrolled to index 0):
+               "\e_Ga=d,d=a,q=2\e\\\e[1;2H\e_Ga=p,q=2,C=1,c=3,r=5,i=1944724746\e\\"
+```
+
+(transmit ONCE per content generation → static zero → delete-all-placements + placement-only at the
+new y. The pins use the 720×480 fixture: `…c=18,r=6,i=<random>…`; the bottom-clip pin's cropped
+placement is `\e_Ga=p,q=2,C=1,c=18,i=<id>,y=0,h=320,r=4\e\\`.)
+
+## The cache-eviction probe (the pi bounds law, tui-alt-screen.ts:78-80)
+
+17 distinct content generations entered/departed one per frame (720×(480+n) PNGs; epoch [40, 10]):
+
+```
+f1…f16: each frame = clear + one transmission (107 bytes), evicted=[]
+f17   : bytes=136 evicted=["1864227599"] has_transmission=true
+        → the 17th insert exceeds MAX_CACHED_TRANSMISSIONS(16); the OLDEST OFFSCREEN generation
+          (anchor 0's upload, id 1864227599) evicts and `delete_kitty_image(1864227599)`
+          ("\e_Ga=d,d=I,i=1864227599,q=2\e\\") rides the frame bytes
+cache after: size=16, generations span [2, 17]
+```
+
+## The D4 seat-scrub proof (the force-off survives a simulated seat scrub)
+
+Probe: a herdr-style seat (`TERM_PROGRAM=herdr`, no rail vars set), require test_helper, then the
+I104 require-time scrub:
+
+```
+=== with the exemption (the delivered shape) ===
+after_require: HYPERLINKS="0" IMAGE_PROTOCOL="none"
+after_scrub:   HYPERLINKS="0" IMAGE_PROTOCOL="none"   ← the force-off SURVIVES
+capabilities:  images=nil hyperlinks=false            ← the OFF arm at every seat
+
+=== control: the pre-fix exempt list (no TART_IMAGE_PROTOCOL — the I111 failure shape) ===
+control_after_scrub: IMAGE_PROTOCOL=nil (DELETED = the force-off died)
+```
+
+The control reproduces the I111 integrate-fix mechanism exactly: without the exempt membership the
+require-time scrub deletes the force-off and ambient detection shapes every non-injecting test.
+
+## Per-file diff summaries
+
+| File | Change |
+|---|---|
+| `lib/tart/capabilities.rb` | The images arm lands in the ONE cached hash: `images?` (:27-area), the per-arm `{images, true_color, hyperlinks}` triples (the family/WT/alacritty-vscode-zed/jediterm/Windows arms hardcode `true_color: true` per pi :92-:130; tmux/screen/herdr/unknown keep the hint), `TART_IMAGE_PROTOCOL` override parse (`parse_protocol_override`, `:unset` sentinel), the final spread composes both rails independently. The probe seam, `reset!`, and the tmux probe are untouched. |
+| `lib/tart/terminal_images.rb` (NEW, 468 lines) | `image_escape_line?`, `encode_kitty` (chunking letter), the three erase commands, `encode_iterm2`, the four bounded sniffers (+ `image_dimensions(path, mime)` over a 64 KiB read), `cell_dimensions`/`cell_dimensions=` (default 9×18), `choose_less_distorted_cell_count` + `calculate_cell_size` + `calculate_rows`, `register_kitty_metadata` (generation counter, 1000-entry bound), `kitty_placement` (the filtered-control placement letter over the multi-chunk walk), `crop_placement_rows` (bottom-edge crop, hidden=0), `fallback_row` (the `[Image: …]` row with the hyperlinked `~/`-shortened filename, clipped), `INLINE_BYTE_CAP` (8 MiB). Stdlib only; no Thread/Mutex/CV. |
+| `lib/tart/image_overlay.rb` (NEW, 281 lines) | The class-level WeakRef identity anchor registry (record/lookup/compact/anchor_count) + the per-session delta state: `emissions(rows, y0:, x0:, epoch:)` (static → `""`; any change → kitty clear-first + per-anchor transmit-or-place, iterm2 cached-sequence re-emit), the transmission cache (content-keyed, 16/32 MiB/64 MiB bounds, offscreen-first eviction emitting `delete_kitty_image`), the bottom-clip crop control rewrite, the random image ids. |
+| `lib/tart/tui.rb` | `Session` gains `@image_overlay`, `submit_image_rows`, `emit_image_overlay` (after the link overlay, same injectable writer + epoch law; marks the session for cleanup when capable), `image_exit_cleanup` (best-effort `delete_all_kitty_images`, never raises), `draw` flushes both overlays; `TUI.markdown_line` records the passthrough anchor (produced Line → spec, one `respond_to?(:image)` check per span); `TUI.run`'s ensure calls the exit cleanup BEFORE the restore, BOTH arms. Requires for the two new lib files (lib/tart.rb byte-held). |
+| `lib/tart/render/markdown.rb` | `Span` gains `image` (additive, the `href` precedent); `parse_blocks` gains the gated `[:image_line, line]` arm (after the structural matches, before the paragraph fallback) and the paragraph-interrupt arm in `paragraph_block` (pi checks RENDERED lines; an escape line ends the paragraph and becomes its own block); `render_block` emits `[Span.new(text: "", image: line)]` — zero visible width, the escape never enters a cell. OFF parses byte-identically; the file never names RatatuiRuby. |
+| `lib/tart/render/transcript.rb` | `tool_block_builder`'s READ arm threads `details` into `read_block_rows`; `markdown_lines` special-cases image-carrying rows BEFORE the themed re-span map — the anchor row bypasses theming/padding and rides `TUI.markdown_line` unpadded (pi markdown.ts:328/:344). |
+| `lib/tart/render/file_blocks.rb` | `read_block_rows` gains `details: nil` and appends `read_image_region` between the result rows and the final pad: dims via the bounded sniffer, reservation `calculate_cell_size(dims, min(60, content_width))` blank panel rows with the FIRST registered as the anchor (spec + x offset + count), or the fallback row (over-cap / kitty-non-PNG / dims-absent); both toggle states; the pending block never reaches it; OFF renders nothing. |
+| `lib/tart/render/chat.rb` | The additive submission beside the frozen link submission: `Capabilities.images? && respond_to?(:submit_image_rows)` → `submit_image_rows(window, y0: 0, x0: 0)`. |
+| `test/test_helper.rb` | `ENV["TART_IMAGE_PROTOCOL"] ||= "none"` beside the I111 force-off; the key joins `SEAT_SCRUB_EXEMPT` (the D4 law); the `with_images` inject convenience (the `with_hyperlinks` sibling). |
+| `test/capabilities_test.rb` | +4 pins (the §g names); `DETECTION_KEYS` gains `TART_IMAGE_PROTOCOL` (the pins scrub it — the detection matrix never reads ambient env). |
+| `test/terminal_images_test.rb` (NEW, 254 lines) | The 8 §g pins; inline base64 literals only. |
+| `test/image_overlay_test.rb` (NEW, 289 lines) | The 12 §g pins; per-row identity lookups only (the D3 law); direct overlay calls + injected writers, no pty, no wall-clock. |
+| `test/tui_test.rb` | +3 session pins (the `$stdout`-swap precedent; the raising-writer best-effort arm). |
+| `test/chat_test.rb` | +1 chat pin (the full-frame submission through the passthrough anchor). |
+| `CHANGELOG.md` | The Unreleased/Changed entry: the capability images arm + the inline image overlay, the erase/redraw ruling cited, the default-safe posture, the four recorded deviations, no gem/fork/upstream claims. |
+
+
+## Notes for the judge
+
+- The D-PASSTHROUGH-GATED parse gating rides `parse_blocks` AND `paragraph_block`'s continuation
+  loop: pi's isImageLine checks the RENDERED lines (markdown.ts:328 — the passthrough applies
+  wherever the escape line lands), so a source escape line must interrupt a paragraph too, or the
+  block-level arm never sees it (measured: `"text\n<esc>\nmore"` parsed as ONE paragraph before the
+  interrupt arm). OFF parses byte-identically in both arms (the battery + the full suite prove it).
+- The I111 link-overlay pins, the markdown battery, the frozen neighbors, the wire goldens (TOOLS /
+  params / session), and the 5 skips are all byte-held UNEDITED (the full suite + gates prove it).
+- The `t112cache` scratch under the worktree is the suite-par gate's own absent-arm cache idiom
+  (excluded by the scope gate's `^t[0-9]` tolerance; the delivered arm bypasses the cache).
+
+STATUS: COMPLETE_WITH_CONCERNS
+- D-0.1 (PHASE 0 docket): the frozen letter's read-block reservation (`calculate_rows`, no height
+  cap) diverges from pi's Image component (components/image.ts:122-130 caps rows at
+  ~maxWidth·cellW/cellH ≈ 30) — a very tall PNG reserves proportionally many blank rows. Implemented
+  in the letter's favor (the letter is the contract); flagged raw for adjudication. None of the
+  seven §5 deviations covers it.
+- The s19/parity rigs report unknown-candidate artifacts at the 79-char lane-worktree path — the
+  standing D3 layout class (I111-identical), cured by the short-path re-prove with the FULL lane
+  tree (S19_RIG_OK, PARITY_SWEEP_OK 5/5); the judge re-proves at the canonical path post-integration.
+- The wire-golden BODY literal is cwd-embedded: the frozen `25b2d9e9…` is the canonical-path
+  measurement; the same-path swap at `/tmp/t112short` proves BASE ≡ LANE byte-for-byte
+  (`067e8d01…` both) — the lane adds zero wire bytes. TOOLS/params/session goldens exact at the
+  lane tree directly.
 
 ## Verdict
 
