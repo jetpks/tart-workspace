@@ -3941,7 +3941,7 @@ project:
     ordinal: 110
     file: architecture/I110-gfm-tables.md
     freeze_sha: f716b6f17db830722dcecb55be4791e8815e257f
-    verdict: pending
+    verdict: continue
     lanes:
     - name: core
       repo: tart
