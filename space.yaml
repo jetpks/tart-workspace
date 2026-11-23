@@ -4147,6 +4147,13 @@ project:
       - test/print_test.rb
       - test/agent_loop_test.rb
       - CHANGELOG.md
+      base_sha: af3b04a6a89e3051c9a78809f6b325e6932cb995
+      worktree: build/I116-print-summary-semantics-core/wt
+      integration_branch:
+      harness: pi
+      model: zai/glm-5.3-flash
+      variant: false
+      effort: high
     rehearsal:
       gates_digest: a26d4a0865cc8b78b190038509cd6acefbb21867baf885003cbe368bddda8893
       at: '2026-11-22T22:06:21-07:00'
