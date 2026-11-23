@@ -102,7 +102,7 @@ tickets: []
 tags: []
 project:
   status: active
-  current_iteration: grep-resume-restore
+  current_iteration: fd-seam-split
   iterations:
   - name: seam-spike
     ordinal: 1
@@ -4186,4 +4186,63 @@ project:
     rehearsal:
       gates_digest: 5ee9e475d0cab75b29696b55d97821b81fdb5fc9335b8ae5d80bf2411fc2a06d
       at: '2026-11-22T23:20:17-07:00'
+  - name: fd-seam-split
+    ordinal: 118
+    file: architecture/I118-fd-seam-split.md
+    freeze_sha: fc91f30c496d3dbd3b4b1ce0766cf23154ecf7c0
+    verdict: pending
+    lanes:
+    - name: core
+      repo: tart
+      touch_set:
+      - bin/tart
+      - CHANGELOG.md
+      - Gemfile
+      - Gemfile.lock
+      - gems/tui-split-rig/lib/tui_split_rig/runner.rb
+      - gems/tui-split-rig/test/oracle_bin_test.rb
+      - lib/tart/agent/chat.rb
+      - lib/tart/agent/loop.rb
+      - lib/tart/agent/session.rb
+      - lib/tart/capabilities.rb
+      - lib/tart/core/loop.rb
+      - lib/tart/core/poller.rb
+      - lib/tart/identity.rb
+      - lib/tart/image_overlay.rb
+      - lib/tart/link_overlay.rb
+      - lib/tart/print.rb
+      - lib/tart/render/chat.rb
+      - lib/tart/render/edit_block.rb
+      - lib/tart/render/file_blocks.rb
+      - lib/tart/render/markdown.rb
+      - lib/tart/render/text.rb
+      - lib/tart/render/transcript.rb
+      - lib/tart/settings.rb
+      - lib/tart/terminal_images.rb
+      - lib/tart/tools/grep.rb
+      - lib/tart/tui.rb
+      - tart.gemspec
+      - test/agent_loop_test.rb
+      - test/capabilities_test.rb
+      - test/chat_test.rb
+      - test/image_overlay_test.rb
+      - test/kernel_carryin_test.rb
+      - test/link_overlay_test.rb
+      - test/loop_test.rb
+      - test/markdown_test.rb
+      - test/oracle_repin_test.rb
+      - test/print_test.rb
+      - test/render/edit_block_test.rb
+      - test/render/text_test.rb
+      - test/session_test.rb
+      - test/settings_test.rb
+      - test/signal_hygiene_test.rb
+      - test/subagents_e2e_test.rb
+      - test/terminal_images_test.rb
+      - test/test_helper.rb
+      - test/tools_test.rb
+      - test/tui_test.rb
+    rehearsal:
+      gates_digest: 69eb5bd8b2247b00b25e1f3c04bd9b39f2b1c99715c1a091e484b1d10a0826a5
+      at: '2026-11-23T00:28:00-07:00'
   integration_branch: project/ratatui-event-fd-seam
