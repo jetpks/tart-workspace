@@ -4069,12 +4069,13 @@ project:
       - test/oracle_repin_test.rb
       - CHANGELOG.md
       base_sha: 3f3ab9d0c1aa139b9f4b5f8f99df31eaade773a2
-      worktree: build/I114-oracle-repin-core/wt
-      integration_branch:
+      worktree:
+      integration_branch: project/ratatui-event-fd-seam
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: b7b4b6cfa059e8dafb3c6ca8f889e42973d1dc2c
     rehearsal:
       gates_digest: bad167fea3f3560bd6350963a92ae7bd6fb4d817c497095e42dc53007205a63e
       at: '2026-11-22T20:12:49-07:00'
