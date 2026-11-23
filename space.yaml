@@ -4083,7 +4083,7 @@ project:
     ordinal: 115
     file: architecture/I115-gem-wire-1.6.md
     freeze_sha: e1f7c51ba0f093fbf87307f0ce94b38d59cb012b
-    verdict: pending
+    verdict: continue
     lanes:
     - name: gem
       repo: fast-llm
@@ -4106,6 +4106,13 @@ project:
       - gems/completions/spec/fixtures/wire/budget_field.json
       - gems/completions/spec/fixtures/wire/CAPTURE.mjs
       - Gemfile.lock
+      base_sha: b4f1ea615b106ccbd8e6691df45747879e69e5ea
+      worktree: build/I115-gem-wire-1.6-gem/wt
+      integration_branch:
+      harness: pi
+      model: zai/glm-5.3-flash
+      variant: false
+      effort: high
     - name: lock
       repo: tart
       touch_set:
@@ -4113,6 +4120,13 @@ project:
       - Gemfile.lock
       - test/agent_loop_test.rb
       - CHANGELOG.md
+      base_sha: 72f85986311a4ce6cee2d9234fa74bf82c4af550
+      worktree: build/I115-gem-wire-1.6-lock/wt
+      integration_branch:
+      harness: pi
+      model: zai/glm-5.3-flash
+      variant: false
+      effort: high
     rehearsal:
       gates_digest: 51dd282316580b11bc995d1414b98374aacd52f600160c9a199817233794530e
       at: '2026-11-22T21:08:08-07:00'
