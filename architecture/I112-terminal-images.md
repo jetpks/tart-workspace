@@ -1278,10 +1278,502 @@ touches no wire byte, no read-tool byte, no mime-sniff byte.
 
 ## Builder Prompt
 
-<!-- The exact lane-prompt(s) dispatched, recorded as provenance. One ###
-subsection per lane. A copy is written to build/I112-terminal-images-<lane>/prompt.md
-for stdin dispatch. Record + commit:
-`architect section terminal-images prompt --append --lane <lane> --from build/I112-terminal-images-<lane>/prompt.md`. -->
+### core
+
+# I112 terminal-images — lane `core` builder prompt
+
+You are the builder for lane `core` of iteration `terminal-images`
+(ordinal 112), KB-port plan ENTRY 9. Repo: **tart** at
+`/Users/eric/architect/spaces/20261009-pi-port/repos/tart` (or your lane
+worktree — the harness message names it). **Base = `7ce2928`** on the
+standing branch `project/ratatui-event-fd-seam` (the I111 integrated
+tip + the D3+D4 test-infra cures). The whole iteration is YOURS:
+implement, test, verify, report. Work incrementally and report progress
+as you go.
+
+## Hazards (read first)
+
+- **The ratatui_ruby pin resolves ONLY under the bundler local override.**
+  The Gemfile pins `github: jetpks/RatatuiRuby, branch: "event-fd-seam"` —
+  a branch that was NEVER PUSHED. Without the override, bundler resolves a
+  CLEAN base-revision cache copy and the tart suite at this base CANNOT
+  BOOT (the I109 measurement: `seam=false`). Before any `bundle exec` at a
+  tart tree:
+  `bundle config set --local local.ratatui_ruby /Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby`
+  (the fork clone sits on `event-fd-seam` @ `4ad78c5`, committed, clean —
+  do NOT touch it, do NOT commit there, this lane has NO fork work). The
+  lock already records `4ad78c5`; if the clone ever moves, the override
+  rewrites exactly one lock line — NEVER commit `Gemfile.lock`, leave it
+  dirty (the gates tolerate it by name). `.bundle/` is gitignored.
+- **NEVER push, NEVER `gh`, NEVER commit** — anywhere (tart, the fork, the
+  space). Builders never commit; the judge's `git -C <worktree> log
+  7ce2928..` is the authoritative proof. The owner lands everything.
+- **The measurement prefix** for every suite-bearing command:
+  `P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)`
+  and `U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE
+  '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')`,
+  then `env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color
+  COLORTERM=truecolor bundle exec rake test:par`. PARALLEL-ONLY (serial
+  runs are retired — owner law). NEVER `-W0`. Manual rig/battery runs
+  scrub the capability-detection env (the V= prefix) AND pass BOTH rail
+  kill switches: `TART_HYPERLINKS=0 TART_IMAGE_PROTOCOL=none`.
+- **Capability determinism is LOAD-BEARING, twice over.** (1) The test
+  rail force-off (`ENV["TART_IMAGE_PROTOCOL"] ||= "none"` beside the
+  I111 `TART_HYPERLINKS` one, test_helper.rb:11) keeps every existing
+  golden green regardless of the seat's terminal; (2) the D4 law — the
+  new key MUST join `SEAT_SCRUB_EXEMPT` (test_helper.rb:94) or the I104
+  require-time seat-scrub DELETES your force-off at every seat and a
+  herdr/tmux seat goes red (the I111 integrate-fix's exact mechanism).
+  Never make a non-injecting test read ambient detection env; force the
+  ON arm only through the reset/inject seam.
+- **The lifetime mechanism is RULED (owner 2026-11-21) — do not
+  re-litigate.** Images do NOT live in the scrollback buffer:
+  erase/redraw. The buffer renders image regions as BLANK reserved rows;
+  `Session#draw` writes the escapes post-flush (the I111 link-overlay
+  idiom); kitty frames delete all placements then re-place on any
+  change; iterm2 re-emits the cached sequence; static frames emit ZERO
+  bytes. NO `Draw::CellCmd`, no buffer-carried escape, no gem/fork
+  change, no per-frame base64.
+- **The seven frozen deviations are BOUNDS, not defects to fix**
+  (Grounds §5): D-PNG-ONLY-KITTY (no transcoder — no new deps),
+  D-NO-CELL-QUERY (default 9×18, injectable setter), D-FALLBACK-ONLY-
+  CAPABLE (the OFF arm is TODAY'S bytes — no fallback row on
+  null-protocol terminals), D-CAP (8 MiB inline transmission cap),
+  D-HEADER-READ (64 KiB bounded sniffer reads), D-PASSTHROUGH-GATED
+  (the markdown passthrough only when images capable),
+  D-UNDER-EMISSION (selection/rail/flash-composed rows lose anchors for
+  that frame — the I111 residual class, cosmetic).
+- **`lib/tart/tools/read.rb` + `lib/tart/tools/support/mime.rb` are
+  FROZEN.** The details side channel (`details[:image]` =
+  {mime_type:, bytes:, path:}) is the contract you consume; the wire
+  bytes, the tool schema, and the mime sniff stay byte-identical.
+- **Gem-neutrality**: `lib/tart/render/markdown.rb` must never name
+  `RatatuiRuby` and its OUTPUT BYTES must never contain an escape
+  sequence — the image field is a CARRIER (the overlay emits), and the
+  passthrough production is capability-gated (OFF = today's parse).
+- **The frozen battery fixture is DATA**
+  (`test/fixtures/markdown_battery.json`, sha `4ecd9cc2…`): never
+  regenerate, never edit, never extend; your dimension-sniffer pins use
+  INLINE base64 literals in the test files (no new fixture files).
+- **May touch EXACTLY the 15 paths** in the touch set below (the scope
+  gate enforces, prefix-stripped porcelain, a 24-row frozen-neighbor sha
+  table — `lib/tart/link_overlay.rb`, `lib/tart/render/text.rb`, and
+  `lib/tart/render/edit_block.rb` are FROZEN NEIGHBORS; the I111
+  link-overlay pins stay byte-held — your seams are ADDITIVE).
+- **The pin census is EXACTLY 28 at the §g names** (family token
+  `termimg` — 0 defs at base, verified cold). Extra pins need a PHASE 0
+  entry; a missing name is a defect. The gates' def-grep and minitest
+  filter match EXACTLY these.
+- **No pty-byte capture in the frozen battery**: overlay/session pins
+  assert computation and bytes against an INJECTED writer (the
+  `$stdout`-swap precedent, tui_test.rb:242-250). No wall-clock
+  synchronization anywhere in tests; no Threads/Mutex/CV in lib/ (the
+  probe seam stays the I111 IO/wait idiom).
+- **The oracles are LIVE, read-only references**: pi v1.1.0
+  (`repos/pi/packages/tui/src/terminal-image.ts` — the detection matrix
+  :70-160, the encoder :204-530, the crop :458-470, the fallback
+  :750-762; `components/image.ts:96-160`; `components/markdown.ts:328/:344`;
+  `modes/interactive/components/tool-execution.ts:344-381`;
+  `core/settings-manager.ts:59` — the 60-cell default). Never modify them.
+- **Disagreements with the frozen letter go to the PHASE 0 docket** in
+  your report — itemized, never silently resolved (a frozen-gate defect
+  is presented raw for judge adjudication; the underlying property
+  proven).
+
+## Touch set (exactly; the scope gates enforce it)
+
+- `lib/tart/capabilities.rb` (the images arm — extend, never a second matrix)
+- `lib/tart/terminal_images.rb` (NEW — the transmission module)
+- `lib/tart/image_overlay.rb` (NEW — the per-session overlay)
+- `lib/tart/tui.rb`
+- `lib/tart/render/markdown.rb`
+- `lib/tart/render/transcript.rb`
+- `lib/tart/render/file_blocks.rb`
+- `lib/tart/render/chat.rb`
+- `test/test_helper.rb`
+- `test/capabilities_test.rb`
+- `test/terminal_images_test.rb` (NEW)
+- `test/image_overlay_test.rb` (NEW)
+- `test/tui_test.rb`
+- `test/chat_test.rb`
+- `CHANGELOG.md`
+
+## The frozen Specification (verbatim)
+
+### Specification — I112 terminal-images
+
+### Objective
+
+Inline terminal images in tart's transcript (owner ruling 2026-11-21:
+kitty/iterm2/ghostty — and pi's own matrix maps ghostty, wezterm, and
+warp onto the kitty protocol, terminal-image.ts:95-113, so the kitty
+family + iterm2 IS the full ask). The mechanism is the I111 post-flush
+overlay's sibling (Grounds §5): the ratatui buffer renders image regions
+as BLANK reserved rows; `Session#draw` writes the image escapes to the
+session's writer AFTER `RatatuiRuby.draw` returns, erase/redraw per the
+owner's lifetime ruling (images never live in the scrollback buffer;
+Grounds §2). `Tart::Capabilities` gains the images arm (the ENTRY-8
+extension point — no second matrix); the read tool block renders the
+image preview from the I57 details side channel; the markdown converter
+passes image-escape lines through as anchors. NOT URL fetching — markdown
+`![alt](url)` syntax stays outside the letter. This closes the I68
+frozen-exclusion list's "images" row (the last consumed entry; latex
+stays the cut backlog item).
+
+### The contract, part by part
+
+**1. The capability seam's images arm — `lib/tart/capabilities.rb`
+(extend the I111 module; ONE namespace, no second matrix).**
+
+- `images?` → `"kitty"`, `"iterm2"`, or `nil` — the CACHED first-read
+  value from the existing capabilities hash (:35); the hyperlinks arm,
+  the override parse, the probe seam, and `reset!` stay byte-held in
+  behavior.
+- The arm values land per pi `terminal-image.ts:70-139` (Grounds §1):
+  tmux arm / screen / herdr / WT_SESSION / alacritty-vscode-zed /
+  jetbrains-jediterm / Windows console / unknown → `images: nil`
+  (byte-held); KITTY_WINDOW_ID / kitty → `"kitty"`; ghostty →
+  `"kitty"`; wezterm → `"kitty"`; Warp → `"kitty"`; ITERM_SESSION_ID /
+  iterm.app → `"iterm2"`.
+- **The trueColor family hardcodes** (the I111 file comment's named
+  residue): the kitty/ghostty/wezterm/warp/iterm/WT_SESSION/
+  alacritty-vscode-zed/jetbrains-jediterm/Windows-console arms return
+  `true_color: true` (pi :92-:130 hardcodes true); the tmux/screen/
+  herdr/unknown arms keep the `hasTrueColorHint` value (pi :79).
+- The override env **`TART_IMAGE_PROTOCOL`** (pi `PI_IMAGE_PROTOCOL`,
+  :151-156): `"kitty"`/`"iterm2"` (case-insensitive) force the protocol;
+  `"none"`/`"0"` force nil; anything else/absent falls through to
+  detection. It beats the matrix and composes independently of
+  `TART_HYPERLINKS`.
+- Stdlib only; no Thread/Mutex/CV; the module comment's ENTRY-9 contract
+  (cached hash, shared override parse) is now discharged in kind.
+
+**2. The transmission module — `lib/tart/terminal_images.rb` (NEW),
+`Tart::TerminalImages` (pure functions + module state; never named by
+`render/markdown.rb`'s output bytes).** Port of terminal-image.ts's
+protocol letter (Grounds §2):
+
+- `image_escape_line?(line)` — pi `isImageLine` :207-219: the line
+  starts with (fast path) or contains (slow path) `\e_G` or
+  `\e]1337;File=`.
+- `encode_kitty(data_b64, columns:, rows:, image_id:, move_cursor:
+  false)` — pi :226-274: `a=T,f=100,q=2` + `C=1` (moveCursor false) +
+  `c=` + `r=` + `i=`; 4096-char base64 chunking, `m=1` first/middle and
+  `m=0` last chunks, each `\e_G…\e\\`; single-chunk rides one command.
+- The erase commands — `delete_kitty_image(id)` (`a=d,d=I,i=,q=2`),
+  `delete_all_kitty_images` (`a=d,d=A,q=2`),
+  `delete_all_kitty_placements` (`a=d,d=a,q=2`), pi :276-291 byte-exact.
+- `kitty_placement(sequence)` — pi `getKittyImagePlacement` :422-456 over
+  the registered metadata: the placement-only command
+  `\e_Ga=p,q=2,{controls filtered to the placement keys}\e\\` + the
+  covered row count. Registration (`register_kitty_metadata`,
+  pi :349-357): imageId, columns, rows, widthPx, heightPx, a
+  transmission generation counter, the 1000-entry bound.
+- `encode_iterm2(data_b64, columns:, name: nil)` — pi :293-319 +
+  image.ts:131-133: `inline=1`, `size=` (decoded byte length),
+  `width={columns}`, `height=auto`, optional base64 `name=`; the
+  terminator is BEL (`\x07`).
+- `image_dimensions(path, mime_type)` — the four pi sniffers (:529-668)
+  over a BOUNDED 64 KiB header read (D-HEADER-READ): PNG (signature +
+  IHDR BE u32 at 16/20), JPEG (0xC0-0xC2 marker scan, BE u16),
+  GIF87a/89a (LE u16 at 6/8), WebP (VP8/VP8L/VP8X). bmp → nil (pi has
+  no bmp sniffer). Dimensions feed the geometry + the fallback row.
+- `cell_dimensions` / `cell_dimensions=` — the pi `getCellDimensions`/
+  `setCellDimensions` seam (:41-48), default `{width_px: 9, height_px:
+  18}` (D-NO-CELL-QUERY).
+- `calculate_cell_size(dims, max_width_cells, max_height_cells: nil,
+  optimize_aspect: false)` — pi :481-519 EXACTLY, incl.
+  `choose_less_distorted_cell_count` (:472-479); `calculate_rows` is the
+  rows-only form (:521-527).
+- `crop_placement_rows(metadata, visible_rows)` — pi `cropKittyImageLine`
+  :458-470 arithmetic: `source_y = floor(height_px * hidden /
+  rows)`, `source_end = ceil(height_px * (hidden + visible) / rows)`,
+  `h = max(1, min(height_px, source_end) - source_y)`, `r = visible`
+  (tart's window clips at the BOTTOM edge only — hidden = 0; Grounds §5).
+- `fallback_row(image_details, width, cwd: Dir.pwd)` — pi
+  `imageFallback` :750-762: `[Image: {parts}]` with the `~/`-shortened
+  filename (an OSC-8 `file://` span via `LinkOverlay.file_url` when
+  `Capabilities.hyperlinks?` and the raw path absolute —
+  `tool_path_href`'s letter), `[mime]`, `WxH` when dimensions are known;
+  clipped to width (pi `truncateToWidth`, image.ts:152-160).
+- The inline byte cap **8 MiB raw** (D-CAP): exported as a constant; the
+  callers gate transmission on it.
+
+**3. The tool-block placement — `lib/tart/render/file_blocks.rb` +
+`lib/tart/render/transcript.rb` (details threading).**
+
+- `tool_block_builder`'s READ arm (transcript.rb:873-874) threads
+  `details` into `read_block_rows` (the I57 side channel; the replay
+  path already carries it, transcript.rb:382-386).
+- `read_block_rows` (file_blocks.rb:54-77), when
+  `Capabilities.images?` AND the result's `details[:image]` exists AND
+  the result is not an error: after the result rows (both collapsed and
+  expanded — pi's Image component renders independently of the text
+  cap, tool-execution.ts:344-381), append the image region —
+  - dimensions via `TerminalImages.image_dimensions` (the raw path from
+    `details[:image][:path]`, the mime from `[:mime_type]`); the
+    reservation `rows = calculate_rows(dims, min(60, content_width))`
+    (pi's `imageWidthCells` default 60, settings-manager.ts:59; the
+    width is the panel content width);
+  - kitty + PNG + bytes ≤ the 8 MiB cap → `rows` BLANK panel rows
+    (`Panel.panel_blank_line(width, bg)`), the FIRST of them registered
+    as the image anchor (the registry carries the anchor spec: the raw
+    path, mime, bytes, dimensions, the placement x offset =
+    `Panel::OUTPUT_PAD`'s length, and the reserved row count);
+  - iterm2 + any ENTRY-1 mime + bytes ≤ cap → the same reserved shape;
+  - otherwise (kitty + non-PNG, or over cap, or unknown dimensions on
+    kitty) → the `fallback_row` rows instead (D-PNG-ONLY-KITTY +
+    D-FALLBACK-ONLY-CAPABLE; dims absent → the mime-only fallback
+    shape);
+  - the result text note (`"Read image file [mime]"`) STAYS in every
+    arm (pi renders the note AND the image; the OFF arm is today's
+    bytes).
+- The OFF arm (`images?` nil): `read_block_rows` output is BYTE-IDENTICAL
+  to today's for every input (no reservation, no fallback row, no
+  registration).
+- The reserved rows re-derive at any width through the existing sweep
+  registration (the tool block is a registered family — I105/I108; no
+  new registration machinery).
+- The PENDING read block never reserves (no result exists; pi renders the
+  call alone, transcript.rb:891).
+
+**4. The markdown passthrough — `lib/tart/render/markdown.rb` +
+`lib/tart/render/transcript.rb`.**
+
+- `Markdown::Span` gains `image` (default nil; the raw escape-sequence
+  line it carries — additive, the `href` precedent).
+- `Markdown.rows`' block production: a source line matching
+  `TerminalImages.image_escape_line?` becomes an `[:image_line, line]`
+  block — ONLY when `Capabilities.images?` (D-PASSTHROUGH-GATED; OFF →
+  the line parses as today, byte-identical). `render_block` emits
+  `[Span.new(text: "", image: line)]` — zero visible width, so
+  `Text.wrap_row` passes the row through UNCHANGED (text.rb:44-54's
+  fits-in-width arm; NO text.rb change).
+- `Transcript.markdown_lines` (transcript.rb:540-551): a row carrying an
+  image span becomes the ANCHOR row — it bypasses the themed re-span
+  map and `Panel.padded_row` (pi markdown.ts:344: no margins), producing
+  an UNPADDED line through `TUI.markdown_line`, which registers
+  (produced Line → sequence) in the image anchor registry. The anchor
+  reserves exactly ONE row (pi's markdown passthrough reserves none —
+  the image floats over the rows below; pi markdown.ts:328).
+- The converter itself never emits an escape; `markdown.rb` stays free of
+  the gem's name (the md-battery-hold gate scans).
+
+**5. The overlay — `lib/tart/image_overlay.rb` (NEW),
+`Tart::ImageOverlay` + the `Session#draw` emission + the chat
+submission.**
+
+- **The anchor registry** (the LinkOverlay carrier pattern, frozen
+  neighbor): a WeakRef identity map (produced Line → anchor spec),
+  `compare_by_identity`, synchronous compaction at every evaluation —
+  the I111 growth law carried. `TUI.markdown_line` records passthrough
+  anchors; `FileBlocks` records the tool-block anchor (spec + x offset
+  + reserved rows).
+- **The chat submission** (chat.rb:2116-2117's sibling): when
+  `Capabilities.images?` and the session answers it, submit the SAME
+  final window rows via a NEW additive seam `submit_image_rows(rows,
+  y0:, x0:)` (the `submit_link_rows` seam and its frozen pins stay
+  byte-held).
+- **`Session#draw`** (tui.rb:346-353): after `emit_link_overlay`, the
+  image overlay flush — capability-gated, submission-gated, through the
+  SAME injectable writer. Entries: walk the submitted rows in order;
+  every registered row yields an anchor entry at y = y0 + index (the
+  reserved count from the spec; the passthrough count 1), x = x0 + the
+  registered offset (the tool block's content pad; 0 for passthrough).
+- **The delta (erase/redraw, the owner ruling frozen as the AC law):**
+  the per-session state is {last epoch, last visible anchor set
+  (identities → y, rows, generation), the transmission cache}. A frame
+  is STATIC — emits ZERO bytes — when the visible anchor set, the
+  geometry epoch (the session viewport's width/height, the I111 epoch
+  law), and every generation are unchanged. Any change (anchor
+  entered/departed/moved, epoch changed, generation changed):
+  - kitty: emit `delete_all_kitty_placements` FIRST (pi
+    tui-alt-screen.ts:1734-1739's letter), then per visible anchor in
+    (y, x) order `\e[{y};{x}H` + the TRANSMISSION (first sighting of
+    this content generation) or the PLACEMENT-ONLY command
+    (`\e_Ga=p,q=2,C=1,c=,r=,i=\e\\` — the filtered-control letter,
+    §2/contract-2). A bottom-clipped anchor places with the CROPPED r/y/h
+    (contract-2's crop arithmetic, visible rows only).
+  - iterm2: emit `\e[{y};{x}H` + the CACHED encoded sequence per visible
+    anchor (no re-encode — D-CAP bounds the cache; erase is by
+    construction, Grounds §5).
+- **The transmission cache:** keyed on the anchor spec's content
+  identity (`[path, bytes, mime]`), value {imageId (random, pi :221-224),
+  encoded sequence, generation}. Bounds: at most **16 cached
+  transmissions / 32 MiB transmission bytes / 64 MiB estimated decoded
+  bytes** (pi tui-alt-screen.ts:78-80); eviction (offscreen generations
+  first) emits `delete_kitty_image(id)`. The base64 happens ONCE per
+  generation — never per frame (the allocation-bounded letter).
+- **The exit cleanup** (pi beforeTerminalStop :396-401): `TUI.run`'s
+  ensure path (tui.rb:507-537, BOTH arms), before the terminal restore,
+  best-effort emits `delete_all_kitty_images` through the session's
+  writer when images were ever capable (guarded to never raise).
+- Capability-off → neither the submission nor the overlay ever runs
+  (zero cost, zero bytes); no wall-clock anywhere in the module.
+
+**6. The test rail — `test/test_helper.rb` + the pin census.**
+
+- The helper gains `ENV["TART_IMAGE_PROTOCOL"] ||= "none"` beside the
+  I111 force-off (:11) and the key joins `SEAT_SCRUB_EXEMPT` (:94 — the
+  D4 law); the inject convenience covers the images arm.
+- **§g — the frozen pin census (EXACTLY these 28 names; extra pins need
+  a PHASE 0 entry, a missing name is a defect):**
+
+  - `test/capabilities_test.rb` (+4):
+    `test_termimg_capability_matrix_images_kitty_family_iterm2_null`,
+    `test_termimg_capability_override_env_forces_protocol_and_none`,
+    `test_termimg_capability_images_share_cached_hash_and_reset`,
+    `test_termimg_capability_true_color_family_hardcodes`.
+  - `test/terminal_images_test.rb` (NEW, 8):
+    `test_termimg_is_image_line_matches_kitty_and_iterm2_sequences`,
+    `test_termimg_encode_kitty_letter_params_and_chunking`,
+    `test_termimg_kitty_erase_commands_image_placements_all`,
+    `test_termimg_encode_iterm2_file_letter_params`,
+    `test_termimg_dimensions_png_jpeg_gif_webp_sniffers`,
+    `test_termimg_calculate_cell_size_and_rows_letter`,
+    `test_termimg_crop_visible_rows_arithmetic`,
+    `test_termimg_fallback_row_bytes_and_link_when_capable`.
+  - `test/image_overlay_test.rb` (NEW, 12):
+    `test_termimg_overlay_transmits_once_then_places_per_change`,
+    `test_termimg_overlay_static_frame_emits_zero_bytes`,
+    `test_termimg_overlay_scroll_erases_and_replaces_at_new_y`,
+    `test_termimg_overlay_geometry_epoch_rebases_visible_set`,
+    `test_termimg_overlay_departed_anchor_leaves_silently`,
+    `test_termimg_overlay_bottom_clip_crops_kitty_placement`,
+    `test_termimg_overlay_iterm2_reemits_cached_sequence`,
+    `test_termimg_overlay_byte_cap_falls_back_to_fallback_row`,
+    `test_termimg_transmission_cache_reuses_content_generation`,
+    `test_termimg_read_block_reserves_image_rows_when_capable`,
+    `test_termimg_read_block_off_arm_bytes_held`,
+    `test_termimg_markdown_passthrough_rides_escape_line_unwrapped`.
+  - `test/tui_test.rb` (+3):
+    `test_termimg_session_draw_emits_nothing_when_images_off`,
+    `test_termimg_session_draw_places_visible_images_post_flush`,
+    `test_termimg_session_exit_deletes_kitty_images_best_effort`.
+  - `test/chat_test.rb` (+1):
+    `test_termimg_chat_frame_submits_image_rows_when_capable`.
+
+  Every name carries the family token `termimg` (0 defs at base,
+  verified cold; the gates' def-grep and minitest filter match EXACTLY
+  these). Overlay/session pins assert COMPUTATION and BYTES against an
+  INJECTED writer only — deterministic, no pty capture, no wall-clock
+  (the I111 binding condition carried). The dimension sniffer pins use
+  INLINE base64 literals (no new fixture files — the fixture tree stays
+  byte-held).
+
+- **Membership law:** 1708 (base, measured) + 28 = **1736** delivered,
+  0F/0E/5S parallel-only; any other number is drift (itemize-and-defend).
+
+### Output format
+
+- All 28 §g pins green standalone (the name-filtered forms in the gates);
+  the full parallel suite `PARALLEL_OK runs=1736 … skips=5` +
+  `COVERAGE_OK runs=1736 enum=1736`.
+- The report carries: the transmitted byte literals for the canonical
+  shapes (a 3×5 PNG at known dimensions through `encode_kitty` and
+  `encode_iterm2`); the overlay's frame-by-frame byte transcript for the
+  scroll scenario (transmit → static zero → delete+place at new y); the
+  cache-eviction probe; per-file diff summaries.
+- CHANGELOG "Unreleased" entry: the capability images arm + the inline
+  image overlay, the erase/redraw ruling cited, the default-safe
+  posture, the PNG-only-kitty + no-cell-query deviations recorded; no
+  gem/fork/upstream claims.
+
+### Tool guidance (exact verification commands)
+
+- The measurement prefix (every suite-bearing leg; the standing law +
+  the V-scrub), then `env $U $V -u BUNDLE_GEMFILE PATH="$P"
+  TART_HYPERLINKS=0 TART_IMAGE_PROTOCOL=none TERM=xterm-256color
+  COLORTERM=truecolor bundle exec rake test:par` for manual rig/battery
+  runs. NEVER `-W0`.
+- The fork override FIRST at any tart tree (Grounds §0).
+- The name-filtered minitest legs (the executable `-e` form; the
+  `require_relative`-from-`-e` cwd law: paths carry the `test/`
+  prefix):
+  `bundle exec ruby -Ilib -Itest -e 'ARGV.replace(["-n", "/termimg/"]); …require…'`.
+- The frozen gate battery's exact bodies: the ```gates fence below
+  (the carried gates extracted from I111's fence by script, era-swapped,
+  the new rail var amended in — never retyped freehand).
+
+### Boundaries
+
+- **May touch (the lane's frozen 15-path set — the ```lanes fence is the
+  machine-readable source of truth):** the two NEW lib files
+  (`terminal_images.rb`, `image_overlay.rb`), `capabilities.rb`,
+  `tui.rb`, `render/markdown.rb`, `render/transcript.rb`,
+  `render/file_blocks.rb`, `render/chat.rb`, `test/test_helper.rb`,
+  `test/capabilities_test.rb`, the two NEW test files,
+  `test/tui_test.rb`, `test/chat_test.rb`, `CHANGELOG.md`.
+- **Must NOT touch:** `lib/tart/tools/read.rb` +
+  `lib/tart/tools/support/mime.rb` (the ENTRY-1 port — the details side
+  channel is the contract, unchanged), `lib/tart/link_overlay.rb` +
+  `lib/tart/render/text.rb` + `lib/tart/render/edit_block.rb` (frozen
+  neighbors; `wrap_row`'s fits-arm passes anchor rows through by
+  construction), `lib/tart/core/loop.rb`, the rig harness and every
+  scenario file, `test/fixtures/markdown_battery.json` (byte-held;
+  sniffer pins use inline literals),
+  `Gemfile`/`tart.gemspec`/lock (no new deps — stdlib only), every
+  frozen neighbor in the scope gate's sha table.
+- No new runtime deps; no image transcoding (D-PNG-ONLY-KITTY); no
+  escape byte ever enters a buffer cell, `Render::Markdown` OUTPUT
+  bytes, or the transcript scrollback state; no `Draw::CellCmd`; no
+  pty-byte capture in the frozen battery; no wall-clock synchronization
+  (no cell-size query — D-NO-CELL-QUERY); no Threads/Mutex/CV in lib/.
+- Frozen surfaces otherwise byte-intact: the wire/session goldens
+  (`WIRE_BODIES_OK`-class literals — the read tool's schema, wire
+  shape, and details recording are UNCHANGED; this entry is
+  display-side only), the battery fixture, the frozen-neighbor table,
+  the 5 known skips, the I111 link-overlay pins (byte-held — the new
+  seam is additive).
+- Builders never commit (the judge's `git -C <worktree> log 7ce2928..`
+  is the proof).
+
+### Lane plan
+
+ONE lane `core` (repo tart). Objective: the whole ENTRY-9 letter above —
+the capability images arm, the transmission module, the tool-block
+placement, the markdown passthrough, the overlay + erase/redraw
+lifetime, the 28 pins, the CHANGELOG. File-touch set: the 15 paths
+below (overlap-checked — one lane, no overlap possible). Effort at
+dispatch: HIGH (a new overlay mechanism with frozen byte contracts, a
+protocol encoder, a capability-arm extension, and a 28-pin census
+across five test files).
+
+```lanes
+- name: core
+  repo: tart
+  touch:
+    - lib/tart/capabilities.rb
+    - lib/tart/terminal_images.rb
+    - lib/tart/image_overlay.rb
+    - lib/tart/tui.rb
+    - lib/tart/render/markdown.rb
+    - lib/tart/render/transcript.rb
+    - lib/tart/render/file_blocks.rb
+    - lib/tart/render/chat.rb
+    - test/test_helper.rb
+    - test/capabilities_test.rb
+    - test/terminal_images_test.rb
+    - test/image_overlay_test.rb
+    - test/tui_test.rb
+    - test/chat_test.rb
+    - CHANGELOG.md
+```
+
+
+## Report
+
+Write your report to `build/I112-terminal-images-core/report.md` (raw
+evidence only — tables, numbers, byte literals, command output): the
+per-file diff summary; the canonical transmission byte literals (a
+3×5 PNG at known dimensions through `encode_kitty` and
+`encode_iterm2`); the overlay frame-by-frame byte transcript for the
+scroll scenario (transmit → static zero → delete+place at the new y);
+the cache-eviction probe; the D4 seat-scrub proof (the force-off
+survives a simulated seat scrub); your PHASE 0 docket (itemized
+disagreements with the frozen letter, each with the evidence); and a
+final `STATUS: COMPLETE` / `STATUS: COMPLETE_WITH_CONCERNS` /
+`STATUS: BLOCKED` line.
 
 ## Builder Report
 
