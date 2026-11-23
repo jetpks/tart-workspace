@@ -1882,15 +1882,136 @@ STATUS: COMPLETE
 
 ## Verdict
 
-<!-- ARCHITECT JUDGMENT, written in a LATER session than the dispatch.
-Write + commit: `architect section oracle-repin verdict --from <file>`. -->
+# I114 oracle-repin — architect verdict (judge session, all measurements the judge's own)
 
-- **Disagreement rulings** — each PHASE 0 disagreement: ACCEPT / REJECT / MODIFY + why; cite the
-  BRIEF §section in tension beside file:line.
-- **Acceptance Criteria integrity** — frozen sections unchanged since freeze (`architect verify oracle-repin`)?
+## Disagreement rulings (every PHASE 0 disagreement the builders raised)
 
-| AC# | Raw result | Brief § | Verdict |
+1. **The oracle_bin_test.rb def-name renames (5 renames, incl. `…reports_version_1_1_0` →
+   `…_promoted_worktree_reports_version_1_6_0`) — ACCEPT.** The spec's 1:1 law pins exactly
+   two invariants (def count 6; NO def name carrying the `repin` token) — both held, verified
+   in the delivered diff and by the scope gate (`oracle_bin_defs=6`, zero `repin` hits). A def
+   asserting `"1.6.0"` under a name saying `1_1_0` would be a lying name; the rename is the
+   honest reading of the same 1:1 law (Specification §"The repin" item 3 vs
+   gems/tui-split-rig/test/oracle_bin_test.rb). Suite membership arithmetic untouched:
+   `want=1736+3` measured green.
+2. **The wire-golden BODY literal conflict (escalated POST-change with measured evidence;
+   supervisor ruling B: the gate stands as-frozen, the judge owns the adjudication) — ACCEPT
+   the builder's handling** (it amended nothing; escalated with the byte-level diff and the
+   defect-class name). Adjudicated below as the docket item.
+3. No other PHASE 0 disagreement was raised ("NONE blocking" + the two recorded judgment
+   calls above).
+
+## The driver-ruled docket item — the wire-golden BODY literal (adjudicated per the I100 valve-probe precedent)
+
+**RULING: the frozen BODY literal `25b2d9e9…` is INVALID-as-written — pointer-derived, third
+era of the defect class** (I107/J1 base-root-pin era → I102 BODY absolute-prefix era → now
+the **oracle-package-dir era**). The literal pins a digest whose body embeds the RUNNING
+oracle's package dir: `lib/tart/agent/system_prompt.rb:184 pi_package_dir` realpaths the
+staged `bin/pi` symlink (→ the rig-resolved `@pi_bin`) and walks up to the package dir;
+`:173 pi_docs_paths` builds the `<docs>` triple from that dir. The deliverable moves that
+pointer BY DESIGN (the Objective's own carve-out — "zero behavior change beyond the tracked
+version constant AND the rig's default-oracle pointer"), so the literal is unsatisfiable at
+the delivered tree. The spec-time rehearsal ran GREEN at base (the default was still
+repos/pi) and could not see it.
+
+Judge's execution of the ruling, every step first-hand:
+
+- **(1) As-frozen FAIL reproduced at both seats.** Lane worktree (via `architect gate
+  oracle-repin core`): wire-golden ec=1, `BODY=4000bc16…`, TOOLS exact, NBODY=1 — "message-body
+  bytes moved". Canonical-seat delivered shape (the frozen gate body extracted from the arch
+  file, adapted only in the rig-bin path to the lane worktree's rig): ec=1,
+  `BODY=1497b893…`, TOOLS exact.
+- **(2) The one-literal re-pin applied to a value the judge re-measured at its own seat.**
+  `1497b89357e8465ae958432c9ff3cdee1bed0100ca7398bd2389d9f55b9de8dd` — measured with the
+  gate's own digest method, delivered rig + delivered tart at the canonical `repos/tart` cwd
+  (the exact post-landing seat shape; the rig boots tart from its own repo root, runner.rb
+  `default_tart_dir`), **twice, with different out-dir names (tmp/j114-wire2,
+  tmp/j114-wire3): identical both runs** — determinism proven, and the builder's prediction
+  reproduced exactly (never copied). A base control captured at the same seat reproduced
+  the frozen `25b2d9e9…`, validating the method.
+- **(3) Freeze re-pin recorded:** commit `656750f` (one literal in the wire-golden gate's
+  BODY grep; full docket justification in the commit message; ssh-signed). Note for
+  posterity: `architect verify` check (a) "frozen sections untouched" now reads FAIL — that
+  is the permanent mechanical trace of this sanctioned judge re-pin, NOT builder drift:
+  check (b) no-builder-commits PASSes (`git -C <wt> log 3f3ab9d..` empty), and the re-pin
+  diff is exactly one literal, judge-authored.
+- **(4) No-weakening proof (line-level, judge-measured).** Base control vs delivered, both
+  at the canonical cwd, NBODY=1 both: exactly ONE differing JSON path
+  (`["body","messages",0,"content"]`), whose only changed lines are the three `<docs>`
+  paths (`…/repos/pi/packages/coding-agent/…` → `…/build/pi-oracle-v1.6.0/packages/coding-agent/…`);
+  the `<cwd>` row differs only by the capture out-dir name (normalized `<SBX>` at digest
+  time); msg[1] byte-equal. TOOLS `af3bf2d7…` exact in all three captures; params digest
+  `d4cc39c6…` exact at the delivered lib; `SESSION_GOLDEN_OK` at the delivered lib. The
+  re-pinned gate then ran **GREEN end-to-end at the delivered arm**:
+  `WIRE_GOLDEN_OK body+tools+params+session=exact` (BODY `1497b893…`, judge-re-measured).
+- **(5) STANDING-FIX row (MUST LAND — third strike).** The carried wire-golden gate must
+  hash a **PATH-NORMALIZED body**: normalize the oracle package dir out of the system
+  prompt before digesting (token-replace the pi package-dir prefix exactly as the `<SBX>`
+  gsub already token-replaces the sandbox) — the same law the I107 verdict ordered for
+  `Dir.pwd`, never landed for this pointer source. Eras struck: I102 (BODY absolute-prefix),
+  I107 (base-root-pin), I114 (oracle-package-dir). The next spec that carries this gate
+  normalizes BEFORE digesting so the BODY literal stops moving with the oracle pin.
+
+## The two owner rulings the entry RECORDS — ratified (report verified by direct read)
+
+- **LaTeX GATED — RATIFIED as recorded.** The report records it exactly as the frozen AC's
+  letter: a sanctioned deviation (pi v1.6.0 renders LaTeX, tart does not), NEVER built here
+  or in later entries of this program, reopened on **owner pain** (the I13
+  streaming-markdown-cut precedent). The report carries the GATED token and the reopen
+  condition verbatim; nothing in the delivered diff touches, ports, or stubs LaTeX.
+- **Backlog residue — RATIFIED, all three rows named.** The `marked-cjk-friendly` bare-URL
+  CJK punctuation stop (pi markdown.ts:15); image client-side dimension sniffing for
+  jpeg/gif/webp (pi terminal-image.ts:727-738); the I112 D-0.1 ≈30-row height-cap gap — each
+  recorded as a measured-zero, owner-priced, NOT-in-plan row. No feature rode the repin.
+
+## Open questions ratified (frozen §5, all measured by the judge)
+
+- **OQ-1 ACCEPT** — the promoted-worktree resolution shape: the delivered default arm
+  resolves `build/pi-oracle-v1.6.0/…cli.js` from the lane worktree, from the canonical cwd,
+  and from the judge's space-root seat (the git-common-dir → canonical-checkout → space-root
+  derivation, `oracle_worktree_for`); the retired clone is flag/env-only
+  (`refute_match(%r{repos/pi/})` re-seated); explicit `tart_root` keeps the no-git-fallback
+  contract (the tmpdir fixture stages the worktree layout); unresolvable raises the loud
+  Error naming the expected worktree cli path; `oracle_available?` semantics preserved.
+- **OQ-2 ACCEPT** — s5's recorded both-arms environmental wrap pair tolerated at every arm
+  and seat (exactly `["+ of 2100 lines]", "-"`, no banner text riding; measured at base,
+  lane, and judge seats).
+- **OQ-3 ACCEPT** — the I113 drift-probe assertion's inversion is coherent: the version-banner
+  pair is ABSENT on all 13 delivered legs (`BATTERY_SWEEP_OK … banner_pair=absent`); I113's
+  fence stays closed history, never re-run, never amended.
+- **OQ-4 ACCEPT** — the retirement-integrity pins hold (repos/pi HEAD `abe508e1b` on
+  `oracle-v1.1.0`, tracked clean, local main `f1b2e77f5`, dist census 1070 / tree digest
+  `c486fb88…` / boots 1.1.0; promoted branch == tag `faac58588`, on NO remote; nothing
+  pushed anywhere).
+
+## Acceptance Criteria integrity
+
+Frozen sections unchanged since freeze `09df5b9` EXCEPT the sanctioned one-literal judge
+re-pin adjudicated above (commit `656750f`, one literal in the wire-golden gate; the
+builder committed nothing — verify check (b) PASS, `git -C <wt> log 3f3ab9d..` empty).
+Post-flight run cold by the judge: `architect gate oracle-repin` (base arm, canonical) —
+oracle-pins/battery/wire/suite(cache)/fast-llm/scope/rulings all GREEN, repin-state RED
+with exactly the declared discriminating line; `architect gate oracle-repin core`
+(delivered arm, lane worktree) — repin-state/suite(1739 fresh)/scope/oracle-pins/fast-llm/
+rulings all GREEN; battery RED exactly on the two recorded standing lane-seat classes;
+wire-golden RED exactly on the docket BODY literal. The two REDs adjudicated: battery by
+the canonical-path re-prove (the I105-F9 standing law — the judge ran the delivered rig at
+the canonical cwd: 13/13 legs clean), wire by the docket re-pin (GREEN post-re-pin).
+
+| AC# | Raw result (judge-measured) | Brief § | Verdict |
 |-----|------------|---------|---------|
-|     |            |         | PASS/FAIL/INVALID |
+| AC1 | oracle-pins GREEN both arms; repos/pi HEAD `abe508e1b`@`oracle-v1.1.0`, tracked clean, main `f1b2e77f5`; dist 1070 files / `c486fb88…` / boots 1.1.0; worktree @`faac58588` boots 1.6.0; promoted branch local-only; nothing pushed | §8 | PASS |
+| AC2 | repin-state GREEN at the delivered arm: `ORACLE_VERSION = "1.6.0"` (identity.rb:31, cite verified at worktree package.json:3); default resolution = the promoted worktree, reports 1.6.0; retired clone never the default; pin file present, 3 `repin`-token defs, hard `"1.6.0"` literals (never interpolated) | §8 | PASS |
+| AC3 | Battery 13/13 legs clean at the delivered pin, canonical-seat shape (judge-run: `BATTERY_SWEEP_OK legs=11 s9_runs=3 banner_pair=absent s5=recorded-wrap-pair-only`); lane-seat REDs are the two recorded standing seat classes (s9 hint pair 3/3, s16 lane-path cut) — byte-identical at BOTH arms, so seat classes, not change classes; judged by canonical-path re-prove per the I105-F9 law | §8 | PASS |
+| AC4 | The as-frozen BODY literal ruled INVALID-as-written (docket above) and re-pinned by the judge to the seat-re-measured `1497b893…`; post-re-pin `WIRE_GOLDEN_OK body+tools+params+session=exact` at the delivered arm with the line-level no-weakening proof (only the `<docs>` triple moved); suite-par GREEN `want=1739` fresh (`PARALLEL_OK runs=1739 failures=0 errors=0 skips=5 wall=36.7s`, parallel-only, no `-W0`) — 1736 base + exactly the 3 declared `repin`-token pins | §8 | PASS (with the docket repair recorded) |
+| AC5 | fast-llm-frozen GREEN both arms: HEAD `ff11267` clean; FROZEN_DIGESTS `8f6a5cbe…` byte-held; wire fixtures `a97ed89c…` byte-held — ENTRY 2's surface untouched | §8 | PASS |
+| AC6 | scope GREEN at the delivered arm: porcelain exactly the frozen 5-path touch set; 17-file frozen-neighbor sha table byte-held (the constant's consumers never moved); oracle_bin defs=6, no `repin` token; outside repos clean; rulings-record GREEN and the report's ruling rows verified by direct read; nothing pushed | §8 | PASS |
 
-- **Iteration** — KILL / CONTINUE + the single decisive reason (e.g. "diff vs BRIEF §1/§3.3 faithful — CONTINUE").
+## Iteration
+
+**CONTINUE.** The diff is the faithful 5-path repin — the tracked constant, the
+promoted-worktree default arm, the strictly-1:1 re-seat, the hard-literal pin file, the
+CHANGELOG entry — and every frozen AC verified green at the delivered arm under the judge's
+own cold measurements, with the single sanctioned docket repair (the wire-golden BODY
+re-pin) landed, line-level no-weakening-proven, and recorded (commit `656750f`), and the
+STANDING-FIX row (PATH-NORMALIZED body digest) recorded here for the next spec.

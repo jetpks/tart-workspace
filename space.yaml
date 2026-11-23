@@ -4058,7 +4058,7 @@ project:
     ordinal: 114
     file: architecture/I114-oracle-repin.md
     freeze_sha: '09df5b97cd6249b0c023facf2c572a3c03c6b89a'
-    verdict: pending
+    verdict: continue
     lanes:
     - name: core
       repo: tart
@@ -4068,6 +4068,13 @@ project:
       - gems/tui-split-rig/test/oracle_bin_test.rb
       - test/oracle_repin_test.rb
       - CHANGELOG.md
+      base_sha: 3f3ab9d0c1aa139b9f4b5f8f99df31eaade773a2
+      worktree: build/I114-oracle-repin-core/wt
+      integration_branch:
+      harness: pi
+      model: zai/glm-5.3-flash
+      variant: false
+      effort: high
     rehearsal:
       gates_digest: bad167fea3f3560bd6350963a92ae7bd6fb4d817c497095e42dc53007205a63e
       at: '2026-11-22T20:12:49-07:00'
