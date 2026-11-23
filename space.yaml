@@ -4256,7 +4256,28 @@ project:
   - name: env-templates
     ordinal: 119
     file: architecture/I119-env-templates.md
-    freeze_sha:
+    freeze_sha: 6664116ab6e7bd4d2cc855c959b8ab2ec2f5b5f7
     verdict: pending
-    lanes: []
+    lanes:
+    - name: core
+      repo: tart
+      touch_set:
+      - lib/tart/config_value.rb
+      - bin/tart
+      - lib/tart/agent/chat.rb
+      - lib/tart/render/chat.rb
+      - lib/tart/mcp.rb
+      - README.md
+      - CHANGELOG.md
+      - test/config_value_test.rb
+      - test/launcher_smoke_test.rb
+      - test/print_test.rb
+      - test/agent_loop_test.rb
+      - test/chat_test.rb
+      - test/mcp_test.rb
+      - test/subagents_test.rb
+      - test/models_test.rb
+    rehearsal:
+      gates_digest: d405c4fb61b5b9acb5aaead6b1dbc575e3fcc4b9b5f9b0931d0dfbfb5d3e5f9b
+      at: '2026-11-23T13:28:07-07:00'
   integration_branch: project/pi-1.6-merge
