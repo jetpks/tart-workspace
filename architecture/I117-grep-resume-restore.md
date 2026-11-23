@@ -233,35 +233,268 @@ judge's CONTINUE is the closure condition; a KILL reopens it).
 
 ## Specification
 
-<!-- WHAT / HOW — the full, self-contained delegation contract.
-Write + commit: `architect section grep-resume-restore specification --from <file>`. -->
+- **Objective.** Land the ENTRY-4 ports of the ratified REPIN (BRIEF §8 — the
+  exact-parity program) and CLOSE the mapped-surface ledger: **#9276** — grep
+  context from rg's own `context` events: `--context N` rides the rg invocation
+  when context > 0, match AND context events are consumed, NO matched file is
+  ever read for context (`format_block`/`file_lines` DELETED — the
+  OOM-on-large-files exposure dead, pinned with a raising `File.read` stub and
+  a hostile 24MiB probe), rows past the 50KB byte cap counted but never stored,
+  and the match-limit notice waits for proof of one more match (the
+  trailing-context window shown, the proof match suppressed) — pi v1.6.0
+  `grep.ts:168` + `:172-190` + `:231` + `decodeRgText :70-76`, output bytes
+  byte-identical for the standing fixtures. **#10785** — resume tool-restore:
+  interactive sessions record their effective tool loadout as pi's
+  system-message tool-delta entry (`toolsAdded`/`toolsRemoved` declarations,
+  the DELTA vs the replayed state, non-conversation-bearing); a resumed session
+  RESTORES exactly the loadout its file replays to, with `--tools +name/-name`
+  composed on top (both directions), an explicit plain-name `--tools` list
+  selecting exactly (restore skipped), and no recorded loadout keeping the
+  current tools — pi `agent-session.ts:284-293/:562/:1907-1948`,
+  `transcript.ts:58-66`, `agent-loop.ts` declareToolChanges; the restored
+  loadout drives BOTH the wire declarations and the `<tools>` prompt section
+  (pi `_setActiveTools` rebuilds the system prompt). The restored names'
+  order is the wire order; names the current boot cannot build are ignored
+  (pi's ignored-names law). Both pinned deterministically (no wall-clock).
+  The mapped-surface tally closes 2 → 0 standalone — the eleven-item ledger
+  RETIRED; the plan closes on the verdict (Grounds §5). The gem is FENCED OUT
+  (0.10.0 stands); print mode is FENCED end to end (Grounds §3); LaTeX GATED,
+  never a build item.
 
-- **Objective** — what to build and why; cite **BRIEF §N** for durable context (e.g. `(BRIEF §3.1)`).
-- **Output format** — raw tables, numbers, commit SHAs, test output paths.
-- **Tool guidance** — exact verification commands for the target repo; the
-  APIs/formats/versions to verify against live dependencies before writing code.
-- **Boundaries** — may-touch / must-not-touch / out-of-scope; no placeholders;
-  no refactors beyond the task. (Frozen stack: cite `BRIEF §2`.)
-- **Lane plan** — 1–4 lanes, each declaring: target repo `repos/<repo>`,
-  file-touch set (overlap-checked), objective, output format, boundaries. The
-  machine-readable declaration lives in the fenced ```lanes block below — the single
-  frozen source of truth `architect freeze` records and `architect provision`
-  materializes.
-- **Effort** — per lane, set at dispatch: `architect dispatch --effort <level>`,
-  translated + clamped to the lane's harness, with one line of why (the
-  escalation keywords `think hard` … `ultrathink` still work in-prompt).
+- **Base state (Grounds §0/§1).** tart `438fa57` on `project/ratatui-event-fd-seam`
+  (I116 integrated; suite 1741/0F/0E/5S measured cold this session; PR
+  jetpks/tart#31 open). fast-llm main `b21632d`, gem 0.10.0 published + locked
+  (no lock movement this entry). The standing oracle is the promoted v1.6.0
+  worktree; the wire-golden gate carries the PATH-NORMALIZED digester +
+  `d7bb1b19…` unchanged (the I115 standing law). The delivered arm was
+  PRE-VERIFIED at a probe worktree this session (Grounds §2) — every frozen
+  literal below is MEASURED, not derived.
+
+### Lane `core` contract (repo tart, base 438fa57)
+
+1. **#9276 — the grep event rewrite.** `lib/tart/tools/grep.rb`: `run_rg` gains
+   `--context <n>` (only when context > 0) and consumes `match` AND `context`
+   events in pi's shape — `push_line` (format_path, terminator-strip sanitize
+   `sub(/\r?\n?\z/, "")` — a lone CR inside a line is content, `truncate_line`,
+   match `path:N: text` / context `path-N- text`, the store gate
+   `output_bytes - 1 <= Truncate::DEFAULT_MAX_BYTES` with every row COUNTED:
+   `output_bytes += line.bytesize + 1`, `output_line_count += 1`), the
+   proven-limit window (`match_count`, `limit_hit` at the last allowed match,
+   `trailing_context_end = line_number + context_value`, the in-window context
+   kept, a match inside the window shown AS context, `match_limit_reached` only
+   on proof by one more match, TERM the group on proof, `killed_for_limit` →
+   exit tolerated), and `decode_rg_text` (rg's `text`, else base64 `bytes`
+   force-UTF-8-scrubbed, else `""` — the no-reads law's arm for non-UTF-8
+   matches). `format_block` + `file_lines` are DELETED (no matched-file reads —
+   the "(unable to read file)" arm dies with them); `format_output` returns
+   "No matches found" on `match_count.zero?`, applies `truncate_head` with the
+   COUNTED totals overriding (`total_lines`/`total_bytes` — byte-held for
+   existing pins: with the store gate the override reproduces today's
+   content-based values exactly), and the three notices keep their standing
+   literals. `DESCRIPTION`/`PARAMETERS_SCHEMA` untouched (the TOOLS digest
+   byte-held). Re-point the file's citations at the v1.6.0 sources (grep.ts
+   :168/:172-190/:231, pi #9276). The deadline/escalation machinery
+   (`TOOL_TIMEOUT_S`, the pgroup, the teaching refusal) is untouched —
+   `grep_deadline_test` byte-held green.
+2. **#10785 — the session record.** `lib/tart/agent/session.rb`:
+   `Session.tool_loadout_entry(added:, removed:, id:, parent_id:, timestamp:)`
+   — a `message_entry` whose body is `{role: "system", content: ""}` +
+   `toolsAdded`/`toolsRemoved` (full tool DECLARATIONS `{name:, description:,
+   parameters:}`; pi's empty-list-omitted shape); `Session.recorded_tool_decls`
+   / `recorded_tools` — the replay law (per system message, toolsRemoved
+   deletes then toolsAdded sets, insertion-ordered, entry order; tolerance:
+   non-Hash/foreign-shaped deltas skipped); `entry_to_context_message` SKIPS
+   role "system" (prompt state, never seeded onto the wire — no new wire
+   surface; the loadout record is the restore's bookkeeping, never
+   conversation); `Recorder#append_tool_loadout(added:, removed:)` —
+   leaf-chained, NON-conversation-bearing (rides the first
+   conversation-bearing flush; the persist gate shared with the custom-message
+   arm).
+3. **#10785 — the selection law.** `lib/tart/settings.rb` (beside the existing
+   modifier law — pi's settings-manager home): `parse_tool_selection(value)` —
+   nil/empty → nil; a list of ONLY `+name`/`-name` → `{modifiers: [...]}`
+   (pi's exact-name law: a modifier containing `*` raises "+name and -name
+   entries take exact tool names, not patterns: <entry>"); otherwise
+   `{explicit: [...]}`; plain+modifier mixing raises "tool names cannot be
+   mixed with +name or -name entries" (pi's `getToolListError` literals);
+   `resolve_session_tool_names(cli_tools:, default_tools:, recorded: nil)` —
+   the base is `recorded` unless nil OR EMPTY (an empty Array is TRUTHY in
+   Ruby — the guard tests emptiness, never truthiness; the measured zeroing
+   defect, Grounds §2); explicit → the list exactly; modifiers →
+   `apply_tool_modifiers(base, modifiers)`; absent → base.
+4. **#10785 — the launcher wiring.** `bin/tart`: `--tools` becomes legal in
+   BOTH modes (the print-only abort list drops it; the help text updated; the
+   usage row describes the three shapes); the flag validates at boot with a
+   clean abort (pi's literal + "(see --help).") — print mode's
+   `parse_tools_flag` letter byte-held for existing callers. In
+   `interactive()`: parse the CLI shape + the boot default names ONCE; in
+   `start_session` (startup/new/resume all route here): compute
+   `recorded_decls` from the resume target (empty for fresh sessions),
+   `effective_tool_names` via the resolution law, `session_tools` via
+   `session_tools_for` (the FAST path returns the boot-built loadout when
+   `effective == boot_tools.keys` — byte-identical default sessions; else the
+   built-in UNION of default+effective instantiates through the existing
+   `build_tools`/Registry merge and the slice is an effective-ORDER Hash —
+   unknown names dropped, pi's ignored-names law; the result is ALWAYS a
+   name=>tool Hash), `session_prompt` (reused when the effective names equal
+   the defaults — byte-identical; else rebuilt via the existing
+   `system_prompt(selected_tools:)` seam), and the DELTA record (added =
+   effective − replayed as declarations from the built instances, removed =
+   replayed − effective from the recorded declarations; appended ONCE per
+   session start; nothing recorded when the replay already matches).
+   `build_tools`/`system_prompt` gain the `selected:`/`selected_tools:`
+   overrides (nil = today's resolution).
+5. **The ten declared pins (EXACTLY these new defs — the membership gate
+   freezes 1741 + 10 + 3 = 1754).** In `test/tools_test.rb`:
+   `test_grep_context_from_rg_events_never_reads_matched_files` (a raising
+   `File.read` stub + the standing fixture's exact block bytes),
+   `test_grep_overlapping_match_context_emitted_once` (the merged event block,
+   byte-exact), `test_grep_limit_notice_waits_for_proof_of_one_more_match`
+   (exactly-limit → no notice; the proof shape byte-exact),
+   `test_grep_hostile_large_file_context_search_is_bounded` (3×8MiB lines,
+   stub-verified, exact 3-line block, the standing truncation notice, no
+   limit/cap notices). In `test/session_test.rb`:
+   `test_append_tool_loadout_writes_the_pi_system_entry_shape` (the entry
+   bytes, the persist gate, the replay readback),
+   `test_tool_loadout_delta_replays_to_the_effective_loadout` (fork + delta
+   convergence),
+   `test_context_projection_skips_system_tool_entries` (the wire skip),
+   `test_restore_slices_the_loadout_in_recorded_order_ignoring_unknown_names`
+   (the Registry slice law). In `test/settings_test.rb`:
+   `test_parse_tool_selection_validates_pi_shapes` (pi's literals, byte-exact),
+   `test_resolve_session_tool_names_restores_and_composes_modifiers` (both
+   directions, explicit, no-record, and the `recorded: []` emptiness arm).
+6. **The resurrection (the ONE structural cure + the ONE re-seat).** In
+   `test/session_test.rb`: move the `private` barrier below every `test_` def
+   (only the helpers stay private — the three I47 custom_message pins run
+   again), rewrite their OpenStruct message objects onto a `FakeMsg` Struct
+   (the session-golden probe's shape — OpenStruct left Ruby 4.0's default
+   gems; the pins were authored on it), and re-seat
+   `test_custom_message_replays_as_a_user_role_context_message`'s latent
+   assertion to the correct shape. Re-seat
+   `test_null_and_missing_content_tolerated_on_load`'s system arm (roles
+   `[:user, :assistant]`, the tolerance asserts byte-held on the remaining
+   arms — pi's resolveTranscript law; Grounds §2).
+7. **CHANGELOG.** One Unreleased entry documenting both visible semantics
+   (grep context from rg's events, no matched-file reads, the proof law;
+   resume restores the recorded tool loadout, `--tools ±name` composes on top,
+   the explicit list selects exactly; print mode unchanged), citing the v1.6.0
+   sources.
+8. **Verification (the lane's own report).** The full battery at the delivered
+   arm: the suite (1754/0F/0E/5S — the declared growth), `grep-context` +
+   `resume-restore` + `loadout-record` GREEN, the wire-golden gates (the
+   PATH-NORMALIZED `d7bb1b19…` at the canonical seat; at the lane seat the
+   known I105-F9 `<cwd>` pointer red is the recorded adjudication class — one
+   occurrence, seat-swap-proven), and the full 11-scenario battery sweep
+   (zero screen movement; s9 ×3 cold; the s5 recorded wrap pair tolerated;
+   a lane-seat s16 red is the recorded seat-path-length class — re-prove at
+   canonical length, never adjudicate it as an arm failure without the seat
+   check). Record every leg's exact summary line + exit codes.
+
+### Output format
+
+The lane writes `build/I117-grep-resume-restore-core/report.md`: the STATUS line
+(`STATUS: DONE` / `STATUS: BLOCKED <reason>`), PHASE 0 disagreements
+(grounds/spec/AC lines quoted verbatim + the objection), then RAW EVIDENCE
+ONLY: the grep probes' transcripts (the stub-verified block bytes, the hostile
+probe's line count), the restore probe's four-boot wire-tools sequence +
+recorded-loadout readback, the loadout-record probe's sentinel, the
+suite/battery legs' exact summary lines, and every command's exit code.
+
+### Tool guidance (exact, tested this session)
+
+- The architect CLI runs as `unset BUNDLE_GEMFILE;
+  export SSH_AUTH_SOCK=/Users/eric/.ssh/agent/agent.sock` FROM THE SPACE ROOT —
+  the socket is load-bearing for every signed commit (the I115 lesson; a
+  commit without it HANGS).
+- The tart suite prefix (parallel-only; never serial, never `-W0`):
+  `P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)`
+  + `U=$(env | grep '^TART_' | cut -d= -f1 |
+  grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')`
+  then `env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor
+  bundle exec rake test:par` (~40 s at this seat; the 150 s gate budget
+  holds). Cache dir `t117cache/` (era-swapped — the t116 cache is stale for
+  this iteration).
+- The rig-bearing caps prefix (every battery/wire/restore leg): the fork
+  override preamble FIRST; then the HERDR_*/detection scrubs + `env $H $V -u
+  BUNDLE_GEMFILE TART_HYPERLINKS=0 TART_IMAGE_PROTOCOL=none TERM=xterm-256color
+  COLORTERM=truecolor TMUX_TMPDIR="$(mktemp -d)"`; kill the tmux server after
+  each leg; SHORT out dirs only (`tmp/t117-<short>` — the pane-cut path-length
+  hazard; a lane-seat s16 red is the recorded seat-path class).
+- The restore probe boots the REAL `bin/tart` in tmux with a staged
+  `env -i` pane env (HOME, PATH, TERM, COLORTERM, TART_IDENTITY=pi +
+  PI_MODEL/PI_PROVIDER/PI_API_KEY/PI_API_BASE/PI_CONTEXT_WINDOW/PI_SUBAGENTS,
+  TART_MCP_CONFIG to an absent path) against the suite's MockLLMServer
+  (`-Itest`); the settle is the rig's quiet window (3 identical non-blank
+  captures), the typed line is VERIFIED in the pane before Enter (the I83
+  input-arming race), the request wait polls `request_count` (the
+  NON-draining peek — `captured_requests` DRAINS the queue), and the teardown
+  is the pid-tree KILL discipline.
+- The v1.6.0 sources read at
+  `build/pi-oracle-v1.6.0/packages/coding-agent/src/` — `core/tools/grep.ts`,
+  `core/agent-session.ts`, and `packages/ai/src/utils/transcript.ts`,
+  `packages/agent/src/agent-loop.ts`, `packages/coding-agent/src/core/sdk.ts`,
+  `core/settings-manager.ts` (NEVER edit the worktree).
+
+### Boundaries
+
+- **May-touch — lane `core`** (8 paths, the frozen ```lanes fence is the
+  contract): `lib/tart/tools/grep.rb`, `lib/tart/agent/session.rb`,
+  `lib/tart/settings.rb`, `bin/tart`, `test/tools_test.rb`,
+  `test/session_test.rb`, `test/settings_test.rb`, `CHANGELOG.md`.
+- **Must-not-touch:** `lib/tart/print.rb` (print mode fenced end to end); the
+  GEM and its lock (fast-llm 0.10.0 stands — `Gemfile`/`Gemfile.lock` move in
+  NO lane this entry); `lib/tart/tools/registry.rb` (the restore slices in
+  the launcher; Registry.build's contract unchanged); grep's
+  `DESCRIPTION`/`PARAMETERS_SCHEMA` (the TOOLS digest `af3bf2d7…` byte-held);
+  `lib/tart/agent/system_prompt.rb` (the rebuild rides its existing seam);
+  `lib/tart/tools/support/truncate.rb` (the store gate reads its constants
+  only); the compaction trigger arithmetic (`threshold_exceeded?`, the
+  overflow trigger, `Compaction.prepare`, `Compaction::Settings`,
+  `lib/tart/compaction.rb`); the rig, every scenario, the frozen gates'
+  literals (BODY `d7bb1b19…`/TOOLS `af3bf2d7…`/params `d4cc39c6…`/the session
+  goldens); `test/grep_deadline_test.rb`, `test/agent_loop_test.rb`,
+  `test/print_test.rb`, `test/e2e_session_test.rb`, `test/compaction_test.rb`,
+  `test/support/mock_llm_server.rb`, `lib/tart/version.rb` (the frozen-neighbor
+  table, sha-held); every OTHER existing test def (the re-seat class is
+  EXACTLY the two named pins); the wire/session golden literals.
+- **Out-of-scope:** the gem-side anything; the named non-ported v1.6.0
+  grep.ts rows (`--no-config`, the glob ./ strip + description, #11807's cwd
+  spawn, the floor clamps — Grounds §3's deviation ledger); pi's `*`-pattern
+  allowlist matching; pi's pending-registration arm; the 4 already-ported
+  rows; the s5-wrap pair; validation shapes; pi-extensions; the deviations
+  ledger; the backlog residue (CJK / sniffing / D-0.1); LaTeX (GATED, never a
+  build item). No `git push` anywhere; no `gem push` (the owner's).
+
+## Lane plan
+
+ONE lane, ONE iteration, ONE repo (the plan's own ENTRY-4 letter; the gem and
+print mode are fenced out — no cross-repo dependency, no sequencing). The
+lane's gates run at the frozen checkout; the declared-RED gates are
+`grep-context`, `resume-restore`, `loadout-record`, `suite-par`, `core-scope`
+(all five trace to the ten new pins + the resurrection — every one verified
+with a clean discriminating FAIL line at base this session);
+`oracle-pins`, `wire-golden`, `battery-sweep` are GREEN at base (cold-verified
+this session, the rehearsal stamp is the record).
 
 ```lanes
-# One entry per lane (1–4). The frozen out-of-bounds contract: `architect freeze`
-# writes each into space.yaml (name, repo, touch_set); `architect provision grep-resume-restore`
-# materializes the worktrees + lane branches. Remove the comment markers to activate.
-# - name: lane-a            # lane name (required)
-#   repo: my-repo           # target repo under repos/ (required)
-#   touch:                  # every file this lane may write, enumerated — no globs (required, non-empty)
-#     - lib/my_repo/foo.rb
-#     - lib/my_repo/bar.rb
-#     - test/my_repo_test.rb
+- name: core
+  repo: tart
+  touch:
+    - lib/tart/tools/grep.rb
+    - lib/tart/agent/session.rb
+    - lib/tart/settings.rb
+    - bin/tart
+    - test/tools_test.rb
+    - test/session_test.rb
+    - test/settings_test.rb
+    - CHANGELOG.md
+  effort: high
 ```
+
+- **Effort.** Lane `core` at `high` (the standing builder routing: zai/glm-5.3-flash ·
+  high; set at dispatch via the lane's effort field — the escalation keywords still work
+  in-prompt).
 
 ## Acceptance Criteria
 
