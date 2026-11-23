@@ -102,7 +102,7 @@ tickets: []
 tags: []
 project:
   status: active
-  current_iteration: osc8-hyperlinks
+  current_iteration: terminal-images
   iterations:
   - name: seam-spike
     ordinal: 1
@@ -3997,4 +3997,31 @@ project:
     rehearsal:
       gates_digest: 9d5fffccc6c34526e363c3c9b51396cafd4ca4c2ac5f782d29e6f144f80804fc
       at: '2026-11-22T17:38:01-07:00'
+  - name: terminal-images
+    ordinal: 112
+    file: architecture/I112-terminal-images.md
+    freeze_sha: 886cc6847df3888c779bda5b0d25ac594b1281f8
+    verdict: pending
+    lanes:
+    - name: core
+      repo: tart
+      touch_set:
+      - lib/tart/capabilities.rb
+      - lib/tart/terminal_images.rb
+      - lib/tart/image_overlay.rb
+      - lib/tart/tui.rb
+      - lib/tart/render/markdown.rb
+      - lib/tart/render/transcript.rb
+      - lib/tart/render/file_blocks.rb
+      - lib/tart/render/chat.rb
+      - test/test_helper.rb
+      - test/capabilities_test.rb
+      - test/terminal_images_test.rb
+      - test/image_overlay_test.rb
+      - test/tui_test.rb
+      - test/chat_test.rb
+      - CHANGELOG.md
+    rehearsal:
+      gates_digest: 6de2548df803400bb2b7008810e176097a3d41f9002488ad39013bbd1fe651e9
+      at: '2026-11-22T18:31:02-07:00'
   integration_branch: project/ratatui-event-fd-seam
