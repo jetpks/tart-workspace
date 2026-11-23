@@ -716,10 +716,275 @@ The twelve gates were cold-verified at BOTH arms this session. At the PROBE arm 
 
 ## Builder Prompt
 
-<!-- The exact lane-prompt(s) dispatched, recorded as provenance. One ###
-subsection per lane. A copy is written to build/I119-env-templates-<lane>/prompt.md
-for stdin dispatch. Record + commit:
-`architect section env-templates prompt --append --lane <lane> --from build/I119-env-templates-<lane>/prompt.md`. -->
+### core
+
+# I119 env-templates — lane `core` (repo tart)
+
+You are the builder for ONE lane of iteration `env-templates`: port pi's `$ENV`
+template resolution for config values into tart for exactly two fields —
+models.json `providers.<id>.apiKey` and mcp.json server `env` VALUES — resolved
+AT USE (never at load), with an unresolvable template a NAMED failure that never
+falls through to another key, and the `!command` arm CUT (owner ruling). The lane
+worktree is cut at `project/pi-1.6-merge` @ `c8d2d70`; your deliverable is the
+WORKING-TREE state of that worktree: a new pure resolver `lib/tart/config_value.rb`,
+the four consumer seams, the pin battery, the docs. pi is the READ-ONLY oracle
+(`repos/pi` v1.1.0 and `build/pi-oracle-v1.6.0` v1.6.0 — the resolve-config-value.ts
+file is byte-identical in both; cite its line numbers in why-comments).
+
+## The operating rules (the lane-prompt template — verbatim)
+
+Execute the architect spec below. Operating rules:
+
+PHASE 0 — Before any code: reply with your plan and EVERY disagreement you have
+with this spec, with reasons, citing real files in this repo. Silent compliance
+is a failure. Silent scope additions are a failure. If you have no
+disagreements, state what you checked before concluding the spec is sound.
+Verify the named APIs/formats/versions against the live dependencies before
+planning around them.
+
+PHASE 1 — Treat the shared contracts (schemas/interfaces) named in the spec,
+and the repo's existing public interfaces, as FROZEN: do not change them —
+other lanes depend on them. You have no access to the space's architecture/
+directory; the architect owns it. The ACCEPTANCE CRITERIA below are frozen —
+verify your work against them; never weaken or work around them. If an AC's
+letter can only be satisfied by making the artifact worse than the property the
+AC asserts, build the right thing and raise the conflict in your report — name
+the AC, the conflict, and the evidence. This is not permission to skip work or
+weaken a criterion: the conflict is reported, never silently resolved.
+
+PHASE 2 — Build YOUR LANE ONLY: exactly the files listed in BOUNDARIES. You
+are one of several parallel lane agents working in isolated worktrees; files
+outside your lane belong to other agents — touching them fails your lane.
+No placeholder implementations — search the codebase before implementing;
+full implementations only. Write IDIOMATIC, house-consistent code: read the
+neighbouring code and match its conventions (naming, guards, predicates,
+error/persistence idioms, the language's expressive collection/enumerable
+forms); well-factored and DRY-ish; terse but clear; pragmatic, not clever — the
+smallest change that does the job, no abstraction it doesn't need. Consistency
+with the surrounding code is part of correctness here: a change that works but
+fights the house style (or introduces an inconsistency a careful reader of this
+repo would never write) is not done. Tests stay simple and terse, exercising
+public behavior, no mock/stub of the class under test. Verify your work by
+running the acceptance criteria's gate commands and record the verbatim output. Do NOT commit and do NOT run any
+git write command (commit/add/branch/reset/checkout) — the architect commits
+and merges after verification, and verifies you made no commits. Do NOT delete
+lock files or escalate privileges if a command fails; record the exact error
+and continue. Do NOT use `run_in_background` (or shell `&`) for your own work —
+this process terminates when you end your turn and reaps its own children, so
+backgrounded work is SIGTERMed and its output lost while the run still exits
+0; run long commands serially in the foreground instead. Give every
+potentially long command an explicit timeout; if a
+runtime will not start unattended (interactive prompt, server with no timeout),
+record the exact failure in your report and route around it — never busy-wait
+or retry in a loop. The one sanctioned exception is a deliberate wait on a
+detached process this lane itself launched: end that phase at
+`STATUS: SWEEP_RUNNING` (pid + run dir) per `### Long-running sweep` in
+dispatch.md, instead of polling for it to finish — this clause still forbids
+retry loops and sitting on an unattended runtime with no timeout. When done, write your report to the scratch file given to
+you, build/<id>-<lane>/report.md (an absolute path outside your worktree),
+with RAW results only — tables, numbers, command output — no interpretation, no
+"promising". Every status claim must be backed by a command result from this
+run. Keep the report compact — tables and numbers, not prose. Do not title the
+report — the architect's tooling supplies the `### <lane>` heading when it
+transcribes; keep any headings inside the report at `###` or deeper. End it with
+exactly one status line: STATUS: COMPLETE | COMPLETE_WITH_CONCERNS (list them)
+| BLOCKED (exact blocker + what you tried). Verdicts belong to the architect
+and the human. Persist until your lane is fully handled end-to-end; do not stop
+at analysis or partial fixes.
+
+Your scratch report path (the template's "scratch file given to you"):
+`/Users/eric/architect/spaces/20261009-pi-port/build/I119-env-templates-core/report.md`
+(an absolute path OUTSIDE your worktree; create the directory if absent).
+
+## The ground rules (binding)
+
+- The builder guard denies every git WRITE verb (commit/push/merge/rebase/
+  checkout/branch/reset/…). `git status`, `git diff`, `git log`, `git show` are
+  allowed (reads). Leave the worktree DIRTY (uncommitted); never stage, never
+  commit — the CLI owns commits. NEVER touch `repos/pi`, `build/pi-oracle-v1.6.0`,
+  `repos/fast-llm`, the fork repo, or any remote.
+- PHASE 0 FIRST (below): reply with your plan and EVERY disagreement before any
+  code change; cite real files in this repo.
+- Every seam edit is an EXACTLY-ONCE change at the named line ranges; a count ≠ 1
+  means the source drifted — STOP and report a PHASE 0 disagreement.
+- House style: port pi's semantics verbatim with line citations in why-comments
+  (the I46/I27 idiom); the smallest change that does the job; no abstraction the
+  seam does not need; tests terse, exercising public behavior, INJECTED env hashes
+  (never `ENV` in units), no live API; every long command an explicit timeout.
+
+## May touch (the frozen 15-path set — exactly; `architect verify` enforces it)
+
+lib/tart/config_value.rb   (NEW)
+bin/tart
+lib/tart/agent/chat.rb
+lib/tart/render/chat.rb
+lib/tart/mcp.rb
+README.md
+CHANGELOG.md
+test/config_value_test.rb  (NEW)
+test/launcher_smoke_test.rb
+test/print_test.rb
+test/agent_loop_test.rb
+test/chat_test.rb
+test/mcp_test.rb
+test/subagents_test.rb
+test/models_test.rb
+
+## Must NOT touch (byte-identical to `c8d2d70`)
+
+- `lib/tart/schemas/*`, `lib/tart/settings.rb`, `lib/tart/models.rb`,
+  `lib/tart/models/vendored.rb`, `lib/tart/models/listing.rb` — the loaders and the
+  listing transport NEVER resolve (a template is a plain string; the catalog stays
+  byte-untouched).
+- `lib/tart/mcp/stdio.rb` (the I73 scrub construction in `spawn_child` is untouched
+  — not even extended), `lib/tart/mcp/config.rb`, `lib/tart/mcp/client.rb`,
+  `lib/tart/render/model_menu.rb` (the failure row stays fixed text).
+- `lib/tart/agent/loop.rb`, `lib/tart/subagents/*`, `lib/tart/print.rb`,
+  `lib/tart/identity.rb`, `lib/tart/tools/*`, `lib/tart.rb` (the new module is
+  `require_relative`d from its consumers — the I73 `child_env.rb` idiom).
+- `Gemfile`/`Gemfile.lock`/`tart.gemspec`/gem versions; `test/shapes_test.rb`,
+  `test/settings_test.rb`, `test/env_hermeticity_test.rb`, `test/models_listing_test.rb`,
+  `test/flow_test.rb`, `test/support/*`; every wire/session golden literal.
+- Do NOT change the `/model` switch's endpoint behavior (the endpoint is boot-fixed
+  across a switch — pre-existing, HELD and pinned here; the named follow-up is
+  `endpoint-follows-switch`). Do NOT fix the pre-existing print-mode MCP reactor
+  defect (`bin/tart` builds tools outside a reactor; I107's `Stdio#start` raises) —
+  record it, do not touch it.
+
+## Measured spec-time facts (the delivered arm is PRE-VERIFIED at the probe — match it)
+
+- A reference implementation + the full pin set was executed this session at the
+  LOCAL probe `probe/I119-env-templates` @ `bbf5549` (the tart object store; checked
+  out at `tmp/i119/wt` in the space — read-only reference, never copy blindly: the
+  spec's contract governs, the probe is one valid shape). Measured there: the suite
+  **1795 runs / 0F / 0E / 5S, wall ≈38 s** (= the base's 1765 + 30 pins: 9 units +
+  7 launcher + 1 print + 2 agent_loop + 4 chat + 5 mcp + 1 subagents + 1 models —
+  the counts are FINDINGS, never targets); the wire golden BODY `d7bb1b19…` EXACT at
+  the canonical seat; all twelve frozen gates GREEN at the probe arm.
+- At the LANE seat the wire-golden gate reads RED on the recorded I105-F9 `<cwd>`
+  pointer class (BODY `36913c87…` at the probe's worktree seat, TOOLS exact) — quote
+  it in your report, do NOT chase or amend it; the judge re-proves at the canonical seat.
+- At the BASE `c8d2d70` the eight new gates are RED (the spec's rehearsal declaration
+  quotes each line) — your arm must turn them GREEN with nothing else red.
+
+## Hazards (read first — every one struck at the probe)
+
+1. Do NOT add a keyword parameter to `Mcp.tools_for` — `test/flow_test.rb:201` passes a
+   bare Hash positionally and Ruby binds it as keywords (ArgumentError). The `env:`
+   injection lives on `Mcp.server_tools(name, config, used:, env: ENV)` ONLY.
+2. `MockLLMServer#captured_request_logs` DRAINS the queue — read `request_count` BEFORE
+   draining it.
+3. A `to_sym`'d env name read against a String-keyed env hash is nil — look names up
+   with String keys; every unit asserts on a String-keyed hash.
+4. `ConfigValue.resolve!` RAISES — at the boot seam hold the instance with `rescue
+   ConfigValue::Error => e`; in tests `assert_raises(...) { … }` returns the instance.
+5. `summary_chat.step` returns nil without a request when the conversation is complete —
+   add a user message before asserting its raise.
+6. The old README sentence ("references are NOT expanded") must be GONE (the gate greps
+   its absence) and the new tokens PRESENT (`"$VAR"`, `${VAR}`, `!command`, `mcp.json`).
+7. The `<<~USAGE` heredoc in bin/tart interpolates `` only — write `"${VAR}"`
+   literally there.
+8. `/bin/sh` has no `set -e`; no `case` inside `$( )`; heredoc terminators at column 0.
+9. No wall-clock asserts anywhere; the suite is PARALLEL-ONLY; `t119cache/` is disposable
+   scratch (delete it before reporting if it exists).
+10. Do NOT run `bundle config set`; do NOT `git commit` (even in scratch) — a signed
+   commit hangs without the agent socket; you never commit anyway.
+
+## Verification (exact — run from your lane worktree)
+
+- Full suite (the standing prefix; ~40 s): `P=$(printf '%s' "$PATH" | tr ':' '
+' | grep -v '/mise/shims$' | paste -sd: -)`; `U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '
+' ' ')`; then `env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par` → `PARALLEL_OK runs=N … failures=0 errors=0` + `COVERAGE_OK runs=N enum=N`.
+- Per-file pins (each must answer runs > 0 — a 0-run filter exits 0 clean): `env -u BUNDLE_GEMFILE bundle exec ruby -Ilib -Itest test/<file>.rb -n /env_template/` for launcher_smoke/print/agent_loop/chat/subagents/mcp; `-n /env_template_load/` for models + mcp; the whole `test/config_value_test.rb` (no filter).
+- The frozen gates live in the Acceptance Criteria section of the arch file (you cannot read `architecture/` — their bodies are reproduced in the Specification's "Tool guidance" and the pin inventory; the judge re-runs them). Run the twelve gate bodies from YOUR seat after the build; all new ones GREEN; quote every sentinel + leg line verbatim in the report.
+- `env -u BUNDLE_GEMFILE bundle exec ruby bench/seam_bench.rb` → `SEAM_BENCH_OK`.
+
+## The frozen Specification (verbatim from the arch file)
+
+
+- **Objective.** Port pi's `$ENV` template resolution for config values into tart for exactly the two carried fields pi expands — models.json `providers.<id>.apiKey` and mcp.json `mcpServers.<name>.env.<KEY>` values — so a pi-copied catalog with `"$FIREWORKS_API_KEY"` works in tart instead of sending the literal template as a credential (BRIEF §8: parity flows through FEATURES; the owner's daily driver is the oracle). Resolution happens AT USE, never at load (the catalog stays byte-untouched); an unresolvable template is a NAMED failure with pi's exact strings that never falls through to another key; the `!command` arm is CUT (owner ruling 2026-11-23 — BRIEF §5: the one itemized deviation). A new pure resolver `lib/tart/config_value.rb` (env injected) + the four consumer seams, nothing else. Closes I46 OQ-3.
+
+- **Output format.** The builder's report (`build/I119-env-templates-core/report.md`) quotes RAW results only: the twelve gate outputs from ITS OWN seat (verbatim sentinel lines + every leg line), the suite tail (`PARALLEL_OK`/`COVERAGE_OK` lines verbatim), the per-file `env_template` pin counts, any lane-seat red itemized against the recorded classes (the wire-golden `<cwd>` pointer), the PHASE 0 section, a STATUS line. No commits (the CLI owns commits; the worktree arrives dirty).
+
+- **Tool guidance (exact; cold-verified at the base `c8d2d70` and at the probe arm `bbf5549` this session).** Working dir `repos/tart` (the lane worktree at provision time). The suite prefix per the I118 digest: `P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)`; `U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')`; run `env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par` (parallel-only; ~38 s at the probe arm; the `t119cache/` scratch dir is disposable — delete it before reporting if it exists). Single-file legs: `env -u BUNDLE_GEMFILE bundle exec ruby -Ilib -Itest test/<file>.rb -n /env_template/` (assert runs > 0 — a 0-run filter exits 0 clean). `env -u BUNDLE_GEMFILE bundle exec ruby bench/seam_bench.rb` → `SEAM_BENCH_OK`. The frozen gates are in the Acceptance Criteria section (run them from your seat; the eight new ones must be GREEN at your arm; `wire-golden` may red at the lane seat on the recorded `<cwd>` class — quote it, do not chase it). NO `bundle config set`; no gem/lock changes. Every long command an explicit timeout.
+
+#### §A The resolver — `Tart::ConfigValue` (`lib/tart/config_value.rb`, NEW; module_function, pure, env injected)
+
+- **API (frozen — five module functions + three error classes):**
+  - `ConfigValue.command?(config) -> Boolean` — pi `parseConfigValueReference` :80-83: `config.start_with!("!")`. Nothing else is the form (`"$!literal"` is an escape).
+  - `ConfigValue.env_var_names(config) -> [String]` — pi :92-99 + :121-123: the template's env names, deduped, first-seen order; `[]` for a command value.
+  - `ConfigValue.resolve(config, env:) -> String | nil` — pi `resolveConfigValueUncached` :221-227 MINUS the command arm: the resolved String, or nil when any name is unset OR empty (:89, :101-113). A command value answers nil — NEVER executes anything. A value with no `$` resolves to itself byte-exact.
+  - `ConfigValue.resolve!(config, description, env:) -> String` — pi `resolveConfigValueOrThrow` :229-251: `resolve`, then raises — `ConfigValue::UnresolvedError` with pi's EXACT strings: ONE missing name `Failed to resolve #{description} from environment variable: #{name}`; more `Failed to resolve #{description} from environment variables: #{names.join(", ")}` (the MISSING names only — resolved names excluded — deduped, first-seen; pi :126-128, :242-247); a command value raises `ConfigValue::CommandConfigValueError` with tart's named message (below). The :250 fall-through `Failed to resolve #{description}` is unreachable — include or omit (no observable difference).
+  - `ConfigValue::Error < StandardError` (the rescue family), `UnresolvedError < Error`, `CommandConfigValueError < Error`.
+- **The grammar (pi `parseConfigValueTemplate` :28-78, ported letter for letter; every case below is oracle-verified — Grounds §2):** `$VAR` → the name is the longest `[A-Za-z_][A-Za-z0-9_]*` prefix of what follows (`/\A[A-Za-z_][A-Za-z0-9_]*/`, :66-71); `${VAR}` resolves ONLY when the braced text is a FULL valid name (`/\A[A-Za-z_][A-Za-z0-9_]*\z/`, :48-64) — `${VAR:-default}`, `${1DIGIT}`, `${}`, `${ }`, `${L }`, `${ L}` are LITERAL; an unclosed `${` is a literal `$` followed by the rest (so `"${L"` stays `"${L"`); `$$` → `$` and `$!` → `!` (:42-46); a `$` before anything else is a literal `$` (:73-74 — `"$1"`, `"$-"`, `"$ "`, `"a$"`, `"$"`); `"${L}}"` → `"left}"`; `"$L$"` → `"left$"`. The internal shape (a flat Array of String literals + env names) is the builder's; the observable table is the contract. Why-comments cite the pi line numbers (the I46/I27 idiom).
+- **The env law (Grounds OQ-1):** the injected hash is the ONLY source — `env[name]` nil or empty ⇒ unresolvable. Never `ENV` inside the resolver; the consumer seams pass `ENV` (default).
+- **The `!command` cut — tart's message, frozen byte-exact:**
+  `Failed to resolve {description}: "!command" values are not supported — use a "$VAR" or "${VAR}" reference or the <IDENTITY>_API_KEY environment override`
+  (an em dash; the command text is NOT echoed). `resolve` on a command value answers nil WITHOUT executing — no `system`/`exec`/`spawn`/`popen`/backtick/`Open3` anywhere in the file (the `scope-docs` gate greps non-comment lines).
+- **Port note (verified):** JS `$` without `m` matches only at end-of-input (probed: `"FOO\n"` → false) ≡ Ruby `\z`; no divergence. A Symbol-vs-String env-key slip (a `to_sym`'d name looked up in a String-keyed hash reads nil) is the one implementation trap — the probe hit it; every unit asserts on a String-keyed hash.
+
+#### §B The consumer seams — resolution where the RAW value is consulted, nowhere else
+
+- **B1 `bin/tart` `endpoint_facts(models, boot, identity:, resolved:, env: ENV)` → `{api_key:, api_base:, api_key_error:}` (Grounds §3):** `key = env[<IDENTITY>_API_KEY]` (the env tier wins BEFORE the block is consulted — unchanged); when that is nil and the provider block declares an apiKey, the BLOCK's raw value resolves HERE: `begin key = ConfigValue.resolve!(provider.api_key, "API key for provider \\"#{boot.provider}\\"", env:) rescue ConfigValue::Error => e; error = e end` — an unresolvable template or a `!command` value yields `api_key: nil` + `api_key_error: <the named error>` and does NOT fall through to `resolved.api_key` (settings' apiKey is reached ONLY when the block declares none — today's chain, unchanged, and is itself never expanded). `api_base` unchanged (`env[<IDENTITY>_API_BASE] || provider&.base_url || resolved.api_base` — `baseUrl` NEVER expands). `require_api_key` (:701-706) is UNTOUCHED (a template is a non-nil configured key; pi's `check` treats an unresolvable one as not-configured, but tart's boot gate only aborts on nil — the failure moves to the request, B2).
+- **B2 `build_chat(models, boot, identity:, resolved:, env: ENV)` (bin/tart :922-927):** the client is built with `endpoint[:api_key]` (nil when unresolvable — the gem sends no Authorization; NOTHING can reach the wire because of B3) and `Agent::Chat.new(client:, model_id:, provider_key:, endpoint:, request_error: endpoint[:api_key_error])`. All three existing `endpoint_facts` call sites (print `:300`, the surface `:453-454`, the subagents Manager `:473-475` + print `:324` via `chat.endpoint`) read the resolved hash unchanged — the surface's fallback tier and the Manager's child env (`manager.rb:758-759`, UNTOUCHED) therefore carry the resolved key.
+- **B3 `lib/tart/agent/chat.rb` — the ONE kwarg:** `initialize(..., request_error: nil)` stored as `@request_error`; `step` raises it right AFTER the `return nil if complete?` guard and BEFORE `@client.stream` (no request, no key needed ⇒ no raise — pi resolves per request); `summary_chat` passes `request_error: @request_error` (the compaction summary chat fails the same way). The raise lands in the loop's existing `rescue StandardError` (`agent/loop.rb:752-757`) → `record_terminal_error` → the I60 failure trace: interactive = the error row; print = `error_exit` → `stderr.write(message)`, exit 1. `lib/tart/agent/loop.rb` UNTOUCHED.
+- **B4 `lib/tart/render/chat.rb` — the `/model` live listing:** `initialize(..., env: ENV)` → `@env` (the surface's ONLY env read; the launcher need not pass it). In `listing_endpoint_parts` (:2805-2817) the BLOCK key resolves at this use: `key = block_key.nil? ? @endpoint&.fetch(:api_key, nil) : ConfigValue.resolve!(block_key, "API key for provider \\"#{current_model_ref.provider}\\"", env: @env)` — the threaded boot endpoint key is reached ONLY when the block declares none and is NEVER re-resolved (a resolved secret may hold `$`). `spawn_listing_fetch` gains `rescue ConfigValue::Error` → `@menu&.listing_failed!` + `signal_state_change` + `@kernel.request_draw` (the same landing as `merge_listing`'s failure arm) — NO fetch, never the literal, never the boot key substituting (Grounds OQ-3). `lib/tart/models/listing.rb` and `model_menu.rb` UNTOUCHED.
+- **B5 `lib/tart/mcp.rb` — `server_tools(name, config, used:, env: ENV)`:** before `Stdio.new`, the server's env VALUES resolve — `config[:env]&.to_h { |k, v| [k, ConfigValue.resolve!(v, "MCP server \\"#{name}\\" env \\"#{k}\\"", env:)] }` — inside a `begin … rescue ConfigValue::Error => e; Failure(e) end` around the connect (the FIRST failing key names the failure); the resolved hash rides to `Stdio.new(env:)` exactly where the raw one did. `tools_for(servers)` keeps its signature BYTE-IDENTICAL (Grounds §8 — a bare-Hash positional caller exists at `test/flow_test.rb:201`; adding a keyword there breaks it) and its warn line carries the named message (`tart: mcp server "<name>" failed to connect: Failed to resolve MCP server "<name>" env "<KEY>" from environment variable: <NAME>`). `config[:command]`/`args`/`cwd` NEVER expand (a literal `$VAR` command fails to spawn — the ENOENT/"connection closed" failure surface, today's). `lib/tart/mcp/stdio.rb` (the I73 scrub construction at :146-147) and `lib/tart/mcp/config.rb` are UNTOUCHED — the law composes by construction (Grounds §6).
+
+#### §C The `/model` switch leg — HELD, not changed (Grounds §4, ruling A)
+
+After a `/model` switch to another provider: the wire keeps the BOOT provider's endpoint and its RESOLVED key (the Client is immutable; the switch swaps the wire model + provider metadata only — pre-existing since I52, unrelated to templates); the summary chat and subagent children likewise; the listing resolves the SWITCHED provider's block at the next menu open (B4). PIN this explicitly as held (`test/agent_loop_test.rb` + `test/chat_test.rb` below) so the judge can tell "held" from "changed". `switch_model` threading is NOT in this entry; `endpoint-follows-switch` is the named follow-up.
+
+#### §D Tests (the pin inventory; every new consumer test name carries `env_template` — the stable name-filter token; injected env hashes, never `ENV` in units; no live API)
+
+- **NEW `test/config_value_test.rb`** (≥ 8 test methods; the whole file is the gate's leg): pi's own table (template arm) + the §A edge table + the two-source negative (a name present in the real `ENV` resolves to nil through `env: {}` — set/delete a uniquely-named key in `ensure`) + `env_var_names` dedupe + the `resolve!` string shapes (singular, plural, resolved-names-excluded, the MCP description, empty-counts-as-missing) + the `!command` cut (`resolve` → nil and `resolve!` → the tart message, a `!touch <canary>` leaves the canary uncreated). Floor 8 methods; the count is a FINDING.
+- **`test/launcher_smoke_test.rb`** (+7): in-process `endpoint_facts` via `launcher` on a staged catalog (`stage_templated_catalog`) with an INJECTED env — resolved / unresolvable (unset AND empty) carries the named error and never the settings apiKey (a staged `{"apiKey" => ...}` view) / the `!command` error + canary / `env_template_precedence`: the env tier wins before the template is consulted, a literal key rides verbatim (`"sk-$$literal"` → `"sk-$literal"`), `baseUrl` stays literal, a block WITHOUT apiKey falls to the settings view's apiKey verbatim (never expanded); two real-launcher subprocess legs through an explicit env (no `<IDENTITY>_API_KEY`): the mock receives `authorization: Bearer resolved-secret`; the unresolvable boot → exit 1, stdout empty, stderr == pi's line + `\n`, `request_count == 0`.
+- **`test/print_test.rb`** (+1): `Print.run` over a keyless chat carrying `request_error` → `EXIT_ERROR`, stderr == the message line, `request_count == 0`.
+- **`test/agent_loop_test.rb`** (+2): the named error rides the I60 trace (`finish_reason "error"`, `error_message` == the plural string, `agent_end[:error]`, `request_count == 0`; the summary chat raises the SAME instance); the switch HELD pin (boot-resolved key on the wire after `switch_model` to another provider; the wire model swapped).
+- **`test/chat_test.rb`** (+4; the `with_chat` helper gains `env:`): the listing resolves the block's template (the GET's `authorization == "Bearer resolved-list-key"`, ONE fetch); an unresolvable block key → the failure row, ZERO fetches, the boot endpoint key never substitutes; a `!command` block key → the failure row, canary uncreated; after a switch to another provider → the switched block resolves.
+- **`test/mcp_test.rb`** (+5 incl. one `env_template_load`): a pure-Ruby fixture server reports its OWN env value through a tool result (`tok-resolved-token`); unresolvable (unset + empty) → `Failure(UnresolvedError)` with the exact message, canary uncreated, and the `tools_for` warn line byte-exact; `!command` → `Failure(CommandConfigValueError)`, canary uncreated; a literal `$VAR` command never expands (a wrapper script named in the env would have connected); `Config.load` output carries the raw template.
+- **`test/subagents_test.rb`** (+1): a Manager whose env lacks `<IDENTITY>_API_KEY`/`API_BASE` with `endpoint = {api_key: "boot-resolved-key", api_base: server.url}` → the child env carries the resolved key and the child's OWN request reaches the mock with `Authorization: Bearer boot-resolved-key`.
+- **`test/models_test.rb`** (+1 `env_template_load`): a catalog with `apiKey`/`baseUrl`/`name`/model `id`/`name` all templated LOADS clean and every field — `provider.api_key`, `provider.to_h[:api_key]`, `base_url`, `name`, `entry.id` — carries the raw template byte-exactly.
+- **UNTOUCHED, must stay green:** `test/shapes_test.rb`, `test/settings_test.rb`, `test/env_hermeticity_test.rb`, `test/models_listing_test.rb`, `test/flow_test.rb`, `test/support/*`.
+
+#### §E Docs (frozen content; the gate greps the tokens)
+
+- **`README.md`** — the sentence at :114-117 ("`apiKey` values are passed through verbatim — `$ENV` references are NOT expanded; use a literal key or the `<IDENTITY>_API_KEY` environment override") is REWRITTEN IN PLACE (never removed without replacement): the paragraph states `"$VAR"` and `"${VAR}"` resolve when the key is USED (never at load; a pi-copied `"apiKey": "$FIREWORKS_API_KEY"` works), the escapes (`$$`, `$!`) and the literal forms (`"${VAR:-default}"`, an unclosed `${`, a stray `$`), the named failure string and "never sends the template or falls back to another key", `"!command"` not supported (neither run nor sent), and that precedence is otherwise unchanged (`<IDENTITY>_API_KEY` wins; `baseUrl`, names, model ids and `settings.json` never expand). The MCP section (:249-251) gains one sentence: the server's `env` VALUES expand with the same grammar at connect; an unset or empty variable fails that server's connection by name.
+- **`CHANGELOG.md`** — a new first bullet under `## Unreleased` → `### Added` (the section exists at :84) carrying the grammar, the two fields, at-use, the named failure, the `!command` cut, "closes I46 OQ-3".
+- **`bin/tart` help** — ONE sentence appended to the "Models:" paragraph (after "…still override)." at :139-140), frozen text: `An apiKey may reference the environment instead of holding a literal: "$VAR" or "${VAR}" resolve when the key is used (pi's grammar; an unset or empty variable fails the request by name; "!command" keys are not supported) — mcp.json server "env" values resolve the same way.` (the `<<~USAGE` heredoc interpolates `#{}` only — `${VAR}` is literal there).
+
+- **Boundaries.**
+  - **May touch (the frozen 15-path set — exactly):** `lib/tart/config_value.rb` (NEW), `bin/tart`, `lib/tart/agent/chat.rb`, `lib/tart/render/chat.rb`, `lib/tart/mcp.rb`, `README.md`, `CHANGELOG.md`, `test/config_value_test.rb` (NEW), `test/launcher_smoke_test.rb`, `test/print_test.rb`, `test/agent_loop_test.rb`, `test/chat_test.rb`, `test/mcp_test.rb`, `test/subagents_test.rb`, `test/models_test.rb`.
+  - **Must NOT touch (byte-identical to `c8d2d70`):** `lib/tart/schemas/*` (the catalog schema does not change — a template is a plain string), `lib/tart/settings.rb` (settings.json is out of scope; the env→settings→default chain is unchanged), `lib/tart/models.rb` + `lib/tart/models/vendored.rb` + `lib/tart/models/listing.rb` (the loaders/listing transport never resolve), `lib/tart/mcp/stdio.rb` + `lib/tart/mcp/config.rb` + `lib/tart/mcp/client.rb` + `lib/tart/render/model_menu.rb` (the I73 scrub construction is untouched — not even extended; the failure row is fixed text), `lib/tart/agent/loop.rb`, `lib/tart/subagents/*`, `lib/tart/print.rb`, `lib/tart/identity.rb`, `lib/tart/tools/*`, `lib/tart.rb` (the module is `require_relative`d from its consumers — the I73 `child_env.rb` idiom), `Gemfile`/`Gemfile.lock`/`tart.gemspec`/gem versions, `test/shapes_test.rb`, `test/settings_test.rb`, `test/env_hermeticity_test.rb`, `test/models_listing_test.rb`, `test/flow_test.rb`, `test/support/*`, every wire/session golden literal, and anything under `repos/pi` or `build/pi-oracle-v1.6.0` (read-only oracles). NO `bundle config set`.
+  - **Out of scope:** `baseUrl` templates; settings.json; `headers`/`oauth` (outside the carried subset); `${VAR:-default}`; any network/exec/caching at resolution (templates are pure and cheap; `!command` is cut — nothing to cache); any MOTD/menu hint beyond the named failure (the listing's row stays fixed text); the endpoint-follows-the-switch behavior (ruling A — §C); the pre-existing print-mode MCP reactor defect (Grounds §7); the empty-string `<IDENTITY>_API_KEY` env-tier asymmetry (Grounds OQ-6).
+  - **Hazards (read first):** (1) do NOT add a keyword parameter to `Mcp.tools_for` — `test/flow_test.rb:201` passes a bare Hash positionally and Ruby binds it as keywords (ArgumentError; the probe hit it) — the `env:` lives on `server_tools` only. (2) `MockLLMServer#captured_request_logs` DRAINS the queue — read `request_count` BEFORE draining. (3) A `to_sym`'d env name read against a String-keyed env hash is nil — every unit asserts on a String-keyed hash. (4) `ConfigValue.resolve!` RAISES — to hold the instance at the boot seam use `rescue ConfigValue::Error => e` (bin/tart) and in tests `assert_raises(...) { … }` returns it. (5) `summary_chat.step` returns nil without a request when the conversation is complete — add a user message before asserting its raise. (6) The old README sentence must be GONE (the gate greps its absence) and the new tokens PRESENT (`"$VAR"`, `${VAR}`, `!command`, `mcp.json`). (7) The heredoc `<<~USAGE` in bin/tart interpolates — write `"${VAR}"` literally (no `#{`). (8) `/bin/sh` gates: no `case` inside `$( )`; heredoc terminators at column 0 of the gate body. (9) No wall-clock asserts; the suite is PARALLEL-ONLY; `t119cache/` is disposable scratch.
+
+### Lane plan
+
+ONE lane `core` (repo tart). The lane roots at `project/pi-1.6-merge` @ `c8d2d70` (= local = origin; `main` @ `ccb9e7b` is its ancestor, so provision's sync is a no-op) and delivers the resolver + the four consumer seams + the pins + the docs as its WORKING-TREE state, verified by the twelve frozen gates. Integrate lands on `project/pi-1.6-merge`. NO PUSH.
+
+```lanes
+- name: core
+  repo: tart
+  touch:
+    - lib/tart/config_value.rb
+    - bin/tart
+    - lib/tart/agent/chat.rb
+    - lib/tart/render/chat.rb
+    - lib/tart/mcp.rb
+    - README.md
+    - CHANGELOG.md
+    - test/config_value_test.rb
+    - test/launcher_smoke_test.rb
+    - test/print_test.rb
+    - test/agent_loop_test.rb
+    - test/chat_test.rb
+    - test/mcp_test.rb
+    - test/subagents_test.rb
+    - test/models_test.rb
+```
+
+- **Effort.** HIGH (set at dispatch): a fully-specified contract with a pre-verified reference arm, but eight files of exactly-once seam edits, a 50-case grammar port, and a 30-pin battery across seven test files must land byte-consistent with the house idioms; no novel design work.
 
 ## Builder Report
 
