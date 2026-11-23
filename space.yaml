@@ -4057,7 +4057,18 @@ project:
   - name: oracle-repin
     ordinal: 114
     file: architecture/I114-oracle-repin.md
-    freeze_sha:
+    freeze_sha: '09df5b97cd6249b0c023facf2c572a3c03c6b89a'
     verdict: pending
-    lanes: []
+    lanes:
+    - name: core
+      repo: tart
+      touch_set:
+      - lib/tart/identity.rb
+      - gems/tui-split-rig/lib/tui_split_rig/runner.rb
+      - gems/tui-split-rig/test/oracle_bin_test.rb
+      - test/oracle_repin_test.rb
+      - CHANGELOG.md
+    rehearsal:
+      gates_digest: bad167fea3f3560bd6350963a92ae7bd6fb4d817c497095e42dc53007205a63e
+      at: '2026-11-22T20:12:49-07:00'
   integration_branch: project/ratatui-event-fd-seam
