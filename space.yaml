@@ -4107,12 +4107,13 @@ project:
       - gems/completions/spec/fixtures/wire/CAPTURE.mjs
       - Gemfile.lock
       base_sha: b4f1ea615b106ccbd8e6691df45747879e69e5ea
-      worktree: build/I115-gem-wire-1.6-gem/wt
-      integration_branch:
+      worktree:
+      integration_branch: project/ratatui-event-fd-seam
       harness: pi
       model: zai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: b54a8eeec3c9ccb566999b3316ace65338894be4
     - name: lock
       repo: tart
       touch_set:
