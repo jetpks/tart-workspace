@@ -9,11 +9,157 @@
 
 ## Grounds
 
-<!-- WHY. Research/spec distilled: problem, decision + why, requirements,
-non-goals, verified facts WITH citation URLs, open questions. If
-architecture/BRIEF.md exists, cite **BRIEF §N** instead of restating — shrink this
-to deltas + citations. Optional — delete this section for iterations that needed
-no research. Write + commit: `architect section print-summary-semantics grounds --from <file>`. -->
+## §0 Entry, base, rulings (all measured cold this session)
+
+ENTRY 3 of the ratified REPIN program (`notes/plan-20261123T030434Z-pi-1.6-repin.md`, ordinal
+116, iteration `print-summary-semantics`): the two tart-side tool/loop semantics ports —
+**#10799** print-mode truncation and **#9512** summarize output-limit semantics — both
+STANDALONE re-triage rows with the v1.6.0 source named, plus **the s7
+`max_completion_tokens` wire field, THIS entry's deliverable to converge** (the I113 census's
+one new wire class; the plan's ENTRY-3 letter names it; the gem side was fenced out of I115
+and stays out of this entry — tart-side semantics only). ONE lane `core`, repo tart.
+
+**Base state (measured):** tart standing branch `project/ratatui-event-fd-seam` @
+**`af3b04a`** (I115's lock lane integrated; ahead 11 of origin, rides open PR
+jetpks/tart#31); suite membership **1739 / 0F / 0E / 5S** wall ~37 s at this seat.
+fast-llm main @ **`b21632d`** (PR #12 merged; gem **0.10.0** published — owner `gem push`,
+sha `da6ea4cd…` — and tart-locked with the byte-matched checksum; cold seats resolve cleanly,
+the `114ea3` recorded-transient class RESOLVED). PRs jetpks/RatatuiRuby#1 (fork) +
+jetpks/tart#31 open, owner-reviewing. The standing parity oracle is **v1.6.0**
+(`build/pi-oracle-v1.6.0/`, branch `oracle-v1.6.0` = tag `faac58588`, local-only); the
+wire-golden BODY literal is the I115 PATH-NORMALIZED **`d7bb1b19…`** (the canonical-seat
+law: every future wire-golden gate carries the `<ORACLE_PKG>` normalization + the literal
+measured under it). BRIEF §8 is the exact-parity program this entry serves.
+
+## §1 The measured basis (never re-litigated — the drift report is the grounds of record)
+
+`build/I113-pi-1.6-repin-feasibility-core/drift-report.md` — the #10799 and #9512 re-triage
+rows + the s7 wire-census row, all re-verified at the v1.6.0 worktree this session:
+
+- **#10799 (fixed in pi 1.2.0).** v1.6.0 `print-mode.ts:150-168`: the last message decides —
+  error/aborted → stderr + exitCode 1 (`:154-156`); an assistant's text blocks land on stdout
+  (`:158-161`); THEN `if (stopReason === "length")` → `console.error("Response was
+  truncated: the model reached its output token limit.")` + `exitCode = 1` (`:163-166`) —
+  the warn comes AFTER the text. tart's `print.rb` ports the v1.1.0 tail (the :159-166
+  comment cites print-mode.ts:143-158): error/aborted → stderr + `EXIT_ERROR`, assistant text
+  → stdout, `EXIT_OK` — **no truncation branch**. The stop reason is already in hand:
+  the gem maps provider `finish_reason "length"` → `:length` (`protocol.rb` map_stop_reason,
+  pi mapStopReason :1562-1589) and the loop's Message normalizes it to the string
+  `"length"` (`agent/message.rb:248-252`, FINISH_REASONS) — no gem change, no new seam.
+- **#9512 (fixed in pi 1.4.0).** v1.6.0 `compaction.ts` — `createSummarizationOptions`
+  (:595-607) sets **NO maxTokens** (`:603-605` — options are signal/apiKey/headers/env/
+  sessionId + `reasoning` only when the model reasons and the level isn't off);
+  `generateSummary`/`generateSummaryWithUsage` carry `_reserveTokens` **UNUSED** —
+  "summaries use the model's output limit (#9512)" (`:647`, `:699`). tart's
+  `agent/loop.rb` `summarize` (:702-710) builds `summary_chat(max_output_tokens:
+  summarization_max_tokens)` with the :693-696 documented
+  `min(floor(0.8 · reserve_tokens), model max)` — the PRE-FIX semantics; the s7
+  `max_completion_tokens` census row is its oracle-side echo.
+- **The s7 wire row.** v1.1.0 omitted the field (JS falsy-omit at the floor 0); v1.6.0 emits
+  `1` — pi-ai clamps `model.maxTokens=512` to the rig mock's `contextWindow:10` →
+  `MIN_MAX_TOKENS=1` (pi-ai simple-options.js:32). The gem's `clamp_max_tokens`
+  (`fast-llm protocol.rb:61-71`, the pi `clampMaxTokensToContext` port simple-options.ts
+  :13-19) is the SAME clamp — **the delivered shape needs NO gem change** (measured, §2).
+
+## §2 The fresh cold measurements (this session, every leg recorded)
+
+- **The s7 rig leg at base `af3b04a`** (caps prefix, private tmux, both kill switches):
+  oracle caps `[1, 1]`, tart caps `[1, 0]` — tart's summarize request carries
+  `max_completion_tokens: 0`, the pre-fix `floor(0.8·reserve=0)` echo. NOTE the measured
+  nuance: Ruby's `0` is TRUTHY, so the gem EMITS the key at 0 where pi's JS omits it —
+  the base red is a `0`-valued key, never an absent one. The leg completes clean otherwise
+  (ec 0, `rig_failure` nil).
+- **The delivered-arm probe** (a scratch worktree at `af3b04a` + the two fixes + the two
+  declared pins): s7 → **tart `[1, 1]` == oracle `[1, 1]`** (converged; the summarize
+  request identified by its SUMMARIZATION_SYSTEM_PROMPT leading system message, never by
+  index); the full suite **1741 / 0F / 0E / 5S** wall 36.7 s (the two declared defs land
+  exactly); the truncation probe GREEN (exit 1, stdout `"partial answer\n"` byte-held,
+  stderr the exact v1.6.0 literal); the cap probe `[1, 1]` (reserve-independent).
+- **Blast radius — NO existing tart pin moves.** The only summarize-cap-sensitive pins
+  (agent_loop_test Pin 6 `:413-437` zai arm, Pin 8 `:461-498` compat-nil arm) assert
+  key PRESENCE (`max_tokens` under the zai rename / `max_completion_tokens`) — the key
+  still appears post-fix because the wire model's `max_tokens` is always an Integer and the
+  gem clamps it (`[1, requested].max` / context clamp); agent_loop_test at the fixed arm:
+  **70 runs / 0 failures**. The full suite at a `/tmp` fixed worktree reads exactly ONE
+  red — `chat_test.rb:1366` `test_resize_repaints_the_full_surface_at_the_new_geometry`,
+  the seat-geometry class (the footer ~-shortens the CWD; a `/tmp` seat has no `~`
+  prefix) — **the seat, never the arm** (the I115 s9/s16 adjudication class); at a
+  space-seat worktree the suite is fully green (1741/0F/0E/5S, above).
+- **wire-golden at the delivered-arm probe:** red SOLELY on the I105-F9 `<cwd>` seat
+  pointer — the body embeds `…/build/t116probe/` (occurrences=1); swapping that one path
+  for `…/repos/tart/` yields **`d7bb1b19c0476a0a1fe6c207d5e6e4f247315dcfd530031bf4e6a3b6cccdb49b`
+  EXACT** — the recorded I115 lane-seat adjudication class re-proven at this entry's
+  delivered-arm shape (judge re-proves at the canonical seat, where it is GREEN at base:
+  measured this session).
+- **The standing gates at base `af3b04a` (canonical seat, cold):**
+  `ORACLE_PINS_OK retired=abe508e1b@1.1.0_dist_byte_stable promoted=faac58588@1.6.0
+  local_only=1`; `WIRE_GOLDEN_OK body+tools+params+session=exact` (BODY `d7bb1b19…`,
+  TOOLS `af3bf2d7…`, params `d4cc39c6…`, session goldens);
+  `BATTERY_SWEEP_OK legs=11 s9_runs=3 banner_pair=absent s5=recorded-wrap-pair-only`
+  (13/13 legs ok). The delivered-arm s7 leg: `candidates=[] style=[] ec=0` — zero screen
+  movement (the census's proof: these fields never render on a settled screen; the
+  truncation warn is print-mode-only, and the rig legs are interactive).
+
+## §3 NOT work (the plan's closed list — do not re-add) + GATED
+
+- **NOT work:** the 4 already-ported rows (#10868, #11058, #12066, #12062); the s5-wrap
+  environmental pair (a named rig-seat backlog candidate); tart's wire/session goldens
+  (they pin tart's bytes — byte-held here); session format (zero inventory divergence);
+  validation shapes (no tart pins move); pi-extensions (zero consequence); the whole
+  deviations ledger (I70/I62/I96, the OSC-8 overlay, the I112 seven — unchanged at
+  v1.6.0). **GATED (owner ruling, recorded, never built):** LaTeX rendering. **Backlog
+  residue (owner-priced, measured-zero):** the CJK bare-URL stop, image dimension
+  sniffing, the I112 D-0.1 height-cap gap.
+- **FENCED OUT of this entry:** the GEM (fast-llm @ 0.10.0 — no gem changes; the three
+  I115 wire fixes stand); ENTRY 4's surfaces (#10785 resume tool-restore, #9276 grep
+  context); the compaction **TRIGGER arithmetic** — start-time gating is reserveTokens'
+  SURVIVING job per #9512 (pi compaction.ts :647/:699: reserveTokens only gates when
+  compaction starts); only the output-limit semantics move. `threshold_exceeded?`, the
+  overflow trigger, `Compaction.prepare`, and `Compaction::Settings` are must-not-touch.
+- **print's other exits byte-held:** the error/aborted precedence arm, the assistant-text
+  arm, and the print-mode `--tools` flag (ENTRY 4 touches the resume side only) — all
+  must-not-touch.
+
+## §4 Standing process laws (binding; the I113–I115 digests carry the full lists)
+
+Builders are TART SUBAGENTS; the HERDR_* gate scrub + dual rail kill switches
+(`TART_HYPERLINKS=0 TART_IMAGE_PROTOCOL=none`) on every rig-bearing gate body + manual rig
+run; D4 (ambient detection never shapes a test — the truncation rides the injected stream);
+D3; parallel-only (the suite, never serial, never `-W0`); no wall-clock asserts (the 150 s
+suite budget is a gate-runner budget); lanes fence INSIDE `## Specification`; gates
+pre-verified cold, declared-RED only for genuinely new deliverables (all five declared-RED
+gates trace to the two new pins — verified with clean discriminating lines this session);
+every gate carries an explicit `cwd:`; SHORT rig out dirs (`tmp/t116-<short>`); /bin/sh gate
+authorship (no bashisms; heredoc terminators column-0 in the source, the assembler adds the
+fence indent); assertion counts never pinned; membership is pinned with DECLARED growth
+(want = 1739 base + exactly the 2 named defs); nothing pushed anywhere (the owner lands PRs
+#1/#31); the version-pin shape stands (gem 0.10.0 locked — no bump this entry).
+
+## §5 The mapped-surface tally (honest arithmetic, PHASE 0-visible)
+
+The plan's ENTRY-3 letter says "the mapped-surface tally moves (7 → 5 standalone)". That
+counts THIS entry's two closures against the I113 baseline WITHOUT netting I115's three
+(#10741/#10995/#11843, all closed by the gem lane). The honest net: **7 at I113 → 4 after
+I115 → 2 after this entry → 0 after ENTRY 4** (#10785 + #9276 remain). The spec freezes the
+net arithmetic; the plan letter's "7 → 5" is recorded here as the same two closures under
+the older count — the judge ratifies the arithmetic, never re-litigates the closures.
+
+## §6 Open questions for the judge (frozen with the spec)
+
+1. **OQ-1:** ratify the DECLARED membership growth — want **1741** = base 1739 + exactly the
+   two named defs (`test_print_truncation_warns_and_exits_one` in `test/print_test.rb`;
+   `test_summarization_cap_ignores_reserve_tokens` in `test/agent_loop_test.rb`). Any other
+   membership move fails the gate.
+2. **OQ-2:** ratify the s7-wire convergence shape — same-run ORACLE EQUALITY (tart's
+   summarize cap == the v1.6.0 oracle's, the strongest form) AND the frozen literal `1`
+   (the rig mock contextWindow:10 clamp; a future rig/mock change that moves BOTH arms
+   keeps the equality assert TRUE and trips only the literal — re-measure then, never
+   weaken).
+3. **OQ-3:** ratify the measured blast radius — NO existing pin re-seats (Pin 6/Pin 8's
+   key-presence asserts hold post-fix; the loop.rb :693-696 comment is re-pointed, the
+   pins are not). Pins that pinned the pre-fix SHAPE here are the comments, and comments
+   ride the lane's lib diff, not the test files.
+4. **OQ-4:** ratify the tally arithmetic (§5) over the plan letter's "7 → 5".
 
 ## Specification
 
