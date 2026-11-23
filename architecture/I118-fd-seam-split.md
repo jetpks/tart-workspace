@@ -1439,11 +1439,153 @@ the driver constructs it at landing; the lane-time proof is the frozen
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I118-fd-seam-split-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence fd-seam-split --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### core
+
+# I118 fd-seam-split — lane `core` builder report (repo tart)
+
+Worktree: `build/I118-fd-seam-split-core/wt`, branch `lane/I118-fd-seam-split-core`,
+base `ccb9e7b`, porcelain clean at dispatch (0 entries, verified). Final
+porcelain: 41 entries = 32 modified + 9 untracked (the NEW files); ZERO commits
+(`git log ccb9e7b..HEAD` = 0); no `t118cache/` (deleted before reporting); no
+`.bundle/config` ever created (the fork-override legs are GIT-conditional and the
+built lock has no GIT section — never set, per the fork-independence law).
+
+## PHASE 0 — disagreements
+
+**NONE.** Every spec-vs-reality check performed this session matched:
+
+| Check | Spec claim | Measured |
+|---|---|---|
+| Refs in object store | `dd178bc`/`ccb9e7b`/`c6dd5e6` | `dd178bc7935…`, `ccb9e7b30a4…`, `c6dd5e61618…` — all resolve |
+| Standing-stack footprint | `git diff --name-only dd178bc c6dd5e6` = 47 paths = the touch set | 47/47, list byte-matches the prompt's may-touch fence |
+| Class-2 restores need no write | `M` == `B` for the 6 pure-I109 files | all 6 blob-equal (e.g. `lib/tart/core/loop.rb` `e3ef6144…` both sides) |
+| Worktree clean at `ccb9e7b` | porcelain clean at dispatch | 0 entries, HEAD `ccb9e7b` |
+| Lock re-pin targets | 3 `fast-completions` lines in `ccb9e7b`'s lock (CHECKSUMS :183 `10402f60…`, DEPENDENCIES :157 `(= 0.9.0)`, specs :85 `(0.9.0)`) | all 3 present, exactly once each |
+| dd178bc Gemfile | one `fast-completions 0.9.0` line, NO fork pin | :11 `gem "fast-completions", "0.9.0"`, no `github:` |
+| c6dd5e6 Gemfile | fork pin block present (to be excluded) | `gem "ratatui_ruby", github: "jetpks/RatatuiRuby", branch: "event-fd-seam"` present |
+| c6dd5e6 CHANGELOG | I109 bullet + `### Removed` (exactly one entry, the poller) | bullet at :70, `### Removed` :74 with exactly one `- **` entry (poller.rb), `### Fixed` :78 |
+| Surgery targets present in `S` | tui.rb 4 edit targets / test_helper.rb 6 / agent_loop_test.rb 1 / chat_test theirs-side 1 | all located (tui.rb `input_wait_fds` block :442–:465; test_helper pipe-pair :235–:237, fds double :260–:261, push_native wake :266–:268, `timeout.zero?` :300, push_event wake :306–:309; agent_loop :741; chat_test :1658) |
+| Probe refs (predictions to reproduce) | `probe/I118-fd-seam-split` @ `f24260b`, `probe/I118-parked` @ `709d455` | both resolve |
+| I109 delta enumeration | 13 files from `8579972` + `114ea3f` | 13 |
+
+No blocking conflicts. The frozen §C construction was executed as specified.
+
+## Construction log (the 5 classes)
+
+| Class | Files | Evidence (verbatim from the run) |
+|---|---|---|
+| 1. BYTE-COPY from `c6dd5e6` | 32 | `CLASS1 copied=32` — every path `git show c6dd5e6:<path> > <path>`; the 9 NEW files (capabilities/image_overlay/link_overlay/terminal_images + 5 tests) ride here |
+| 2. RESTORE/NO-OP from `dd178bc` | 6 | pre-verified blob-equal `M`==`B` (see PHASE 0 table); written to disk: ZERO |
+| 3. THREE-WAY MERGE (`git merge-file` ours=M, base=B, theirs=S) | 3 | `lib/tart/render/chat.rb merge-file ec=0`; `lib/tart/render/transcript.rb merge-file ec=0`; `test/chat_test.rb merge-file ec=0` (theirs side pre-reverted: the I109 line-swap applied exactly once) — ZERO conflict markers on all three, matching the spec's disjoint-hunk prediction |
+| 4. SURGERY (S minus the I109 delta) | 3 | `SURGERY_REDERIVED_OK` — 11 exactly-once edits: tui.rb ×4 (doc-contract line, poll_event doc block, `input_wait_fds` method block deleted, push_event doc), test_helper.rb ×6 (pipe-pair init deleted, `input_wait_fds` double deleted, push_native wake byte deleted, poll_event reverts to unconditional `sleep(@poll_timeout)`, push_event wake byte deleted), agent_loop_test.rb ×1 line swap; each edit aborts on count ≠ 1 — all counts == 1 |
+| 5. DEPENDENCY SURGERY | 3 | Gemfile = dd178bc's + one version swap (no fork-pin block); Gemfile.lock = M's published resolution + 3 edits `1/1/1 checksum-first` (CHECKSUMS `da6ea4cd…`, DEPENDENCIES `(= 0.10.0)`, specs `(0.10.0)`); CHANGELOG = S's minus the I109 bullet minus the whole `### Removed` section (asserted exactly one `- **` entry, the poller) |
+
+Total: 41 paths written + 6 verified no-write = 47 = the frozen touch set.
+Construction-fidelity note: the surgery script run at build time was extracted
+from the arch file's construction-gate body and byte-diffed IDENTICAL to the
+gate's embedded re-derivation script (`diff` clean) — the built tree and the
+gate re-derivation use the same frozen edit strings.
+
+## Frozen-gate runs from the lane seat
+
+All eight gates, extracted byte-faithfully from the arch file's ```gates fence
+(dedented 4 → script; every heredoc terminator at column 0; final SENTINEL line
+confirmed on every GREEN — the vacuous-exit-0 hazard class):
+
+| Gate | Result | Verbatim output |
+|---|---|---|
+| `construction` | **GREEN** | `CONSTRUCTION_OK rederived=9 verbatim=32 restored=6 def_census=8 barrier=clean named_pins=8` (ec=0; preceded by `SURGERY_REDERIVED_OK`) |
+| `fork-free` | **GREEN** | `BOOT_OK` / `FORK_FREE_OK published=ratatui_ruby-1.5.0+fast-completions-0.10.0 seam_tokens=0 fork_sources=0` (ec=0) |
+| `parked-delta` | **GREEN** | `PARKED_DELTA_OK enumeration=13-files live-derived sources=standing-tip poller=deleted 4ad78c5=pin-ridden chat_test=one-line-swap leaks=none` (ec=0; 11 per-file `parked <path> == standing blob <12-sha>` lines + poller present + the chat_test one-line swap) |
+| `i108-coexist` | **GREEN** | `I108_COEXIST_OK i108_pins=1 sweep_pins=1 overlay_reemission=1 image_pins=1 same_tree=1` (ec=0; `chat_i108_pins: 3 runs green`, `transcript_i108_sweep_pins: 7 runs green`, `chat_i105_reweave_pins: 4 runs green`, `i111_overlay_pins: 8 runs green`, `i112_image_pins: 12 runs green`, `tui_resize_and_image_pins: 4 runs green`) |
+| `suite-par` | **GREEN** | `SUITE_PAR_OK arm=merge-ready runs=1765 finding=never-a-target parallel_wall=37s` (ec=0; twice-measured, below) |
+| `oracle-pins` | **GREEN** | `ORACLE_PINS_OK retired=abe508e1b@1.1.0_dist_byte_stable promoted=faac58588@1.6.0 local_only=1` (ec=0) |
+| `wire-golden` | RED — the recorded lane-seat `<cwd>` class (itemized below) | `BODY=8899d253b4a1662c07e58ba30bb311c2c0e7ba51ae703b7d738c0764a5ec274c` / `NBODY=1` / `TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15` / `FAIL wire-golden: normalized message-body bytes moved` (ec=1) |
+| `battery-sweep` | RED — the recorded lane-seat s16/s9 classes (itemized below) | `FAIL battery-sweep: a leg red (candidates above; the standing lane-seat s9-depth and wire-path classes judge by canonical-path re-prove — never amend a frozen gate)` (ec=1; s1/s2/s3/s4/s5/s6/s7/s8/s10 all `ok=true`) |
+
+Nothing was chased or amended to turn the two lane-seat reds green (the frozen
+law); both are the recorded seat classes and the judge re-proves at the
+canonical seat.
+
+### suite-par — the FINDING, measured twice cold at this seat
+
+| Run | Cache | Output verbatim |
+|---|---|---|
+| 1 | CACHE_MISS | `COVERAGE_OK runs=1765 enum=1765` / `PARALLEL_OK runs=1765 assertions=12890 failures=0 errors=0 skips=5 workers=8 wall=85.0s` / `SUITE_PAR_OK arm=merge-ready runs=1765 finding=never-a-target parallel_wall=85s` |
+| 2 (cache deleted, cold re-run) | CACHE_MISS | `COVERAGE_OK runs=1765 enum=1765` / `PARALLEL_OK runs=1765 assertions=12890 failures=0 errors=0 skips=5 workers=8 wall=37.9s` / `SUITE_PAR_OK arm=merge-ready runs=1765 finding=never-a-target parallel_wall=37s` |
+
+**1765 runs / 0F / 0E / 5S, both runs** — reproducing the spec's twice-measured
+delivered-arm finding exactly (runs 1765 = the recorded value; wall 37.9 s on
+the warm run ≈ the spec's 38 s; both inside the 150 s budget). Count is a
+FINDING, never a target.
+
+### Lane-seat red itemization (against the I117 digest
+`notes/spec-digest-20261123T062630Z-grep-resume-restore.md` + the I118 digest
+OQ-7)
+
+1. **wire-golden BODY — the I105-F9 `<cwd>` class, one occurrence.**
+   - The I117 digest records (:91): "wire-golden TOOLS `af3bf2d7…`/params
+     `d4cc39c6…`/`SESSION_GOLDEN_OK` exact + BODY seat-swap-proven `d7bb1b19…`
+     EXACT (the I105-F9 `<cwd>` class, one occurrence)"; (:181): "the
+     non-canonical-seat `<cwd>` red is the recorded seat-swap adjudication
+     class". The I118 digest OQ-7: "the lane-seat wire/battery reds are the
+     recorded seat classes — the judge re-proves at the canonical seat."
+   - My seat: `build/I118-fd-seam-split-core/wt` (path longer than the
+     canonical `repos/tart`). Measured at my seat: `seat_occurrences_in_body=1`
+     (the sandbox path `<seat>/tmp/t117-wire/run-1/sandbox/tart`, whose seat
+     prefix survives the `<SBX>` normalization — exactly one occurrence).
+   - **Seat-swap proof, run at MY seat** (the recorded adjudication, re-run):
+     swapping the single seat-path occurrence to the canonical seat path and
+     re-hashing gives `BODY_SEATSWAP=d7bb1b19c0476a0a1fe6c207d5e6e4f247315dcfd530031bf4e6a3b6cccdb49b`
+     / `MATCHES_FROZEN=true`. Every other leg of the gate is exact at my seat:
+     `NBODY=1`; `TOOLS=af3bf2d7…` exact; the params digest leg (seat-independent,
+     re-run for the record since the gate aborted at the BODY check):
+     `PARAMS=d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30` exact;
+     the session-golden leg (re-run): `SESSION_GOLDEN_OK` (ec=0).
+   - Conclusion: the tree is wire-correct; the red is solely the seat path.
+     The judge re-proves at the canonical seat (the I118 digest's staging
+     recipe); nothing amended.
+2. **battery-sweep s16 + s9 — the recorded seat-path / s9-depth classes.**
+   - The I117 digest (:182): "a lane-seat s16 battery red is the recorded
+     seat-path-length class — re-prove at a canonical-length seat"; the I118
+     prompt: "the s16/s9 battery seat-path classes — quote them … do NOT chase
+     or amend anything to make them green at the lane seat."
+   - Verbatim candidates at my seat: s16
+     `candidates=["-/Users/eric/architect/spaces/20261009-pi-port/build/I118-fd-seam-split-core/w...", "+/Users/eric/architect/spaces/20261009-pi-port/build/I118-fd-seam-split-core/wt/t"]`
+     — the pair is literally the seat path wrapping differently (the
+     path-length class); s9 ×3 `candidates=["- ctrl+g for external editor", "+"]`
+     — the recorded s9-depth class. s5 held its recorded BOTH-ARMS wrap pair
+     (`ok=true`); s1–s4, s6–s8, s10 all `ok=true candidates=[]`.
+   - Conclusion: 9 of 11 legs clean at the lane seat; the two reds are the two
+     recorded lane-seat classes; the judge re-proves at the canonical seat.
+
+## Probe-reproduction finding (the spec's predictions, re-derived — not copied)
+
+- `git diff f24260b` over the tracked tree: **ZERO differing paths** (only the
+  9 untracked NEW files appear, as spurious "deleted" legs — untracked files
+  are invisible to `git diff`).
+- The 9 NEW files blob-compared against `f24260b`: **9/9 MATCH** (byte-equal).
+- Net: the lane tree is byte-identical to the pre-verified merge-ready probe
+  `probe/I118-fd-seam-split` @ `f24260b` on all 47 touch-set paths. (The parked
+  arm `709d455` is the driver's landing-time construction; its enumeration gate
+  is GREEN above and §P's construction is driver-owned at landing.)
+
+## Suite prefix / discipline compliance
+
+- Parallel-only, frozen measurement prefix inside the gate body
+  (`P=`/`U=` scrubs + `env $U -u BUNDLE_GEMFILE PATH="$P" TERM=… COLORTERM=…
+  bundle exec rake test:par`). No wall-clock asserts anywhere.
+- HERDR_*/detection scrubs + BOTH rail kill switches
+  (`TART_HYPERLINKS=0 TART_IMAGE_PROTOCOL=none`) on every rig-bearing run
+  (wire-golden, battery-sweep) — inside the frozen gate bodies.
+- Fork override: NEVER set at this arm (the lock has no GIT section; the
+  gates' override legs are GIT-conditional and their condition never fired).
+- No git write verb was ever issued by this builder; the standing branch, the
+  fork repo, every remote ref untouched; the worktree left DIRTY as delivered.
+
+## STATUS
+
+STATUS: COMPLETE
 
 ## Verdict
 
