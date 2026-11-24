@@ -4354,7 +4354,26 @@ project:
   - name: mcp-streamable-http
     ordinal: 122
     file: architecture/I122-mcp-streamable-http.md
-    freeze_sha:
+    freeze_sha: c5f18e803e9a58d463075c5590b00793512f9e36
     verdict: pending
-    lanes: []
+    lanes:
+    - name: core
+      repo: tart
+      touch_set:
+      - lib/tart/mcp/http.rb
+      - lib/tart/mcp.rb
+      - lib/tart/mcp/client.rb
+      - lib/tart/mcp/config.rb
+      - lib/tart/schemas/mcp.rb
+      - bin/tart
+      - test/mcp_http_test.rb
+      - test/support/mcp_http_echo_server.rb
+      - test/mcp_test.rb
+      - test/schemas_test.rb
+      - test/launcher_smoke_test.rb
+      - README.md
+      - CHANGELOG.md
+    rehearsal:
+      gates_digest: b43d405e76d0dae92ec4c844a7e54a475c6fab37d1606dc815df3f43aac0f49b
+      at: '2026-11-24T02:06:22-07:00'
   integration_branch: project/pi-1.6-merge
