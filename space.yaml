@@ -4311,12 +4311,13 @@ project:
       - test/chat_test.rb
       - test/subagents_test.rb
       base_sha: 4b67b1d4a1a78bc4fd6ce57d2cbe24462206ce01
-      worktree: build/I120-provider-swap-core/wt
-      integration_branch:
+      worktree:
+      integration_branch: project/pi-1.6-merge
       harness: pi
       model: openrouter/z-ai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: 66b93381b051f47693de287af023a02f086425dc
     rehearsal:
       gates_digest: c4b9f233cbe87f1d79248a828e59e01e5ed8d9df0de884331c1163a9d4bb095d
       at: '2026-11-24T01:06:01-07:00'
