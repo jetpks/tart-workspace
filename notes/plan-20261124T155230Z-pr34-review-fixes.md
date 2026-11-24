@@ -1,0 +1,46 @@
+# Plan — pr34-review-fixes (PR #34 review feedback: MCP transport onto async-http + idiomatic decomposition; the threshold-guarded architect_compact cadence)
+
+Operator plan 2026-11-24, from the owner's live review of PR #34 (`project/pi-1.6-merge` → `main`, jetpks/tart). Repo tart; ONE iteration, TWO lanes (`transport`, `cadence`).
+
+Standing context the spec needs:
+
+- **Base = `project/pi-1.6-merge` @ `2c1b60c`** (= local = origin; the PR #34 head, including the I119 hermeticity fixup). Integrate lands on the branch tip. **NO PUSH** during the loop — post-verdict, the driver pushes the branch to update PR #34 (owner-sanctioned this session: "let's fix these up and then push").
+- **The owner's three feedback items, verified cold this session (2026-11-24):**
+  1. The MCP Streamable HTTP implementation has very long methods; wants an idiomatic-Ruby refactor.
+  2. The MCP transport uses `Net::HTTP`; the app's HTTP stack elsewhere is async-http — verify and convert. **Verified:** the fast-llm gem declares "async-http as the only runtime" (`repos/fast-llm/gems/completions/*.gemspec`, `spec.add_dependency "async-http"`), drives it in `gems/completions/lib/fast/completions/client.rb` with SSE consumption in `.../sse.rb`; `repos/tart/lib/tart/models/listing.rb:85-115` is the in-repo house pattern. The transport at `repos/tart/lib/tart/mcp/http.rb` (475 lines) is the outlier on `Net::HTTP`.
+  3. The architect_loop port is missing the workflow's recent update: `architect_compact` self-guards on context size — a call under **`max(150k tokens, 15% of the context window)`` is a skipped no-op; call-cadence stays "after every child launch". **Oracle:** `repos/pi-extensions/architect-loop.ts` @ `6576da6` (branch `project/compact-threshold`) — constants :456-458, `compactionThreshold` :463, `shouldCompact` :470, the tool-execute guard + skip texts :734-786, the updated tool description :725-736, the updated playbook `Compaction:` paragraph :561. The workflow-wording changelog: `repos/space-architect/CHANGELOG.md` 9.9.2/9.9.3 entries.
+- **Honest inventory (named so it isn't lost, deliberately OUT of scope):** two other `Net::HTTP` sites exist — `lib/tart/session_sink.rb` (the I74 one-shot-POST precedent, per-POST connection, 202-discipline) and `lib/tart/tools/support/exa_client.rb`. The owner's feedback names the MCP stuff; converting the sink/exa seams is a possible follow-up, NOT this iteration.
+- **Prior iterations this builds on:** I122 `mcp-streamable-http` (the transport being reworked — its digest `notes/spec-digest-20261124T090656Z-mcp-streamable-http.md` carries the conventions, gate names, and the itemized-cut list); I95 `loop-parity` + I121 `loop-default-on` (the surfaces the cadence update lands in; digest `notes/spec-digest-20261124T082727Z-loop-default-on.md`). The transport is already reactor-integrated (I107 T6/D2 law: the GET-stream reader is a host-reactor task; off-reactor `start` fails with the named seat error) — the conversion must not regress that law.
+- **fast-llm FROZEN** (as locked in tart's Gemfile.lock; no gem changes). BRIEF §8 (the exact-parity program) governs both lanes; BRIEF §5 governs deviation discipline — the HTTP-client swap is runtime mechanics (the I107 fiber-migration class), NOT a behavioral deviation: every pi-carried failure message stays byte-carried.
+- Post-landing follow-ups outside the loop: the driver's branch push (sanctioned, above); CI on PR #34 re-runs `rake test:par` automatically.
+
+## ENTRY 1 — iteration pr34-review-fixes (repo: tart, 2 lanes)
+
+**Objective.** Land the owner's three PR-#34 review fixes as one iteration: (a) rework `lib/tart/mcp/http.rb` onto the app's async-http stack while decomposing its long methods into idiomatic single-purpose units (items 1+2, lane `transport`); (b) port the threshold-guarded `architect_compact` cadence from `pi-extensions@6576da6` into tart's driver-mode surface (item 3, lane `cadence`). Both lanes preserve behavior: I122's tests stay green un-weakened, pi-carried strings stay byte-carried. Cites BRIEF §8; §5 for any itemized deviation the spec finds unavoidable.
+
+**Grounds to read.** Exact paths, before writing a word:
+
+- `repos/tart/lib/tart/mcp/http.rb` — the whole file (the 475-line transport; long methods: `send` :138, `close` :172, `start_get_stream` :308, `consume_sse` :338, the SSE line-parser inner class :368-460).
+- `repos/tart/lib/tart/models/listing.rb:60-115` — the house `Async::HTTP` pattern: one-off `Async do … end.wait`, `task.with_timeout`, and the documented **body-release/pool law** (ALWAYS read/close the response body before `client.close` — the async-pool `wait_until_free` stall).
+- `repos/fast-llm/gems/completions/lib/fast/completions/client.rb` and `sse.rb` — the app's primary wire: how async-http requests and SSE body streaming are driven on the app's reactor; the consistency reference.
+- `repos/pi-extensions/architect-loop.ts` @ `6576da6` — :453-475 (threshold + `shouldCompact`), :561 (playbook `Compaction:` paragraph), :712-790 (the `architect_compact` registration: description, the driving-guard branch, all three skip result texts, the compact + re-send outcomes).
+- `repos/pi-extensions/test/loop.test.ts` @ `6576da6` — the oracle's threshold tests (the port's test shape).
+- `repos/tart/lib/tart/tools/architect_compact.rb` — the current I95 port (no guard; schedules on every driving call).
+- `repos/tart/lib/tart/architect_loop.rb` — the playbook text (:490-560 region) and tool descriptions the cadence update rewords.
+- `repos/tart/lib/tart/agent/loop.rb` — `request_manual_compaction` :418-440, `context_window` :277, `resolved_context_window` :635; the usage-estimate seam from I29/I31 the guard reads (locate it; the spec freezes the exact accessor).
+- `repos/tart/test/mcp_http_test.rb`, `test/mcp_test.rb`, `test/support/mcp_http_echo_server.rb` — the I122 hermetic rig.
+- `notes/spec-digest-20261124T090656Z-mcp-streamable-http.md` and `notes/spec-digest-20261124T082727Z-loop-default-on.md` — the carried conventions, gate names, verification commands actually used, open unknowns.
+
+**Acceptance direction (spec refines into frozen AC).**
+
+*Lane `transport`:* the wire is async-http (`Net::HTTP` gone from `lib/tart/mcp/`) with I122 behavior intact — every existing `mcp_http_test.rb` assertion passes un-weakened, byte-carried pi failure messages unchanged, the hermetic echo-server rig stays hermetic (no network). The house async laws hold: body released before client close on every path (the listing.rb pool law), timeouts bounded by `with_timeout`, no blocking HTTP on a reactor fiber, the I107 T6/D2 reactor-seat law intact. Idiomatic decomposition: the long methods broken into single-purpose units (the SSE line-parsing machinery a candidate for its own class in the same file); frozen AC should cap method length (the repo's idiom norm — spec freezes the number, owner's word is "very long methods … could use some refactoring") and require the file's structure comment stay truthful.
+
+*Lane `cadence`:* `architect_compact` self-guards while driving: `threshold = max(150_000, (0.15 * context_window).floor)`; under threshold (or usage unmeasurable) → skipped no-op with the oracle's skip texts (tart-adapted only where the I95 port already adapts), compaction NOT scheduled; over threshold → the existing playbook-carrying compaction. Not driving → plain compaction, unchanged. The tool description and the playbook `Compaction:` paragraph carry the oracle's updated wording (:725-736, :561). The guard reads the loop's real usage estimate + context window (I29/I31 seams) — no new estimation machinery. Tests mirror the oracle's `loop.test.ts` threshold legs plus the skip-text assertions.
+
+**Constraints.**
+
+- Repo tart ONLY. Integrate lands on `project/pi-1.6-merge` @ the base tip; **NO PUSH** (the driver pushes post-verdict).
+- Lane `transport` touch set: `lib/tart/mcp/http.rb`, `test/mcp_http_test.rb`, `test/mcp_test.rb` (only if the transport surface it exercises moves), `test/support/mcp_http_echo_server.rb` (only if the async conversion requires it — it is a test-side server, not the transport). Lane `cadence` touch set: `lib/tart/tools/architect_compact.rb`, `lib/tart/architect_loop.rb`, `lib/tart/agent/loop.rb` (ONLY a read-accessor for usage/context-window if one is missing — no scheduling changes), plus their tests. **Lanes must not touch each other's files.**
+- Files that must NOT change: `lib/tart/mcp/stdio.rb`, `lib/tart/mcp/config.rb`, `lib/tart/mcp/client.rb`, `lib/tart/mcp/jsonrpc.rb`, `lib/tart/mcp/tool.rb` (prefer http.rb-local decomposition; if shared code genuinely must move, the spec freezes that move explicitly and the judge checks the frozen list), `lib/tart/session_sink.rb`, `lib/tart/tools/support/exa_client.rb` (out-of-scope Net::HTTP sites), the fast-llm gem, `Gemfile`/`Gemfile.lock` (async-http is already a locked dependency — no new gems).
+- No test deleted or weakened; no network in tests; no new gem dependencies.
+- Verification gate: `bundle exec rake test:par` (CI's gate) — full suite green at integrate; per-lane cold runs `bundle exec ruby -Ilib -Itest test/mcp_http_test.rb` / the cadence lane's test file, as the digest's convention directs.
