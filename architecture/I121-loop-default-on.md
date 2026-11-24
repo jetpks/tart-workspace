@@ -225,35 +225,281 @@ commits space files; the flipper itself stays untouched.
 
 ## Specification
 
-<!-- WHAT / HOW — the full, self-contained delegation contract.
-Write + commit: `architect section loop-default-on specification --from <file>`. -->
+# I121 specification — loop-default-on (lane `core` repo tart)
 
-- **Objective** — what to build and why; cite **BRIEF §N** for durable context (e.g. `(BRIEF §3.1)`).
-- **Output format** — raw tables, numbers, commit SHAs, test output paths.
-- **Tool guidance** — exact verification commands for the target repo; the
-  APIs/formats/versions to verify against live dependencies before writing code.
-- **Boundaries** — may-touch / must-not-touch / out-of-scope; no placeholders;
-  no refactors beyond the task. (Frozen stack: cite `BRIEF §2`.)
-- **Lane plan** — 1–4 lanes, each declaring: target repo `repos/<repo>`,
-  file-touch set (overlap-checked), objective, output format, boundaries. The
-  machine-readable declaration lives in the fenced ```lanes block below — the single
-  frozen source of truth `architect freeze` records and `architect provision`
-  materializes.
-- **Effort** — per lane, set at dispatch: `architect dispatch --effort <level>`,
-  translated + clamped to the lane's harness, with one line of why (the
-  escalation keywords `think hard` … `ultrathink` still work in-prompt).
+## Objective
+
+Make the I95 architect-loop driver-mode surface an official, DEFAULT part
+of tart: flip the gate default ON in the exact I70 subagents-default-on
+shape — the settings row `architect_loop` and the `<IDENTITY>
+_ARCHITECT_LOOP` env tier become overrides ("1"/"true" on, "0"/"false"
+off — every non-on value opts out), a default interactive boot registers
+the `/loop` command + the `architect_loop`/`architect_compact` tools + the
+builder guard + the session-start role-file regeneration, the print boot
+never registers (unchanged), and every rig parity path stages the
+explicit opt-out so the frozen wire digests hold. The 2026-11-24
+manual-install deviation becomes the native path: `/loop --from <plan>`
+on a default boot installs the driver playbook and driving begins
+in-turn. Nothing else moves — the I95 port stands verbatim (no
+driver-playbook text changes), and the space-side flipper ruling (the
+generator is the sole tart-side carrier) is recorded, not implemented, by
+this lane.
+
+## Base, lanes, and driver notes (exact)
+
+- Lane `core`: repo **tart**, base **`a3bea81`** (the I120 integrated tip
+  on `project/pi-1.6-merge`; local = the branch = the checked-out tip;
+  integrate lands on `project/pi-1.6-merge`; **NO PUSH** — the owner lands
+  PRs). Provision needs no `--base` (the integration branch IS the
+  checked-out branch). Scratch: `build/I121-loop-default-on-core/`
+  (prompt copy + scratch/** + report.md).
+- The delivered arm is PRE-VERIFIED (the I119/I120 discipline): the
+  reference implementation + the full pin set lives at the LOCAL probe
+  branch **`probe/I121-loop-default-on` @ `0239a73`** (worktree
+  `tmp/i121/wt`, the space's gitignored tmp/); all NINE gates GREEN at
+  the CANONICAL seat with the probe staged (seat restored byte-clean,
+  porcelain 0); teardown POST-INTEGRATION. Judge the lane against THIS
+  contract, not byte-against the probe (the reference delta is
+  `git diff a3bea81 0239a73`).
+- Standing routing (`architect.yaml`): the flipper's commit governs at
+  spawn time (at plan time openrouter/z-ai/*); no plan-level pins.
+
+## The contract (one lane, five laws)
+
+### L1 — the flip (lib/tart/settings.rb + lib/tart/architect_loop.rb)
+
+- `settings.rb` DEFAULTS gains `"architect_loop" => true` (the I70
+  comment shape: default on; opt-out via the settings row
+  `{"architect_loop": false}` or the `<IDENTITY>_ARCHITECT_LOOP` env tier —
+  any non-on value; "1"/"true" stay the on spellings) and RESOLUTION_ENV
+  gains `"architect_loop" => "ARCHITECT_LOOP"`. The row becomes a KNOWN
+  settings key (no unknown-key diagnostic — the I70 subagents known-key
+  precedent). NO other registry, ladder, or schema change:
+  `resolve_setting` (with its I70 false-presence cure — a PRESENT file
+  false beats the default) is consumed as-is.
+- `architect_loop.rb`'s `enabled?(settings, identity:, env:)` RE-SEATS to
+  the subagents-gate idiom: `resolved = Settings.resolve_setting(
+  "architect_loop", settings, identity:, env:)` then the on-spellings
+  predicate (`resolved == true || "true" || "1"`). The signature is
+  UNCHANGED (bin/tart's helper and the pins call it). The module
+  docblock's "default-off" sentence rewords to the default-on law.
+- `bin/tart`: the register call site and the `architect_loop_enabled?`
+  helper are BYTE-UNCHANGED apart from their comment blocks, which reword
+  to the default-on law (the I70 precedent — "they move with the flip").
+  Exactly ONE `ArchitectLoop.register(` site remains (the interactive
+  boot), gated by `architect_loop_enabled?(settings, identity)`.
+
+### L2 — the print law (unchanged, re-pinned)
+
+The print boot NEVER registers the module (I95 A-Law 1): no register
+site, no tools, no command, no guard — pinned at the REAL launcher (a
+default-home `bin/tart -p` boot over the MockLLMServer: the wire tools
+are exactly `read bash edit write subagent` — subagents ON per I70,
+architect tools ABSENT). Subagent children (print boots) are unaffected
+by construction; the I48 closed child-env pick list is untouched.
+
+### L3 — the parity surface: the two-leg staged opt-out (the I70 R3 law,
+second application)
+
+- `stage_tart_home` (rig runner.rb): the always-written staged
+  settings.json carries `"architect_loop" => false` beside
+  `"subagents" => false`; the compaction rows still ride ONLY the
+  context_window scenarios (byte-identical staged bytes when present).
+- `tart_command`: the staged env gains `"#{prefix}ARCHITECT_LOOP" => "0"`
+  (identity-namespaced like every staged key) for the non-compaction
+  boots whose staged file `hide_staged_settings` moves aside.
+- NO parity path rides the app default; the wire-golden BODY
+  `d7bb1b19…` + TOOLS `af3bf2d7…` + params + session digests hold EXACT at
+  the lane tree (measured GREEN at the probe arm at the canonical seat).
+  Staging pins in `scenario_test.rb` mirror the I70 pins (the settings
+  row; the identity-namespaced env row with the cross-spelling refuted).
+
+### L4 — the pins (one declared move + the /loop_default family; every
+name-filtered leg asserts runs > 0 with a floor)
+
+- The DECLARED MOVE (discrimination preserved):
+  `test_gate_is_default_off_with_settings_and_env_tiers`
+  (architect_loop_test :76-92) re-seats to
+  `test_loop_default_gate_is_default_on_with_both_direction_tier_overrides`
+  — default on; both file spellings ("0"/"false") and the env tier
+  override BOTH directions; env beats file both ways; the identity
+  namespacing; the "on"-is-not-on discrimination carried; and its
+  foreign-identity assert re-seats over a staged file opt-out (under
+  default-on the DEFAULTS tier answers on, so the foreign-tier
+  discrimination needs the opt-out row to stay observable).
+- NEW (the `loop_default` name-filter token, one stable token):
+  - `test_loop_default_seat_registers_the_surface_and_arms_the_guard` —
+    the register-site composition: the module predicate over a DEFAULT
+    boot's resolved settings (`Settings.load` over a staged home with NO
+    architect_loop row, no env) gates the one register call; the two
+    tools + `/loop` land; the builder guard blocks a git-write bash call
+    in a lane-worktree cwd with the carried denial; the SAME composition
+    over an opted-out boot's resolved settings registers NOTHING.
+  - `test_loop_default_session_start_regenerates_role_files_write_if_changed`
+    — a default-gated session start regenerates the role files from a
+    staged architect.yaml: a PRE-STAGED STALE spec file (a different
+    provider pin — the 2026-11-24 residue shape) is rewritten to match the
+    yaml; an IDENTICAL narrator file is byte-untouched with its mtime
+    unchanged; the other roles generate.
+  - `test_loop_default_loop_command_launch_installs_and_driving_begins_in_turn`
+    — the live-family e2e: `build_live_harness(space, gate_settings:
+    :default)` composes the register-site shape over a default boot's
+    resolved settings (the I95 legs' explicit-register arm stays
+    byte-unchanged); `/loop --from <plan>` through the registered command
+    handler prints pi's engaged notice byte-carried and installs the
+    composed playbook; the driver's FIRST request spawns the real
+    `architect-spec` child (async, the routing pin, the role timeout) —
+    the first child in flight before the turn ends (the
+    never-idle-first-spawn law) — and the child settles terminal
+    (`assert_run_terminal`, pid reaped).
+  - `test_loop_default_architect_loop_is_a_known_key_resolving_env_over_file_over_default`
+    (settings_test) — the I70 subagents known-key pin shape: no
+    unknown-key diagnostic; the DEFAULTS tier on; the file opt-out; the
+    env tiers both directions; env over file.
+  - `test_loop_default_print_boot_never_registers_the_architect_tools`
+    (launcher_smoke_test) — L2's real-launcher pin (the request_count
+    peek first — the drains hazard).
+  - The rig staging pins (scenario_test, filter `/architect_loop/`):
+    the staged settings row + the identity-namespaced env opt-out, and
+    the existing `stage_tart_home` pin gains the row assert.
+- The suite count is a FINDING: 1822 at the base / 1829 at the probe arm
+  (never a target; suite-par prints it).
+
+### L5 — docs
+
+- README gains an `## Architect loop` section: the default-on law, the
+  surfaces (`/loop` + the two tools + the builder guard + the
+  session-start role-file regeneration), the opt-out tiers (the settings
+  row + the identity-namespaced env, both spellings), the print-never
+  law, and the space requirement (space.yaml + architect.yaml).
+- CHANGELOG Unreleased→Changed carries the flip entry (default-on, the
+  opt-out, the print-never law, the ladder move).
+
+## Frozen expectations (do not redesign)
+
+- NO driver-playbook TEXT changes: `lib/tart/tools/**` byte-identical to
+  the base (the scope gate's byte-law); every I95-carried string stands.
+- The I47 Hooks seam, the I48/I78/I94 subagents machinery, the I49
+  profile contract, the compaction carry, the I119/I120 endpoint +
+  resolver seams, the models catalog, the MCP seam, the print path, the
+  schemas/shapes, Gemfile/lock/spec, the rig's scenarios + bins: all
+  UNTOUCHED (the scope gate's MUST-NOT list).
+- The wire/session digests hold EXACT via the L3 staging (never via the
+  default); the lane-seat wire-golden BODY red is the recorded I105-F9
+  `<cwd>` class — the judge re-proves at the canonical seat.
+- The one-lane revert (the safety path, the I70 precedent): a settings row
+  `{"architect_loop": false}` or `<IDENTITY>_ARCHITECT_LOOP=0` restores
+  the I95-off shape on any boot.
+
+## Named exclusions (Constraints, itemized)
+
+- NO flipper edit (the Grounds ruling: the generator is the sole
+  tart-side carrier; the flipper is a space file the driver/owner owns —
+  the lane never commits space files).
+- NO new tmux probe bin; the default-seat proof is L4's composition +
+  launch legs (the footer-window eval idiom at the gate level).
+- NO subagents-gate change, NO memory-gate change, NO MOTD row, NO child
+  -env change, NO new gems/threads.
+- NO scenario-content edits (`gems/tui-split-rig/scenarios/**` untouched).
+- NO `.pi/agents` read or write anywhere (I95 ruling 3).
+- NO change to the I70-era stale subagents README sentence (outside the
+  touch set; recorded for the backlog).
+
+## Output format
+
+Builder Report per the standing template: the one-paragraph result, the
+suite summary line (the count printed, never targeted), the gate
+one-liners table (EVERY frozen gate — an absent gate is a REJECT-class
+violation), the itemized deviation list (the flip itself, the declared
+pin move, the foreign-assert re-seat, the two-leg staging), residual
+risks.
+
+## Tool guidance
+
+Read-only grounding first: `lib/tart/settings.rb` (DEFAULTS/
+RESOLUTION_ENV/resolve_setting), `lib/tart/architect_loop.rb` (`enabled?`,
+`register`, `generate_agent_files`, `run_loop_command`,
+`install_driver_mode`), `bin/tart:492-505` + `:736-746` (the seat + the
+helper), `test/architect_loop_test.rb` (the gate pin :76-92, the guard
+pin :433-464, the live harness :826-860), `test/settings_test.rb:95-112`
+(the known-key pin shape), `test/launcher_smoke_test.rb` (smoke_env +
+the print-boot pins), `gems/tui-split-rig/lib/tui_split_rig/runner.rb`
+(:148-172 boot_session, :386-429 stage_tart_home/hide, :590-639
+tart_command), `gems/tui-split-rig/test/scenario_test.rb:336-380` (the
+I70 staging pins),
+`architecture/I70-subagents-default-on.md` (the flip pattern) +
+`architecture/I95-loop-parity.md` (the module laws). Then edit; run the
+suite EARLY — right after the settings/module flip, before the rig
+staging — to enumerate any blast-radius miss (a test OUTSIDE the
+whitelist breaking on the flip is STOP-and-disclose, the judge
+adjudicates).
+
+## Boundaries
+
+Touch set (the scope gate's whitelist, exactly — 10 paths):
+`lib/tart/settings.rb`, `lib/tart/architect_loop.rb`, `bin/tart`
+(comment rewords only — the seat and the helper bodies byte-unchanged),
+`gems/tui-split-rig/lib/tui_split_rig/runner.rb`,
+`gems/tui-split-rig/test/scenario_test.rb`, `test/architect_loop_test.rb`,
+`test/settings_test.rb`, `test/launcher_smoke_test.rb`, `README.md`,
+`CHANGELOG.md`. Must-differ: `settings.rb`, `architect_loop.rb`,
+`runner.rb`, `scenario_test.rb`, `architect_loop_test.rb`,
+`settings_test.rb`, `launcher_smoke_test.rb`, `README.md`,
+`CHANGELOG.md` (bin/tart may differ comments-only). Must-not-touch
+(pinned by the scope gate): `lib/tart/tools/**` (the playbook byte-law),
+`lib/tart/hooks.rb`, `lib/tart/subagents*`, `lib/tart/child_env.rb`,
+`lib/tart/compaction.rb`, `lib/tart/agent/**`, `lib/tart/commands.rb`,
+`lib/tart/print.rb`, `lib/tart/identity.rb`, `lib/tart/schemas/**`,
+`lib/tart/shapes/**`, `lib/tart/models*`, `lib/tart/endpoints.rb`,
+`lib/tart/config_value.rb`, `lib/tart/render/**`, `lib/tart/mcp*`,
+`lib/tart/memory.rb`, `lib/tart/herdr.rb`, `lib/tart/session_sink.rb`,
+`lib/tart/skills.rb`, `lib/tart/prompts.rb`, `lib/tart.rb`, Gemfile,
+Gemfile.lock, tart.gemspec, bench/, Rakefile, test/support/,
+`gems/tui-split-rig/scenarios/**`, `gems/tui-split-rig/bin/**`,
+`gems/tui-split-rig/lib/tui_split_rig/scenario.rb`,
+`gems/tui-split-rig/test/sweep_test.rb`,
+`gems/tui-split-rig/test/oracle_bin_test.rb`, and every other path.
+
+## Lane plan
+
+- id: core
+  repo: tart
+  base: a3bea81
+  integration_branch: project/pi-1.6-merge
+  effort: high
+  lanes_required: 1
+  rationale: the code deltas are small (two registry entries, one
+    predicate re-seat, two staging rows, comment rewords) but the audit
+    surface is the flip's whole blast radius — every default-implicit
+    boot path (the wire digests, the rig parity family, the print pins)
+    must stay frozen via the staging, the one moved pin must keep its
+    discrimination, and the live launch leg must stay hermetic and
+    reliable cold.
 
 ```lanes
-# One entry per lane (1–4). The frozen out-of-bounds contract: `architect freeze`
-# writes each into space.yaml (name, repo, touch_set); `architect provision loop-default-on`
-# materializes the worktrees + lane branches. Remove the comment markers to activate.
-# - name: lane-a            # lane name (required)
-#   repo: my-repo           # target repo under repos/ (required)
-#   touch:                  # every file this lane may write, enumerated — no globs (required, non-empty)
-#     - lib/my_repo/foo.rb
-#     - lib/my_repo/bar.rb
-#     - test/my_repo_test.rb
+- name: core
+  repo: tart
+  touch:
+    - lib/tart/settings.rb
+    - lib/tart/architect_loop.rb
+    - bin/tart
+    - gems/tui-split-rig/lib/tui_split_rig/runner.rb
+    - gems/tui-split-rig/test/scenario_test.rb
+    - test/architect_loop_test.rb
+    - test/settings_test.rb
+    - test/launcher_smoke_test.rb
+    - README.md
+    - CHANGELOG.md
+  effort: high
 ```
+
+## Effort call
+
+High — not for code volume but for frozen-surface discipline: the flip
+moves every default boot's wire shape, so the proof burden is the
+staging's exactness (any drift in the staged settings bytes fails the
+s-family), the moved pin's discrimination, and the live launch leg's
+cold reliability (real children, the CHILD_BELT_S budgets).
 
 ## Acceptance Criteria
 
