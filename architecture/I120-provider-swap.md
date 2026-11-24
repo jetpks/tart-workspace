@@ -980,11 +980,117 @@ test/subagents_test.rb
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I120-provider-swap-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence provider-swap --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### core
+
+### PHASE 0
+
+Plan: apply the frozen §A–§G contract at the lane seat — `lib/tart/endpoints.rb` (NEW, the `Tart::Endpoints` registry), the six consumer seams (`bin/tart`, `lib/tart/agent/chat.rb`, `lib/tart/agent/loop.rb`, `lib/tart/render/chat.rb`, `lib/tart/subagents/manager.rb`), the docs (README/CHANGELOG), and the 27-pin battery across the five test files; then run the per-file pins, the full parallel suite, `bench/seam_bench.rb`, and the nine gate bodies from this seat.
+
+Disagreements: NONE. Verified before concluding the spec is sound:
+
+- Named APIs live-verified: `Fast::Completions::Client.new(base_url:, api_key:, timeout:)` (fast-completions 0.10.0 `lib/fast/completions/client.rb:70`; `Async::HTTP::Endpoint.parse(base_url)` at construction — the nil-base raise hazard is real); `ConfigValue.resolve!(config, description, env:)` with `UnresolvedError`/`CommandConfigValueError` (`lib/tart/config_value.rb:75-86`); `Shapes::ResolvedSettings.from_load(settings_or_result, identity:, env:)` (`lib/tart/shapes/settings.rb:76`); `Settings.load(cwd:)` → `Result(settings:, diagnostics:)` (`lib/tart/settings.rb:148`); `Models::Config#provider(key)` (`lib/tart/models.rb:47`); `ChildEnv.scrub(env)` (`lib/tart/child_env.rb:46`); `Render::Chat#error_line` (`lib/tart/render/chat.rb:1685`).
+- The reference arm `tmp/i120/wt` @ `6154bb5` (`probe/I120-provider-swap`) diffs vs `4b67b1d` in EXACTLY the 13 touch-set paths (+1031/−81); every other file byte-identical between the probe tree and this lane worktree. Every hunk hunk-read and checked against the §A–§G letter before adoption; the registry API is the frozen six module_functions + `Endpoints::Error`; the spawn refusal sits after the model tier/I78 validation and before `apply_bridge`; `**swap` threads LAST on `switch_model`; the listing rider (`spawn_listing_fetch`/`listing_endpoint_parts`) untouched.
+- Nine gate bodies found readable at `tmp/i120/gates120/*.cmd` (all run verbatim below).
+- Note (not a disagreement): the lane prompt's prose says boot-discipline "chat 4" while the frozen gate body floors `test/chat_test.rb /env_template/` at 3 — floors are minimums, counts are findings; the gate body was run verbatim and the measured count recorded.
+
+Implementation delta: the 13 touch paths exactly (11 modified + 2 untracked); one cosmetic deviation from the probe reference — a mis-indented comment continuation block in `lib/tart/agent/loop.rb` re-indented to 6 spaces (comment-only; no code byte differs).
+
+### Gate: suite-par (AC7)
+
+```
+ARM=lane/I120-provider-swap-core want=FINDING
+CACHE_MISS key=4b67b1d4a1a78bc4fd6ce57d2cbe24462206ce01.1a1dad7f8ca5fa45.par-c1
+COVERAGE_OK runs=1822 enum=1822
+PARALLEL_OK runs=1822 assertions=13250 failures=0 errors=0 skips=5 workers=8 wall=37.2s
+PARALLEL_LEG runner_wall=37s (budget 150s)
+SUITE_PAR_OK arm=provider-swap runs=1822 finding=never-a-target parallel_wall=37s
+```
+
+Standing-prefix direct run (independent of the gate's cache) gave the identical vector:
+`PARALLEL_OK runs=1822 assertions=13250 failures=0 errors=0 skips=5 workers=8 wall=37.7s` / `COVERAGE_OK runs=1822 enum=1822` (= base 1795 + 27 new pins).
+
+### Gate: endpoints-units (AC1)
+
+```
+ENDPOINTS_UNITS_OK 11 runs, 37 assertions, 0 failures, 0 errors, 0 skips (runs a FINDING; floor 10)
+```
+
+### Gate: provider-swap-pins (AC2/AC3/AC5/AC6)
+
+```
+LEG_OK test/launcher_smoke_test.rb 4 runs, 15 assertions, 0 failures, 0 errors, 0 skips
+LEG_OK test/agent_loop_test.rb 4 runs, 13 assertions, 0 failures, 0 errors, 0 skips
+LEG_OK test/chat_test.rb 4 runs, 16 assertions, 0 failures, 0 errors, 0 skips
+LEG_OK test/subagents_test.rb 4 runs, 11 assertions, 0 failures, 0 errors, 0 skips
+PROVIDER_SWAP_PINS_OK legs=4 (runs are FINDINGS)
+```
+
+Per-file `provider_swap` filter counts (each > 0, 0F/0E): launcher 4 / agent_loop 4 / chat 4 / subagents 4; whole `test/endpoints_test.rb` = 11 runs.
+
+### Gate: boot-discipline (AC5 — the I119 battery held)
+
+```
+LEG_OK test/print_test.rb 1 runs, 6 assertions, 0 failures, 0 errors, 0 skips
+LEG_OK test/launcher_smoke_test.rb 7 runs, 27 assertions, 0 failures, 0 errors, 0 skips
+LEG_OK test/agent_loop_test.rb 2 runs, 11 assertions, 0 failures, 0 errors, 0 skips
+LEG_OK test/chat_test.rb 4 runs, 9 assertions, 0 failures, 0 errors, 0 skips
+LEG_OK test/models_test.rb 1 runs, 7 assertions, 0 failures, 0 errors, 0 skips
+BOOT_DISCIPLINE_OK legs=5 (the I119 carried battery held)
+```
+
+### Gate: swap-child-e2e (AC4 — real-child cross-provider proofs)
+
+```
+SWAP_CHILD_E2E_OK legs=4 both_directions=ok live_pair=ok spawn_refusal=ok
+SWAP_CHILD_E2E_SENTINEL
+```
+
+### Gate: scope-docs (AC8)
+
+```
+SCOPE_DOCS_OK touch_set=13 registry_exec_free=1 endpoint_accessor_deleted=1 child_env_fallback_dropped=1 docs=2
+```
+
+### Gate: seam-bench
+
+```
+SEAM_BENCH_OK
+SEAM_BENCH_SENTINEL
+```
+
+### Gate: oracle-pins
+
+```
+ORACLE_PINS_OK retired=abe508e1b@1.1.0_dist_byte_stable promoted=faac58588@1.6.0 local_only=1
+```
+
+### Gate: wire-golden (AC7) — RED at this lane seat, the pre-declared class
+
+```
+BODY=1d7c5738aef3afdaac47fb04809ed53c48aa9addb32c4c5eccb90f41621ca25a
+NBODY=1
+TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15
+FAIL wire-golden: normalized message-body bytes moved
+```
+
+Itemized against the recorded classes: NBODY=1 EXACT, TOOLS literal `af3bf2d7…` EXACT, params digest `d4cc39c6…` EXACT (re-run standalone), session-golden probe run standalone at this seat → `SESSION_GOLDEN_OK` (all seven session literals exact). Only the BODY digest deviates — the recorded I105-F9 `<cwd>` pointer class (the probe's lane-shaped seat recorded `5dcce923…`; canonical seat `d7bb1b19…`). Class evidence from this seat: the raw request body carries the lane worktree path (`/Users/eric/architect/spaces/20261009-pi-port/build/I120-provider-swap-core/wt/tmp/t120-wire/run-1/sandbox/tart`), i.e. the body bytes are seat-pointer-derived; not chased, not amended — the judge re-proves at the canonical seat.
+
+### Worktree state
+
+```
+ M CHANGELOG.md                                 M test/agent_loop_test.rb
+ M README.md                                    M test/chat_test.rb
+ M bin/tart                                     M test/launcher_smoke_test.rb
+ M lib/tart/agent/chat.rb                       M test/subagents_test.rb
+ M lib/tart/agent/loop.rb                       ?? lib/tart/endpoints.rb
+ M lib/tart/render/chat.rb                      ?? test/endpoints_test.rb
+ M lib/tart/subagents/manager.rb
+11 files changed, 659 insertions(+), 81 deletions(-)   (+ 2 untracked NEW files)
+```
+
+Dirty, uncommitted, nothing staged; `t120cache/` deleted; no commits made (git log untouched).
+
+STATUS: COMPLETE
 
 ## Verdict
 
