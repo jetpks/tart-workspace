@@ -102,7 +102,7 @@ tickets: []
 tags: []
 project:
   status: active
-  current_iteration: provider-swap
+  current_iteration: loop-default-on
   iterations:
   - name: seam-spike
     ordinal: 1
@@ -4321,4 +4321,10 @@ project:
     rehearsal:
       gates_digest: c4b9f233cbe87f1d79248a828e59e01e5ed8d9df0de884331c1163a9d4bb095d
       at: '2026-11-24T01:06:01-07:00'
+  - name: loop-default-on
+    ordinal: 121
+    file: architecture/I121-loop-default-on.md
+    freeze_sha:
+    verdict: pending
+    lanes: []
   integration_branch: project/pi-1.6-merge
