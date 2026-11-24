@@ -1262,10 +1262,572 @@ exactly). Backed by all nine gates + `scope-docs`.
 
 ## Builder Prompt
 
-<!-- The exact lane-prompt(s) dispatched, recorded as provenance. One ###
-subsection per lane. A copy is written to build/I122-mcp-streamable-http-<lane>/prompt.md
-for stdin dispatch. Record + commit:
-`architect section mcp-streamable-http prompt --append --lane <lane> --from build/I122-mcp-streamable-http-<lane>/prompt.md`. -->
+### core
+
+# I122 mcp-streamable-http — lane `core` (repo tart)
+
+You are the builder for ONE lane of iteration `mcp-streamable-http`: port
+the Streamable HTTP MCP transport (pi's own oracle
+`packages/mcp/src/transports/streamable-http.ts` — a NEW
+`lib/tart/mcp/http.rb` speaking the Stdio-compatible interface) + the
+never-raise boot law for mcp.json (the models.json law: a NEW
+`Mcp::Config.load_with_diagnostics` consumed by BOTH boots, the fail-fast
+`Config.load`/`validate_server!` raise contracts byte-held) + the schema's
+http arm (pi's exact v1.6.0 strings) + the url-wins dispatch with header
+`$VAR` resolution (the I119 grammar inside the existing connect wall). The
+owner's recorded crash — a `~/.tart/mcp.json` declaring a streamable-HTTP
+server killing the boot with a raw ConfigError — dies at BOTH seats: the
+interactive bare load AND the print boot's `build_tools` default kwarg (a
+Ruby default-kwarg raise escapes the method's own rescue — measured).
+The boot-seat CONNECT is DEFERRED by the ratified scope split (the
+driver's plan addendum 2, 2026-11-24): every bare boot warn-and-skips at
+the NAMED reactor-seat line, both transports — the `mcp-boot-reactor`
+named follow-up; do NOT wrap the interactive boot in Sync/Async (the
+variant is DEAD by measurement: `Core::Loop#run`'s blocking `Async`
+wrapper breaks under an ambient scheduler — instant exit, empty screen),
+and do NOT touch `lib/tart/core/loop.rb`. The lane worktree is cut at
+`project/pi-1.6-merge` @ `82eec00` (the I121 integrated tip); your
+deliverable is the WORKING-TREE state of that worktree. fast-llm stays
+FROZEN at 0.10.0; pi is the READ-ONLY oracle; the owner's real
+`~/.tart/mcp.json` is NEVER read or modified — every gate and pin stages
+its own config (staged HOME + TART_MCP_CONFIG); NO live gateway calls
+(the loopback fixture only).
+
+## The operating rules (the lane-prompt template — verbatim)
+
+Execute the architect spec below. Operating rules:
+
+PHASE 0 — Before any code: reply with your plan and EVERY disagreement you have
+with this spec, with reasons, citing real files in this repo. Silent compliance
+is a failure. Silent scope additions are a failure. If you have no
+disagreements, state what you checked before concluding the spec is sound.
+Verify the named APIs/formats/versions against the live dependencies before
+planning around them.
+
+PHASE 1 — Treat the shared contracts (schemas/interfaces) named in the spec,
+and the repo's existing public interfaces, as FROZEN: do not change them —
+other lanes depend on them. You have no access to the space's architecture/
+directory; the architect owns it. The ACCEPTANCE CRITERIA below are frozen —
+verify your work against them; never weaken or work around them. If an AC's
+letter can only be satisfied by making the artifact worse than the property the
+AC asserts, build the right thing and raise the conflict in your report — name
+the AC, the conflict, and the evidence. This is not permission to skip work or
+weaken a criterion: the conflict is reported, never silently resolved.
+
+PHASE 2 — Build YOUR LANE ONLY: exactly the files listed in BOUNDARIES. You
+are one of several parallel lane agents working in isolated worktrees; files
+outside your lane belong to other agents — touching them fails your lane.
+No placeholder implementations — search the codebase before implementing;
+full implementations only. Write IDIOMATIC, house-consistent code: read the
+neighbouring code and match its conventions (naming, guards, predicates,
+error/persistence idioms, the language's expressive collection/enumerable
+forms); well-factored and DRY-ish; terse but clear; pragmatic, not clever — the
+smallest change that does the job, no abstraction it doesn't need. Consistency
+with the surrounding code is part of correctness here: a change that works but
+fights the house style (or introduces an inconsistency a careful reader of this
+repo would never write) is not done. Tests stay simple and terse, exercising
+public behavior, no mock/stub of the class under test. Verify your work by
+running the acceptance criteria's gate commands and record the verbatim output. Do NOT commit and do NOT run any
+git write command (commit/add/branch/reset/checkout) — the architect commits
+and merges after verification, and verifies you made no commits. Do NOT delete
+lock files or escalate privileges if a command fails; record the exact error
+and continue. Do NOT use `run_in_background` (or shell `&`) for your own work —
+this process terminates when you end your turn and reaps its own children, so
+backgrounded work is SIGTERMed and its output lost while the run still exits
+0; run long commands serially in the foreground instead. Give every
+potentially long command an explicit timeout; if a
+runtime will not start unattended (interactive prompt, server with no timeout),
+record the exact failure in your report and route around it — never busy-wait
+or retry in a loop. The one sanctioned exception is a deliberate wait on a
+detached process this lane itself launched: end that phase at
+`STATUS: SWEEP_RUNNING` (pid + run dir) per `### Long-running sweep` in
+dispatch.md, instead of polling for it to finish — this clause still forbids
+retry loops and sitting on an unattended runtime with no timeout. When done, write your report to the scratch file given to
+you, build/<id>-<lane>/report.md (an absolute path outside your worktree),
+with RAW results only — tables, numbers, command output — no interpretation, no
+"promising". Every status claim must be backed by a command result from this
+run. Keep the report compact — tables and numbers, not prose. Do not title the
+report — the architect's tooling supplies the `### <lane>` heading when it
+transcribes; keep any headings inside the report at `###` or deeper. End it with
+exactly one status line: STATUS: COMPLETE | COMPLETE_WITH_CONCERNS (list them)
+| BLOCKED (exact blocker + what you tried). Verdicts belong to the architect
+and the human. Persist until your lane is fully handled end-to-end; do not stop
+at analysis or partial fixes.
+
+Your scratch report path (the template's "scratch file given to you"):
+`/Users/eric/architect/spaces/20261009-pi-port/build/I122-mcp-streamable-http-core/report.md`
+(an absolute path OUTSIDE your worktree; create the directory if absent).
+
+## The ground rules (binding)
+
+- The builder guard denies every git WRITE verb (commit/push/merge/rebase/
+  checkout/branch/reset/…). `git status`, `git diff`, `git log`, `git show` are
+  allowed (reads). Leave the worktree DIRTY (uncommitted); never stage, never
+  commit — the CLI owns commits. NEVER touch `repos/pi`, `build/pi-oracle-v1.6.0`,
+  `repos/fast-llm`, the fork repo, the space's files, or any remote.
+- PHASE 0 FIRST (below): reply with your plan and EVERY disagreement before any
+  code change; cite real files in this repo.
+- Every edit is an EXACTLY-ONCE change at the named site; the spec's L1-L5 are
+  the contract — where the source drifted, STOP and report a PHASE 0
+  disagreement.
+- House style: the smallest change that does the job; tests terse, exercising
+  public behavior, INJECTED env hashes (never `ENV` in units), no live API, no
+  wall-clock asserts beyond generous belts; every long command an explicit
+  timeout.
+
+## May touch (the frozen 13-path set — exactly; `architect verify` enforces it)
+
+lib/tart/mcp/http.rb            (NEW — the transport)
+lib/tart/mcp.rb                 (the dispatch + the header resolution)
+lib/tart/mcp/client.rb          (ONE line: the set_protocol_version hook call)
+lib/tart/mcp/config.rb           (load_with_diagnostics + the http normalize)
+lib/tart/schemas/mcp.rb          (the http arm + the sse/needs-either rules)
+bin/tart                        (the two lenient boot seats + the default kwarg + the help sentence)
+test/mcp_http_test.rb           (NEW — the transport pins, the `mcp_streamable` token)
+test/support/mcp_http_echo_server.rb (NEW — the loopback fixture)
+test/mcp_test.rb                (the ONE declared pin move)
+test/schemas_test.rb            (the re-seated rows + the http accept row)
+test/launcher_smoke_test.rb     (+3 never-raise/seat pins, the token in every name)
+README.md
+CHANGELOG.md
+
+## Must NOT touch (byte-identical to `82eec00`)
+
+- `lib/tart/mcp/stdio.rb` (the I107 transport + the I73 scrub construction),
+  `lib/tart/mcp/jsonrpc.rb`, `lib/tart/mcp/tool.rb`,
+  `test/support/mcp_echo_server.rb` (the stdio fixture) — the stdio seam is
+  BYTE-HELD (AC3).
+- `lib/tart/core/**` (the kernel — the (A)-kill grounds; NEVER wrap the boot
+  in Sync/Async), `lib/tart/tui.rb`, `lib/tart/config_value.rb` (the I119
+  resolver), `lib/tart/child_env.rb` (the I73 scrub), `lib/tart/tools/**`,
+  `lib/tart/agent/**`, `lib/tart/render/**`, `lib/tart/subagents.rb` +
+  `lib/tart/subagents/**`, `lib/tart/settings.rb`, `lib/tart/models*`,
+  `lib/tart/endpoints.rb`, `lib/tart/print.rb`, `lib/tart/identity.rb`,
+  `lib/tart/hooks.rb`, `lib/tart/memory.rb`, `lib/tart/herdr.rb`,
+  `lib/tart/session_sink.rb`, `lib/tart/skills.rb`, `lib/tart/prompts.rb`,
+  `lib/tart/architect_loop.rb`, `lib/tart.rb`, `lib/tart/schemas.rb`,
+  `lib/tart/schemas/{models,tools,settings,subagents}.rb`, `lib/tart/shapes/**`.
+- `Gemfile`/`Gemfile.lock`/`tart.gemspec`/gem versions; `bench/`, `Rakefile`,
+  `test/flow_test.rb`, `test/support/{parallel_runner,mock_llm_server,
+  mock_ingest_server}.rb`; `gems/**`; every wire/session golden literal.
+- Do NOT touch the owner's real `~/.tart/mcp.json`; do NOT call the production
+  gateway; do NOT "fix" the boot-seat reactor (the named follow-up); do NOT
+  port the OAuth flow or the reconnect machinery (the itemized cuts).
+
+## Measured spec-time facts (the delivered arm is PRE-VERIFIED at the probe — match it)
+
+- A reference implementation + the full pin set was executed this session at the
+  LOCAL probe `probe/I122-mcp-streamable-http` @ `2119a43` (the tart object
+  store; checked out at `tmp/i122/wt` in the space — read-only reference,
+  never copy blindly: the spec's contract governs, the probe is one valid
+  shape; the reference delta is `git diff 82eec00 2119a43`). Measured there:
+  the suite **1845 runs / 0F / 0E / 5S, wall ≈39 s** (= the base's 1829 + 16
+  pins: 13 transport + 3 launcher — counts are FINDINGS, never targets); the
+  wire golden BODY `d7bb1b19…` + TOOLS `af3bf2d7…` EXACT at the canonical
+  seat (the (D) arm does not disturb the wire); all NINE frozen gates GREEN at
+  the probe arm (staged at `repos/tart`, seat restored byte-clean, porcelain 0).
+- At the BASE `82eec00`: the suite **1829 runs / 0F / 0E / 5S**; the four
+  standing gates GREEN; the five new gates RED with the discriminating lines
+  the spec's rehearsal declaration quotes ("No such file or directory --
+  test/mcp_http_test.rb"; "fixture server did not boot"; "the owners exact
+  http entry (the recorded crash): the raw ConfigError crash is still on
+  stderr"; "the declared re-seat (url entries load as http) is missing"; "the
+  load seats moved (2 explicit boots + the lenient build_tools default =
+  3)") — your arm must turn all five GREEN with nothing else red.
+- At a LANE-shaped seat the wire-golden BODY red is the recorded I105-F9 `<cwd>`
+  pointer class (TOOLS/params/session exact) — quote it in your report, do NOT
+  chase or amend it; the judge re-proves at the canonical seat.
+
+## Hazards (read first)
+
+1. `Mcp.tools_for` takes a bare Hash POSITIONALLY (`test/flow_test.rb:201`) —
+   NEVER add a keyword parameter to it; the `env:` lives on `server_tools`
+   only. `tools_for` callers pass the NORMALIZED config (symbol keys —
+   `{url:, headers:}` for the http arm), the raw JSON shape is
+   `Config.load`'s input, not its output.
+2. A Ruby DEFAULT-KWARG raise escapes the method's own rescue (measured) —
+   that is why `build_tools`' default must be the LENIENT loader; a raising
+   default is the print-boot crash the entry kills.
+3. `MockLLMServer#captured_request_logs` DRAINS the queue — read
+   `request_count` first; the mock scripts are ONE-SHOT queues (re-script per
+   leg in loops).
+4. Net::HTTP response bodies must be consumed INSIDE the `http.request`
+   block (`read_body` after the block raises "read_body called twice" —
+   measured); the SSE reply is consumed until the request's answer arrives,
+   then the block returns and the connection closes (the itemized cut).
+5. `Async::Queue` is a `Thread::Queue` delegate — `pop(timeout:)` parks the
+   native thread and needs NO scheduler (measured) — but the transports'
+   long-lived reader tasks still require the reactor seat (the I107 D2 law;
+   both transports raise the same message shape off-reactor). Do NOT make
+   the transport "work" off-reactor — the deferral is the ratified contract.
+6. The interactive TUI must NEVER run under an ambient scheduler:
+   `Core::Loop#run`'s `Async do` blocking-wrapper contract breaks (measured —
+   instant session exit, empty capture, wire-golden ec=2). No Sync/Async wrap
+   at any boot; no touch of `lib/tart/core/**`.
+7. The fixture HTTP echo server binds 127.0.0.1 ONLY with a free port,
+   prints "PORT=…/READY" on stdout for the parent, and shuts down on TERM —
+   kill it in `teardown` (`Process.kill("TERM", pid)` + detach); never
+   `close_write` its stdin at boot (its shutdown gate reads stdin).
+8. Tool wire names are SANITIZED: a server named `prod-mcp-gw` yields
+   `mcp__prod_mcp_gw__<tool>` (the I45 sanitize law — assert the sanitized
+   names, not the raw ones).
+9. `/bin/sh` has no `set -e`; no `case` inside `$( )`; heredoc terminators at
+   column 0; an APOSTROPHE inside a single-quoted `ruby -e` body terminates
+   the shell quote (`sh -n` catches it).
+10. The suite is PARALLEL-ONLY; `t122cache/` is disposable scratch (delete
+    it before reporting if it exists). Do NOT `git commit` (a signed commit
+    hangs without the agent socket; you never commit anyway). The bin/tart
+    eval idiom (gate-level only): `require "tart"` first, then
+    `eval(File.read("bin/tart").sub(/^Tart::Executable\.run\(ARGV\)\n\z/, ""),
+    TOPLEVEL_BINDING, "bin/tart")`.
+
+## Verification (exact — run from your lane worktree)
+
+- Full suite (the standing prefix; ~40 s): `P=$(printf '%s' "$PATH" | tr ':' '
+' | grep -v '/mise/shims$' | paste -sd: -)`; `U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '
+' ' ')`; then `env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par` → `PARALLEL_OK runs=N … failures=0 errors=0` + `COVERAGE_OK runs=N enum=N` (the count is a FINDING; expect ≈1845).
+- Per-file pins (each must answer runs > 0 — a 0-run filter is a FAIL):
+  `env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/mcp_http_test.rb -n /mcp_streamable/` (≥13 runs);
+  the same filter on `test/launcher_smoke_test.rb` (≥3 runs);
+  the WHOLE `test/mcp_test.rb` (≥25 runs, the stdio byte-held bar) and the WHOLE
+  `test/schemas_test.rb` (≥17 runs).
+- The frozen gates live in the Acceptance Criteria section of the arch file
+  (you cannot read `architecture/` — the judge re-runs them); your report
+  reproduces the per-file command outputs and the suite summary line.
+- `env -u BUNDLE_GEMFILE bundle exec ruby bench/seam_bench.rb` → `SEAM_BENCH_OK`.
+
+## The frozen Specification (verbatim from the arch file)
+
+
+# I122 specification — mcp-streamable-http (lane `core` repo tart)
+
+## Objective
+
+Fix the owner's recorded crash and close the BRIEF §2 transport promise: a
+`~/.tart/mcp.json` declaring a Streamable HTTP MCP server (the owner's
+production gateway "prod-mcp-gw") must CONNECT and serve tools, and a bad
+mcp.json must NEVER crash a boot. TWO deliverables, one lane: (a) the
+Streamable HTTP transport ported against pi's own oracle — a NEW
+`lib/tart/mcp/http.rb` speaking the Stdio-compatible interface, the schema's
+http arm with pi's exact strings, the header `$VAR` resolution composing the
+I119 law, and the `url`-wins dispatch in `Mcp.server_tools`; (b) the
+never-raise boot law in the models.json shape — a NEW never-raising
+`Mcp::Config.load_with_diagnostics` consumed by BOTH boots (the interactive
+rows, the print warns), the fail-fast `Config.load`/`validate_server!`
+contracts re-frozen byte-held, and the `build_tools` default-kwarg landmine
+(a Ruby default-kwarg raise escapes the method's own rescue — the print-boot
+crash, measured) killed. The boot-seat CONNECT deferral is RATIFIED scope
+(the supervisor-relayed owner ruling 2026-11-24, the driver's plan addendum
+re-baselining ENTRY 3): every bare boot warn-and-skips at the NAMED
+reactor-seat line (interactive, print, subagent children, both transports —
+the pre-existing I107 D2 class, now named `mcp-boot-reactor`, the follow-up
+entry); the transport is proven at the Sync-wrapped boot-shaped seat. Nothing
+else moves.
+
+## Base, lanes, and driver notes (exact)
+
+- Lane `core`: repo **tart**, base **`82eec00`** (the I121 integrated tip on
+  `project/pi-1.6-merge`; local = the branch = the checked-out tip;
+  integrate lands on `project/pi-1.6-merge`; **NO PUSH** — the owner lands
+  PRs). Provision needs no `--base` (the integration branch IS the
+  checked-out branch). Scratch: `build/I122-mcp-streamable-http-core/`
+  (prompt copy + scratch/** + report.md).
+- The delivered arm is PRE-VERIFIED (the I117–I121 discipline): the
+  reference implementation + the full pin set lives at the LOCAL probe
+  branch **`probe/I122-mcp-streamable-http` @ `2119a43`** (worktree
+  `tmp/i122/wt`, the space's gitignored tmp/); all NINE gates GREEN at the
+  CANONICAL seat with the probe staged (seat restored byte-clean, porcelain
+  0); teardown POST-INTEGRATION. Judge the lane against THIS contract, not
+  byte-against the probe (the reference delta is
+  `git diff 82eec00 2119a43`).
+- Standing routing (`architect.yaml`): the flipper's commit governs at spawn
+  time; no plan-level pins.
+
+## The contract (one lane, five laws)
+
+#### L1 — the Streamable HTTP transport (NEW lib/tart/mcp/http.rb)
+
+- `Tart::Mcp::Http` ports pi's `packages/mcp/src/transports/streamable-http.ts`
+  onto the Stdio-compatible interface: `start` (requires the host reactor —
+  the I107 D2 seat law, the HTTP message shape: `MCP HTTP start runs on the
+  host reactor (Sync-wrapped scenario or tool task)`), `send(message)`,
+  `close`, `closed?`, the `on_message`/`on_error`/`on_close` accessors, and
+  `set_protocol_version(version)` (the pi client.ts:242 optional hook; the
+  client calls it post-handshake guarded by `respond_to?` — Stdio gains
+  nothing).
+- `send` performs ONE POST per message with accept
+  `application/json, text/event-stream` + content-type `application/json` +
+  the configured headers + `Mcp-Session-Id` (captured from the initialize
+  response) + `MCP-Protocol-Version` (the negotiated version): the status is
+  checked inline (the named taxonomy, pi's exact messages — 401 →
+  `AuthRequiredError` "MCP server requires authentication"; 404 holding a
+  session → `SessionExpiredError` "MCP session expired"; else `HttpError`
+  `MCP HTTP request failed with status N: <snippet>` with the 500-char
+  snippet cap); non-request messages are acknowledged and discarded
+  (2xx), and `notifications/initialized` opens the GET stream; requests
+  answered 202/204 raise `MCP server accepted request X without a response`;
+  a JSON reply parses inline (each item through `JsonRpc.parse_message`;
+  over cap → `MCP JSON response exceeds N bytes`); an SSE reply is consumed
+  by the incremental framer (the consumeSseStream port: CRLF/LF/lone-CR
+  line ends, `:` comments, data/event fields, the event-byte cap message
+  `MCP SSE event exceeds N bytes`) UNTIL THIS REQUEST'S ANSWER ARRIVES, then
+  send returns; a stream that ends first raises `MCP response stream failed:
+  stream ended without a response`; an unsupported content type raises
+  `Unsupported MCP response content type: <type or "missing">`. Net::HTTP is
+  the one client (open/read timeouts from `request_timeout_ms`, default the
+  client's 30 s); no fetch injection.
+- The GET stream: opens ONCE after `notifications/initialized` as a
+  transient host-reactor task; 405 = the server offers none (quiet stop);
+  non-SSE → `Unsupported MCP GET response content type: <type or "missing">`;
+  events flow to `on_message`; a drop is NOT reconnected (the cut). `close`:
+  stop the GET task (the Task#stop/wait idiom), then the best-effort session
+  DELETE (bounded 1 s), then `emit_close`.
+- The cuts, ITEMIZED in the code docblock (BRIEF §5, never silent): the
+  OAuth auth provider (plain configured headers; a 401 is the named error;
+  `oauth` fields kept-unchecked), the reconnect/backoff/Last-Event-ID
+  resumption (both streams), the answer-then-close SSE consumption (pi
+  consumes to stream end in the background; trailing events drop with the
+  connection), and the `id`/`retry` SSE fields.
+- `lib/tart/mcp/client.rb` gains ONLY the post-handshake
+  `transport.set_protocol_version(@protocol_version) if
+  transport.respond_to?(:set_protocol_version)` (with the citation comment)
+  — nothing else in the client moves.
+
+#### L2 — the dispatch + the header resolution (lib/tart/mcp.rb)
+
+- `server_tools` (signature byte-held: `name, config, used:, env: ENV`)
+  builds the transport by arm: `config[:url]` present → `Http.new(url:,
+  headers:)` with the header VALUES resolved by the I119 grammar inside the
+  EXISTING `begin … rescue ConfigValue::Error → Failure(e)` connect wall —
+  the description is pi's composed string `MCP server "<name>" header
+  "<KEY>"` (runtime.ts:109 + resolve-config-value.ts:271-283); an
+  unresolvable (or `!command`) value is THIS server's connect failure, the
+  named message on the existing warn surface, nothing opened; else
+  `Stdio.new(command:, args:, env: resolved_env, cwd:)` BYTE-HELD (the I119
+  env law and the I73 scrub composition untouched). `tools_for` keeps its
+  signature BYTE-IDENTICAL (the flow_test.rb:201 bare-Hash law) and its
+  warn line carries the named messages for both arms.
+- The module docblock rewords to the two-transport shape; `require_relative
+  "mcp/http"` joins the require list.
+
+#### L3 — the schema http arm + the normalization (lib/tart/schemas/mcp.rb,
+     lib/tart/mcp/config.rb)
+
+- The per-server rule, frozen order: must-be-an-object → the sse-type
+  rejection (pi's exact `server "x": legacy SSE transport is not supported;
+  use the streamable HTTP URL`, checked before the arm dispatch) → the
+  stdio-field checks args → env → cwd (BYTE-HELD for EVERY entry — the I43
+  first-failure traversal; the one itemized pi divergence: a junk stdio
+  field on an http entry rejects with the stdio string) → the arm dispatch:
+  a String `url` with type nil/"http"/"streamable-http" checks
+  `server "x": url must be an http or https URL` then
+  `server "x": headers must map names to strings` (pi's exact strings,
+  pi's order); a String `command` with type nil/"stdio" completes the stdio
+  arm; anything else is `server "x" needs either "command" (stdio) or "url"
+  (streamable HTTP)`. `url` WINS over command; an unknown `type` value is
+  the needs-either rejection. The dead port-specific string
+  `streamable HTTP transport is not supported (stdio only)` is DELETED
+  from lib.
+- `normalize_server` returns `{url:, headers:}` for the http arm (the arm
+  predicates `http_entry?`/`stdio_entry?` shared with the rule); the stdio
+  shape is byte-held. `Config.load` and `validate_server!` keep their
+  fail-fast raise contracts BYTE-HELD (first failure in parsed insertion
+  order, pi's exact strings, the `"#{path}: "` prefix on load).
+
+#### L4 — the never-raise boot law (lib/tart/mcp/config.rb + bin/tart)
+
+- NEW `Mcp::Config.load_with_diagnostics(path = DEFAULT_PATH) →
+  LoadResult{servers:, diagnostics:}` — NEVER raises for any file-content
+  class: missing file → `({}, [])` (byte-held); malformed JSON / bad root
+  shape / unreadable file → `({}, ["#{path}: …"])`; per-server failure → the
+  server SKIPPED + `"#{path}: <pi's exact string>"` while the good servers
+  (both arms) load. The FIRST diagnostic is byte-equal to `Config.load`'s
+  raise message on the same file (pinned).
+- The interactive boot (bin/tart ~:422): `mcp = Mcp::Config
+  .load_with_diagnostics(mcp_config_path); mcp_servers = mcp.servers`, and
+  `mcp.diagnostics.each { |d| surface.command_line(d) }` at the
+  models.error row seat (~:650). The print boot (~:286): the lenient load +
+  `mcp.diagnostics.each { |d| warn "tart: #{d}" }` at the models.error warn
+  seat, `mcp_servers: mcp.servers` passed explicitly to build_tools.
+  `build_tools`' default kwarg becomes the lenient loader
+  (`.servers`) — the default-kwarg landmine dies; the dead
+  `rescue Mcp::Config::ConfigError` in its body may stay. NO other bin/tart
+  change beyond the help sentence (the MCP servers paragraph names both
+  arms + the never-raise law).
+
+#### L5 — the pins (the `mcp_streamable` token) + the docs
+
+- NEW `test/mcp_http_test.rb` (≥ 13 test methods, every name carrying the
+  token): the connect/list/call round trip over the fixture server; the SSE
+  reply arm (an unrelated event first, then the answer); the session +
+  protocol-version headers on every POST after initialize; the unreachable
+  server (the frozen warn shape); the 401/404 named taxonomy; the header
+  `$VAR` resolution at connect (the resolved VALUE rides the request; the
+  unresolvable VALUE is the named connect failure via server_tools AND the
+  tools_for warn); the GET-stream server-request round trip (the fixture's
+  ping answered by POST); close's best-effort DELETE + the off-reactor seat
+  error; the schema http arm acceptance + pi's exact strings (the ftp url,
+  bad headers, sse, unknown type, url+command+type-stdio); the stdio
+  byte-held rows; the never-raising loader over EVERY failure class (bad +
+  good + http servers mixed; malformed; root shape; missing; unreadable)
+  with the good servers loading; the first-diagnostic == the raise.
+- NEW `test/support/mcp_http_echo_server.rb` — the loopback-only fixture
+  (initialize/tools/list/call, `Mcp-Session-Id`, 202 for notifications,
+  405 GET (or the on-demand GET stream + a server ping), 204 DELETE, the
+  on-demand SSE reply + 401/404 injection + the request log for the header
+  pins). Hermetic: 127.0.0.1 + a free port; NEVER the production gateway.
+- `test/mcp_test.rb`: the ONE declared move —
+  `test_url_entries_are_rejected_stdio_only` →
+  `test_url_entries_load_as_streamable_http` (url wins over command); every
+  other pin byte-held. `test/schemas_test.rb`: the url-rejection table row
+  re-seats to the sse/ftp rows + the accept table gains the http-arm
+  normalization row. `test/launcher_smoke_test.rb` (+3, the token in every
+  name): the REAL `bin/tart -p` never-raise over the four config classes
+  (exit 0 + the answer + the named stderr line per class); the owner's
+  exact http-entry shape → exit 0 + the named reactor-seat warn + no
+  `mcp__` tool on the wire (the deferral's observable); the boot-seats
+  source-shape pin (the lenient seats, the rows, the warn seat, the dead
+  string gone).
+- Docs: the README MCP section rewrites (both transports + the example, the
+  headers/env `$VAR` law, the never-raise law, the named deferral +
+  `mcp-boot-reactor`); the bin/tart help sentence; the CHANGELOG Unreleased
+  entries (Added: the transport; Changed: the never-raise law + the named
+  deferral).
+
+## Frozen expectations (do not redesign)
+
+- The interactive TUI boot keeps its bare (scheduler-less) shape — the
+  Sync-wrap variant is DEAD (measured: `Core::Loop#run`'s `Async do`
+  blocking-wrapper contract + an ambient scheduler = instant session exit,
+  empty screen, wire-golden ec=2; Grounds §5). Do NOT wrap the boot in
+  `Sync`/`Async`, and do NOT touch `lib/tart/core/loop.rb`.
+- The deferral's observable at every bare boot is the NAMED seat warn
+  (`tart: mcp server "<name>" failed to connect: MCP <stdio|HTTP> start
+  runs on the host reactor (Sync-wrapped scenario or tool task)`) —
+  interactive, print, subagent children alike, both transports — never
+  silent, never a crash.
+- The wire digests hold (BODY `d7bb1b19…`, TOOLS `af3bf2d7…`) — no default
+  boot gains or loses a tool.
+- `Mcp.tools_for` never gains a keyword; `MockLLMServer#captured_request_logs`
+  DRAINS the queue (read `request_count` first); the suite is PARALLEL-ONLY;
+  the suite count is a FINDING.
+
+## Named exclusions (Constraints, itemized)
+
+- The boot-seat reactor fix in ANY shape — the `mcp-boot-reactor` follow-up
+  (the kernel Kernel#Async re-seat or the MCP-private reactor thread; the
+  Client await path is Thread::Queue-safe scheduler-free — measured, rides
+  the follow-up's grounds).
+- The OAuth flow (`/login`, auth providers, the `oauth` fields — kept
+  unchecked); the reconnect/backoff/Last-Event-ID machinery; print-mode or
+  subagent-children connects; MCP resources/prompts/sampling/elicitation.
+- `lib/tart/mcp/stdio.rb`, `mcp/jsonrpc.rb`, `mcp/tool.rb`,
+  `test/support/mcp_echo_server.rb`: byte-identical to the base.
+- The owner's real `~/.tart/mcp.json`: never read, never modified (the
+  gates stage their own configs via staged HOME + TART_MCP_CONFIG — the
+  smoke_env idiom).
+- Live gateway calls of any kind; models.json/settings/rig changes;
+  fast-llm/gem/lock/spec changes; NO `bundle config set`.
+
+```lanes
+- name: core
+  repo: tart
+  touch:
+    - lib/tart/mcp/http.rb
+    - lib/tart/mcp.rb
+    - lib/tart/mcp/client.rb
+    - lib/tart/mcp/config.rb
+    - lib/tart/schemas/mcp.rb
+    - bin/tart
+    - test/mcp_http_test.rb
+    - test/support/mcp_http_echo_server.rb
+    - test/mcp_test.rb
+    - test/schemas_test.rb
+    - test/launcher_smoke_test.rb
+    - README.md
+    - CHANGELOG.md
+```
+
+## Output format
+
+- Deliverable: the WORKING-TREE state of the lane worktree (the guard
+  denies git writes; no builder commits). Report at
+  `build/I122-mcp-streamable-http-core/report.md` (the scratch copy the
+  driver reads).
+- The Builder Report itemizes: the transport's kept/cut table vs pi's
+  streamable-http.ts (with the file:line citations), the schema arm's
+  check order vs pi's config.ts, the never-raise seat wiring, every pin
+  added/moved (the declared move named), the measured gate outputs at the
+  delivered arm, and every deviation (the cuts, the stdio-field traversal
+  divergence, the deferral).
+
+## Tool guidance
+
+- Verification (exact, from the probe): `P=$(printf '%s' "$PATH" | tr ':'
+  '\n' | grep -v '/mise/shims$' | paste -sd: -); U=$(env | grep '^TART_' |
+  cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u
+  /' | tr '\n' ' '); env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color
+  COLORTERM=truecolor bundle exec rake test:par` (cache `t122cache/`,
+  disposable). Single-file legs: `env -u BUNDLE_GEMFILE bundle exec ruby
+  -Ilib -Itest test/<file> -n /mcp_streamable/`.
+- `architect gate` reads the frozen gate bodies at the freeze commit; the
+  gates with `cwd: repos/tart` run in the lane worktree (the judge-time
+  remap); absolute space paths (the oracle pins) pass unchanged.
+
+## Boundaries
+
+- May touch (the frozen 13-path set — exactly): the ```lanes list above.
+- Must NOT touch (byte-identical to `82eec00`): `lib/tart/mcp/stdio.rb`,
+  `lib/tart/mcp/jsonrpc.rb`, `lib/tart/mcp/tool.rb`,
+  `test/support/mcp_echo_server.rb`, `lib/tart/config_value.rb`,
+  `lib/tart/child_env.rb`, `lib/tart/tools`, `lib/tart/agent`, `lib/tart
+  /render`, `lib/tart/subagents.rb`, `lib/tart/subagents`,
+  `lib/tart/settings.rb`, `lib/tart/models.rb`, `lib/tart/models`,
+  `lib/tart/endpoints.rb`, `lib/tart/print.rb`, `lib/tart/identity.rb`,
+  `lib/tart/core`, `lib/tart/tui.rb`, `lib/tart/session_sink.rb`,
+  `lib/tart/architect_loop.rb`, `lib/tart/skills.rb`, `lib/tart/prompts.rb`,
+  `lib/tart/hooks.rb`, `lib/tart/memory.rb`, `lib/tart/herdr.rb`,
+  `lib/tart.rb`, `lib/tart/schemas.rb`, `lib/tart/schemas/models.rb`,
+  `lib/tart/schemas/tools.rb`, `lib/tart/schemas/settings.rb`,
+  `lib/tart/schemas/subagents.rb`, `lib/tart/shapes`, `Gemfile`,
+  `Gemfile.lock`, `tart.gemspec`, `bench`, `Rakefile`, `test/flow_test.rb`,
+  `test/support/parallel_runner.rb`, `test/support/mock_llm_server.rb`,
+  `test/support/mock_ingest_server.rb`, `gems/**`, and anything under
+  `repos/pi` or `build/pi-oracle-v1.6.0` (read-only oracles).
+- Hazards (read first): (1) `Mcp.tools_for` takes a bare Hash positionally —
+  adding a keyword breaks `test/flow_test.rb:201` (the `env:` lives on
+  `server_tools` only). (2) A Ruby DEFAULT-KWARG raise escapes the method's
+  own rescue (measured) — that is why the lenient loader must be the
+  default, never a raising one. (3) `MockLLMServer#captured_request_logs`
+  DRAINS the queue — read `request_count` FIRST. (4) Net::HTTP response
+  bodies must be consumed INSIDE the `http.request` block (read_body after
+  the block raises `read_body called twice` — measured); the SSE reply is
+  consumed until the request's answer, then the connection closes. (5)
+  `Async::Queue` is a `Thread::Queue` delegate — `pop(timeout:)` parks the
+  native thread and needs NO scheduler (measured) — but the transports'
+  long-lived tasks still require the reactor seat (the D2 law). (6) The
+  interactive TUI must NEVER run under an ambient scheduler —
+  `Core::Loop#run`'s `Async do` blocking-wrapper contract breaks (measured:
+  instant exit, empty screen). (7) An apostrophe inside a single-quoted
+  `ruby -e` body terminates the shell quote (`sh -n` catches it). (8) No
+  `case` inside `$( )` in /bin/sh gates; heredoc terminators at column 0.
+  (9) The fixture server binds 127.0.0.1 ONLY (hermetic); kill it with TERM
+  in teardown. (10) The suite is PARALLEL-ONLY; `t122cache/` is disposable
+  scratch; no wall-clock asserts beyond generous belts.
+
+### Lane plan
+
+- ONE lane `core` (repo tart). Base `82eec00`; integrate `--into
+  project/pi-1.6-merge`; NO PUSH. The lane worktree is provisioned from the
+  frozen lane plan; the builder delivers the working tree; the judge runs
+  the frozen gates at the lane seat (the wire-golden BODY red is the
+  recorded `<cwd>` class — re-prove at the canonical seat) and merges.
+
+## Effort call
+
+- Effort HIGH, one builder, single lane. The transport is a self-contained
+  port with a pre-verified reference arm; the pins are hermetic and
+  fixture-driven. No cross-lane coordination.
 
 ## Builder Report
 
