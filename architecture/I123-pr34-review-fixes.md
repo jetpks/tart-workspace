@@ -68,35 +68,73 @@
 
 ## Specification
 
-<!-- WHAT / HOW — the full, self-contained delegation contract.
-Write + commit: `architect section pr34-review-fixes specification --from <file>`. -->
+## Objective
 
-- **Objective** — what to build and why; cite **BRIEF §N** for durable context (e.g. `(BRIEF §3.1)`).
-- **Output format** — raw tables, numbers, commit SHAs, test output paths.
-- **Tool guidance** — exact verification commands for the target repo; the
-  APIs/formats/versions to verify against live dependencies before writing code.
-- **Boundaries** — may-touch / must-not-touch / out-of-scope; no placeholders;
-  no refactors beyond the task. (Frozen stack: cite `BRIEF §2`.)
-- **Lane plan** — 1–4 lanes, each declaring: target repo `repos/<repo>`,
-  file-touch set (overlap-checked), objective, output format, boundaries. The
-  machine-readable declaration lives in the fenced ```lanes block below — the single
-  frozen source of truth `architect freeze` records and `architect provision`
-  materializes.
-- **Effort** — per lane, set at dispatch: `architect dispatch --effort <level>`,
-  translated + clamped to the lane's harness, with one line of why (the
-  escalation keywords `think hard` … `ultrathink` still work in-prompt).
+Land the owner's three PR-#34 review fixes as one iteration on `project/pi-1.6-merge` @ `2c1b60c` (BRIEF §8 exact parity; BRIEF §5 for the itemized mechanics swaps): (a) **lane `transport`** — rework `lib/tart/mcp/http.rb` onto the app's async-http stack (the fast-llm gem's one runtime; `models/listing.rb` the house pattern) while decomposing its long methods into idiomatic single-purpose units (owner items 1+2); (b) **lane `cadence`** — port the 6576da6 threshold-guarded `architect_compact` cadence into tart's driver-mode surface (owner item 3, supervisor ruling B: the full commit — the guard, the playbook re-send after every compaction, both tool-description updates). Both lanes preserve behavior: every I122 pin passes un-weakened, pi-carried strings stay byte-carried, the hermetic rig stays hermetic, the I107 reactor-seat law holds.
+
+## Base, lanes, and driver notes (exact)
+
+- Base `project/pi-1.6-merge` @ `2c1b60c` (= local = origin). Integrate lands on the branch tip. **NO PUSH** during the loop — the driver pushes post-verdict (owner-sanctioned).
+- TWO lanes, repo tart, touch sets DISJOINT (the lane-separation law; the scope-docs gate asserts it):
 
 ```lanes
-# One entry per lane (1–4). The frozen out-of-bounds contract: `architect freeze`
-# writes each into space.yaml (name, repo, touch_set); `architect provision pr34-review-fixes`
-# materializes the worktrees + lane branches. Remove the comment markers to activate.
-# - name: lane-a            # lane name (required)
-#   repo: my-repo           # target repo under repos/ (required)
-#   touch:                  # every file this lane may write, enumerated — no globs (required, non-empty)
-#     - lib/my_repo/foo.rb
-#     - lib/my_repo/bar.rb
-#     - test/my_repo_test.rb
+  - name: transport
+    repo: tart
+    touch:
+      - lib/tart/mcp/http.rb
+      - test/mcp_http_test.rb
+      - test/mcp_test.rb
+      - test/support/mcp_http_echo_server.rb
+  - name: cadence
+    repo: tart
+    touch:
+      - lib/tart/tools/architect_compact.rb
+      - lib/tart/architect_loop.rb
+      - lib/tart/tools/architect_loop.rb
+      - lib/tart/agent/loop.rb
+      - test/architect_loop_test.rb
 ```
+
+- Lane `transport` may touch `test/mcp_test.rb` ONLY if the transport surface it exercises moves (the reference did not need it); `test/support/mcp_http_echo_server.rb` is a test-side server, touched only for the two new bounded-wire toggles. Lane `cadence` may touch `lib/tart/agent/loop.rb` ONLY for the public `context_usage` read-accessor — no scheduling changes, no new emission points.
+- Verification gate: `bundle exec rake test:par` (CI's gate), full suite green at integrate (base 1845; the count is a FINDING, never a target — the reference arm measured 1856 = +11 pins). Per-lane cold runs: `env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/mcp_http_test.rb` (transport) / `… test/architect_loop_test.rb` (cadence).
+
+## Lane `transport` — the async-http conversion + the idiomatic decomposition
+
+**L1. The wire is async-http (`lib/tart/mcp/http.rb`).** `Net::HTTP` is GONE from `lib/tart/mcp/` — `require "async/http"` replaces `require "net/http"`, `Async::HTTP::Client` is the one client. The conversion shape (the listing.rb house pattern, frozen):
+- ONE one-off `Async do |task| … end.wait` reactor task per HTTP attempt — `send`/`close`/the GET-stream task keep working from every seat exactly as today (inside a reactor the block nests as a child task; off-reactor it creates a transient reactor — `start`'s seat law is untouched and byte-held).
+- ONE client per attempt (a per-POST connection — today's shape; NO persistent pooled client).
+- **The body-release/pool law on every path:** the response body is ALWAYS released before `client.close` (release + close in the attempt's `ensure` — an unread body leaves the connection a busy pool resource and `close` blocks in `wait_until_free`).
+- **Timeouts bounded:** every POST/DELETE attempt is whole-attempt-bounded by `task.with_timeout` (pi's own semantics — pi bounds the fetch by the client's request deadline via the entry sendController signal; the DELETE keeps its 1 s bound); every body read (JSON bodies, SSE chunks, GET-stream chunks) is inactivity-bounded per chunk by the request timeout (Net::HTTP read_timeout semantics preserved). No unbounded network wait anywhere in the file.
+
+**L2. Behavior byte-holds (the I122 contract, un-weakened).** The pi-carried taxonomy stays byte-identical: 401 `AuthRequiredError` / 404-with-session `SessionExpiredError` / `HttpError` with the 500-char snippet / the 202-204 rejection / the JSON-SSE-unsupported dispatch / "MCP response stream failed: stream ended without a response" / the SSE event-cap strings; `Mcp-Session-Id` capture/echo + `MCP-Protocol-Version` after initialize; the answer-then-close SSE reply consumption; the one-shot GET stream (405 quiet stop, no reconnect) as a HOST-REACTOR task; close's best-effort session DELETE; the I107 seat error byte-for-byte. All 13 `mcp_http_test.rb` pins pass un-weakened; the 25 `mcp_test.rb` launcher pins stay green.
+
+**L3. The idiomatic decomposition (the frozen cap).** Every `def` in `lib/tart/mcp/http.rb` is at most **20 CODE lines** (blank and full-line comment lines excluded; the def line through its matching end). The long methods break into single-purpose units: `send` = build-request + one bounded attempt + reply dispatch; the reply taxonomy (`handle_response`/`dispatch_reply`), the GET-stream pair (`start_get_stream`/`consume_get_stream` + its reply taxonomy), the SSE driver (`read_sse` + `emit_sse_event`), and the SSE line framer (`SseParser`, its own class in the same file, with `process_line`/`apply_field`/`append_data` and the `consume_lines`/`consume_line_break` split). The I122 itemized cuts stay cut (OAuth, resumption, fetch injection, id/retry). The file's structure comment stays TRUTHFUL: it names the async-http stack, the pool law, and the bounds — no stale Net::HTTP wording.
+
+**L4. The two new bounded-wire regression pins (both-arms legs, `test/mcp_http_test.rb` + the fixture toggles).** `MCP_HTTP_ECHO_GET_STALL` (GET opens a stream, sends nothing — the reader task must fail within the request timeout, observed via `Mcp::Client.new(on_error:)`) and `MCP_HTTP_ECHO_SLOW_SSE` (the SSE answer arrives 2 s after an immediate notification — the request must fail within a bounded wait, never the fixture's drip). Both pass at the base arm (the Net::HTTP read_timeout) AND the delivered arm (the with_timeout bounds) — they are regression pins, not arm discriminators. The rig stays hermetic (loopback only, PORT/READY handshake, `exit!` in the TERM trap untouched).
+
+## Lane `cadence` — the 6576da6 port (ruling B: the full commit)
+
+**L1. The threshold functions (`lib/tart/architect_loop.rb`).** `COMPACT_FLOOR_TOKENS = 150_000`, `COMPACT_WINDOW_FRACTION = 0.15`, `compaction_threshold(window) = max(150_000, (0.15 * window).floor)`, `should_compact?(tokens, window)` = strictly over, nil tokens never — module functions mirroring the oracle's exports, unit-pinned with the oracle's exact legs (`1_000_000→150_000; 900_000→150_000; 200_000→150_000; 1_100_000→165_000; 2_000_000→300_000`; nil/0/150_000 refute, 150_001/400_000/300_001 assert, 250_000@2M refute).
+
+**L2. The driving self-guard (`lib/tart/tools/architect_compact.rb`).** While driving AND the loop exposes the usage seam: `usage.nil?` → skip text 1; over threshold → the existing playbook-carrying schedule (byte-unchanged); under threshold → skip text 3 (tokens, percent-or-"?", window, threshold); nil tokens → skip text 2. A skip schedules NOTHING. The three skip texts are pi's byte-carried strings with en-US comma-grouped numbers (pi `toLocaleString("en-US")`). Not driving → plain compaction, byte-unchanged. A loop WITHOUT `request_manual_compaction` → the existing ctx.compact guard text, byte-unchanged. A driving loop WITHOUT the usage seam (the older-pi-build analog) → the old always-compact behavior (the respond_to? gate).
+
+**L3. The usage accessor (`lib/tart/agent/loop.rb` — the ONLY sanctioned delta).** Public `context_usage`: nil when `resolved_context_window` is not a positive Integer (unmeasurable — the guard skips); else `{tokens:, context_window:, percent:}` with tokens from `Compaction.estimate_context_tokens(@chat.messages, tools: @chat.tools)` (the I29/I31 seam — no new estimation machinery) and percent rounded. No scheduling changes, no new emissions.
+
+**L4. The re-send hook (`lib/tart/architect_loop.rb#register`).** `hooks.on(:compaction)`: while driving, EVERY compaction (the cadence's own and the loop's auto-compaction alike) re-queues the playbook via `hooks.send_next_turn(custom_type: "architect-driver-playbook", content: @driver_playbook_text, display: false)` — pi's session_compact hook on the proven I47 seam; not driving re-sends nothing. The loop's `:compaction` emission (agent/loop.rb:699) is consumed, never modified.
+
+**L5. The carried wordings.** The `architect_compact` DESCRIPTION carries the oracle's 6576da6 text verbatim (the re-send sentence + the threshold self-guard sentence + both never-compact laws + "No parameters."); the `architect_loop` tool DESCRIPTION carries the updated sentence ("call architect_compact after each child launch, never before the first (the tool self-guards on context size)"); the playbook `Compaction:` paragraph carries the oracle's :561 wording (the self-guard sentence + "it is re-sent into the session after every compaction") with the I95 port note retained and extended with the re-send mechanics. The existing pins at `:477`/`:479` hold through the reword.
+
+**L6. The pins (`test/architect_loop_test.rb`).** The oracle's `loop.test.ts` threshold legs mirrored: the two unit families (L1); the guard legs — skip-below (90k/1M → text 3 with "90,000"/"150,000"; 250k/2M → "300,000"), skip-unmeasurable (nil → text 1), skip-nil-tokens (text 2 + the "?"-percent leg), over-threshold compacts with the playbook, not-driving unconditional under threshold; the re-send leg (not driving → nothing queued; driving → the exact next-turn queue entry); the accessor leg (real loop: no window → nil; a staged window → the estimate/percent shape). **The declared pin move:** the live leg re-seats to the skip outcome (`build_live_harness`'s additive `context_window:` kwarg stages 1_000_000) — no summarization request, the skip text back as the k3 tool result (regex: the real estimate + the staged window + the 150,000 threshold), the original prompt intact through the completion wake; the description pin re-seats to the 6576da6 sentence. The I95/I121 legs that do not move stay byte-unchanged.
+
+## Frozen expectations (do not redesign)
+
+- The error-class swap for a timed-out/hung POST (Net::HTTP's family → the async timeout family) is runtime mechanics, NOT a behavioral deviation — the pi-carried messages are the contract; no test pins a transport-internal timeout class.
+- The reference arm (the pre-verified shape): probe `probe/I123-pr34-review-fixes` @ `e8f3ac3`, delta = exactly the 9 touch paths, all nine gates GREEN at the canonical seat, `SUITE_PAR runs=1856` (0F/0E/5S).
+
+## Named exclusions (Constraints, itemized)
+
+- **Must NOT change:** `lib/tart/mcp/stdio.rb`, `lib/tart/mcp/config.rb`, `lib/tart/mcp/client.rb`, `lib/tart/mcp/jsonrpc.rb`, `lib/tart/mcp/tool.rb` (http.rb-local decomposition only), `lib/tart/session_sink.rb`, `lib/tart/tools/support/exa_client.rb` (the OUT-OF-SCOPE Net::HTTP sites), the fast-llm gem, `Gemfile`/`Gemfile.lock` (async-http already locked — no new gems), `test/support/mcp_echo_server.rb` (the stdio fixture, byte-held), every file outside the frozen touch sets.
+- No test deleted or weakened (the two declared pin moves are re-seats that preserve discrimination — L6); no network in tests (loopback fixtures only); no new gem dependencies; no README/CHANGELOG requirement; no boot-seat behavior changes; NO PUSH.
 
 ## Acceptance Criteria
 
