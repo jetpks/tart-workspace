@@ -4324,7 +4324,23 @@ project:
   - name: loop-default-on
     ordinal: 121
     file: architecture/I121-loop-default-on.md
-    freeze_sha:
+    freeze_sha: a54c02c3f8384d7af839ed3980fb39d2a4f3f005
     verdict: pending
-    lanes: []
+    lanes:
+    - name: core
+      repo: tart
+      touch_set:
+      - lib/tart/settings.rb
+      - lib/tart/architect_loop.rb
+      - bin/tart
+      - gems/tui-split-rig/lib/tui_split_rig/runner.rb
+      - gems/tui-split-rig/test/scenario_test.rb
+      - test/architect_loop_test.rb
+      - test/settings_test.rb
+      - test/launcher_smoke_test.rb
+      - README.md
+      - CHANGELOG.md
+    rehearsal:
+      gates_digest: cfd1b1519b87f68563d9d1946514ff013e8669581d100f018dacfc3fc357dc3b
+      at: '2026-11-24T01:26:57-07:00'
   integration_branch: project/pi-1.6-merge
