@@ -1445,6 +1445,166 @@ them with OQ-3.
   lane's files are simply not yours.
 
 ### cadence
+### PHASE 0 — pre-code verification (no disagreements)
+
+Every checkable spec claim verified against live files before any edit; all held. No disagreements with the frozen spec; ruling (B) built as binding.
+
+| # | Claim | Verified against | Result |
+|---|---|---|---|
+| 1 | Oracle line map (constants :456-458, compactionThreshold :463, shouldCompact :470, guard+skip texts :753-781, compact description :727-737, loop tool sentence :684-687, playbook paragraph :561, re-send hook :635-644) | `repos/pi-extensions/architect-loop.ts` @ `6576da6` (read this session) | all cites exact |
+| 2 | Threshold legs (1M→150k; 900k→150k; 200k→150k; 1.1M→165k; 2M→300k; nil/0/150k refute; 150001/400k/300001 assert; 250k@2M refute) | oracle `test/loop.test.ts:267-282` | identical legs |
+| 3 | Float math | `ruby -e`: `(0.15*1_000_000).floor=150000`, `(0.15*900_000).floor=135000`, `(0.15*200_000).floor=30000`, `(0.15*1_100_000).floor=165000`, `(0.15*2_000_000).floor=300000` | matches JS doubles |
+| 4 | `Hooks#on` normalizes symbol/String onto one table; `send_next_turn(custom_type:, content:, display:)` exists (queue-only) | `lib/tart/hooks.rb:54-57`, `:105-110` | confirmed |
+| 5 | I47 precedent shape | `lib/tart/subagents/supervisor.rb:610-615` | confirmed (citation only) |
+| 6 | `Compaction.estimate_context_tokens` seam, `:tokens` key | `lib/tart/compaction.rb:181-189` | confirmed |
+| 7 | `resolved_context_window` private; Loop constructor takes `context_window:` (sets `@context_window` directly) | `lib/tart/agent/loop.rb:635` (pre-change), `:107`, `:127`; `private` at `:445` (accessor lands public) | confirmed |
+| 8 | Live-leg collision (toy context ≪ 150k floor) | base live leg drove a real compaction at ~15 tokens; floor never < 150k | re-seat required as declared |
+| 9 | Gate grep strings vs carried bytes | all 12 `cadence-guard` grep legs pre-checked against oracle bytes | exact |
+| 10 | Touch set disjoint from transport lane | 5 cadence paths; `lib/tart/mcp/http.rb` etc. untouched | confirmed |
+
+### The delta (working tree, uncommitted; `git diff --stat` vs `2c1b60c`)
+
+```
+ lib/tart/agent/loop.rb              |  14 ++
+ lib/tart/architect_loop.rb          |  43 ++++++-
+ lib/tart/tools/architect_compact.rb |  85 +++++++++++---
+ lib/tart/tools/architect_loop.rb    |   2 +-
+ test/architect_loop_test.rb         | 224 +++++++++++++++++++++++++++++------
+ 5 files changed, 313 insertions(+), 55 deletions(-)
+```
+
+- `git status --porcelain` (post-run, `t123cache/` deleted): exactly the 5 modified paths, no untracked files.
+- `agent/loop.rb` delta is ONLY the public `context_usage` accessor (nil unless the window is a positive Integer; else `{tokens:, context_window:, percent:}` from `Compaction.estimate_context_tokens(@chat.messages, tools: @chat.tools)` + rounded percent). No scheduling change, no new emission point; the `:compaction` emission at agent/loop.rb:699 consumed, not modified.
+- `architect_loop.rb`: `COMPACT_FLOOR_TOKENS = 150_000`, `COMPACT_WINDOW_FRACTION = 0.15`, `compaction_threshold`, `should_compact?` (module functions); the playbook `Compaction:` paragraph carries the oracle :561 wording with the I95 port note retained and extended with the re-send mechanics; the re-send hook inside `register` (`hooks.on(:compaction)` → `hooks.send_next_turn(custom_type: "architect-driver-playbook", content: @driver_playbook_text, display: false)`, nil-playbook → no-op).
+- `tools/architect_compact.rb`: the 6576da6 DESCRIPTION verbatim; the driving guard (`driving && loop.respond_to?(:context_usage)`; nil usage → skip 1; over threshold → the byte-unchanged playbook-carrying schedule; nil tokens → skip 2; under → skip 3 with en-US comma grouping and the `?` percent placeholder; a skip schedules nothing); not-driving / no-`request_manual_compaction` / no-usage-seam behaviors byte-unchanged.
+- `tools/architect_loop.rb`: one sentence → "call architect_compact after each child launch, never before the first (the tool self-guards on context size)".
+- Tests: 9 new pins + the two declared re-seats; all diff hunks confined to the header comment, the description pin (:635), the new-pin block, `build_live_harness`'s additive `context_window:` kwarg (default nil = I95 legs byte-unchanged), and the live-leg region. Every other I95/I121 leg byte-unchanged. The old live-leg name is gone.
+
+### Gate: cadence-guard (AC3)
+
+```
+CADENCE_GUARD_OK threshold=max(150k,15%) strictly_over=true skip_texts=3 wordings=carried re_send=hooked accessor=context_usage
+ec=0
+```
+
+Filter legs (the gate's exact filters, verbatim run lines):
+
+| filter | result |
+|---|---|
+| `/compaction_threshold_is\|should_compact_never/` | `2 runs, 12 assertions, 0 failures, 0 errors, 0 skips` |
+| `/skips_below_the_threshold\|skips_unmeasurable_usage\|skips_nil_tokens_with\|over_the_threshold_compacts_with\|not_driving_is_unconditional/` | `5 runs, 21 assertions, 0 failures, 0 errors, 0 skips` |
+| `/resends_the_driver_playbook\|context_usage_reads/` | `2 runs, 8 assertions, 0 failures, 0 errors, 0 skips` |
+
+### Gate: cadence-live-skip (AC4)
+
+```
+CADENCE_LIVE_SKIP_OK leg=1 no_summarization=asserted skip_text_to_driver=regex wake_history=uncompacted
+ec=0
+```
+
+Named filtered run (real `bin/tart -p` children): `1 runs, 13 assertions, 0 failures, 0 errors, 0 skips` — run twice cold (first pass + the standing-practice re-run), both clean.
+
+### Gate: scope-docs (AC5 — shared; judged at the integrated seat)
+
+Lane-seat outcome:
+
+```
+FAIL scope-docs: the async-http wire marker is missing
+ec=1
+```
+
+The single failing leg is the transport lane's marker (`grep Async::HTTP::Client lib/tart/mcp/http.rb`) — that file is byte-identical to base in this worktree (not my lane's delta). Every other leg of the gate passes here, proven by running the gate's own legs minus the cross-lane marker:
+
+```
+CADENCE_DELTA_OUTSIDE=[]              (tracked diff + untracked, all inside the 5 cadence paths)
+MUST_NOT_AND_TRANSPORT_BYTE_IDENTICAL=yes
+CADENCE_MARKERS_AND_MOVES_OK          (def context_usage; the re-seated live-leg name; the re-seated description pin; old live-leg name absent)
+```
+
+### Gate: suite-par (AC5 — standing)
+
+```
+ARM=lane/I123-pr34-review-fixes-cadence want=FINDING
+CACHE_MISS key=2c1b60c6d2c2329ae0f8fb3c278c3390075cf306.0121f14d4c0b986a.par-c1
+COVERAGE_OK runs=1854 enum=1854
+PARALLEL_OK runs=1854 assertions=13538 failures=0 errors=0 skips=5 workers=8 wall=41.1s
+PARALLEL_LEG runner_wall=41s (budget 150s)
+SUITE_PAR_OK arm=pr34-review-fixes runs=1854 finding=never-a-target parallel_wall=41s
+ec=0
+```
+
+1854 = the base 1845 + this lane's 9 pins (the transport lane's 2 land at integrate; the count is a finding). `t123cache/` deleted after the run.
+
+### Gate: wire-golden (AC5 — shared; judged at the canonical seat)
+
+Lane-seat outcome (the pre-declared lane-seat shape):
+
+```
+BODY=4e35f0d7e63be46eb95755c63b0815941f285cde4ecee0a17723d4180b579d18
+NBODY=1
+TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15
+FAIL wire-golden: normalized message-body bytes moved
+ec=1
+```
+
+The BODY red is proven to be EXACTLY the recorded I105-F9 `<cwd>` same-path-swap pointer class, with zero content drift:
+- The raw body contains the seat string exactly once (verified by scan) — the sandbox pointer's prefix `…/build/I123-pr34-review-fixes-cadence/wt/tmp/t123-wire/run-1/sandbox/tart`; the gate's digester normalizes the sandbox suffix only, leaving the seat prefix.
+- Re-hashing this seat's normalized body with ONLY the seat prefix substituted by the canonical `/Users/eric/architect/spaces/20261009-pi-port/repos/tart` reproduces the frozen literal byte-exactly:
+
+```
+seat->/Users/eric/architect/spaces/20261009-pi-port/repos/tart: d7bb1b19c0476a0a1fe6c207d5e6e4f247315dcfd530031bf4e6a3b6cccdb49b
+frozen literal:                                                d7bb1b19c0476a0a1fe6c207d5e6e4f247315dcfd530031bf4e6a3b6cccdb49b
+```
+
+The remaining legs, run separately at this seat (the gate aborts at the BODY leg before reaching them):
+
+```
+PARAMS_DIGEST=d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30   (exact)
+SESSION_GOLDEN_OK   (sgec=0)
+TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15            (exact — this lane's description updates do not move the rig loadout digests; the architect tools are not in the boot loadout)
+```
+
+### Gate: seam-bench (AC5 — standing)
+
+```
+SEAM_BENCH_OK
+SEAM_BENCH_SENTINEL
+ec=0
+```
+
+### Gate: oracle-pins (AC5 — standing)
+
+```
+ORACLE_PINS_OK retired=abe508e1b@1.1.0_dist_byte_stable promoted=faac58588@1.6.0 local_only=1
+ec=0
+```
+
+### Cold file (the lane's full battery)
+
+```
+env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/architect_loop_test.rb
+38 runs, 541 assertions, 0 failures, 0 errors, 0 skips
+```
+
+38 = the base 29 + this lane's 9 pins (matches the spec's ≈38 expectation). Base at `2c1b60c` measured before the first edit: `29 runs, 498 assertions, 0 failures, 0 errors, 0 skips` — matches the spec-time record.
+
+### Base-RED mechanisms (read-only, via `git show 2c1b60c:…`)
+
+```
+BASE_RED_OK: re-seated live leg absent at base        (cadence-live-skip discriminator)
+BASE_RED_OK: context_usage accessor absent at base    (scope-docs accessor-marker discriminator)
+BASE_RED_OK: threshold constants absent at base       (cadence-guard runs=0 discriminator)
+```
+
+### Byte-carriage audit
+
+- The three skip texts, the 6576da6 `architect_compact` description (re-send sentence + threshold sentence with "any compaction"), the `architect_loop` sentence, and the playbook `Compaction:` paragraph ("every compaction") carried verbatim from the oracle, en-US comma-grouped numbers via a one-line `gsub` (`150,000`, `1,000,000`, `300,000` asserted in the pins).
+- The `:477` ("call the architect_compact tool after every child launch") and `:479` (port note) playbook pins hold through the reword — `test_driver_playbook_carries_every_element` passes unmodified in the 38-run cold file.
+- Compat gates kept: no-`request_manual_compaction` → the ctx.compact guard text byte-unchanged; driving loop without `context_usage` → old always-compact behavior (`respond_to?` gate, exercised by the pre-existing `fake_loop` legs).
+- No test deleted or weakened; no ENV in units; no wall-clock asserts; no new gems; `Gemfile`/lock, `gems/**`, `bench/`, `Rakefile`, all MUST-NOT files untouched (byte-identical, gate-verified).
+- No git write performed; worktree left dirty and uncommitted.
+
+STATUS: COMPLETE
 
 # I123 pr34-review-fixes — lane `cadence` (repo tart)
 
@@ -2341,6 +2501,169 @@ FAIL wire-golden: normalized message-body bytes moved
 - `scope-docs`: cross-lane markers (`def context_usage`, the two cadence re-seat names) belong to the
   cadence lane and land at the integrated seat; this lane's marker leg (`Async::HTTP::Client` in
   http.rb) is green; delta-vs-touch-set disjointness shown above.
+
+STATUS: COMPLETE
+
+### cadence
+
+### PHASE 0 — pre-code verification (no disagreements)
+
+Every checkable spec claim verified against live files before any edit; all held. No disagreements with the frozen spec; ruling (B) built as binding.
+
+| # | Claim | Verified against | Result |
+|---|---|---|---|
+| 1 | Oracle line map (constants :456-458, compactionThreshold :463, shouldCompact :470, guard+skip texts :753-781, compact description :727-737, loop tool sentence :684-687, playbook paragraph :561, re-send hook :635-644) | `repos/pi-extensions/architect-loop.ts` @ `6576da6` (read this session) | all cites exact |
+| 2 | Threshold legs (1M→150k; 900k→150k; 200k→150k; 1.1M→165k; 2M→300k; nil/0/150k refute; 150001/400k/300001 assert; 250k@2M refute) | oracle `test/loop.test.ts:267-282` | identical legs |
+| 3 | Float math | `ruby -e`: `(0.15*1_000_000).floor=150000`, `(0.15*900_000).floor=135000`, `(0.15*200_000).floor=30000`, `(0.15*1_100_000).floor=165000`, `(0.15*2_000_000).floor=300000` | matches JS doubles |
+| 4 | `Hooks#on` normalizes symbol/String onto one table; `send_next_turn(custom_type:, content:, display:)` exists (queue-only) | `lib/tart/hooks.rb:54-57`, `:105-110` | confirmed |
+| 5 | I47 precedent shape | `lib/tart/subagents/supervisor.rb:610-615` | confirmed (citation only) |
+| 6 | `Compaction.estimate_context_tokens` seam, `:tokens` key | `lib/tart/compaction.rb:181-189` | confirmed |
+| 7 | `resolved_context_window` private; Loop constructor takes `context_window:` (sets `@context_window` directly) | `lib/tart/agent/loop.rb:635` (pre-change), `:107`, `:127`; `private` at `:445` (accessor lands public) | confirmed |
+| 8 | Live-leg collision (toy context ≪ 150k floor) | base live leg drove a real compaction at ~15 tokens; floor never < 150k | re-seat required as declared |
+| 9 | Gate grep strings vs carried bytes | all 12 `cadence-guard` grep legs pre-checked against oracle bytes | exact |
+| 10 | Touch set disjoint from transport lane | 5 cadence paths; `lib/tart/mcp/http.rb` etc. untouched | confirmed |
+
+### The delta (working tree, uncommitted; `git diff --stat` vs `2c1b60c`)
+
+```
+ lib/tart/agent/loop.rb              |  14 ++
+ lib/tart/architect_loop.rb          |  43 ++++++-
+ lib/tart/tools/architect_compact.rb |  85 +++++++++++---
+ lib/tart/tools/architect_loop.rb    |   2 +-
+ test/architect_loop_test.rb         | 224 +++++++++++++++++++++++++++++------
+ 5 files changed, 313 insertions(+), 55 deletions(-)
+```
+
+- `git status --porcelain` (post-run, `t123cache/` deleted): exactly the 5 modified paths, no untracked files.
+- `agent/loop.rb` delta is ONLY the public `context_usage` accessor (nil unless the window is a positive Integer; else `{tokens:, context_window:, percent:}` from `Compaction.estimate_context_tokens(@chat.messages, tools: @chat.tools)` + rounded percent). No scheduling change, no new emission point; the `:compaction` emission at agent/loop.rb:699 consumed, not modified.
+- `architect_loop.rb`: `COMPACT_FLOOR_TOKENS = 150_000`, `COMPACT_WINDOW_FRACTION = 0.15`, `compaction_threshold`, `should_compact?` (module functions); the playbook `Compaction:` paragraph carries the oracle :561 wording with the I95 port note retained and extended with the re-send mechanics; the re-send hook inside `register` (`hooks.on(:compaction)` → `hooks.send_next_turn(custom_type: "architect-driver-playbook", content: @driver_playbook_text, display: false)`, nil-playbook → no-op).
+- `tools/architect_compact.rb`: the 6576da6 DESCRIPTION verbatim; the driving guard (`driving && loop.respond_to?(:context_usage)`; nil usage → skip 1; over threshold → the byte-unchanged playbook-carrying schedule; nil tokens → skip 2; under → skip 3 with en-US comma grouping and the `?` percent placeholder; a skip schedules nothing); not-driving / no-`request_manual_compaction` / no-usage-seam behaviors byte-unchanged.
+- `tools/architect_loop.rb`: one sentence → "call architect_compact after each child launch, never before the first (the tool self-guards on context size)".
+- Tests: 9 new pins + the two declared re-seats; all diff hunks confined to the header comment, the description pin (:635), the new-pin block, `build_live_harness`'s additive `context_window:` kwarg (default nil = I95 legs byte-unchanged), and the live-leg region. Every other I95/I121 leg byte-unchanged. The old live-leg name is gone.
+
+### Gate: cadence-guard (AC3)
+
+```
+CADENCE_GUARD_OK threshold=max(150k,15%) strictly_over=true skip_texts=3 wordings=carried re_send=hooked accessor=context_usage
+ec=0
+```
+
+Filter legs (the gate's exact filters, verbatim run lines):
+
+| filter | result |
+|---|---|
+| `/compaction_threshold_is\|should_compact_never/` | `2 runs, 12 assertions, 0 failures, 0 errors, 0 skips` |
+| `/skips_below_the_threshold\|skips_unmeasurable_usage\|skips_nil_tokens_with\|over_the_threshold_compacts_with\|not_driving_is_unconditional/` | `5 runs, 21 assertions, 0 failures, 0 errors, 0 skips` |
+| `/resends_the_driver_playbook\|context_usage_reads/` | `2 runs, 8 assertions, 0 failures, 0 errors, 0 skips` |
+
+### Gate: cadence-live-skip (AC4)
+
+```
+CADENCE_LIVE_SKIP_OK leg=1 no_summarization=asserted skip_text_to_driver=regex wake_history=uncompacted
+ec=0
+```
+
+Named filtered run (real `bin/tart -p` children): `1 runs, 13 assertions, 0 failures, 0 errors, 0 skips` — run twice cold (first pass + the standing-practice re-run), both clean.
+
+### Gate: scope-docs (AC5 — shared; judged at the integrated seat)
+
+Lane-seat outcome:
+
+```
+FAIL scope-docs: the async-http wire marker is missing
+ec=1
+```
+
+The single failing leg is the transport lane's marker (`grep Async::HTTP::Client lib/tart/mcp/http.rb`) — that file is byte-identical to base in this worktree (not my lane's delta). Every other leg of the gate passes here, proven by running the gate's own legs minus the cross-lane marker:
+
+```
+CADENCE_DELTA_OUTSIDE=[]              (tracked diff + untracked, all inside the 5 cadence paths)
+MUST_NOT_AND_TRANSPORT_BYTE_IDENTICAL=yes
+CADENCE_MARKERS_AND_MOVES_OK          (def context_usage; the re-seated live-leg name; the re-seated description pin; old live-leg name absent)
+```
+
+### Gate: suite-par (AC5 — standing)
+
+```
+ARM=lane/I123-pr34-review-fixes-cadence want=FINDING
+CACHE_MISS key=2c1b60c6d2c2329ae0f8fb3c278c3390075cf306.0121f14d4c0b986a.par-c1
+COVERAGE_OK runs=1854 enum=1854
+PARALLEL_OK runs=1854 assertions=13538 failures=0 errors=0 skips=5 workers=8 wall=41.1s
+PARALLEL_LEG runner_wall=41s (budget 150s)
+SUITE_PAR_OK arm=pr34-review-fixes runs=1854 finding=never-a-target parallel_wall=41s
+ec=0
+```
+
+1854 = the base 1845 + this lane's 9 pins (the transport lane's 2 land at integrate; the count is a finding). `t123cache/` deleted after the run.
+
+### Gate: wire-golden (AC5 — shared; judged at the canonical seat)
+
+Lane-seat outcome (the pre-declared lane-seat shape):
+
+```
+BODY=4e35f0d7e63be46eb95755c63b0815941f285cde4ecee0a17723d4180b579d18
+NBODY=1
+TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15
+FAIL wire-golden: normalized message-body bytes moved
+ec=1
+```
+
+The BODY red is proven to be EXACTLY the recorded I105-F9 `<cwd>` same-path-swap pointer class, with zero content drift:
+- The raw body contains the seat string exactly once (verified by scan) — the sandbox pointer's prefix `…/build/I123-pr34-review-fixes-cadence/wt/tmp/t123-wire/run-1/sandbox/tart`; the gate's digester normalizes the sandbox suffix only, leaving the seat prefix.
+- Re-hashing this seat's normalized body with ONLY the seat prefix substituted by the canonical `/Users/eric/architect/spaces/20261009-pi-port/repos/tart` reproduces the frozen literal byte-exactly:
+
+```
+seat->/Users/eric/architect/spaces/20261009-pi-port/repos/tart: d7bb1b19c0476a0a1fe6c207d5e6e4f247315dcfd530031bf4e6a3b6cccdb49b
+frozen literal:                                                d7bb1b19c0476a0a1fe6c207d5e6e4f247315dcfd530031bf4e6a3b6cccdb49b
+```
+
+The remaining legs, run separately at this seat (the gate aborts at the BODY leg before reaching them):
+
+```
+PARAMS_DIGEST=d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30   (exact)
+SESSION_GOLDEN_OK   (sgec=0)
+TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15            (exact — this lane's description updates do not move the rig loadout digests; the architect tools are not in the boot loadout)
+```
+
+### Gate: seam-bench (AC5 — standing)
+
+```
+SEAM_BENCH_OK
+SEAM_BENCH_SENTINEL
+ec=0
+```
+
+### Gate: oracle-pins (AC5 — standing)
+
+```
+ORACLE_PINS_OK retired=abe508e1b@1.1.0_dist_byte_stable promoted=faac58588@1.6.0 local_only=1
+ec=0
+```
+
+### Cold file (the lane's full battery)
+
+```
+env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/architect_loop_test.rb
+38 runs, 541 assertions, 0 failures, 0 errors, 0 skips
+```
+
+38 = the base 29 + this lane's 9 pins (matches the spec's ≈38 expectation). Base at `2c1b60c` measured before the first edit: `29 runs, 498 assertions, 0 failures, 0 errors, 0 skips` — matches the spec-time record.
+
+### Base-RED mechanisms (read-only, via `git show 2c1b60c:…`)
+
+```
+BASE_RED_OK: re-seated live leg absent at base        (cadence-live-skip discriminator)
+BASE_RED_OK: context_usage accessor absent at base    (scope-docs accessor-marker discriminator)
+BASE_RED_OK: threshold constants absent at base       (cadence-guard runs=0 discriminator)
+```
+
+### Byte-carriage audit
+
+- The three skip texts, the 6576da6 `architect_compact` description (re-send sentence + threshold sentence with "any compaction"), the `architect_loop` sentence, and the playbook `Compaction:` paragraph ("every compaction") carried verbatim from the oracle, en-US comma-grouped numbers via a one-line `gsub` (`150,000`, `1,000,000`, `300,000` asserted in the pins).
+- The `:477` ("call the architect_compact tool after every child launch") and `:479` (port note) playbook pins hold through the reword — `test_driver_playbook_carries_every_element` passes unmodified in the 38-run cold file.
+- Compat gates kept: no-`request_manual_compaction` → the ctx.compact guard text byte-unchanged; driving loop without `context_usage` → old always-compact behavior (`respond_to?` gate, exercised by the pre-existing `fake_loop` legs).
+- No test deleted or weakened; no ENV in units; no wall-clock asserts; no new gems; `Gemfile`/lock, `gems/**`, `bench/`, `Rakefile`, all MUST-NOT files untouched (byte-identical, gate-verified).
+- No git write performed; worktree left dirty and uncommitted.
 
 STATUS: COMPLETE
 
