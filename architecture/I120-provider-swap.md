@@ -166,51 +166,522 @@
 
 ## Acceptance Criteria
 
-<!-- PROOF. Write the prose conditions of correctness (AC1, AC2, …) that the
-architect judges against. Calibrate precision to the property (SKILL.md §4): a
-property criterion is bounded from the defect's side only — freeze a floor, not
-an equality; exactness is for criteria whose number is itself the deliverable.
-A presence-grep gate on prose is a tripwire, never the proof — its criterion
-should say which. Runnable checks live in the fenced ```gates block below
-(parsed at freeze time — absent or empty is allowed; malformed fails freeze).
-Pre-freeze check — snapshot: no count/name-set/byte-identity frozen at merely
-today's value; control: every baseline actually run this session; mechanism: no
-*how* where the *what* is the requirement; interface: every CLI surface the
-Specification names (verb, flag spelling, subcommand) executed once before it
-freezes; dry-run:
-`architect rehearse provider-swap` — RED (clean non-zero) discriminates; GREEN
-is a declared regression guard or a gate that measures nothing; BROKEN is
-advisory (a correct RED can look broken — confirm it); EMPTY is no gates or an
-untouched placeholder.
-`architect freeze provider-swap` needs a fresh rehearsal stamp — editing gates
-stales it; `--skip-rehearse REASON` records the skip. The stamp records that you
-looked, never that gates passed. Freeze commits this file and records its SHA as
-freeze_sha. Read-only afterward — any change to Grounds/Specification/Acceptance
-Criteria = automatic iteration FAIL. -->
+**AC1. The registry is the one resolution seam, and the identity env tier is boot-only.** `Tart::Endpoints` (`lib/tart/endpoints.rb`) exposes the frozen API (§A): `boot_facts` (today's bin/tart chain VERBATIM, never raises, the carried `api_key_error`), `resolve_facts` (the mid-session chain — the block's `apiKey` via `ConfigValue.resolve!` at the use seam, its `ConfigValue::Error` propagating unwrapped with pi's exact strings and never falling through; else the settings FILE tier read directly off the merged hash, never `resolve_setting`; else the named `No API key for provider "<key>"` refusal; `baseUrl` = the block's own only, else `No baseUrl for provider "<key>"`), `carry_facts` (the never-raise wrapper — a refused arm uniformly keyless, the base falling to the fallback, the named error carried), `provide`/`seed` (the per-provider process-lifetime client cache — first resolution authoritative, the `$VAR`-resolves-once staleness documented in-file; the boot provider's seeded client is what a switch back reuses), and `clear_cache` (the test seam). The mid-session chain NEVER reads the identity env tier: a set `<IDENTITY>_API_KEY` (the boot provider's launcher pin) never feeds a different provider — pinned by the trap-negative unit. The file carries no exec surface and no lock. Backed by `endpoints-units` (declared-RED at the base — the file does not exist).
 
-> Gate-pass is necessary, not sufficient: the architect also reads the diff against the
-> cited **BRIEF §sections** intent and the §1 cardinal invariant before the verdict.
+**AC2. A cross-provider `/model` switch routes the wire to the target provider; a refusal never half-applies.** On a launcher-wired surface the gate (`switch_endpoint_kwargs`) runs BEFORE any mutation: a cross-provider target resolves through `Endpoints.provide` and threads the registry's client + facts through `Loop#switch_model`'s new `client:`/`endpoint:` kwargs into `Chat#swap_endpoint` — the next request lands on the TARGET provider's endpoint carrying ITS key (the two-server pin: boot on A, switch to B, B sees the request with B's key, A sees NOTHING), compaction follows (AC6), and a switch BACK reuses the cached client (the launcher pin rides home). A same-provider switch threads NO client (no rebuild). An unresolvable target key/base at switch time = `error_line(<the named error>)` and NO switch: no `@runtime_model`, no thinking-level, no loop-seam mutation (pi's `setModel` throws before the assignment; the UI catches and shows — agent-session.ts:2659-2662, interactive-mode.ts:5435-5453). The degenerate construction (no boot facts, or the pre-I120 three-key facts shape — no `:provider`) keeps the legacy client-held switch. The `client:` constructor kwarg on `Agent::Chat` is unchanged (the injected-client battery holds); `switch_model`'s nil-client is the frozen keep-current contract (the re-seated I119 HELD pin's asserts hold byte-identically). Backed by `provider-swap-pins` (declared-RED at the base — runs=0) legs agent_loop + chat.
 
-**AC1.** ...
+**AC3. Subagent children resolve their own provider; an unpinned child inherits the LIVE pair; a bad pin refuses the spawn.** `child_env`'s API_KEY/API_BASE picks drop the `@endpoint` fallback tier (the scrubbed parent env tier still propagates and still wins — the I49 §3b/I48 P0-4 supersession, the declared re-seat pinning the omission law): a child PINNED to a different provider resolves that provider's models.json block through the same registry at its OWN boot — proven hermetically in BOTH directions by real `bin/tart -p` children against two local servers (the pinned-beta child's request lands on B with `Bearer beta-key`, A sees zero; the pinned-alpha child symmetric). An UNPINNED child inherits the parent's CURRENT pair — the `@agent` callable's `Agent::Loop#current_model_pair` live read, proven across a mid-session switch (env pins alpha, the live loop on beta → the child boots beta; at the base the child followed the frozen env pins). A child pinned (call `model:` or profile `model:`) to a provider whose key would not resolve at the child's own boot REFUSES the spawn with the named error (the pre-flight mirrors the child's boot chain over the scrubbed env; refusal on the KEY only) — the raise rides the existing raise → `{error:}` tool-result path and NO run dir is created. The inherited arm never validates (I78 Law 4 held); `Manager#endpoint` and its two bin/tart assignment sites are DELETED; the I73 scrub construction and the closed pick list are otherwise byte-identical. Backed by `swap-child-e2e` (declared-RED at the base: `leg1 ... a=1 b=0` — the pinned child posted to the PARENT's server with the parent's key; leg3 `model="a-1"`; leg4 `refused=false` + a run dir) + `provider-swap-pins` leg subagents.
+
+**AC4. `/new` keeps the current model pair.** `start_session` threads the surface's RUNTIME model ref as the boot override when one is set (persisted and non-persisted switches alike — a deliberate, itemized deviation from pi, whose `/new` re-resolves the SAVED default; Grounds §6-d), else today's boot tiers byte-identically. The carried provider resolves through the MID-SESSION chain when it differs from the process-boot provider (never the identity env tier — the launcher pin governs its own provider only, `/new` included) and through the BOOT chain when it is the boot provider; an unresolvable carried key/base boots KEYLESS with the named error carried (the I119 never-raise discipline at the `/new` seat — `/new` never crashes the session). The carry source is `runtime_model_ref` (the runtime switch ONLY — the footer fallback would thread a `no-model` placeholder at the first startup; the probe's rig run caught that defect cold). Backed by `provider-swap-pins` leg launcher (the boot arm, the carry arm, the carry never-raise, `new_session_boot_ref`).
+
+**AC5. The I119 boot discipline is regression-pinned.** The carried `env_template` battery stays green under the refactor: `endpoint_facts` is a one-line delegation to `Endpoints.boot_facts` and every I119 launcher pin holds byte-for-byte through it; `require_api_key` is untouched; the never-raise boot law holds (the keyless client + carried `request_error`, the first request failing by name — the I60 trace); the loaders still never resolve (the raw template rides `Models.load` output); the print-mode first-request failure (exit 1 + stderr) holds. Backed by `boot-discipline` (GREEN at the base AND at the arm — the regression guard: print 1, launcher 7, agent_loop 2, chat 4, models 1).
+
+**AC6. Compaction follows the swap.** A `summary_chat` built AFTER a cross-provider switch inherits the CURRENT client — its request lands on the target provider with the target's key — and the swap seam CLEARS a boot-carried `request_error` (a resolvable swap retires the old failure). Backed by `provider-swap-pins` (the agent_loop summary pin).
+
+**AC7. The standing zero-change bar.** The full suite is 0F/0E under the frozen measurement prefix with the count a FINDING (1795 at the base; 1822 at the probe arm = +27 pins), the wire golden (BODY `d7bb1b19…` + TOOLS `af3bf2d7…` + params `d4cc39c6…`) and the seven session goldens EXACT, the seam bench OK. Lane-seat wire-golden BODY reds are the RECORDED I105-F9 `<cwd>` pointer class (probe: BODY `5dcce923…` at the lane-shaped seat, `d7bb1b19…` exact at the canonical seat) — the judge re-proves at the canonical seat, never amends. Backed by `suite-par`, `wire-golden`, `seam-bench` (all GREEN at the base — standing guards).
+
+**AC8. Scope, deviations itemized, docs, and process.** The lane's delta vs `4b67b1d` is inside the frozen 13-path touch set; the MUST-NOT files are byte-identical (`models.rb` incl. `Config#resolve`, `config_value.rb`, `settings.rb`, the MCP seam incl. the I73 scrub construction, the listing transport, `subagents.rb`/`profiles.rb`, `print.rb`, the e2e/flow/support test files); the deletion laws are structural (no `attr_accessor :endpoint`/`@endpoint` in manager.rb, no `*.endpoint` assignment in bin/tart, no `@endpoint&.dig` in the child env); the registry references live only at its consumers (the loaders/reference nothing); the README carries the endpoint-follows-model paragraph + the boot-only env tier + the child resolution law; the CHANGELOG `Unreleased → Changed` entry exists; pi (the retired clone and the promoted oracle worktree) is untouched. The deviations are itemized in the arch file (the I49 child-env supersession, the `Manager#endpoint` deletion, the boot-only env tier, the `/new` current-pair carry as a deliberate pi deviation, the provider-named refusal message) — never silent. No builder commits (`architect verify`); no push. Backed by `scope-docs` (declared-RED at the base: the registry missing) + `oracle-pins` (GREEN at the base — the standing environment-static guard).
+
+### Rehearsal declaration (pre-freeze, this session)
+
+The nine gates were cold-verified at BOTH arms this session. At the PROBE arm (`probe/I120-provider-swap` @ `6154bb5`, staged at the canonical seat `repos/tart`, restored to `project/pi-1.6-merge` @ `4b67b1d` byte-clean after): all nine GREEN — `ENDPOINTS_UNITS_OK 11 runs, 37 assertions`; `PROVIDER_SWAP_PINS_OK legs=4` (launcher 4, agent_loop 4, chat 4, subagents 4); `BOOT_DISCIPLINE_OK legs=5`; `SWAP_CHILD_E2E_OK legs=4 both_directions=ok live_pair=ok spawn_refusal=ok`; `SCOPE_DOCS_OK touch_set=13 registry_exec_free=1 endpoint_accessor_deleted=1 child_env_fallback_dropped=1 docs=2`; `SUITE_PAR_OK arm=provider-swap runs=1822` (0F/0E/5S, wall 37.4 s); `WIRE_GOLDEN_OK body+tools+params+session=exact` (BODY `d7bb1b19…`); `SEAM_BENCH_SENTINEL`; `ORACLE_PINS_OK`. At the BASE (`repos/tart` @ `4b67b1d`, the rehearsal seat): the four standing guards + `boot-discipline` GREEN (`SUITE_PAR_OK runs=1795` 0F/0E/5S wall 38 s; wire-golden BODY `d7bb1b19…` EXACT at the canonical seat) and the four new gates DECLARED-RED with clean discriminating lines, each measured this session: `endpoints-units` → "No such file or directory -- test/endpoints_test.rb"; `provider-swap-pins` → "test/launcher_smoke_test.rb runs=0 below floor 4"; `swap-child-e2e` → `SWAP_CHILD_E2E_FAIL leg1 state=completed a=1 b=0 | leg2 ... a=0 b=1 | leg3 ... model="a-1" | leg4 refused=false dirs=[...]` (the pinned child posted to the PARENT's server with the parent's key — the defect itself; the unpinned child followed the frozen env pins; the bad pin spawned a run dir); `scope-docs` → "lib/tart/endpoints.rb missing". At the LANE-shaped seat (`tmp/i120/wt`) the wire-golden BODY reads `5dcce923…` (TOOLS/params/session exact) — the recorded `<cwd>` class. RED discriminates; GREEN at the base is the standing guard property; BROKEN is advisory only.
 
 ```gates
-# Each gate backs one prose AC above. Remove the comment markers to activate.
-# `cmd` paths resolve against the REPO TREE; `cwd` is relative to the SPACE
-# ROOT. The judge-time remap is asymmetric: a `cwd` under repos/<repo> is
-# remapped into the lane worktree, one outside it passes through unchanged.
-# End a multi-step `cmd` with `echo SENTINEL` + `stdout_match`: /bin/sh (the
-# gate runner's shell) has no `set -e`, so an early branch can exit 0 — the
-# sentinel proves the command reached its end.
-# Draft, then run `architect rehearse provider-swap` — before the freeze, while
-# a bad gate still costs nothing.
-# - id: suite-green        # unique slug within the iteration (required)
-#   ac: AC1                # which prose AC this gate backs (required)
-#   cwd: repos/my-repo     # run dir, space-root-relative (optional)
-#   cmd: |-                # block style by default — a plain scalar breaks on `: `
-#     bundle exec rake test && echo SUITE_OK
-#   expect:                # at least one of: exit_code, stdout_match, threshold
-#     exit_code: 0
-#     stdout_match: SUITE_OK
+- id: endpoints-units
+  ac: AC1
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # I120 AC1 — the provider-keyed registry's unit battery: the mid-session
+    # chain (block apiKey via ConfigValue at the use seam -> the settings FILE
+    # tier -> the named refusal; baseUrl = the block's own only), the BOOT-ONLY
+    # identity env tier (never read for a non-boot provider — the trap this
+    # registry closes), the never-raise boot/carry facts, and the per-provider
+    # in-process client cache. The whole file runs (no name filter); runs is a
+    # FINDING with a floor (>= 10 test methods), never a target.
+    out=$(env -u BUNDLE_GEMFILE bundle exec ruby -Ilib -Itest test/endpoints_test.rb 2>&1); ec=$?
+    line=$(printf '%s\n' "$out" | grep -E '^[0-9]+ runs, [0-9]+ assertions, [0-9]+ failures, [0-9]+ errors' | tail -1)
+    [ -n "$line" ] || { echo "FAIL endpoints-units: no minitest summary (ec=$ec)"; printf '%s\n' "$out" | tail -5; exit 1; }
+    printf '%s\n' "$line" | grep -q ', 0 failures, 0 errors,' || { echo "FAIL endpoints-units: not green ($line)"; exit 1; }
+    runs=$(printf '%s\n' "$line" | sed -n 's/^\([0-9]*\) runs.*/\1/p')
+    [ "$runs" -ge 10 ] || { echo "FAIL endpoints-units: runs=$runs below the floor 10"; exit 1; }
+    echo "ENDPOINTS_UNITS_OK $line (runs a FINDING; floor 10)"
+  expect:
+    exit_code: 0
+    stdout_match: ENDPOINTS_UNITS_OK
+- id: provider-swap-pins
+  ac: AC2
+  cwd: repos/tart
+  timeout: 600
+  cmd: |
+    # I120 AC2/AC3/AC5/AC6 — the consumer pins by NAME FILTER: every new
+    # consumer test carries `provider_swap` in its name; each file must answer
+    # runs > 0 (the vacuous-green hazard is asserted against explicitly) and
+    # 0F/0E. Floors are minimums; the counts are FINDINGS.
+    # Legs: launcher (build_chat boot/carry arms + the /new boot-ref helper),
+    # agent_loop (the client: threading, the two-server reroute, the live-pair
+    # reader, compaction-on-the-swapped-client), chat (the surface gate:
+    # cross-provider threads the registry client, refusal = error row + NO
+    # partial switch, same-provider = no client, degenerate surface = legacy),
+    # subagents (the spawn refusal, the env-tier pre-flight satisfaction, the
+    # LIVE parent pair, the env fallback).
+    fail() { echo "FAIL provider-swap-pins: $1"; exit 1; }
+    leg() {
+      out=$(env -u BUNDLE_GEMFILE bundle exec ruby -Ilib -Itest "$1" -n /provider_swap/ 2>&1); ec=$?
+      line=$(printf '%s\n' "$out" | grep -E '^[0-9]+ runs, [0-9]+ assertions, [0-9]+ failures, [0-9]+ errors' | tail -1)
+      [ -n "$line" ] || { fail "$1 produced no minitest summary (ec=$ec): $(printf '%s\n' "$out" | tail -3 | tr '\n' ' ')"; }
+      runs=$(printf '%s\n' "$line" | sed -n 's/^\([0-9]*\) runs.*/\1/p')
+      [ "$runs" -ge "$2" ] || fail "$1 runs=$runs below floor $2 ($line) — the provider_swap filter must answer > 0"
+      printf '%s\n' "$line" | grep -q ', 0 failures, 0 errors,' || fail "$1 not green ($line)"
+      echo "LEG_OK $1 $line"
+    }
+    leg test/launcher_smoke_test.rb 4
+    leg test/agent_loop_test.rb 3
+    leg test/chat_test.rb 4
+    leg test/subagents_test.rb 4
+    echo "PROVIDER_SWAP_PINS_OK legs=4 (runs are FINDINGS)"
+  expect:
+    exit_code: 0
+    stdout_match: PROVIDER_SWAP_PINS_OK
+- id: swap-child-e2e
+  ac: AC3
+  cwd: repos/tart
+  timeout: 600
+  cmd: |
+    # I120 AC4 — the REAL-child cross-provider proofs (hermetic, two local
+    # MockLLMServers, a staged three-provider catalog — alpha -> A, beta -> B,
+    # gamma keyless): a child PINNED to a different provider resolves that
+    # provider's block at its OWN boot, in BOTH directions; an UNPINNED child
+    # inherits the parent's LIVE pair (proven across a mid-session switch);
+    # a pinned child whose key would not resolve REFUSES the spawn with the
+    # named error (no child process).
+    # Era tolerance: the pre-I120 Manager exposed endpoint= — the probe
+    # assigns the parent's BOOT facts there when the base API exists (the
+    # production wiring this iteration deletes), so the BASE reproduces the
+    # defect (the child posts the pinned id to the PARENT's server with the
+    # parent's key) and the arm proves the cure.
+    S=$(mktemp -d /tmp/t120ce.XXXXXX)
+    cat > "$S/probe.rb" <<'RUBY'
+    require "fileutils"
+    require "json"
+    require "tmpdir"
+    require "open3"
+    require File.expand_path("test/support/mock_llm_server", Dir.pwd)
+    require "tart"
+    
+    failures = []
+    server_a = MockLLMServer.new.start
+    server_b = MockLLMServer.new.start
+    server_a.script([{type: :stream, content: "from a"}])
+    server_b.script([{type: :stream, content: "from b"}])
+    saved_home = ENV["HOME"]
+    home = Dir.mktmpdir("i120-child-")
+    cwd = Dir.mktmpdir("i120-cwd-")
+    begin
+      ENV["HOME"] = home
+      FileUtils.mkdir_p(File.join(home, ".tart"))
+      File.write(File.join(home, ".tart", "models.json"), JSON.generate(
+        "default" => "alpha/a-1",
+        "providers" => {
+          "alpha" => {"baseUrl" => server_a.url, "apiKey" => "alpha-key", "models" => [{"id" => "a-1"}]},
+          "beta" => {"baseUrl" => server_b.url, "apiKey" => "beta-key", "models" => [{"id" => "b-1"}]},
+          "gamma" => {"baseUrl" => "http://gamma.invalid/v1", "models" => [{"id" => "g-1"}]}
+        }))
+      env = {"PATH" => ENV.fetch("PATH"), "HOME" => home}
+      manager = lambda do |extra_env = {}, agent = nil|
+        Tart::Subagents::Manager.new(cwd: cwd, home: File.join(home, "subagents"), identity: "pi",
+          env: env.merge(extra_env), hooks: Tart::Hooks.new, root: File.join(home, ".tart"), agent: agent)
+      end
+    
+      # NOTE: captured_request_logs DRAINS the queue — every count is a
+      # request_count PEEK read BEFORE the leg's drain (the I119 hazard law).
+      # Leg 1 — cross-provider child, A-parent shape -> pinned B: the request
+      # lands on B carrying B's key; A sees NOTHING.
+      m = manager.call
+      m.endpoint = {api_key: "alpha-key", api_base: server_a.url} if m.respond_to?(:endpoint=)
+      a0 = server_a.request_count
+      b0 = server_b.request_count
+      run = m.spawn_run(agent: "worker", task: "t", async: false, model: "beta/b-1", timeout_ms: 0, tool_timeout_ms: 0)
+      failures << "leg1 state=#{run[:state]} a=#{server_a.request_count - a0} b=#{server_b.request_count - b0}" unless
+        run[:state] == :completed && server_a.request_count == a0 && server_b.request_count == b0 + 1
+      log = server_b.captured_request_logs.first
+      failures << "leg1 auth=#{log && log[:headers]['authorization'].inspect}" unless
+        log && log[:headers]["authorization"] == "Bearer beta-key"
+      failures << "leg1 model=#{log && log[:body]['model'].inspect}" unless log && log[:body]["model"] == "b-1"
+    
+      # The mock scripts are ONE-SHOT queues (a scripted answer is consumed by
+      # the request that reads it) — every leg re-scripts its server.
+      server_a.script([{type: :stream, content: "from a"}])
+      server_b.script([{type: :stream, content: "from b"}])
+    
+      # Leg 2 — the reverse: a B-parent shape -> pinned A.
+      m2 = manager.call
+      m2.endpoint = {api_key: "beta-key", api_base: server_b.url} if m2.respond_to?(:endpoint=)
+      a1 = server_a.request_count
+      b1 = server_b.request_count
+      run2 = m2.spawn_run(agent: "worker", task: "t", async: false, model: "alpha/a-1", timeout_ms: 0, tool_timeout_ms: 0)
+      failures << "leg2 state=#{run2[:state]} a=#{server_a.request_count - a1} b=#{server_b.request_count - b1}" unless
+        run2[:state] == :completed && server_b.request_count == b1 && server_a.request_count == a1 + 1
+      log2 = server_a.captured_request_logs.first
+      failures << "leg2 auth=#{log2 && log2[:headers]['authorization'].inspect}" unless
+        log2 && log2[:headers]["authorization"] == "Bearer alpha-key"
+    
+      # Leg 3 — the LIVE pair: an unpinned child of a parent whose ENV pins say
+      # alpha but whose LOOP switched to beta mid-session spawns on the CURRENT
+      # pair (the request lands on B), not the frozen boot pins.
+      parent_chat = Tart::Agent::Chat.new(client: Fast::Completions::Client.new(base_url: server_a.url,
+        api_key: "alpha-key", timeout: 10), model_id: "a-1", provider_key: "alpha")
+      parent_loop = Tart::Agent::Loop.new(chat: parent_chat, tools: {})
+      parent_loop.switch_model("b-1", provider: "beta", model_reasoning: false)
+      # The manager env pins the BOOT pair (alpha) with NO key/base tier — the
+      # live pair must beat the pins, and the child resolves the CARRIED
+      # provider's own block (no env override to mask it).
+      m3 = manager.call({"PI_MODEL" => "a-1", "PI_PROVIDER" => "alpha"}, parent_loop)
+      server_b.script([{type: :stream, content: "from b"}])
+      b2 = server_b.request_count
+      run3 = m3.spawn_run(agent: "worker", task: "t", async: false, timeout_ms: 0, tool_timeout_ms: 0)
+      failures << "leg3 state=#{run3[:state]} a=#{server_a.request_count - a1} b=#{server_b.request_count - b2}" unless
+        run3[:state] == :completed && server_b.request_count == b2 + 1
+      log3 = server_b.captured_request_logs.last
+      failures << "leg3 model=#{log3 && log3[:body]['model'].inspect} auth=#{log3 && log3[:headers]['authorization'].inspect}" unless
+        log3 && log3[:body]["model"] == "b-1" && log3[:headers]["authorization"] == "Bearer beta-key"
+    
+      # Leg 4 — the spawn refusal: a child pinned to the KEYLESS gamma refuses
+      # the spawn with the named error; NO run dir, NO child process.
+      m4 = manager.call
+      before = Dir.children(m4.home)
+      refused = false
+      begin
+        m4.spawn_run(agent: "worker", task: "t", async: false, model: "gamma/g-1", timeout_ms: 0, tool_timeout_ms: 0)
+      rescue Tart::Endpoints::Error => e
+        refused = e.message == 'No API key for provider "gamma"'
+        failures << "leg4 message=#{e.message.inspect}" unless refused
+      end
+      failures << "leg4 refused=#{refused} dirs=#{Dir.children(m4.home) - before}" unless
+        refused && (Dir.children(m4.home) - before).empty?
+    rescue StandardError => e
+      failures << "probe raised: #{e.class}: #{e.message} (#{e.backtrace&.first(2)&.join(' | ')})"
+    ensure
+      ENV["HOME"] = saved_home
+      server_a.stop
+      server_b.stop
+      FileUtils.rm_rf(home)
+      FileUtils.rm_rf(cwd)
+    end
+    abort "SWAP_CHILD_E2E_FAIL #{failures.join(' | ')}" unless failures.empty?
+    puts "SWAP_CHILD_E2E_OK legs=4 both_directions=ok live_pair=ok spawn_refusal=ok"
+    RUBY
+    out=$(env -u BUNDLE_GEMFILE bundle exec ruby -Ilib "$S/probe.rb" 2>&1); ec=$?
+    rm -rf "$S"
+    printf '%s\n' "$out" | tail -3
+    [ "$ec" -eq 0 ] || { echo "FAIL swap-child-e2e: probe ec=$ec (see the failure lines above — the base-arm shape: the pinned child posts to the PARENT's server with the parent's key)"; exit 1; }
+    printf '%s\n' "$out" | grep -q 'SWAP_CHILD_E2E_OK legs=4' || { echo "FAIL swap-child-e2e: sentinel missing"; exit 1; }
+    echo "SWAP_CHILD_E2E_SENTINEL"
+  expect:
+    exit_code: 0
+    stdout_match: SWAP_CHILD_E2E_SENTINEL
+- id: boot-discipline
+  ac: AC5
+  cwd: repos/tart
+  timeout: 300
+  cmd: |
+    # I120 AC5 — the I119 boot discipline REGRESSION-PINNED at the touched
+    # files: the env_template filters (the carried pin battery) must stay green
+    # under the registry refactor — the request_error boot law (keyless client
+    # + carried named error, first request fails by name), require_api_key, the
+    # never-raise boot, the endpoint_facts delegation (the I119 launcher pins
+    # hold byte-for-byte through it), and the re-seated HELD pin (nil-client
+    # semantics). Legs: print, launcher, agent_loop, chat + the loader pin
+    # (models.rb byte-untouched — the raw template still rides load output).
+    # Floors are the I119 counts (minimums; the files may only grow).
+    fail() { echo "FAIL boot-discipline: $1"; exit 1; }
+    leg() {
+      out=$(env -u BUNDLE_GEMFILE bundle exec ruby -Ilib -Itest "$1" -n "$2" 2>&1); ec=$?
+      line=$(printf '%s\n' "$out" | grep -E '^[0-9]+ runs, [0-9]+ assertions, [0-9]+ failures, [0-9]+ errors' | tail -1)
+      [ -n "$line" ] || { fail "$1 $2 produced no minitest summary (ec=$ec)"; }
+      runs=$(printf '%s\n' "$line" | sed -n 's/^\([0-9]*\) runs.*/\1/p')
+      [ "$runs" -ge "$3" ] || fail "$1 $2 runs=$runs below floor $3 ($line)"
+      printf '%s\n' "$line" | grep -q ', 0 failures, 0 errors,' || fail "$1 $2 not green ($line)"
+      echo "LEG_OK $1 $line"
+    }
+    leg test/print_test.rb /env_template/ 1
+    leg test/launcher_smoke_test.rb /env_template/ 7
+    leg test/agent_loop_test.rb /env_template/ 2
+    leg test/chat_test.rb /env_template/ 3
+    leg test/models_test.rb /env_template_load/ 1
+    echo "BOOT_DISCIPLINE_OK legs=5 (the I119 carried battery held)"
+  expect:
+    exit_code: 0
+    stdout_match: BOOT_DISCIPLINE_OK
+- id: suite-par
+  ac: AC7
+  cwd: repos/tart
+  timeout: 600
+  cmd: |
+    # I120 AC7 — carried from I118's frozen fence byte-for-byte apart from the
+    # era swap (t118cache -> t120cache) and this header. PARALLEL-ONLY (the
+    # owner law). THE SUITE COUNT IS A FINDING, NEVER A FROZEN LITERAL (the
+    # I119 pins add to the I118-integrated 1765; the measured value is recorded,
+    # not targeted). The gate proves 0 failures / 0 errors, the runner's
+    # coverage audit self-agrees (runs == enum), the wall inside the 150s
+    # budget, and prints the runs literal for the record — the zero-change bar
+    # for every non-templated config. Measurement prefix per the I112-I118
+    # digests (PATH mise-shim scrub + TART_* env scrub minus the exempt pair).
+    # Cache: t120cache (era-swapped; disposable — delete before integrate if
+    # the bounds check balks). Fork override: set ONLY when the lock carries a
+    # GIT section (never at this lineage — the published lock is the point).
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')
+    FORK=/Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby
+    if grep -q '^GIT' Gemfile.lock 2>/dev/null && [ "$(git -C "$FORK" rev-parse --abbrev-ref HEAD)" = "event-fd-seam" ]; then
+      bundle config set --local local.ratatui_ruby "$FORK" >/dev/null 2>&1
+    fi
+    echo "ARM=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo detached) want=FINDING"
+    ck_dir=${T120_CACHE:-$PWD/t120cache}
+    mkdir -p "$ck_dir"
+    ck_key() { printf '%s.%s.%s' "$(git rev-parse HEAD)" "$(git status --porcelain | grep -vE '^\?\? t[0-9]' | shasum -a 256 | cut -c1-16)" "$1"; }
+    ck_k=$(ck_key par-c1); ck_t="$ck_dir/$ck_k.log"; ck_e="$ck_dir/$ck_k.ec"
+    if [ -s "$ck_t" ] && [ -f "$ck_e" ]; then
+      echo "CACHE_HIT key=$ck_k"
+      pout=$(cat "$ck_t"); pec=$(cat "$ck_e")
+    else
+      echo "CACHE_MISS key=$ck_k"
+      env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par > "$ck_t" 2>&1
+      pec=$?
+      echo "$pec" > "$ck_e"
+      pout=$(cat "$ck_t")
+    fi
+    printf '%s\n' "$pout" | grep -E '^PARALLEL|^COVERAGE'
+    [ "$pec" -eq 0 ] || { echo "FAIL suite-par: parallel leg ec=$pec"; printf '%s\n' "$pout" | tail -5; exit 1; }
+    printf '%s\n' "$pout" | grep -q '^PARALLEL_OK runs=[0-9]* assertions=[0-9]* failures=0 errors=0 ' || { echo "FAIL suite-par: the PARALLEL_OK shape moved (0F/0E required)"; exit 1; }
+    cov=$(printf '%s\n' "$pout" | sed -n 's/^COVERAGE_OK runs=\([0-9]*\) enum=\([0-9]*\)$/\1 \2/p')
+    [ -n "$cov" ] || { echo "FAIL suite-par: no COVERAGE_OK literal"; exit 1; }
+    [ "$(echo "$cov" | cut -d' ' -f1)" = "$(echo "$cov" | cut -d' ' -f2)" ] || { echo "FAIL suite-par: coverage audit disagrees with the run count ($cov)"; exit 1; }
+    pw=$(printf '%s\n' "$pout" | sed -n 's/^PARALLEL_OK .*wall=\([0-9]*\)\.[0-9]*s$/\1/p')
+    [ -n "$pw" ] || { echo "FAIL suite-par: no PARALLEL wall literal"; exit 1; }
+    echo "PARALLEL_LEG runner_wall=${pw}s (budget 150s)"
+    [ "$pw" -le 150 ] || { echo "FAIL suite-par: parallel wall ${pw}s exceeds 150s"; exit 1; }
+    echo "SUITE_PAR_OK arm=provider-swap runs=$(echo "$cov" | cut -d' ' -f1) finding=never-a-target parallel_wall=${pw}s"
+  expect:
+    exit_code: 0
+    stdout_match: SUITE_PAR_OK
+- id: wire-golden
+  ac: AC7
+  cwd: repos/tart
+  timeout: 600
+  cmd: |
+    # I120 AC7 — carried from I118's frozen fence byte-for-byte apart from the
+    # era swap (t117 -> t119 out-dirs) and this header. Lane-seat BODY reds are
+    # the recorded I105-F9 <cwd> pointer class — re-prove at the canonical seat,
+    # never amend.
+    # Carried from I114's frozen fence, AMENDED per the I114 verdict's
+    # STANDING FIX (the pointer-derived-literal class, third strike:
+    # I107/J1 base-root-pin, I102 BODY absolute-prefix, I114
+    # oracle-package-dir): the body digester now PATH-NORMALIZES the
+    # running oracle's package dir out of the <docs> triple before
+    # hashing, resolving the pointer through tart's OWN
+    # SystemPrompt.pi_package_dir on the rig's DEFAULT oracle — the
+    # literal survives every future repin that moves the oracle install
+    # path (proved by the alt-install-path simulation at freeze time).
+    # The normalized literal d7bb1b19 (measured cold twice at 72f8598,
+    # two different out dirs) SUPERSEDES the raw 1497b893 docket literal;
+    # the <cwd> seat pointer stays the I105-F9 same-path-swap
+    # adjudication (unchanged). TOOLS/params/session literals unchanged.
+    # Private-tmux prefix + BOTH rail kill switches + HERDR_*/detection
+    # scrubs.
+    FORK=/Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby
+    # I118 amendment: the override is set ONLY when the lock carries a GIT
+    # section (the standing base at rehearsal); at the delivered arm the
+    # published lock makes bundler ignore it anyway — never setting it is
+    # the fork-independence proof.
+    if grep -q "^GIT" Gemfile.lock 2>/dev/null && [ "$(git -C "$FORK" rev-parse --abbrev-ref HEAD)" = "event-fd-seam" ]; then
+      bundle config set --local local.ratatui_ruby "$FORK" >/dev/null 2>&1
+    fi
+    TM=$(mktemp -d /tmp/t120tm.XXXXXX)
+    H=$(env | grep '^HERDR_' | cut -d= -f1 | sed 's/^/-u /' | tr '\n' ' ')
+    V=$(env | grep -E '^(TERM_PROGRAM|TERMINAL_EMULATOR|KITTY_WINDOW_ID|GHOSTTY_RESOURCES_DIR|WEZTERM_PANE|ITERM_SESSION_ID|WT_SESSION|WARP_SESSION_ID|WARP_TERMINAL_SESSION_UUID)=' | cut -d= -f1 | sed 's/^/-u /' | tr '\n' ' ')
+    rm -rf tmp/t120-wire
+    env $H $V -u BUNDLE_GEMFILE TART_HYPERLINKS=0 TART_IMAGE_PROTOCOL=none TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$TM" gems/tui-split-rig/bin/tui-split-rig run gems/tui-split-rig/scenarios/s1_text_turn.yml --out tmp/t120-wire >/dev/null 2>&1
+    ec=$?
+    tmux -S "$TM/default" kill-server 2>/dev/null
+    rm -rf "$TM"
+    [ "$ec" -eq 0 ] || { echo "FAIL wire-golden: rig ec=$ec (unknown-candidate classes present — check the tmux server env leak)"; exit 1; }
+    dig=$(env -u BUNDLE_GEMFILE ruby -Ilib -Igems/tui-split-rig/lib -rjson -rdigest -e '
+    require "tart"
+    require "tui_split_rig"
+    pkg = Tart::Agent::SystemPrompt.pi_package_dir(pi_bin: TuiSplitRig.resolve_pi_bin(env: {}))
+    abort "oracle package dir unresolved (pi_package_dir walked past package.json)" unless pkg
+    lines = File.readlines("tmp/t120-wire/run-1/tart-requests.jsonl")
+    b = lines.map { |l| Digest::SHA256.hexdigest(JSON.generate(JSON.parse(l)).gsub("tmp/t120-wire/run-1/sandbox", "<SBX>").gsub(pkg, "<ORACLE_PKG>")) }
+    t = Digest::SHA256.hexdigest(JSON.generate(JSON.parse(lines[0])["body"]["tools"]))
+    puts "BODY=#{b[0]}"
+    puts "NBODY=#{b.size}"
+    puts "TOOLS=#{t}"')
+    rm -rf tmp/t120-wire
+    echo "$dig"
+    printf '%s\n' "$dig" | grep -q 'NBODY=1$' || { echo "FAIL wire-golden: request count"; exit 1; }
+    printf '%s\n' "$dig" | grep -q 'BODY=d7bb1b19c0476a0a1fe6c207d5e6e4f247315dcfd530031bf4e6a3b6cccdb49b$' || { echo "FAIL wire-golden: normalized message-body bytes moved"; exit 1; }
+    printf '%s\n' "$dig" | grep -q 'TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15$' || { echo "FAIL wire-golden: TOOLS literal moved"; exit 1; }
+    decl=$(env -u BUNDLE_GEMFILE ruby -Ilib -e 'require "tart"; require "digest"; require "json"; m = {"read"=>Tart::Tools::Read,"edit"=>Tart::Tools::Edit,"write"=>Tart::Tools::Write,"bash"=>Tart::Tools::Bash,"find"=>Tart::Tools::Find,"grep"=>Tart::Tools::Grep,"ls"=>Tart::Tools::Ls,"web_search"=>Tart::Tools::WebSearch,"web_fetch"=>Tart::Tools::WebFetch,"memory"=>Tart::Tools::Memory,"subagent"=>Tart::Tools::Subagent,"contact_supervisor"=>Tart::Tools::ContactSupervisor,"architect_loop"=>Tart::Tools::ArchitectLoop,"architect_compact"=>Tart::Tools::ArchitectCompact}; puts Digest::SHA256.hexdigest(m.keys.sort.map { |n| "#{n}:#{JSON.generate(m[n].parameters)}" }.join("\n"))')
+    [ "$decl" = "d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30" ] || { echo "FAIL wire-golden: parameters digest moved ($decl)"; exit 1; }
+    S=$(mktemp -d /tmp/t120sg.XXXXXX)
+    cat > "$S/sg.rb" <<'RUBY'
+        require "tart"
+        require "tmpdir"
+        require "json"
+        require "digest"
+        FakeMsg = Struct.new(:role, :attrs) do def to_h = attrs end
+        VOLATILE = %w[id parentId timestamp parentSession cwd firstKeptEntryId].freeze
+        normalize = lambda do |obj|
+          case obj
+          when Hash then obj.each_with_object({}) { |(k, v), h| h[k] = VOLATILE.include?(k) && !v.nil? ? "<#{k}>" : normalize.call(v) }
+          when Array then obj.map { |v| normalize.call(v) }
+          else obj
+          end
+        end
+        digest_lines = lambda { |path| Digest::SHA256.hexdigest(File.readlines(path).map { |l| JSON.generate(normalize.call(JSON.parse(l))) }.join("\n")) }
+        out = {}
+        Dir.mktmpdir do |dir|
+          root = File.join(dir, "agent")
+          plain = Tart::Agent::Session::Recorder.new(cwd: dir, root: root)
+          plain.append_message(FakeMsg.new(:user, {role: "user", content: "list the files"}))
+          plain.append_message(FakeMsg.new(:assistant, {role: "assistant", content: nil, tool_calls: [{id: "call_1", name: "ls", arguments: {path: "."}}]}))
+          plain.append_message(FakeMsg.new(:tool, {role: "tool", tool_call_id: "call_1", content: "fixture.txt"}))
+          plain.append_message(FakeMsg.new(:assistant, {role: "assistant", content: "the listing is above"}))
+          rec = Tart::Agent::Session::Recorder.new(cwd: dir, root: root)
+          rec.append_message(FakeMsg.new(:user, {role: "user", content: "list the files"}))
+          rec.append_message(FakeMsg.new(:assistant, {role: "assistant", content: nil, tool_calls: [{id: "call_1", name: "ls", arguments: {path: "."}}]}))
+          rec.append_message(FakeMsg.new(:tool, {role: "tool", tool_call_id: "call_1", content: "fixture.txt"}))
+          rec.append_message(FakeMsg.new(:assistant, {role: "assistant", content: "the listing is above"}))
+          rec.append_bash_execution(Tart::Agent::Session.bash_execution_message(command: "echo hi", output: "hi", exit_code: 0, cancelled: false, truncated: false, full_output_path: nil))
+          rec.append_compaction(summary: "Earlier turns summarized.", first_kept_entry_id: nil, tokens_before: 15, details: "auto")
+          forked = Tart::Agent::Session::Recorder.new(cwd: dir, root: root, parent_session: rec.path)
+          forked.append_message(FakeMsg.new(:user, {role: "user", content: "after the fork"}))
+          out[:plain] = digest_lines.call(plain.path)
+          out[:plain_context] = Digest::SHA256.hexdigest(JSON.generate(Tart::Agent::Session.context_messages(plain.path)))
+          out[:plain_roles] = Tart::Agent::Session.context_messages(plain.path).map { |m| m[:role] }.inspect
+          out[:primary] = digest_lines.call(rec.path)
+          out[:forked] = digest_lines.call(forked.path)
+          out[:context] = Digest::SHA256.hexdigest(JSON.generate(Tart::Agent::Session.context_messages(rec.path)))
+          out[:fork_roles] = Tart::Agent::Session.context_messages(forked.path).map { |m| m[:role] }.inspect
+        end
+        want = {plain: "928183de7736e9ad59237d6eb4bf7eb0215f8933ac1e1c2c4d8cb0e61ca38728", plain_context: "d3c1574f049f9688309656a21d42100e32b0203025f77f8afbed70819cb228ee", plain_roles: "[:user, :assistant, :tool, :assistant]", primary: "cb29e42e1ba9ecc29e28ce3d833e68fbd8f17ddfa2700b02b1b6bd98b24baa29", forked: "3a5f6d606f5952fd2e0e25bf085d442c386d18bb0d60a4bdd7c43b04b203ae8d", context: "f75f99b4516b3e69f41d847bb5266d7cac897e3fd320190f588d83e26497a029", fork_roles: "[:user, :user]"}
+        bad = want.keys.select { |k| out[k] != want[k] }
+        abort "session bytes moved: #{bad.inspect}" unless bad.empty?
+        puts "SESSION_GOLDEN_OK"
+    RUBY
+    sgout=$(env -u BUNDLE_GEMFILE bundle exec ruby -Ilib "$S/sg.rb" 2>&1); sgec=$?
+    rm -rf "$S"
+    printf '%s\n' "$sgout" | tail -2
+    [ "$sgec" -eq 0 ] || { echo "FAIL wire-golden: session-golden probe ec=$sgec"; exit 1; }
+    printf '%s\n' "$sgout" | grep -q 'SESSION_GOLDEN_OK' || { echo "FAIL wire-golden: session sentinel"; exit 1; }
+    echo "WIRE_GOLDEN_OK body+tools+params+session=exact"
+  expect:
+    exit_code: 0
+    stdout_match: WIRE_GOLDEN_OK
+- id: seam-bench
+  ac: AC7
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # ARCHITECT.md's per-repo verification gate, second leg: the seam bench.
+    out=$(env -u BUNDLE_GEMFILE bundle exec ruby bench/seam_bench.rb 2>&1); ec=$?
+    printf '%s\n' "$out" | tail -2
+    [ "$ec" -eq 0 ] || { echo "FAIL seam-bench: ec=$ec"; exit 1; }
+    printf '%s\n' "$out" | tail -1 | grep -q '^SEAM_BENCH_OK' || { echo "FAIL seam-bench: no SEAM_BENCH_OK"; exit 1; }
+    echo "SEAM_BENCH_SENTINEL"
+  expect:
+    exit_code: 0
+    stdout_match: SEAM_BENCH_SENTINEL
+- id: scope-docs
+  ac: AC8
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # I120 AC8 — scope + the static laws + docs, judged from the tree itself.
+    # (a) the lane's delta vs the base `4b67b1d` (tracked diff + untracked files,
+    #     the disposable t<N>cache/ scratch excluded) is INSIDE the frozen touch
+    #     set; (b) the MUST-NOT files are byte-identical to the base (the
+    #     catalog loader incl. Config#resolve — verified correct 2026-11-23 and
+    #     untouched; the I119 resolver; settings; the MCP seam; the I73 scrub
+    #     construction; the listing transport); (c) the deletion laws: the
+    #     Manager#endpoint accessor is GONE (attr + both bin/tart assignments);
+    #     the child-env @endpoint fallback tier is GONE; (d) the registry has
+    #     no exec surface; the loaders/listing reference no registry;
+    # (e) docs: the README's endpoint-follows-model paragraph + the child
+    #     resolution law; the CHANGELOG Unreleased entry.
+    BASE=4b67b1d
+    fail() { echo "FAIL scope-docs: $1"; exit 1; }
+    touch_set="lib/tart/endpoints.rb bin/tart lib/tart/agent/chat.rb lib/tart/agent/loop.rb lib/tart/render/chat.rb lib/tart/subagents/manager.rb README.md CHANGELOG.md test/endpoints_test.rb test/launcher_smoke_test.rb test/agent_loop_test.rb test/chat_test.rb test/subagents_test.rb"
+    delta=$(git diff --name-only "$BASE" -- .)
+    delta="$delta $(git status --porcelain | grep '^??' | cut -c4-)"
+    outside=""
+    for f in $delta; do
+      case "$f" in t[0-9]*cache/*) continue ;; esac
+      found=0
+      for t in $touch_set; do [ "$f" = "$t" ] && found=1; done
+      [ "$found" = 1 ] || outside="$outside $f"
+    done
+    [ -z "$outside" ] || fail "delta outside the frozen touch set:$outside"
+    git diff --quiet "$BASE" -- lib/tart/models.rb lib/tart/models/vendored.rb lib/tart/models/listing.rb lib/tart/config_value.rb lib/tart/settings.rb lib/tart/subagents.rb lib/tart/subagents/profiles.rb lib/tart/subagents/supervisor.rb lib/tart/mcp.rb lib/tart/mcp/stdio.rb lib/tart/mcp/config.rb lib/tart/print.rb lib/tart/identity.rb lib/tart/child_env.rb lib/tart/render/model_menu.rb lib/tart/schemas lib/tart/shapes lib/tart/tools lib/tart.rb Gemfile Gemfile.lock tart.gemspec test/mcp_test.rb test/models_test.rb test/print_test.rb test/support test/subagents_e2e_test.rb || fail "a MUST-NOT file moved vs $BASE"
+    [ -f lib/tart/endpoints.rb ] || fail "lib/tart/endpoints.rb missing"
+    grep -q 'attr_accessor :endpoint' lib/tart/subagents/manager.rb && fail "Manager#endpoint survives (the accessor is deleted)"
+    grep -q '@endpoint' lib/tart/subagents/manager.rb && fail "the Manager's @endpoint copy survives"
+    grep -qE '(manager&\.endpoint|subagents_manager\.endpoint|manager\.endpoint =)' bin/tart && fail "a bin/tart endpoint assignment survives"
+    grep -q '@endpoint&.dig' lib/tart/subagents/manager.rb && fail "the child-env @endpoint fallback tier survives"
+    if grep -v '^[[:space:]]*#' lib/tart/endpoints.rb | grep -nE '(^|[^a-zA-Z_.])(system|exec|spawn|popen)[[:space:]]*\(|`|Open3|Process\.spawn|IO\.popen' ; then fail "the registry carries an exec surface"; fi
+    grep -q 'Endpoints' lib/tart/models.rb lib/tart/config_value.rb lib/tart/mcp.rb && fail "a loader/resolver references the registry (resolution lives at the consumers)"
+    grep -q 'The endpoint FOLLOWS the model' README.md || fail "README does not document the endpoint-follows-model law"
+    grep -q 'BOOT-ONLY' README.md || fail "README does not name the boot-only env tier"
+    grep -q "boot endpoint facts never ride the child env" README.md || fail "README does not document the child resolution law"
+    awk '/^## Unreleased/{u=1} /^## [0-9]/{u=0} u' CHANGELOG.md | grep -q 'Tart::Endpoints' || fail "CHANGELOG Unreleased carries no provider-swap entry"
+    echo "SCOPE_DOCS_OK touch_set=13 registry_exec_free=1 endpoint_accessor_deleted=1 child_env_fallback_dropped=1 docs=2"
+  expect:
+    exit_code: 0
+    stdout_match: SCOPE_DOCS_OK
+- id: oracle-pins
+  ac: AC8
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # I119 AC8 — carried verbatim from I118's frozen fence (the standing
+    # environment-static guard: pi is the read-only oracle).
+    # The retirement + promotion guard (GREEN at base, judge re-proves): the
+    # retired v1.1.0 pin NEVER moved and its I67-built dist is BYTE-STABLE
+    # (retirement != deletion — the worktree-oracle law), the promoted
+    # oracle-v1.6.0 branch == tag v1.6.0 and is LOCAL-ONLY (never pushed),
+    # the worktree sits ON that branch and its built cli.js boots 1.6.0, and
+    # repos/pi local main stays at the I67 freeze. All paths absolute (the
+    # FORK-precedent law — this gate runs from any seat incl. the
+    # lane-worktree remap).
+    S=/Users/eric/architect/spaces/20261009-pi-port
+    PI=$S/repos/pi
+    WT=$S/build/pi-oracle-v1.6.0
+    CAN=$WT/packages/coding-agent/dist/bundle/cli.js
+    RET=$PI/packages/coding-agent/dist/bundle/cli.js
+    fail() { echo "FAIL oracle-pins: $1"; exit 1; }
+    [ "$(git -C "$PI" branch --show-current)" = "oracle-v1.1.0" ] || fail "repos/pi HEAD moved off the retired pin branch"
+    [ "$(git -C "$PI" rev-parse HEAD)" = "abe508e1b89912adde45528136c3221eb69acdd7" ] || fail "retired pinned HEAD moved"
+    [ "$(git -C "$PI" rev-parse oracle-v1.1.0)" = "abe508e1b89912adde45528136c3221eb69acdd7" ] || fail "oracle-v1.1.0 branch moved"
+    [ -z "$(git -C "$PI" status --porcelain -uno)" ] || fail "repos/pi tracked tree dirty"
+    [ "$(git -C "$PI" rev-parse main)" = "f1b2e77f5b13b2a199b1052cb79c235451afe7d7" ] || fail "repos/pi local main moved (I67 froze f1b2e77f)"
+    [ "$(git -C "$PI" rev-parse oracle-v1.6.0)" = "faac585884ae2c013a6b1400f3e9e77f10b34bac" ] || fail "promoted branch != tag v1.6.0"
+    git -C "$PI" branch -r | grep -q 'oracle-v1.6.0' && fail "promoted branch exists on a remote (pushed!)"
+    [ "$(git -C "$WT" rev-parse HEAD)" = "faac585884ae2c013a6b1400f3e9e77f10b34bac" ] || fail "the candidate worktree moved off oracle-v1.6.0"
+    [ -x "$CAN" ] || fail "promoted cli.js missing/not executable (rebuild IN THE WORKTREE ONLY: npm ci && npm run build at build/pi-oracle-v1.6.0 — NEVER in repos/pi)"
+    v=$(env -u PI_PACKAGE_DIR node "$CAN" --version 2>/dev/null)
+    [ "$v" = "1.6.0" ] || fail "promoted cli.js --version said '$v' (PI_PACKAGE_DIR hazard: I67 — strip it)"
+    [ -x "$RET" ] || fail "the retired v1.1.0 dist cli.js is GONE (retirement is byte-stable, never deletion)"
+    rv=$(env -u PI_PACKAGE_DIR node "$RET" --version 2>/dev/null)
+    [ "$rv" = "1.1.0" ] || fail "the retired dist no longer boots 1.1.0 (said '$rv')"
+    n=$(find "$PI/packages/coding-agent/dist" -type f | wc -l | tr -d ' ')
+    [ "$n" = "1070" ] || fail "retired dist file census moved: $n != 1070"
+    d=$(find "$PI/packages/coding-agent/dist" -type f -exec shasum -a 256 {} + | sort -k2 | shasum -a 256 | cut -d' ' -f1)
+    [ "$d" = "c486fb88b4993f0562d571786d04c7b24a2a518c9201052ac3229a14cb560411" ] || fail "retired dist BYTES moved (tree digest $d)"
+    echo "ORACLE_PINS_OK retired=abe508e1b@1.1.0_dist_byte_stable promoted=faac58588@1.6.0 local_only=1"
+  expect:
+    exit_code: 0
+    stdout_match: ORACLE_PINS_OK
 ```
 
 ## Builder Prompt
