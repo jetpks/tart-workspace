@@ -4325,7 +4325,7 @@ project:
     ordinal: 121
     file: architecture/I121-loop-default-on.md
     freeze_sha: a54c02c3f8384d7af839ed3980fb39d2a4f3f005
-    verdict: pending
+    verdict: continue
     lanes:
     - name: core
       repo: tart
@@ -4340,6 +4340,13 @@ project:
       - test/launcher_smoke_test.rb
       - README.md
       - CHANGELOG.md
+      base_sha: a3bea816e58d0de89d443316391a4a44fc049a81
+      worktree: build/I121-loop-default-on-core/wt
+      integration_branch:
+      harness: pi
+      model: openrouter/z-ai/glm-5.3-flash
+      variant: false
+      effort: high
     rehearsal:
       gates_digest: cfd1b1519b87f68563d9d1946514ff013e8669581d100f018dacfc3fc357dc3b
       at: '2026-11-24T01:26:57-07:00'
