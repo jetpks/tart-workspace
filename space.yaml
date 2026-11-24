@@ -4374,12 +4374,13 @@ project:
       - README.md
       - CHANGELOG.md
       base_sha: 82eec006fcc9ad7b70b33d379754b46de465dfe2
-      worktree: build/I122-mcp-streamable-http-core/wt
-      integration_branch:
+      worktree:
+      integration_branch: project/pi-1.6-merge
       harness: pi
       model: openrouter/z-ai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: a07ecd5dc371ab6289155ca6d04d7a0dcea6d3f8
     rehearsal:
       gates_digest: b43d405e76d0dae92ec4c844a7e54a475c6fab37d1606dc815df3f43aac0f49b
       at: '2026-11-24T02:06:22-07:00'
