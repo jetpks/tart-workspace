@@ -378,3 +378,38 @@ in the BRIEF §5 sense: itemized in the iteration's deviation/parity notes
 (a mid-session switch the user just made is better-aimed than a stale saved
 default). The frozen AC stands verbatim; the judge rules the spec's OQ on it
 with this addendum as context. No other ENTRY 1 premise is affected.
+
+## Driver ruling 2026-11-24, second addendum — ENTRY 3 re-baselined (at spec time, after cold measurement)
+
+**The ENTRY 3 interactive-connect premise is FALSE, and option (A) (fold the
+boot-seat `Sync` wrap into this entry) is dead as drafted.** The spec
+measured at the canonical seat: the INTERACTIVE boot has never connected ANY
+MCP server since I107 (no reactor at the `TUI.run` seat;
+`Stdio#start`'s seat guard → warn-and-skip), and a `Sync`-wrapped boot
+breaks the session itself — `Core::Loop#run` (core/loop.rb:111) uses a
+blocking `Async` run wrapper that, under an ambient scheduler, spawns a
+child task and returns immediately → instant session exit, zero frames
+(wire-golden ec=2, reproduced cold). Fixing the boot's reactor seat is
+kernel reactor-management re-seating — its own iteration.
+
+**Ruling (D), the scope split — ENTRY 3's frozen shape:** this entry lands
+(a) the Streamable HTTP transport (pi-oracle-ported; hermetic local echo
+server only) and (b) the never-raise boot law at BOTH boots (the print
+boot's default-kwarg crash included — the owner's recorded backtrace
+becomes a named warn, never a boot death). The interactive-boot CONNECT is
+DEFERRED as the named follow-up entry **mcp-boot-reactor** (the kernel
+reactor seat OR the MCP-private-thread shape — the spec's measurement that
+the Client's await path is Thread::Queue-safe scheduler-free rides its
+grounds; the old `mcp-print-reactor` backlog item is absorbed into it:
+all boots, both transports). The original AC(1) ("connects on the
+interactive boot") is re-based to the transport-connects-at-a-hosted-seat
+property; the deferral is carried by the named reactor-seat warn at every
+boot — itemized in the deviation notes, never silent. Pre-verified probe
+arm: `probe/I122-mcp-streamable-http` @ `2119a43` — all nine gates GREEN at
+the canonical seat (suite 1845/0F/0E/5S = base 1829 + 16 pins; wire-golden
+BODY `d7bb1b19…` + TOOLS `af3bf2d7…` EXACT — the (D) arm does not disturb
+the wire).
+
+**Superseded by this addendum:** the original ENTRY 3 acceptance-direction
+items (1) and (5) as written; the "fold" half of the plan's mcp-print-reactor
+deferral note. Items (2), (3), (4) and all constraints stand verbatim.
