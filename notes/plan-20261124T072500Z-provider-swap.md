@@ -357,3 +357,24 @@ server, never the production gateway. The owner's `~/.tart/mcp.json` is
 real and load-bearing — the lane never reads or modifies it; gates stage
 their own configs. House laws per the I119 digest (gate authoring, SSH
 socket, one name-filter token — `mcp_streamable` suggested).
+
+## Driver ruling 2026-11-24 (plan addendum — supersedes a plan premise, at spec time)
+
+**The ENTRY 1 parity premise for `/new` is FALSE.** The plan claims "pi's
+`/new` is a clear-only (handleClearCommand) that keeps the session's current
+model." Verified against the v1.6.0 oracle: `handleClearCommand`
+(interactive-mode.ts:6926-6940) calls `runtimeHost.newSession()`, which is
+`AgentSessionRuntime#newSession` (agent-session-runtime.ts:226-265) — a FULL
+runtime recreation through `createRuntime({cwd, agentDir, sessionManager,
+sessionStartEvent})` with no model carry: the fresh session's model
+re-resolves through the boot tiers (the saved default), so in pi a
+non-persisted `/model` switch IS discarded on `/new`.
+
+**Ruling:** the ENTRY 1 `/new` current-pair carryover is RETAINED unchanged —
+as the OWNER's explicit 2026-11-24 decision-list approval (the behavior the
+owner wants), reclassified from a parity claim to a **sanctioned deviation**
+in the BRIEF §5 sense: itemized in the iteration's deviation/parity notes
+(AC8's letter covers it), never silent, and defensible on its own grounds
+(a mid-session switch the user just made is better-aimed than a stale saved
+default). The frozen AC stands verbatim; the judge rules the spec's OQ on it
+with this addendum as context. No other ENTRY 1 premise is affected.
