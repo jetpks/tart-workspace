@@ -1931,15 +1931,129 @@ STATUS: COMPLETE
 
 ## Verdict
 
-<!-- ARCHITECT JUDGMENT, written in a LATER session than the dispatch.
-Write + commit: `architect section mcp-streamable-http verdict --from <file>`. -->
+### Post-flight (mechanical, judge-run)
 
-- **Disagreement rulings** — each PHASE 0 disagreement: ACCEPT / REJECT / MODIFY + why; cite the
-  BRIEF §section in tension beside file:line.
-- **Acceptance Criteria integrity** — frozen sections unchanged since freeze (`architect verify mcp-streamable-http`)?
+`architect verify mcp-streamable-http` 4/4 PASS (frozen sections untouched —
+`git diff c5f18e8 HEAD -- architecture/I122-mcp-streamable-http.md` empty until
+the evidence append; no builder commits — the lane's `git -C wt log 82eec00..
+HEAD` is empty, the dirty 13-path worktree IS the delivery; scratch report
+present; in-bounds). `architect evidence` transcribed 95 lines (`d0d9e88`).
+Cold gates at the canonical seat `repos/tart @ 82eec00` (base, unmodified):
+**4 GREEN / 5 RED — the frozen rehearsal vector reproduced EXACTLY, each new
+gate red with its declared discriminating line** (`mcp-http-pins` "No such
+file or directory -- test/mcp_http_test.rb"; `mcp-http-e2e` "fixture server
+did not boot"; `boot-never-raise` "the raw ConfigError crash is still on
+stderr" — the owner's recorded crash, reproduced; `stdio-held` "the declared
+re-seat (url entries load as http) is missing"; `scope-docs` "the load seats
+moved (2 explicit boots + the lenient build_tools default = 3)"). With the
+DELIVERED arm staged at the canonical seat (the I121 discipline — the 13
+frozen touch-set paths copied from the lane worktree, uncommitted):
+**ALL NINE GREEN** — `MCP_HTTP_PINS_OK transport=13 launcher=3
+stdio_held=25+17`, `MCP_HTTP_E2E_OK boot=sync_wrapped_seat tools=2
+round_trip=ok` (the sanitized wire names `mcp__prod_mcp_gw__echo/sleep`
+asserted), `BOOT_NEVER_RAISE_OK legs=6 classes=5+control crash=absent` (the
+owner's exact `prod-mcp-gw`/`type: "http"` entry → exit 0-equivalent named
+stderr row, no ConfigError backtrace), `STDIO_HELD_OK
+stdio_jsonrpc_tool=byte_identical declared_moves=1 dead_string=absent`,
+`SCOPE_DOCS_OK touch_set=13 seats=3+2 must_not=byte_identical docs=2+help
+dead_string=absent`, `SUITE_PAR_OK arm=mcp-streamable-http runs=1845`
+(0F/0E/5S wall 40 s = base 1829 + 16 pins, a FINDING, never a target),
+`WIRE_GOLDEN_OK body+tools+params+session=exact` (BODY `d7bb1b19…` + TOOLS
+`af3bf2d7…` — the (D) arm does not disturb the wire; the standing I105-F9
+`<cwd>` lane-seat adjudication satisfied at the canonical seat, never
+amended), `SEAM_BENCH_SENTINEL`, `ORACLE_PINS_OK`. Differential: the lane is
+**byte-identical to the pre-verified probe arm `probe/I122-mcp-streamable-http`
+@ `2119a43` on all 13 paths except one declared 2-line CHANGELOG cosmetic
+fix** (the probe's duplicated "The the" — judged against the CONTRACT, not
+byte-against the probe, and the contract-faithful arm happens to be the
+probe's exact shape).
+
+- **Disagreement rulings** — the builder raised **NO PHASE 0 disagreements**
+  (the report's deviations section itemizes only spec-ratified cuts, and its
+  verification outputs — full suite, per-file pins, bench — show the
+  named-API checks the template demands; no AC-conflict was declared).
+  Nothing to ACCEPT/REJECT/MODIFY. The five declared deviations are each
+  ruled on below as OQ ratifications, not disagreements: the four transport
+  cuts + the answer-then-close SSE divergence (OQ-2, spec-ratified, grounded
+  in the measured Net::HTTP consume-inside-the-block law), the stdio-field
+  traversal divergence (OQ-3, spec-mandated to keep AC3's byte-held letter),
+  the boot-seat connect deferral (OQ-4, the (D) scope split, grounded in the
+  (A)-is-dead measurement), the ONE declared pin move (OQ-3), and the
+  probe-cosmetics CHANGELOG fix (accepted — docs-only, the deviation notes
+  carry it).
+
+- **Acceptance Criteria integrity** — frozen sections unchanged since freeze
+  (`architect verify` PASS; the evidence commit `d0d9e88` appends Builder
+  Report only).
 
 | AC# | Raw result | Brief § | Verdict |
 |-----|------------|---------|---------|
-|     |            |         | PASS/FAIL/INVALID |
+| AC1 — the transport connects + serves tools at the boot-shaped seat; the deferral named | `MCP_HTTP_PINS_OK transport=13` + `MCP_HTTP_E2E_OK boot=sync_wrapped_seat tools=2 round_trip=ok` | §2 (the stdio + Streamable HTTP transport promise), §7.3 | **PASS** |
+| AC2 — a bad mcp.json NEVER crashes a boot; every class a named skip/warn; good servers load | `BOOT_NEVER_RAISE_OK legs=6 classes=5+control crash=absent` (owner's exact entry included); loader + seat legs in `MCP_HTTP_PINS_OK`; `SCOPE_DOCS_OK seats=3+2` (the lenient default kwarg lands) | §7.4 (print boots), the models.json never-raise law | **PASS** |
+| AC3 — stdio byte-held; ONE declared move; the dead string absent | `STDIO_HELD_OK stdio_jsonrpc_tool=byte_identical declared_moves=1 dead_string=absent`; `MCP_HTTP_PINS_OK stdio_held=25+17` | §2, §8 | **PASS** |
+| AC4 — the fail-fast contracts byte-held; pi's exact http-arm strings in pi's order | schema/loader legs in `MCP_HTTP_PINS_OK` (13 transport pins incl. the http-arm table); `STDIO_HELD_OK` | §2 | **PASS** |
+| AC5 — standing guards hold; deviations itemized | `SUITE_PAR_OK runs=1845`, `WIRE_GOLDEN_OK body+tools+params+session=exact`, `SEAM_BENCH_SENTINEL`, `ORACLE_PINS_OK`, `SCOPE_DOCS_OK touch_set=13`; the cuts itemized in the transport docblock + deviation notes | §5 (deviations itemized, never silent), §8 | **PASS** |
 
-- **Iteration** — KILL / CONTINUE + the single decisive reason (e.g. "diff vs BRIEF §1/§3.3 faithful — CONTINUE").
+- **OQ rulings (the frozen digest's five, each ACCEPT):**
+  - **OQ-1 ACCEPT** — the never-raise composition: `Config.load`/
+    `validate_server!` keep their byte-held fail-fast raise contracts (the
+    whole `test/mcp_test.rb` 25 green, `test/schemas_test.rb` 17 green), the
+    lenient loader + the models.error seats own the never-raise at BOTH
+    boots, and the first-diagnostic byte-equality to load's raise is pinned —
+    the boundary never raises where it did not.
+  - **OQ-2 ACCEPT** — the transport cuts (OAuth, reconnect/backoff/
+    Last-Event-ID, answer-then-close SSE consumption, id/retry, fetch
+    injection) are itemized in the docblock and the deviation notes; pi's
+    kept strings are exact (the 401/404 taxonomy, the 202/204
+    accepted-without-a-response, the content-type dispatch, both byte-cap
+    messages — all pinned); the answer-then-close divergence is measured
+    grounds (Net::HTTP cannot hand a body to a background task), never
+    silent.
+  - **OQ-3 ACCEPT** — the schema http arm: pi's exact v1.6.0 strings in pi's
+    order (the legacy-SSE rejection, url-then-headers, needs-either),
+    url-wins-over-command, the ONE declared pin move + the re-seated
+    schemas rows, and the byte-held stdio-field traversal whose one itemized
+    pi divergence (junk stdio fields on an http entry) is the price of
+    AC3's byte-held letter — every existing pin holds byte-exact.
+  - **OQ-4 ACCEPT** — the (D) scope split (driver addendum 2 @ `31d7f28`,
+    the supervisor-relayed owner ruling): the boot-seat connect deferral
+    with the NAMED reactor-seat warn at every bare boot, both transports
+    (the launcher pin asserts the owner's exact entry warn-and-skips with
+    `MCP HTTP start runs on the host reactor` and no `mcp__` tool on the
+    wire); NO Sync/Async wrap anywhere; `lib/tart/core/**` untouched; the
+    (A)-is-dead `Core::Loop#run` measurement (instant session exit, empty
+    capture, wire-golden ec=2 under an ambient scheduler) is its grounds —
+    never a silent gap. The follow-up is NAMED: `mcp-boot-reactor`.
+  - **OQ-5 ACCEPT** — the interactive proof shape: the Sync-wrapped
+    boot-shaped seat (the eval'd real `build_tools` + the loopback fixture,
+    NEVER the production gateway), not the real TUI boot — which the exact
+    wire digests prove was never disturbed.
+  - The two premise falsifications the digest recorded are RATIFIED as
+    grounds: the plan's interactive-connect premise was FALSE (no reactor at
+    the `TUI.run` seat — the re-based AC(1) is the driver's addendum 2
+    shape, not the plan's original (1)); the print-boot default-kwarg
+    landmine was real (a Ruby default-kwarg raise escapes the method's own
+    rescue — the lenient default kills it, `SCOPE_DOCS_OK seats=3+2` proves
+    the seat). The original AC(5)'s "mcp-print-reactor relationship ruled"
+    is satisfied by the (D) ruling + the backlog rename below.
+
+- **Iteration** — **CONTINUE** — the diff is faithful to the frozen
+  Specification's intent (the pi-oracle-ported transport with the ratified
+  cuts itemized, the never-raise law at both boots with the fail-fast
+  boundary byte-held, stdio byte-held with exactly the one declared move),
+  all nine gates GREEN at the canonical seat with the delivered arm staged,
+  byte-identical to the pre-verified probe arm, and the owner's recorded
+  crash is dead by direct measurement — integrate.
+
+- **Plan closure** — this is the provider-swap plan's FINAL entry (3 of 3);
+  **the plan CLOSES at this verdict-landed** (verdict recorded, lane
+  integrated onto `project/pi-1.6-merge`, NO PUSH). The driver's post-loop
+  steps stand: the owner's PR (base `main`, head `project/pi-1.6-merge`), the
+  backlog index update (`mcp-print-reactor` renamed/extended to
+  `mcp-boot-reactor` — all boots, both transports, the Thread::Queue-safe
+  await measurement riding its grounds), the probe teardown
+  (`probe/I122-mcp-streamable-http` @ `2119a43` + `tmp/i122/wt` — left
+  standing for the driver, NOT torn down here), and the owner's live
+  confirmation: their real `~/.tart/mcp.json` booting WITHOUT the crash and
+  the named warn row naming `prod-mcp-gw` (the tools arrive one entry later,
+  when `mcp-boot-reactor` lands).

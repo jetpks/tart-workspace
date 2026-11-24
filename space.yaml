@@ -4355,7 +4355,7 @@ project:
     ordinal: 122
     file: architecture/I122-mcp-streamable-http.md
     freeze_sha: c5f18e803e9a58d463075c5590b00793512f9e36
-    verdict: pending
+    verdict: continue
     lanes:
     - name: core
       repo: tart
@@ -4373,6 +4373,13 @@ project:
       - test/launcher_smoke_test.rb
       - README.md
       - CHANGELOG.md
+      base_sha: 82eec006fcc9ad7b70b33d379754b46de465dfe2
+      worktree: build/I122-mcp-streamable-http-core/wt
+      integration_branch:
+      harness: pi
+      model: openrouter/z-ai/glm-5.3-flash
+      variant: false
+      effort: high
     rehearsal:
       gates_digest: b43d405e76d0dae92ec4c844a7e54a475c6fab37d1606dc815df3f43aac0f49b
       at: '2026-11-24T02:06:22-07:00'
