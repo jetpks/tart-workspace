@@ -4388,7 +4388,7 @@ project:
     ordinal: 123
     file: architecture/I123-pr34-review-fixes.md
     freeze_sha: d2cc2ebace2fa1086df1e803344c0bf476518e14
-    verdict: pending
+    verdict: continue
     lanes:
     - name: transport
       repo: tart

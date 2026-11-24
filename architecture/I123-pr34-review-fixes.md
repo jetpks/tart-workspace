@@ -2669,15 +2669,59 @@ STATUS: COMPLETE
 
 ## Verdict
 
-<!-- ARCHITECT JUDGMENT, written in a LATER session than the dispatch.
-Write + commit: `architect section pr34-review-fixes verdict --from <file>`. -->
+- **Judged in a fresh session 2026-11-24 (post-integration, against the integrated tip `2501d4f`; the gate evidence below records BOTH the pre-integration staged-seat run and the integrated-tip run).**
 
-- **Disagreement rulings** — each PHASE 0 disagreement: ACCEPT / REJECT / MODIFY + why; cite the
-  BRIEF §section in tension beside file:line.
-- **Acceptance Criteria integrity** — frozen sections unchanged since freeze (`architect verify pr34-review-fixes`)?
+## Mechanical post-flight (by command, at judge start)
+
+- `architect verify pr34-review-fixes` — 8/8 PASS (both lanes × four checks: frozen sections untouched, no builder commits, scratch report exists, in-bounds).
+- `git diff d2cc2eb HEAD -- architecture/I123-pr34-review-fixes.md` — EMPTY at judge start (frozen regions untouched since the freeze).
+- `git -C <lane wt> log 2c1b60c..` — 0 commits in BOTH lane worktrees (dirty only): transport exactly 3 modified paths (`lib/tart/mcp/http.rb`, `test/mcp_http_test.rb`, `test/support/mcp_http_echo_server.rb`), cadence exactly its 5 frozen paths. `test/mcp_test.rb` untouched — the plan's "only if" clause (the transport surface it exercises did not move); the delivered delta is 8 of the 9 frozen paths, inside the frozen set. No untracked files, `t123cache/` absent in both.
+
+## Disagreement rulings (PHASE 0)
+
+Neither lane raised a PHASE 0 disagreement. The two judgment notes transport recorded "in lieu of disagreements" are ruled on as deviations:
+
+1. **transport note (a) — structure-comment bytes (base comment style kept where the probe's reference comment carries a backtick typo): ACCEPT.** The contract (AC2) requires the comment be TRUTHFUL — it names the async-http stack, the pool law, and the bounds; the delivered comment does all three, and the judging note freezes "judge against the CONTRACT, not byte-against the probe" (BRIEF §5: mechanics are not parity surface).
+2. **transport note (b) — uniform `client.call(Protocol::HTTP::Request[…])` dispatch (one `perform` serving POST + DELETE) where the hazards name `client.post/get/delete`: ACCEPT.** L1 contracts "ONE client per attempt" and the bounds, not the dispatch sugar; `post/get/delete` are `Protocol::HTTP::Methods` sugar over the very `call` used (verified against locked async-http 0.105.0 by the builder, re-verified by the gate pins passing cold).
+
+cadence: no disagreements, no notes — ruling (B) built as binding.
+
+## OQ rulings (the frozen "Open questions for the judge")
+
+- **OQ-1 ACCEPT** — ruling (B) ratified: re-read the oracle cold this session (`repos/pi-extensions/architect-loop.ts` @ `6576da6`): both mandated wording carries name the re-send (description :730-731, playbook :561), the hook :644-651 is the analog, and the delivered re-send rides EXACTLY the measured seams (`hooks.on(:compaction)` → `send_next_turn(custom_type: "architect-driver-playbook", display: false)`, nil-playbook no-op) — nothing else touched in `agent/loop.rb`'s scheduling.
+- **OQ-2 ACCEPT** — the ≤ 20 code-line cap is the owner's "very long methods" letter bounded from the defect's side (base max 29 in `send`; delivered 18; repo norm p90 = 22 raw).
+- **OQ-3 ACCEPT** — both pin moves preserve discrimination: the re-seated live leg FAILS without the guard (a real compaction → a summarization request → `assert_nil` fails), and the playbook-carry chain keeps real-loop coverage (`test_pending_manual_compaction_replaces_and_drains_first_at_the_post_run_point`, `test_compact_threads_custom_instructions_through_the_seam`, `test_driver_playbook_carries_every_element` — all present and green).
+- **OQ-4 ACCEPT** — whole-attempt `task.with_timeout` around each POST/DELETE attempt (the DELETE's 1 s bound held), `read_chunk`'s per-chunk inactivity bound on every body read; the two both-arms pins are the regression proof; the timeout error-CLASS swap is sanctioned mechanics (no pin asserts a transport-internal timeout class; the pi-carried messages byte-held).
+- **OQ-5 ACCEPT** — `lib/tart/agent/loop.rb` delta is EXACTLY the public `context_usage` read-accessor (+14 lines: nil unless the window is a positive Integer; else `{tokens:, context_window:, percent:}` from the I29/I31 estimate seam, percent rounded). No scheduling change, no new emission point; the `:compaction` emission at :699 consumed, not modified.
+
+## Acceptance Criteria integrity
+
+Frozen sections unchanged since freeze: re-proven bytewise post-evidence (`frozen region byte-identical to d2cc2eb`, and after the transcription repair below, `Builder Prompt byte-identical` too). One judge-session defect in the RECORD (not in any lane's work): the interrupted `architect evidence --lane cadence` CLI hung on the dead ssh-agent socket leaving its `### cadence` header empty, and the manual completion (commit `5774655`) matched the Builder Prompt's own `### cadence` heading, landing the report body in the wrong section — caught by the frozen-region diff discipline, repaired verbatim at `69180ef` (both regions re-proven byte-identical to the freeze). The lane deltas themselves were never touched by any judge write.
 
 | AC# | Raw result | Brief § | Verdict |
 |-----|------------|---------|---------|
-|     |            |         | PASS/FAIL/INVALID |
+| AC1 | `TRANSPORT_ASYNC_WIRE_OK net_http=absent async_http=one_client pins=15_unweakened bounded=2 hermetic=loopback` — 15 runs/77 assertions clean, name-filter exactly 2, launcher 25 runs clean; cold at the staged AND integrated seats | §8 (exact parity: taxonomy byte-held), §5 (wire mechanics swap) | PASS |
+| AC2 | `TRANSPORT_DECOMP_OK` with `DECOMP_MEASURE methods=43 max_code_lines=18 cap=20`; `SseParser` own class (`process_line`/`apply_field`/`append_data` + `consume_lines`/`consume_line_break`); truthful structure comment | §5 (idiomatic mechanics, no behavior change) | PASS |
+| AC3 | `CADENCE_GUARD_OK threshold=max(150k,15%) strictly_over=true skip_texts=3 wordings=carried re_send=hooked accessor=context_usage` — legs 2/5/2 runs clean + all 12 grep legs; the judge re-verified all three skip texts, the description, the tool sentence, the playbook paragraph, and the hook shape BYTE-IDENTICAL against the oracle at `6576da6` (incl. the `?`-percent placeholder and en-US comma grouping) | §8 (the oracle is the parity source) | PASS |
+| AC4 | `CADENCE_LIVE_SKIP_OK leg=1 no_summarization=asserted skip_text_to_driver=regex wake_history=uncompacted` — 1 run/13 assertions clean, cold (builder ran it twice cold; the judge's two gate runs add two more) | §8 | PASS |
+| AC5 | `SCOPE_DOCS_OK touch_set=9 transport=4 cadence=5 overlap=none must_not=byte_identical moves=live_reseat+description_pin`; `SUITE_PAR_OK runs=1856` (0F/0E/5S, wall 43.7 s staged / 44.3 s integrated); `WIRE_GOLDEN_OK body+tools+params+session=exact` at the canonical seat (BODY `d7bb1b19…`, TOOLS `af3bf2d7…`, params `d4cc39c6…`); `SEAM_BENCH_SENTINEL`; `ORACLE_PINS_OK` | §8, §2 (scope laws) | PASS |
 
-- **Iteration** — KILL / CONTINUE + the single decisive reason (e.g. "diff vs BRIEF §1/§3.3 faithful — CONTINUE").
+## Gate evidence (both arms, cold)
+
+- **Lane seats (pre-declared cross-lane reds, all proven):** cadence `SUITE_PAR runs=1854` (1845+9) and transport `SUITE_PAR runs=1847` (1845+2) — arithmetic closes exactly on the combined 1856. Lane-seat `wire-golden` BODY reds are the recorded I105-F9 `<cwd>` pointer class: cadence re-hashed with ONLY the seat prefix substituted reproduces `d7bb1b19…` byte-exactly; transport's TOOLS/params/session legs exact at its seat. Cadence's lane-seat `scope-docs` red is exactly the transport marker (`Async::HTTP::Client` in a file not its lane's); transport's is exactly the cadence markers. Cross-lane artifacts, not defects — both re-proven GREEN at the canonical seat.
+- **Canonical seat, BOTH lanes staged (8 paths, pre-integration):** ALL NINE GREEN, cold (suite CACHE_MISS — the disposable `t123cache/` was deleted before the run so the porcelain-keyed cache could not replay the probe arm's result): `SUITE_PAR_OK arm=pr34-review-fixes runs=1856` (base 1845 + 9 cadence + 2 transport — the count is a FINDING; it matches the probe arm's recorded 1856).
+- **Integrated tip `2501d4f`:** ALL NINE GREEN AGAIN, cold (fresh CACHE_MISS): `runs=1856` 0F/0E/5S, wall 44.3 s; `WIRE_GOLDEN_OK` body+tools+params+session=exact; `SEAM_BENCH_SENTINEL`; `ORACLE_PINS_OK`.
+- Transcript: `build/gate/I123-pr34-review-fixes-20261124T144140.028215.md` (staged-seat run).
+
+## Integration record
+
+- Landed **lane-per-commit** per house convention on `project/pi-1.6-merge` (base `2c1b60c`): `38bb175 lane transport: integrate` merged as `b96ddbf`; `d5c9fe9 lane cadence: integrate` merged as `2501d4f` (the branch tip). The integrated tree is content-identical to the judge-staged tree (clean porcelain; the merge introduced nothing else).
+- **NO PUSH** (the owner law): `origin/project/pi-1.6-merge` verified still at `2c1b60c` — all four integration commits LOCAL-ONLY. The `main` divergence (main holds the PR #33 merge) is the recorded deliberate state; the driver merges deliberately post-loop.
+- Teardown: both lane worktrees + lane branches removed (`--teardown`); the probe `tmp/i123/wt` + `probe/I123-pr34-review-fixes` branch removed post-integration per the frozen judging note (the reference shape `e8f3ac3` remains recorded in §4; `git diff 2c1b60c e8f3ac3` showed the lanes' combined delta differs from the reference only in shape, not contract — judged per the frozen note "against the CONTRACT, not byte-against the probe").
+- Judge-session operational record: the dead ssh-agent socket hung every internally-signed `git commit` (the `1dba231` precedent, now thrice-hit); repo-local `commit.gpgsign=false` was set for the loop's own bookkeeping commits (machine-local config, no tree change). Post-teardown, `architect verify` now refuses at its provision guard (repos/tart deliberately diverged main↔branch, 13-vs-1 post-integration) — the 8/8 PASS record above is the pre-integration state.
+
+## Iteration
+
+**CONTINUE.** Decisive reason: both lanes' deltas are faithful to the frozen contract — every pi-carried string verified byte-identical against the oracle at `6576da6`, the async-http conversion holds the I122 pin set un-weakened (15/25) with the I107 seat law byte-held and the pool law on every path, the cadence port rides only the measured seams with the declared pin moves preserving discrimination — and ALL NINE gates are GREEN COLD at both the canonical staged seat and the integrated tip, with `SUITE_PAR runs=1856` closing the lane arithmetic exactly (1845+9+2). The owner's three PR-#34 review items are landed as one iteration.
+
+**Plan closure:** ENTRY 1 of `notes/plan-20261124T155230Z-pr34-review-fixes.md` is the plan's only and last entry — the plan CLOSES at this verdict-landed (1 of 1). Post-loop (driver, owner-paced): push/PR the branch (the NO PUSH law lifts at loop end), the deliberate `main` merge is the driver's call, and the standing follow-ups remain: `mcp-boot-reactor` (I122 backlog) and the OUT-OF-SCOPE `Net::HTTP` sites (`session_sink.rb`, `exa_client.rb`) as possible future work.
