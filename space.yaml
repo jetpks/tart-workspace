@@ -102,7 +102,7 @@ tickets: []
 tags: []
 project:
   status: active
-  current_iteration: loop-default-on
+  current_iteration: mcp-streamable-http
   iterations:
   - name: seam-spike
     ordinal: 1
@@ -4351,4 +4351,10 @@ project:
     rehearsal:
       gates_digest: cfd1b1519b87f68563d9d1946514ff013e8669581d100f018dacfc3fc357dc3b
       at: '2026-11-24T01:26:57-07:00'
+  - name: mcp-streamable-http
+    ordinal: 122
+    file: architecture/I122-mcp-streamable-http.md
+    freeze_sha:
+    verdict: pending
+    lanes: []
   integration_branch: project/pi-1.6-merge
