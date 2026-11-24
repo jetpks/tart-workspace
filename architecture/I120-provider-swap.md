@@ -686,10 +686,297 @@ The nine gates were cold-verified at BOTH arms this session. At the PROBE arm (`
 
 ## Builder Prompt
 
-<!-- The exact lane-prompt(s) dispatched, recorded as provenance. One ###
-subsection per lane. A copy is written to build/I120-provider-swap-<lane>/prompt.md
-for stdin dispatch. Record + commit:
-`architect section provider-swap prompt --append --lane <lane> --from build/I120-provider-swap-<lane>/prompt.md`. -->
+### core
+
+# I120 provider-swap — lane `core` (repo tart)
+
+You are the builder for ONE lane of iteration `provider-swap`: eliminate "the
+endpoint" as a session-lifetime fact — one provider-keyed client/endpoint
+registry (`Tart::Endpoints`, `lib/tart/endpoints.rb`, NEW) resolves the boot
+facts, the mid-session `/model` switch, the `/new` carryover, and the subagent
+spawn seat, so a cross-provider switch routes the wire (and compaction, and
+unpinned children) to the target provider with its key, a pinned child
+resolves its own provider at its own boot, `/new` keeps the current model
+pair, and every consumer that cached the boot fact derives instead. The lane
+worktree is cut at `project/pi-1.6-merge` @ `4b67b1d` (the I119 integrated
+tip); your deliverable is the WORKING-TREE state of that worktree: the
+registry, the six consumer seams, the pin battery, the docs. pi is the
+READ-ONLY oracle (`build/pi-oracle-v1.6.0` v1.6.0, `repos/pi` v1.1.0 retired —
+both read-only); `Models::Config#resolve` is verified correct and must not be
+touched; fast-llm stays FROZEN at 0.10.0.
+
+## The operating rules (the lane-prompt template — verbatim)
+
+Execute the architect spec below. Operating rules:
+
+PHASE 0 — Before any code: reply with your plan and EVERY disagreement you have
+with this spec, with reasons, citing real files in this repo. Silent compliance
+is a failure. Silent scope additions are a failure. If you have no
+disagreements, state what you checked before concluding the spec is sound.
+Verify the named APIs/formats/versions against the live dependencies before
+planning around them.
+
+PHASE 1 — Treat the shared contracts (schemas/interfaces) named in the spec,
+and the repo's existing public interfaces, as FROZEN: do not change them —
+other lanes depend on them. You have no access to the space's architecture/
+directory; the architect owns it. The ACCEPTANCE CRITERIA below are frozen —
+verify your work against them; never weaken or work around them. If an AC's
+letter can only be satisfied by making the artifact worse than the property the
+AC asserts, build the right thing and raise the conflict in your report — name
+the AC, the conflict, and the evidence. This is not permission to skip work or
+weaken a criterion: the conflict is reported, never silently resolved.
+
+PHASE 2 — Build YOUR LANE ONLY: exactly the files listed in BOUNDARIES. You
+are one of several parallel lane agents working in isolated worktrees; files
+outside your lane belong to other agents — touching them fails your lane.
+No placeholder implementations — search the codebase before implementing;
+full implementations only. Write IDIOMATIC, house-consistent code: read the
+neighbouring code and match its conventions (naming, guards, predicates,
+error/persistence idioms, the language's expressive collection/enumerable
+forms); well-factored and DRY-ish; terse but clear; pragmatic, not clever — the
+smallest change that does the job, no abstraction it doesn't need. Consistency
+with the surrounding code is part of correctness here: a change that works but
+fights the house style (or introduces an inconsistency a careful reader of this
+repo would never write) is not done. Tests stay simple and terse, exercising
+public behavior, no mock/stub of the class under test. Verify your work by
+running the acceptance criteria's gate commands and record the verbatim output. Do NOT commit and do NOT run any
+git write command (commit/add/branch/reset/checkout) — the architect commits
+and merges after verification, and verifies you made no commits. Do NOT delete
+lock files or escalate privileges if a command fails; record the exact error
+and continue. Do NOT use `run_in_background` (or shell `&`) for your own work —
+this process terminates when you end your turn and reaps its own children, so
+backgrounded work is SIGTERMed and its output lost while the run still exits
+0; run long commands serially in the foreground instead. Give every
+potentially long command an explicit timeout; if a
+runtime will not start unattended (interactive prompt, server with no timeout),
+record the exact failure in your report and route around it — never busy-wait
+or retry in a loop. The one sanctioned exception is a deliberate wait on a
+detached process this lane itself launched: end that phase at
+`STATUS: SWEEP_RUNNING` (pid + run dir) per `### Long-running sweep` in
+dispatch.md, instead of polling for it to finish — this clause still forbids
+retry loops and sitting on an unattended runtime with no timeout. When done, write your report to the scratch file given to
+you, build/<id>-<lane>/report.md (an absolute path outside your worktree),
+with RAW results only — tables, numbers, command output — no interpretation, no
+"promising". Every status claim must be backed by a command result from this
+run. Keep the report compact — tables and numbers, not prose. Do not title the
+report — the architect's tooling supplies the `### <lane>` heading when it
+transcribes; keep any headings inside the report at `###` or deeper. End it with
+exactly one status line: STATUS: COMPLETE | COMPLETE_WITH_CONCERNS (list them)
+| BLOCKED (exact blocker + what you tried). Verdicts belong to the architect
+and the human. Persist until your lane is fully handled end-to-end; do not stop
+at analysis or partial fixes.
+
+Your scratch report path (the template's "scratch file given to you"):
+`/Users/eric/architect/spaces/20261009-pi-port/build/I120-provider-swap-core/report.md`
+(an absolute path OUTSIDE your worktree; create the directory if absent).
+
+## The ground rules (binding)
+
+- The builder guard denies every git WRITE verb (commit/push/merge/rebase/
+  checkout/branch/reset/…). `git status`, `git diff`, `git log`, `git show` are
+  allowed (reads). Leave the worktree DIRTY (uncommitted); never stage, never
+  commit — the CLI owns commits. NEVER touch `repos/pi`, `build/pi-oracle-v1.6.0`,
+  `repos/fast-llm`, the fork repo, or any remote.
+- PHASE 0 FIRST (below): reply with your plan and EVERY disagreement before any
+  code change; cite real files in this repo.
+- Every seam edit is an EXACTLY-ONCE change at the named site; the spec's §A-§G
+  are the contract — where the source drifted, STOP and report a PHASE 0
+  disagreement.
+- House style: the smallest change that does the job; pi line citations in
+  why-comments where the letter names them (the I46/I27 idiom); tests terse,
+  exercising public behavior, INJECTED env hashes (never `ENV` in units), no
+  live API; every long command an explicit timeout.
+
+## May touch (the frozen 13-path set — exactly; `architect verify` enforces it)
+
+lib/tart/endpoints.rb   (NEW)
+bin/tart
+lib/tart/agent/chat.rb
+lib/tart/agent/loop.rb
+lib/tart/render/chat.rb
+lib/tart/subagents/manager.rb
+README.md
+CHANGELOG.md
+test/endpoints_test.rb  (NEW)
+test/launcher_smoke_test.rb
+test/agent_loop_test.rb
+test/chat_test.rb
+test/subagents_test.rb
+
+## Must NOT touch (byte-identical to `4b67b1d`)
+
+- `lib/tart/models.rb` (incl. `Config#resolve` — verified correct 2026-11-23, DO NOT
+  TOUCH), `lib/tart/config_value.rb` (the I119 resolver — consumed, never modified),
+  `lib/tart/settings.rb`, `lib/tart/subagents.rb` + `profiles.rb` + `supervisor*.rb`,
+  `lib/tart/mcp.rb` + `lib/tart/mcp/*` (the I73 scrub construction included),
+  `lib/tart/print.rb`, `lib/tart/identity.rb`, `lib/tart/child_env.rb`,
+  `lib/tart/render/model_menu.rb`, `lib/tart/models/vendored.rb` + `listing.rb`,
+  `lib/tart/schemas/*`, `lib/tart/shapes/*`, `lib/tart/tools/*`, `lib/tart.rb`
+  (`endpoints.rb` is `require_relative`d from its consumers — the I73 idiom).
+- `Gemfile`/`Gemfile.lock`/`tart.gemspec`/gem versions; `test/mcp_test.rb`,
+  `test/models_test.rb`, `test/print_test.rb`, `test/subagents_e2e_test.rb`,
+  `test/flow_test.rb`, `test/support/*`; every wire/session golden literal.
+- Do NOT record `model_change` session entries (the named follow-up — deliberately
+  not done); do NOT consolidate the `/model` listing onto the registry (the rider is
+  DECLINED — `spawn_listing_fetch`/`listing_endpoint_parts` stay byte-identical); do
+  NOT touch the openrouter `thinkingFormat` compat or the pre-existing print-mode MCP
+  reactor defect (record, do not touch).
+
+## Measured spec-time facts (the delivered arm is PRE-VERIFIED at the probe — match it)
+
+- A reference implementation + the full pin set was executed this session at the
+  LOCAL probe `probe/I120-provider-swap` @ `6154bb5` (the tart object store; checked
+  out at `tmp/i120/wt` in the space — read-only reference, never copy blindly: the
+  spec's contract governs, the probe is one valid shape). Measured there: the suite
+  **1822 runs / 0F / 0E / 5S, wall ≈38 s** (= the base's 1795 + 27 pins: 11 registry +
+  4 launcher + 4 agent_loop + 4 chat + 4 subagents — the counts are FINDINGS, never
+  targets); the wire golden BODY `d7bb1b19…` EXACT at the canonical seat; all NINE
+  frozen gates GREEN at the probe arm (staged at `repos/tart`, seat restored
+  byte-clean).
+- At the LANE seat the wire-golden gate reads RED on the recorded I105-F9 `<cwd>`
+  pointer class (BODY `5dcce923…` at the probe's worktree seat, TOOLS/params/session
+  exact) — quote it in your report, do NOT chase or amend it; the judge re-proves at
+  the canonical seat.
+- At the BASE `4b67b1d` the four new gates are RED with the discriminating lines the
+  spec's rehearsal declaration quotes (the pinned child posting to the PARENT's
+  server with the parent's key is the defect itself) — your arm must turn them GREEN
+  with nothing else red; `boot-discipline` is GREEN at BOTH arms (the I119 battery
+  must hold through your refactor).
+
+## Hazards (read first — every one struck at the probe)
+
+1. `MockLLMServer#captured_request_logs` DRAINS the queue — read `request_count` (a
+   live peek) BEFORE any drain; the mock scripts are ONE-SHOT queues (a scripted
+   answer is consumed by the request that reads it — re-script per leg).
+2. The registry's cache is PROCESS-GLOBAL — `Tart::Endpoints.clear_cache` in the
+   setup/teardown of every registry-touching pin, or cross-test pollution flares
+   inside a file (the suite runs files in one process).
+3. A trailing keyword binds a positional Hash under this Ruby (`m(a, b, c, identity:
+   "x")` → the 4th positional is `{identity: "x"}`) — `new_session_boot_ref` takes
+   `identity:` as a KEYWORD; pass it keyword-form everywhere (the probe's rig run
+   caught the positional slip cold).
+4. `Fast::Completions::Client.new(base_url: nil)` RAISES (`URI::InvalidURIError`) — the
+   never-raise arms must thread a fallback base (the refused carry arm is uniformly
+   keyless with `fallback_base:`).
+5. The `/new` carry source MUST be `runtime_model_ref` (the runtime switch ONLY) —
+   `current_model_ref`'s footer fallback threads a `no-model` placeholder at the
+   first startup (footer_data is not yet assigned; the probe's first rig run caught
+   it).
+6. `Agent::Loop` exposes no `chat` reader (the loop is catalog-free and receives
+   clients) — assert on the injected chat object.
+7. The spawn refusal mirrors the CHILD's boot chain (env tier → block → settings over
+   the SCRUBBED env — `Settings.load`'s view built with `env: scrubbed`), refusal on
+   the KEY only — a settings-only chain refuses children the env tier legitimately
+   feeds (the probe hit it).
+8. Do NOT add a keyword parameter to `Mcp.tools_for` (`test/flow_test.rb:201` passes
+   a bare Hash positionally).
+9. `/bin/sh` has no `set -e`; no `case` inside `$( )`; heredoc terminators at column 0.
+10. No wall-clock asserts; the suite is PARALLEL-ONLY; `t120cache/` is disposable
+    scratch (delete it before reporting if it exists). Do NOT run `bundle config set`;
+    do NOT `git commit` (a signed commit hangs without the agent socket; you never
+    commit anyway).
+
+## Verification (exact — run from your lane worktree)
+
+- Full suite (the standing prefix; ~40 s): `P=$(printf '%s' "$PATH" | tr ':' '
+' | grep -v '/mise/shims$' | paste -sd: -)`; `U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '
+' ' ')`; then `env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par` → `PARALLEL_OK runs=N … failures=0 errors=0` + `COVERAGE_OK runs=N enum=N`.
+- Per-file pins (each must answer runs > 0 — a 0-run filter exits 0 clean): `env -u BUNDLE_GEMFILE bundle exec ruby -Ilib -Itest test/<file>.rb -n /provider_swap/` for launcher_smoke/agent_loop/chat/subagents; the whole `test/endpoints_test.rb` (no filter); the I119 regression filters `-n /env_template/` on print/launcher/agent_loop/chat and `-n /env_template_load/` on models (the `boot-discipline` legs).
+- The frozen gates live in the Acceptance Criteria section of the arch file (you cannot read `architecture/` — their bodies are reproduced in the Specification's "Tool guidance" and the pin inventory; the judge re-runs them). Run the nine gate bodies from YOUR seat after the build; the five new ones GREEN; quote every sentinel + leg line verbatim in the report.
+- `env -u BUNDLE_GEMFILE bundle exec ruby bench/seam_bench.rb` → `SEAM_BENCH_OK`.
+
+## The frozen Specification (verbatim from the arch file)
+
+
+- **Objective.** Eliminate "the endpoint" as a session-lifetime fact: one provider-keyed client/endpoint registry (`Tart::Endpoints`, `lib/tart/endpoints.rb`, NEW) resolves the boot facts, the mid-session `/model` switch, the `/new` carryover, and the subagent spawn seat, so a mid-session switch to a different provider routes subsequent requests (and compaction, and unpinned children) to the target provider's endpoint with its key, a pinned child resolves its own provider at its own boot, `/new` keeps the current model pair, and every consumer that cached the boot fact derives instead (BRIEF §8: parity flows through FEATURES; the deviations are itemized, never silent). `Models::Config#resolve` is untouched (verified correct 2026-11-23); fast-llm stays FROZEN at 0.10.0 (the endpoint-immutable client is worked WITH — one client per provider — never around).
+
+- **Output format.** The builder's report (`build/I120-provider-swap-core/report.md`) quotes RAW results only: the nine gate outputs from ITS OWN seat (verbatim sentinel lines + every leg line), the suite tail (`PARALLEL_OK`/`COVERAGE_OK` verbatim), the per-file `provider_swap` pin counts, any lane-seat red itemized against the recorded classes (the wire-golden `<cwd>` pointer — BODY `5dcce923…` at the probe's lane-shaped seat), the PHASE 0 section, a STATUS line. No commits (the CLI owns commits; the worktree arrives dirty).
+
+- **Tool guidance (exact; cold-verified at the base `4b67b1d` and at the probe arm `6154bb5` this session).** Working dir `repos/tart` (the lane worktree at provision time). The suite prefix per the I119 digest: `P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)`; `U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')`; run `env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par` (parallel-only; ~38 s at the probe arm; the `t120cache/` scratch dir is disposable — delete it before reporting if it exists). Single-file legs: `env -u BUNDLE_GEMFILE bundle exec ruby -Ilib -Itest test/<file>.rb -n /provider_swap/` (assert runs > 0 — a 0-run filter exits 0 clean). `env -u BUNDLE_GEMFILE bundle exec ruby bench/seam_bench.rb` → `SEAM_BENCH_OK`. The frozen gates are in the Acceptance Criteria section (run them from your seat; the five new ones must be GREEN at your arm; `wire-golden` may red at the lane seat on the recorded `<cwd>` class — quote it, do not chase it). NO `bundle config set`; no gem/lock changes. Every long command an explicit timeout. Run `Endpoints.clear_cache` in the setup/teardown of every registry-touching pin (the suite runs files in one process — the cache is the cross-test pollution hazard).
+
+#### §A The registry — `Tart::Endpoints` (`lib/tart/endpoints.rb`, NEW; module_function, env injected, lock-free per-process client cache)
+
+- **API (frozen — six module functions + one error class):**
+  - `Endpoints.boot_facts(models, ref, identity:, resolved:, env: ENV) -> {provider:, api_key:, api_base:, api_key_error:}` — bin/tart's `endpoint_facts` chain moved home VERBATIM (env tier first; the block key `ConfigValue.resolve!` at the use seam with `rescue ConfigValue::Error => e` → `api_key_error`; the settings view third; base: env tier || block || resolved view). NEVER raises. The `provider:` key is additive.
+  - `Endpoints.resolve_facts(provider_key, models:, settings: nil, env: ENV) -> {api_key:, api_base:}` — the MID-SESSION chain, RAISES on refusal: the block's `apiKey` non-nil → `ConfigValue.resolve!` (its `ConfigValue::Error` propagates UNWRAPPED — the named I119 failure, never a fall-through); else the settings FILE tier `settings["apiKey"]` read DIRECTLY off the merged hash (NEVER `Settings.resolve_setting` — it re-reads the identity env tier); else `raise Endpoints::Error, "No API key for provider \"#{provider_key}\""`. Base: the block's `base_url` ONLY (nil/empty → `raise Endpoints::Error, "No baseUrl for provider \"#{provider_key}\""`). NEVER the identity env tier, never the boot endpoint, never the settings view's base.
+  - `Endpoints.carry_facts(provider_key, models:, settings: nil, fallback_base: nil, env: ENV) -> {provider:, api_key:, api_base:, api_key_error:}` — the never-raise wrapper over `resolve_facts` (`rescue ConfigValue::Error, Endpoints::Error`): a refused arm is UNIFORMLY keyless, the base falling to the block's own || `fallback_base` (the gem's Client cannot construct on nil — inert, `request_error` raises before any wire I/O), the named error carried.
+  - `Endpoints.provide(provider_key, models:, settings: nil, env: ENV) -> {client:, api_key:, api_base:}` — cache hit → the cached triple (the process-lifetime authority — the `$VAR`-resolves-once staleness, documented in-file); miss → `resolve_facts` → `seed`.
+  - `Endpoints.seed(provider_key, api_key:, api_base:) -> {client:, api_key:, api_base:}` — the boot seat: an existing entry with the SAME key+base is reused; differing facts REPLACE (the boot chain is the authority for its own provider). Client: `Fast::Completions::Client.new(base_url:, api_key:, timeout: 120)`.
+  - `Endpoints.clear_cache` — the documented TEST seam (no production caller).
+  - `Endpoints::Error < StandardError` — the named refusal (pi's `setModel` throw family; provider-named — the itemized near-parity deviation, Grounds §6-e).
+- **The cache law:** a plain Hash keyed by provider (lock-free — the write seats are boot + the reactor-surface switch; the I107 census law). The boot provider's client is seeded at boot, so a switch back to it is always a cache hit (the launcher pin rides home).
+
+#### §B bin/tart — the launcher seams
+
+- **`endpoint_facts(models, boot, identity:, resolved:, env: ENV)`** becomes a ONE-LINE delegation to `Endpoints.boot_facts` (the I119 launcher pins hold byte-for-byte through it; the chain lives in the registry now).
+- **`build_chat(models, boot, identity:, resolved:, env: ENV, settings: nil, boot_provider: nil)`** — the arm pick: `boot_provider` nil (the process boot; print) or the ref's provider == `boot_provider` → `Endpoints.boot_facts`; else → `Endpoints.carry_facts(boot.provider, models:, settings:, fallback_base: resolved.api_base, env:)`. The client comes from `Endpoints.seed(boot.provider, ...)` — the boot client IS the cache entry. `Agent::Chat.new(client:, model_id:, provider_key:, endpoint:, request_error: facts[:api_key_error])` — the I119 discipline verbatim.
+- **The interactive boot** computes `boot_provider = Models.resolve_boot_model(models, settings, identity:).provider` before `build_surface`; `build_surface` gains `settings: nil` (the merged settings hash, threaded to the surface); the two `manager.endpoint =` assignment sites (print :330, interactive :479-481) are DELETED.
+- **`new_session_boot_ref(surface, models, settings, identity:)`** (NEW top-level helper, launcher-testable): the surface's `runtime_model_ref` when set (a `Shapes::ModelRef.new(provider:, id:)` of it), else `Models.resolve_boot_model(models, settings, identity:)`. **`identity:` is a KEYWORD** (the probe struck the trailing-keyword-into-positional-Hash trap — the rig caught it cold; pass it keyword-form everywhere).
+- **`start_session`** threads `boot = new_session_boot_ref(surface, models, settings, identity:)` and `chat = build_chat(models, boot, identity:, resolved:, settings:, boot_provider:)` — the carryover applies at every start_session call (startup/new/resume; no per-reason branching).
+
+#### §C The agent seams (`lib/tart/agent/chat.rb`, `lib/tart/agent/loop.rb`)
+
+- **`Agent::Chat#swap_endpoint(client:, endpoint: {}, request_error: nil)`** (NEW) — replaces `@client`/`@endpoint` and CLEARS `@request_error` (a resolvable swap retires the old failure; an unresolvable target never reaches the seam — the gate refuses first). `summary_chat` needs NO change (it reads `@client`/`@request_error`/`@endpoint` at construction — a compaction after the swap sees the swapped pair). The `client:` CONSTRUCTOR kwarg is UNCHANGED.
+- **`Agent::Loop#switch_model(...)` gains `client: nil, endpoint: nil`** — nil = keep the current client (the frozen nil-contract: every injected-client test, the same-provider switch); non-nil → `@chat.swap_endpoint(client:, endpoint: endpoint || {})` BEFORE `apply_facts` (the new pair is never served on the old endpoint). The existing kwargs are untouched.
+- **`Agent::Loop#current_model_pair -> [provider, model_id, thinking_level]`** (NEW reader) — the LIVE pair (the Manager's inherited arm; the surface gate's same/cross discriminator). The loop stays catalog-free.
+
+#### §D The surface seams (`lib/tart/render/chat.rb`)
+
+- **The constructor gains `settings: nil`** → `@settings` (the merged settings hash — the FILE tier the gate reads; nil = a degenerate construction, the gate stays disengaged).
+- **`switch_endpoint_kwargs(entry)`** (NEW private) — the gate, BEFORE any mutation: returns `{}` unless `@endpoint && @models`; the current provider = the live agent pair when the agent answers `current_model_pair`, else `@endpoint[:provider]`; `{}` when the current provider is UNKNOWABLE (the degenerate arm — the legacy client-held switch) or the target is SAME-provider; else `Endpoints.provide(entry.provider, models: @models, settings: @settings, env: @env)` → `{client:, endpoint: {provider:, api_key:, api_base:}}`. `rescue ConfigValue::Error, Endpoints::Error => e` → `error_line(e.message)` + redraw + `nil` (the refusal marker).
+- **`apply_model_selection`**: `swap = switch_endpoint_kwargs(entry)` runs FIRST; `return if swap.nil?` (the refusal: NO switch — nothing mutates); the existing mutations follow byte-identically, with `**swap` threaded onto `@agent&.switch_model(...)` LAST.
+- **`runtime_model_ref`** (NEW public) — `@runtime_model` ONLY (never the footer fallback: a fresh boot's footer_data is unset when the first `start_session` runs — the probe's footer-placeholder defect, caught by the rig).
+- **NOT TAKEN (the optional rider, declined — Grounds OQ-6):** `spawn_listing_fetch`/`listing_endpoint_parts` stay byte-identical.
+
+#### §E The subagents seams (`lib/tart/subagents/manager.rb`)
+
+- **`child_env`**: the two API_KEY/API_BASE picks DROP the `|| @endpoint&.dig(...)` legs (the scrubbed parent env tier still propagates and still wins). Everything else in the closed pick list is byte-identical (I73/I80 laws compose untouched — Grounds §7).
+- **`parent_model_pair`**: the LIVE read first — `loop = @agent.respond_to?(:call) ? @agent.call : @agent; pair = loop&.current_model_pair if loop&.respond_to?(:current_model_pair); return pair if pair && pair[0] && pair[1]` — else today's env read (byte-held: print parents pass no agent; bare test Managers).
+- **The spawn refusal** (in `spawn_run`, after the model tier + I78 validation, BEFORE `apply_bridge`/the run-dir mkdir): EXPLICIT pin only (`source` non-nil): `scrubbed = ChildEnv.scrub(@env.to_h)`; `child_resolved = Shapes::ResolvedSettings.from_load(Settings.load(cwd: @cwd), identity: @identity, env: scrubbed)`; `facts = Endpoints.boot_facts(catalog, Shapes::ModelRef.new(provider:, id: model_id.to_s), identity:, resolved: child_resolved, env: scrubbed)`; `raise facts.fetch(:api_key_error) if facts[:api_key_error]`; `raise Endpoints::Error, "No API key for provider \"#{provider}\"" if facts[:api_key].nil?`. The raise rides the existing raise → `{error:}` tool-result path (SafeExecute). The inherited arm NEVER validates (I78 Law 4 held).
+- **`attr_accessor :endpoint` and `@endpoint` are DELETED** (the two bin/tart assignment sites with them).
+
+#### §F Tests (the pin inventory; every new consumer test name carries `provider_swap` — the stable name-filter token; injected env hashes, never `ENV` in units; `Endpoints.clear_cache` in setup/teardown of every registry-touching pin; no live API)
+
+- **NEW `test/endpoints_test.rb`** (11 methods at the probe; floor 10): the mid-session chain (block literal / `$VAR` resolved / `$VAR` unresolvable → the exact I119 string, no settings fall-through / `!command` cut + canary / the settings FILE tier / the ENV-TIER EXCLUSION negative — a set `TART_API_KEY` never feeds a non-boot provider / the two named refusals) + the cache (forth-and-back reuse, `$VAR`-once-per-process, distinct providers, `clear_cache`) + `seed` reuse/replace + `boot_facts` chain + `carry_facts` never-raise (key refusal and base refusal, uniformly keyless).
+- **`test/launcher_smoke_test.rb`** (+4): the boot arm (env tier wins; the boot client IS the registry's cached entry — `assert_same`); the carry arm (a carried beta ref under an alpha `boot_provider:` resolves beta's block key/base — never the launcher pin); the carry never-raise (an unresolvable carried `$VAR` → keyless + `request_error` carried); `new_session_boot_ref` (the runtime ref rides; no runtime switch → boot tiers; nil surface → boot tiers).
+- **`test/agent_loop_test.rb`** (+4; the HELD pin re-seats COMMENT-ONLY — its asserts hold byte-identically as the nil-means-keep contract): `switch_model(client:)` threads the swap + clears `request_error`; the TWO-SERVER reroute (boot on A, switch to B, the next request lands on B with B's key and A sees NOTHING); `current_model_pair` before/after a switch; `summary_chat` after a swap (the compaction request carries the swapped client + key — AC6).
+- **`test/chat_test.rb`** (+4; `with_chat` gains `settings:`): the cross-provider gate threads the registry client + endpoint facts (a recording stub); the refusal (an unresolvable gamma → the `Error: No API key for provider "gamma"` row, NO runtime-model/thinking/loop mutation); same-provider → no client kwarg; the degenerate surface (three-key boot facts) → the legacy switch.
+- **`test/subagents_test.rb`** (+4; the I119 inheritance pin RE-SEATS to the omission law — the declared flip, Grounds §6-a): the spawn refusal (a keyless pinned provider → `Endpoints::Error`, the named message, NO run dir); the env-tier positive (an explicit parent env key satisfies the pre-flight — no refusal); the LIVE pair (a stub agent answering `current_model_pair` beats the boot env pins); the env fallback holds without an agent.
+- **`test/env_template_children_inherit_the_parent_resolved_endpoint_key`** RE-SEATS as `test_env_template_child_env_omits_the_parent_endpoint_fallback` (the child env OMITS the key/base when the parent has none — the I49 supersession pinned as the new law).
+- **UNTOUCHED, must stay green:** every other test file (the I119 `env_template` battery verbatim — the `boot-discipline` gate re-runs its legs: print 1, launcher 7, agent_loop 2, chat 4, models 1), `test/subagents_e2e_test.rb`, `test/flow_test.rb`, `test/support/*`.
+
+#### §G Docs (frozen content; the gate greps the tokens)
+
+- **`README.md`** — the catalog section gains the endpoint-follows-model paragraph (frozen tokens: "The endpoint FOLLOWS the model", "BOOT-ONLY", the switch refusal naming the error row, `/new` keeping the current pair, compaction riding the current client); the Subagents section gains the child resolution paragraph (frozen token: "boot endpoint facts never ride the child env" — the pinned child resolves its own block, the explicit parent env tier still wins, an unpinned child inherits the parent's CURRENT pair).
+- **`CHANGELOG.md`** — a new first bullet under `## Unreleased` → `### Changed` carrying `Tart::Endpoints`, the four consumer behaviors, the `Manager#endpoint` deletion, the I49 supersession, and the `model_change` follow-up.
+- **`bin/tart` help** — UNTOUCHED this iteration (the boot chain's user-facing contract did not change; no new flags).
+
+- **Boundaries.**
+  - **May touch (the frozen 13-path set — exactly):** `lib/tart/endpoints.rb` (NEW), `bin/tart`, `lib/tart/agent/chat.rb`, `lib/tart/agent/loop.rb`, `lib/tart/render/chat.rb`, `lib/tart/subagents/manager.rb`, `README.md`, `CHANGELOG.md`, `test/endpoints_test.rb` (NEW), `test/launcher_smoke_test.rb`, `test/agent_loop_test.rb`, `test/chat_test.rb`, `test/subagents_test.rb`.
+  - **Must NOT touch (byte-identical to `4b67b1d`):** `lib/tart/models.rb` (incl. `Config#resolve` — verified correct, DO NOT TOUCH), `lib/tart/config_value.rb` (the I119 resolver — consumed, never modified), `lib/tart/settings.rb`, `lib/tart/subagents.rb` + `profiles.rb` + `supervisor*.rb`, `lib/tart/mcp.rb` + `lib/tart/mcp/*` (the I73 scrub construction included), `lib/tart/print.rb`, `lib/tart/identity.rb`, `lib/tart/child_env.rb`, `lib/tart/render/model_menu.rb`, `lib/tart/models/vendored.rb` + `listing.rb`, `lib/tart/schemas/*`, `lib/tart/shapes/*`, `lib/tart/tools/*`, `lib/tart.rb`, `Gemfile`/`Gemfile.lock`/`tart.gemspec`/gem versions, `test/mcp_test.rb`, `test/models_test.rb`, `test/print_test.rb`, `test/subagents_e2e_test.rb`, `test/support/*`, every wire/session golden literal, and anything under `repos/pi` or `build/pi-oracle-v1.6.0` (read-only oracles). NO `bundle config set`.
+  - **Out of scope:** `model_change` recording + resume restore (the named follow-up); `mcp-print-reactor` (the standing backlog candidate); `baseUrl` template expansion; the openrouter `thinkingFormat` compat (`Models.dialect_for`'s DEFAULT_DIALECT arm — untouched); the `/model` menu's live listing (the rider DECLINED — §D); the listing's boot-facts fallback tier after a switch (the recorded menu-only residual, Grounds OQ-6); the empty-string `<IDENTITY>_API_KEY` env-tier asymmetry (I119 OQ-6, untouched).
+  - **Hazards (read first):** (1) `MockLLMServer#captured_request_logs` DRAINS — read `request_count` (a live peek) BEFORE any drain, and the mock scripts are ONE-SHOT queues — re-script per leg. (2) The registry's cache is PROCESS-GLOBAL: `Endpoints.clear_cache` in setup/teardown of every registry-touching pin, or cross-test pollution flares inside a file. (3) A trailing keyword binds a positional Hash under this Ruby (`m(a, b, c, identity: "x")` → the 4th positional is `{identity: "x"}`) — `new_session_boot_ref` takes `identity:` as a KEYWORD; pass it keyword-form (the probe's rig run caught the positional slip). (4) `Fast::Completions::Client.new(base_url: nil)` RAISES (`URI::InvalidURIError`) — the never-raise arms must thread a fallback base (the refused carry arm is uniformly keyless with `fallback_base:`). (5) The surface gate MUST NOT consult `current_model_ref` for the carryover — the footer fallback threads a `no-model` placeholder at the first startup (footer_data unset); `runtime_model_ref` is the only safe source (the probe's first rig run caught it). (6) `Agent::Loop` exposes no `chat` reader — assert on the injected chat object. (7) Do NOT add a keyword parameter to `Mcp.tools_for` (the bare-Hash positional caller at `test/flow_test.rb:201`). (8) `/bin/sh` gates: no `case` inside `$( )`; heredoc terminators at column 0. (9) No wall-clock asserts; the suite is PARALLEL-ONLY; `t120cache/` is disposable scratch. (10) The spawn refusal mirrors the CHILD's boot chain (env tier → block → settings over the SCRUBBED env — `Settings.load`'s view built with `env: scrubbed`), refusal on the KEY only — a settings-only chain refuses children the env tier legitimately feeds (the probe hit it).
+
+```lanes
+- name: core
+  repo: tart
+  touch:
+    - lib/tart/endpoints.rb
+    - bin/tart
+    - lib/tart/agent/chat.rb
+    - lib/tart/agent/loop.rb
+    - lib/tart/render/chat.rb
+    - lib/tart/subagents/manager.rb
+    - README.md
+    - CHANGELOG.md
+    - test/endpoints_test.rb
+    - test/launcher_smoke_test.rb
+    - test/agent_loop_test.rb
+    - test/chat_test.rb
+    - test/subagents_test.rb
+```
+
+- **Effort.** HIGH (set at dispatch): a fully-specified contract with a pre-verified reference arm (`probe/I120-provider-swap` @ `6154bb5`, all nine gates GREEN at the canonical seat), but six production files of exactly-once seam edits, two declared re-seats, a 27-pin battery across five test files, and a process-global cache whose hygiene the gates police — no novel design work.
 
 ## Builder Report
 
