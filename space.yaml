@@ -4341,12 +4341,13 @@ project:
       - README.md
       - CHANGELOG.md
       base_sha: a3bea816e58d0de89d443316391a4a44fc049a81
-      worktree: build/I121-loop-default-on-core/wt
-      integration_branch:
+      worktree:
+      integration_branch: project/pi-1.6-merge
       harness: pi
       model: openrouter/z-ai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: b0a30f3db1823a24fb2fdc996ccffcf350ff2cae
     rehearsal:
       gates_digest: cfd1b1519b87f68563d9d1946514ff013e8669581d100f018dacfc3fc357dc3b
       at: '2026-11-24T01:26:57-07:00'
