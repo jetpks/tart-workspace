@@ -1622,11 +1622,60 @@ cold reliability (real children, the CHILD_BELT_S budgets).
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I121-loop-default-on-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence loop-default-on --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### core
+
+### result
+
+One-paragraph: The I121 flip is implemented in the lane worktree (base `a3bea81`, working tree left dirty, no commits). `settings.rb` DEFAULTS gains `"architect_loop" => true` and RESOLUTION_ENV gains `"architect_loop" => "ARCHITECT_LOOP"`; `ArchitectLoop.enabled?` re-seats onto `Settings.resolve_setting` with the on-spellings predicate (signature unchanged); `bin/tart` differs comments-only (verified: the stripped-of-comments seat + helper code is byte-identical to base); the rig stages the explicit opt-out on both legs (staged settings row + identity-namespaced `PI_/TART_ARCHITECT_LOOP=0`); the declared pin moved (`test_gate_is_default_off_with_settings_and_env_tiers` → `test_loop_default_gate_is_default_on_with_both_direction_tier_overrides`, foreign-identity assert re-seated over a staged file opt-out); the five new `/loop_default/` pins landed; README + CHANGELOG updated. Working tree = probe `0239a73` byte-identical on all 10 paths except one added 5-line "I121 move" comment block above the moved pin (mirrors the I70 move-comment idiom in `test/settings_test.rb`); total `git diff a3bea81 --stat`: 10 files, 362 insertions(+), 45 deletions(-).
+
+### suite summary
+
+| run | command (abbrev.) | line |
+|---|---|---|
+| base (pre-flip, mid-lane, before pins/rig staging) | `bundle exec rake test:par` | `PARALLEL_FAIL runs=1822 assertions=13253 failures=1 errors=0 skips=5 workers=8 wall=88.6s` — sole failure: `Tart::ArchitectLoopTest#test_gate_is_default_off_with_settings_and_env_tiers [test/architect_loop_test.rb:77]: no settings row and no env tier = OFF (the default-off law). Expected: false  Actual: true` (the declared move; nothing outside the whitelist broke) |
+| final full suite | `env $U -u BUNDLE_GEMFILE PATH="$P" … bundle exec rake test:par` | `PARALLEL_OK runs=1829 assertions=13332 failures=0 errors=0 skips=5 workers=8 wall=40.6s` + `COVERAGE_OK runs=1829 enum=1829` |
+
+### gate one-liners
+
+| gate | result |
+|---|---|
+| `ruby -Ilib -Itest test/architect_loop_test.rb -n /loop_default/` | `4 runs, 43 assertions, 0 failures, 0 errors, 0 skips` (floor ≥4) |
+| `ruby -Ilib -Itest test/settings_test.rb -n /loop_default/` | `1 runs, 10 assertions, 0 failures, 0 errors, 0 skips` (floor ≥1) |
+| `ruby -Ilib -Itest test/launcher_smoke_test.rb -n /loop_default/` | `1 runs, 5 assertions, 0 failures, 0 errors, 0 skips` (floor ≥1) |
+| `ruby -Ilib -Igems/tui-split-rig/lib -Igems/tui-split-rig/test gems/tui-split-rig/test/scenario_test.rb -n "/architect_loop\|stages_two_mock_models/"` | `3 runs, 13 assertions, 0 failures, 0 errors, 0 skips` (floor ≥3) |
+| whole `test/architect_loop_test.rb` | `29 runs, 498 assertions, 0 failures, 0 errors, 0 skips` (the I95 battery green through the flip) |
+| whole `gems/tui-split-rig/test/scenario_test.rb` | `52 runs, 295 assertions, 0 failures, 0 errors, 0 skips` (52+ floor) |
+| `ruby bench/seam_bench.rb` | `SEAM_BENCH_OK` |
+
+### byte-pin evidence
+
+| pin | evidence |
+|---|---|
+| `lib/tart/tools/**` byte-identical to base | `git diff a3bea81 -- lib/tart/tools/` → 0 bytes |
+| other must-not-touch sample (`hooks.rb`, `subagents.rb`, `child_env.rb`, `commands.rb`, `print.rb`, `identity.rb`, `endpoints.rb`, `config_value.rb`, `memory.rb`, `prompts.rb`, `skills.rb`, `tart.rb`) | `git diff a3bea81 -- <paths>` → 0 bytes |
+| bin/tart code (non-comment) byte-unchanged | `diff <(git show a3bea81:bin/tart \| sed 's/#.*//' \| grep -v '^\s*$') <(sed 's/#.*//' bin/tart \| grep -v '^\s*$')` → empty (`BIN_TART_CODE_BYTE_UNCHANGED`); bin/tart's full diff is the two comment blocks only |
+| exactly one `ArchitectLoop.register(` in bin/tart | grep: line 499 only, gated by `architect_loop_enabled?` at :498 |
+| working tree vs probe reference | `git diff 0239a73` → only `test/architect_loop_test.rb`, 5 insertions (the "I121 move" comment block) |
+| tree state | `git status --porcelain` → exactly the 10 whitelisted paths, all `M`, no untracked, no commits (`git log --oneline -1` → `a3bea81`); no `t121cache/` |
+
+### lane-seat live parity leg (informational, raw)
+
+`env -u BUNDLE_GEMFILE bundle exec ruby gems/tui-split-rig/bin/tui-split-rig run gems/tui-split-rig/scenarios/s1_text_turn.yml --out /tmp/i121-wireprobe --runs 1 --app both` completed (pi: 1/1 requests, boot_timed_out: false). `tui-split-rig diff` → `difference lines: 10 (sanctified: 4, unknown-candidate: 6)`: the known `[Extensions] herdr-agent-state` rows, blank-line padding, `parity-run-path` sandbox cwd lines, and `footer-provider-prefix` — no architect-loop tool, command, or gate row anywhere in the tart pane (the staged `PI_ARCHITECT_LOOP=0` + staged settings row held the surface off a real boot). The wire-golden digest comparison (TOOLS `af3bf2d7…` / BODY `d7bb1b19…`) is not reproducible in this lane: the digest literals live under `architecture/` (inaccessible by rule); per the spec the judge re-proves them at the canonical seat; the lane-seat BODY red is the recorded I105-F9 `<cwd>` pointer class.
+
+### itemized deviations
+
+1. The flip itself: DEFAULTS/RESOLUTION_ENV rows + `enabled?` re-seat (L1), docblocks reworded to the default-on law.
+2. The declared pin move: `test_gate_is_default_off_with_settings_and_env_tiers` → `test_loop_default_gate_is_default_on_with_both_direction_tier_overrides`; env-beats-file both directions; "on"-is-not-on discrimination carried.
+3. The foreign-identity assert re-seat: now `ArchitectLoop.enabled?({"architect_loop" => false}, identity: "tart", env: {"PI_ARCHITECT_LOOP" => "1"}) == false` — observable only over the staged file opt-out post-flip (L4).
+4. The two-leg staging: staged settings `"architect_loop" => false` beside `"subagents" => false`; staged env `"#{prefix}ARCHITECT_LOOP" => "0"` for the non-compaction boots (L3).
+5. Shape choice vs the probe: +5 comment lines on the moved pin ("I121 move (was …_default_off_…)"), matching the I70 move-comment idiom; no functional difference (verified by `git diff 0239a73`).
+
+### residual risks
+
+- The wire-golden BODY red at a lane-shaped seat is expected (I105-F9 `<cwd>` class); judge re-proves TOOLS/params/session digests at the canonical seat.
+- Recorded-not-fixed (outside the touch set): the I70-era stale subagents README sentence stands untouched, per the spec's named exclusion.
+
+STATUS: COMPLETE
 
 ## Verdict
 
