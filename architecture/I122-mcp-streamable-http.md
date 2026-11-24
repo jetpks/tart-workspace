@@ -1831,11 +1831,103 @@ else moves.
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I122-mcp-streamable-http-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence mcp-streamable-http --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### core
+
+### Verification outputs (verbatim)
+
+Full suite (`bundle exec rake test:par`, 8 workers, from the lane worktree):
+
+```
+test:par: jobs=8 files=92 tests=1845 scratch=/var/folders/.../t84par-20261124-95850-4nrp9y
+worker=0 files=83 shard=231 runs=231 seed=12345 ec=0 ok
+worker=1 files=83 shard=231 runs=231 seed=12346 ec=0 ok
+worker=2 files=81 shard=231 runs=231 seed=12347 ec=0 ok
+worker=3 files=80 shard=231 runs=231 seed=12348 ec=0 ok
+worker=4 files=82 shard=231 runs=231 seed=12349 ec=0 ok
+worker=5 files=82 shard=230 runs=230 seed=12350 ec=0 ok
+worker=6 files=86 shard=230 runs=230 seed=12351 ec=0 ok
+worker=7 files=85 shard=230 runs=230 seed=12352 ec=0 ok
+COVERAGE_OK runs=1845 enum=1845
+PARALLEL_OK runs=1845 assertions=13477 failures=0 errors=0 skips=5 workers=8 wall=39.9s
+```
+
+Per-file pins:
+
+```
+test/mcp_http_test.rb -n /mcp_streamable/
+  13 runs, 72 assertions, 0 failures, 0 errors, 0 skips
+test/launcher_smoke_test.rb -n /mcp_streamable/
+  3 runs, 38 assertions, 0 failures, 0 errors, 0 skips
+test/mcp_test.rb (whole)
+  25 runs, 127 assertions, 0 failures, 0 errors, 0 skips
+test/schemas_test.rb (whole)
+  17 runs, 145 assertions, 0 failures, 0 errors, 0 skips
+```
+
+Bench: `env -u BUNDLE_GEMFILE bundle exec ruby bench/seam_bench.rb` → `SEAM_BENCH_OK`.
+
+Base comparison: base 82eec00 = 1829 runs / 0F / 0E / 5S; delivered arm = 1845 runs / 0F / 0E / 5S (+16 = 13 mcp_http + 3 launcher). Matches the probe's measured count exactly.
+
+### The transport's kept/cut table vs pi's streamable-http.ts
+
+Oracle: `build/pi-oracle-v1.6.0/packages/mcp/src/transports/streamable-http.ts`. Port: `lib/tart/mcp/http.rb` (475 lines, NEW).
+
+| pi (file:line) | tart (lib/tart/mcp/http.rb:line) | kept/cut |
+|---|---|---|
+| `consumeSseStream` :41-127 — CRLF/LF/lone-CR line ends, `:` comments, data/event fields, event-byte cap | `SseParser` :373-450 (`feed`/`finish`/`consume_lines`/`process_line`/`dispatch`) | KEPT (the byte-cap message `MCP SSE event exceeds N bytes` exact) |
+| `McpHttpError` :159-169 | `HttpError` :55-64 (status + body) | KEPT |
+| `McpAuthRequiredError` :171-179 "MCP server requires authentication" | `AuthRequiredError` :68-72 | KEPT (www-authenticate header dropped — no OAuth) |
+| `McpSessionExpiredError` :181-186 "MCP session expired" | `SessionExpiredError` :75-79 (404 only while holding a session — `check_response` :279) | KEPT |
+| `describeHttpFailure` :234-239 — 500-char snippet cap | `describe_http_failure` :255-260 (`ERROR_MESSAGE_BODY_CHARS = 500` :43) | KEPT |
+| `start` :275-280 (already-started / closed errors) | `start` :120-128 | KEPT + the I107 seat law (`Async::Task.current?` else `ArgumentError "MCP HTTP start runs on the host reactor (Sync-wrapped scenario or tool task)"` :123-124, same shape as `Stdio#start`) |
+| `setProtocolVersion` :281-283 | `set_protocol_version` :114-115 | KEPT |
+| `send` :285-323 — one POST, accept `application/json, text/event-stream`, status checked inline, notifications discarded (2xx), `notifications/initialized` opens the GET stream :302, 202/204 → "MCP server accepted request X without a response" :306, JSON body (cap "MCP JSON response exceeds N bytes" :312), SSE reply :318, unsupported type :322 | `send` :138-172 (`apply_headers` :206-214 carries the configured headers + `Mcp-Session-Id` :210 + `MCP-Protocol-Version` :211; the branch order mirrors pi's) | KEPT |
+| SSE reply consumed to stream END in a background task (`consumeResponseStream` :440-477) | `consume_response_stream` :295-303 — consumed INLINE until THIS request's answer arrives, then send returns (the connection closes behind it) | DIVERGENT (the ratified answer-then-close cut; stream-ends-first → `MCP response stream failed: stream ended without a response` :301, pi's :472 message) |
+| reconnect/backoff/Last-Event-ID resumption (:440-477, :487-513, `StreamCursor`, `isRetryable`, `reconnectDelay`) | absent; itemized in the docblock :43-46; `id`/`retry` SSE fields dropped (SseParser `process_line` comment :441-443) | CUT (itemized) |
+| GET stream (`startGetStream` :480-486, `runGetStream` :487-513, `openSseStream` :515-533): opens once after `notifications/initialized`, 405 = quiet stop, non-SSE → `Unsupported MCP GET response content type: <type or "missing">` :531 | `start_get_stream` :305-329 — transient host-reactor task (`@task.async(transient: true)` :313); 405 quiet :316; the non-SSE message exact :323; a drop is NOT reconnected | KEPT minus the reconnect (the cut) |
+| `close` :325-348 — abort, best-effort DELETE `AbortSignal.timeout(1_000)` :336, `emitClose` | `close` :174-190 — stop the GET task (`stop_tasks` :454-466, the `Task#stop`/`wait` idiom), the bounded DELETE (`CLOSE_DELETE_TIMEOUT_S = 1` :44), `emit_close` :189 | KEPT |
+| `headers`/`buildHeaders` :375-386 (auth-provider token arm :385) | `apply_headers` :206-214 — no token arm | CUT (the OAuth arm; `oauth` fields kept-unchecked) |
+| `authorizedFetch`/401-step-up retry :348-373 | absent — a 401 is the named `AuthRequiredError`, no retry | CUT (itemized) |
+| fetch injection (`options.fetch` :260-263) | Net::HTTP only (`perform` :196-203, open/read timeouts from `request_timeout_ms`, default the client's 30 000 ms :41) | CUT (no fetch injection) |
+
+`lib/tart/mcp/client.rb` — ONE change, the post-handshake hook at client.rb:301-305:
+`transport.set_protocol_version(@protocol_version) if transport.respond_to?(:set_protocol_version)` with the pi `client.ts:242` citation comment (`transport.setProtocolVersion?.(result.protocolVersion)` — verified in the oracle client.ts). Nothing else in the client moved; the diff against base is 6 lines.
+
+### The schema http arm vs pi's config.ts
+
+Oracle: `build/pi-oracle-v1.6.0/packages/mcp/src/config.ts` `validateMcpServerConfig` :114-142, `validateHttpFields` :152-157, `validateStdioFields` :159-167.
+
+`tart/lib/tart/schemas/mcp.rb` per-server order: must-be-an-object → the sse-type rejection (`type == "sse"` → `server "x": legacy SSE transport is not supported; use the streamable HTTP URL`, pi config.ts:126-127, checked before the arm dispatch) → the stdio-field checks args → env → cwd (BYTE-HELD for every entry, the I43 first-failure traversal; the itemized divergence: pi checks fields per arm via `validateStdioFields` :134, tart runs them on every entry so a junk stdio field on an http entry rejects with the stdio string) → the arm dispatch: `http_entry?` (a String `url` with type nil/"http"/"streamable-http", url wins over command — pi :130-131) checks `server "x": url must be an http or https URL` (pi :153) then `server "x": headers must map names to strings` (pi :154); `stdio_entry?` completes the stdio arm; anything else is `server "x" needs either "command" (stdio) or "url" (streamable HTTP)` (pi :141). The dead string `streamable HTTP transport is not supported (stdio only)` is deleted from lib (launcher smoke pin asserts the absence in bin/tart; the schema no longer emits it). `normalize_server` returns `{url:, headers:}` for the http arm, the stdio shape byte-held. `Config.load` / `validate_server!` raise contracts byte-held (`"#{path}: "` prefix, first failure in insertion order).
+
+### The never-raise boot law — seat wiring
+
+- `lib/tart/mcp/config.rb`: NEW `LoadResult` (Struct servers/diagnostics) + `load_with_diagnostics(path = DEFAULT_PATH)` — missing file → `({}, [])`; malformed JSON / unreadable (SystemCallError) / bad root shape → `({}, ["#{path}: …"])`; per-server failure → skip + `"#{path}: <pi's exact string>"`, good servers (both arms) load. `Config.load` and `validate_server!` byte-held.
+- Interactive boot (bin/tart ~:433): `mcp = Mcp::Config.load_with_diagnostics(mcp_config_path)`; `mcp_servers = mcp.servers`; diagnostics ride `surface.command_line(d)` at the models.error row seat (bin/tart ~:667).
+- Print boot (bin/tart ~:290-292): the lenient load + `mcp.diagnostics.each { |d| warn "tart: #{d}" }` at the models.error warn seat; `mcp_servers: mcp.servers` passed explicitly to build_tools (bin/tart ~:359).
+- `build_tools` default kwarg (bin/tart ~:1041): `Mcp::Config.load_with_diagnostics(mcp_config_path).servers` — the lenient loader (the default-kwarg landmine dies; the citation comment records the measured escape). The dead `rescue Mcp::Config::ConfigError` in the body stays (untouched).
+- Help sentence (bin/tart ~:164-169): the MCP servers paragraph names both arms + the never-raise law.
+
+Launcher smoke pins (3, all `mcp_streamable`-tokened) prove: exit 0 + the answer + the named stderr line for four config classes (malformed / root shape / per-server / legacy sse); the owner's exact http-entry shape (`prod-mcp-gw`, `type: "http"`) → exit 0 + `tart: mcp server "prod-mcp-gw" failed to connect: MCP HTTP start runs on the host reactor` + no `mcp__` tool on the wire; the boot-seats source shape (3 load seats, both diagnostic rows, the lenient default, the dead string gone).
+
+### Pins added/moved
+
+- NEW `test/mcp_http_test.rb`: 13 test methods, every name carrying `mcp_streamable` — round trip; SSE arm (unrelated event then the answer); session + protocol-version headers on every POST after initialize; unreachable server warn shape; 401/404 taxonomy; header `$VAR` resolution (resolved value rides the request; unresolvable = the named connect failure via `server_tools` AND the `tools_for` warn); GET-stream server-request round trip (ping answered by POST); close's DELETE + the off-reactor seat error; the schema http arm table (ftp url / bad headers / sse / unknown type / url+command+type-stdio / url+command → url wins); the stdio byte-held rows; the never-raising loader over every failure class with good servers loading; first-diagnostic == the raise. Fixture: NEW `test/support/mcp_http_echo_server.rb` (loopback-only TCPServer, free port, `PORT=…/READY` handshake, TERM shutdown, the log file for the header pins, `MCP_HTTP_ECHO_{SSE,GET_STREAM,STATUS,LATE_404}` toggles).
+- `test/mcp_test.rb`: the ONE declared move — `test_url_entries_are_rejected_stdio_only` → `test_url_entries_load_as_streamable_http` (url wins over command; asserts `{url:, headers: nil}`). Every other pin byte-held (25 runs, whole file green).
+- `test/schemas_test.rb`: the url-rejection table row re-seats to the sse row + the ftp row; the accept table gains the http-arm normalization row.
+- `test/launcher_smoke_test.rb`: +3 pins (above).
+- Docs: README MCP section rewritten (both transports + the example, the headers/env `$VAR` law, the never-raise law, the named `mcp-boot-reactor` deferral); the bin/tart help sentence; CHANGELOG Unreleased (Added: the transport; Changed: the never-raise law + the named deferral).
+
+### Deviations / notes
+
+- The cuts (itemized in the transport docblock, lib/tart/mcp/http.rb:43-50): OAuth auth provider, reconnect/backoff/Last-Event-ID (both streams), the answer-then-close background SSE consumption, the `id`/`retry` SSE fields, fetch injection. All spec-ratified.
+- The stdio-field traversal divergence (a junk stdio field on an http entry rejects with the stdio string where pi ignores it) — spec-mandated, itemized in the schema comment.
+- The boot-seat CONNECT deferral: every bare boot warn-and-skips at the NAMED reactor-seat line, both transports; NO Sync/Async wrap anywhere; `lib/tart/core/**` untouched (the `mcp-boot-reactor` follow-up).
+- One probe-cosmetics fix: the probe CHANGELOG's duplicated "The the" at the Changed entry — fixed to "The boot-seat reactor deferral".
+- Byte-held files verified untouched (`git status --porcelain` lists ONLY the 13 declared paths; `lib/tart/mcp/{stdio,jsonrpc,tool}.rb`, `test/support/mcp_echo_server.rb`, `lib/tart/core/**` absent from the diff).
+- Pre-existing, not this lane's: `test/schemas_test.rb:303` emits a Minitest `assert_nil` deprecation warning (an untouched settings row, present at base).
+- No commits, no staging, no git write verbs; working tree left dirty. No `t122cache/` present at report time.
+
+STATUS: COMPLETE
 
 ## Verdict
 
