@@ -138,51 +138,560 @@ Land the owner's three PR-#34 review fixes as one iteration on `project/pi-1.6-m
 
 ## Acceptance Criteria
 
-<!-- PROOF. Write the prose conditions of correctness (AC1, AC2, …) that the
-architect judges against. Calibrate precision to the property (SKILL.md §4): a
-property criterion is bounded from the defect's side only — freeze a floor, not
-an equality; exactness is for criteria whose number is itself the deliverable.
-A presence-grep gate on prose is a tripwire, never the proof — its criterion
-should say which. Runnable checks live in the fenced ```gates block below
-(parsed at freeze time — absent or empty is allowed; malformed fails freeze).
-Pre-freeze check — snapshot: no count/name-set/byte-identity frozen at merely
-today's value; control: every baseline actually run this session; mechanism: no
-*how* where the *what* is the requirement; interface: every CLI surface the
-Specification names (verb, flag spelling, subcommand) executed once before it
-freezes; dry-run:
-`architect rehearse pr34-review-fixes` — RED (clean non-zero) discriminates; GREEN
-is a declared regression guard or a gate that measures nothing; BROKEN is
-advisory (a correct RED can look broken — confirm it); EMPTY is no gates or an
-untouched placeholder.
-`architect freeze pr34-review-fixes` needs a fresh rehearsal stamp — editing gates
-stales it; `--skip-rehearse REASON` records the skip. The stamp records that you
-looked, never that gates passed. Freeze commits this file and records its SHA as
-freeze_sha. Read-only afterward — any change to Grounds/Specification/Acceptance
-Criteria = automatic iteration FAIL. -->
+Property-level, each independently judgeable. The frozen ```gates block
+below is the machine-checkable form: **9 gates — 4 standing carried from
+the I122 frozen fence with era swaps only (`suite-par`, `wire-golden`,
+`seam-bench`, `oracle-pins`; the arm label swaps to
+`arm=pr34-review-fixes`, the cache/wire scratch era-swaps
+`t122*`→`t123*`) + 5 new** (the transport wire swap, the decomposition
+cap, the cadence guard, the live skip leg, the scope guard). The carried
+gates keep their standing semantics: suite-par is count-agnostic (0F/0E +
+coverage runs==enum + wall ≤150 s; the count is a FINDING — **1845**
+measured at the base, **1856** at the probe arm, never a target),
+wire-golden pins BODY `d7bb1b19…` + TOOLS `af3bf2d7…` + the params digest
+`d4cc39c6…` + the session golden EXACT at the canonical seat (the
+lane-seat BODY red is the recorded I105-F9 `<cwd>` class — re-prove at
+the canonical seat, never amend), seam-bench the `SEAM_BENCH_SENTINEL`,
+oracle-pins the environment-static guard.
 
-> Gate-pass is necessary, not sufficient: the architect also reads the diff against the
-> cited **BRIEF §sections** intent and the §1 cardinal invariant before the verdict.
+**The designed-RED vector (5, every one verified RED-for-the-right-reason
+at the base `2c1b60c` by direct cold runs this session):**
+`transport-async-wire` ("Net::HTTP still referenced under lib/tart/mcp/
+(the owner review item 2)"), `transport-decomp` ("the structure comment
+does not name the async-http stack (truthfulness)"),
+`cadence-guard` ("the threshold unit legs: runs=0 want >= 2"),
+`cadence-live-skip` ("the re-seated live leg is missing (the declared pin
+move)"), `scope-docs` ("the usage accessor marker is missing"). The four
+standing gates are GREEN at the base. At the PRE-VERIFIED probe arm
+(`probe/I123-pr34-review-fixes` @ `e8f3ac3`, the canonical seat staged):
+all NINE GREEN — `TRANSPORT_ASYNC_WIRE_OK net_http=absent
+async_http=one_client pins=15_unweakened bounded=2 hermetic=loopback`,
+`TRANSPORT_DECOMP_OK cap=20_code_lines sse_parser=own_class
+structure_comment=truthful`, `CADENCE_GUARD_OK threshold=max(150k,15%)
+strictly_over=true skip_texts=3 wordings=carried re_send=hooked
+accessor=context_usage`, `CADENCE_LIVE_SKIP_OK leg=1
+no_summarization=asserted skip_text_to_driver=regex
+wake_history=uncompacted`, `SCOPE_DOCS_OK touch_set=9 transport=4
+cadence=5 overlap=none must_not=byte_identical
+moves=live_reseat+description_pin`, `SUITE_PAR_OK arm=pr34-review-fixes
+runs=1856` (0F/0E/5S), `WIRE_GOLDEN_OK body+tools+params+session=exact`
+(neither lane disturbs the wire), `SEAM_BENCH_SENTINEL`,
+`ORACLE_PINS_OK`.
 
-**AC1.** ...
+### AC1 — lane `transport`: the wire is the app's async-http stack (gate `transport-async-wire`)
+
+`Net::HTTP` is gone from `lib/tart/mcp/` (no `net/http` reference
+anywhere under it); `lib/tart/mcp/http.rb` requires `async/http` and
+drives `Async::HTTP::Client` as its one client; the I122 pin set passes
+cold and un-weakened — the full `test/mcp_http_test.rb` file runs a
+clean **≥ 15** pins (13 held + the 2 new bounded-wire legs; a weakened
+or dropped pin fails the floor), `test/mcp_test.rb` a clean **≥ 25**
+launcher-pin hold, the two bounded-wire legs run clean by name-filter
+(`stalled_get_stream` + `slow_sse_reply` = exactly 2), and the fixture
+still binds loopback only (hermeticity). The gate is RED at the base on
+the net/http grep — the owner's item 2 is its subject.
+
+### AC2 — lane `transport`: the idiomatic decomposition (gate `transport-decomp`)
+
+Every method definition in `lib/tart/mcp/http.rb` fits the frozen cap:
+**at most 20 CODE lines** (blank and full-line comment lines excluded;
+the def line through its matching end) — the owner's "very long
+methods" letter, bounded from the defect's side (base max 29 code lines
+in `send`; the reference arm measures 18). The SSE line-parsing
+machinery is its own class in the same file (`SseParser`), and the
+file's structure comment stays truthful — it names the async-http stack
+(no stale Net::HTTP description). The gate is RED at the base on the
+structure-comment leg (and would RED on the cap: `send` at 29).
+
+### AC3 — lane `cadence`: the threshold guard + the carried wordings + the re-send (gate `cadence-guard`)
+
+The oracle's threshold math is unit-pinned with pi's exact legs
+(`compaction_threshold` 5 rows, `should_compact?` 7 rows — floors ≥ 2
+runs on the filtered legs); the driving-guard legs run clean (≥ 5:
+skip-below with the comma-grouped numbers, skip-unmeasurable,
+skip-nil-tokens + the "?"-percent, over-threshold compacts with the
+playbook, not-driving unconditional); the re-send + accessor legs run
+clean (≥ 2). The carried wordings are greppable in the lib: the
+`COMPACT_FLOOR_TOKENS = 150_000` + `COMPACT_WINDOW_FRACTION = 0.15`
+constants; the `def context_usage` accessor on the loop; the
+`architect-driver-playbook` re-send hook; the 6576da6 sentences in the
+`architect_compact` description (the re-send sentence + the
+threshold-self-guard sentence), the `architect_loop` tool sentence, and
+the playbook `Compaction:` paragraph (the self-guard + re-send
+sentences); the `architect_compact: skipped` texts. The gate is RED at
+the base with runs=0 on the first leg.
+
+### AC4 — lane `cadence`: the live skip leg (gate `cadence-live-skip`)
+
+The re-seated live leg exists by name
+(`test_live_cadence_call_after_first_child_launch_skips_under_threshold`)
+and runs clean as a single filtered pin: on a REAL driver session with
+a staged 1,000,000-token window, the post-child-launch cadence call is a
+skipped no-op live — no summarization request, the skip text back to the
+driver as the k3 tool result (regex over the real estimate + the staged
+window + the 150,000 threshold), the original prompt intact through the
+completion wake. The gate is RED at the base (the renamed leg does not
+exist — the declared pin move). A transient cold failure of the
+child-spawning leg re-runs cold before adjudicating (the standing
+practice).
+
+### AC5 — both lanes: the standing guards + the frozen scope (gates `scope-docs`, `suite-par`, `wire-golden`, `seam-bench`, `oracle-pins`)
+
+Scope: the working-tree delta vs the base `2c1b60c` (tracked + untracked,
+the disposable `t123cache/` scratch excluded) is INSIDE the frozen 9-path
+touch set — transport 4 + cadence 5, no shared file (the
+lane-separation law asserted in the gate); the MUST-NOT list is
+byte-identical to the base (the other mcp seams stdio/config/client/
+jsonrpc/tool, `session_sink.rb`, `exa_client.rb`, the gem lock, the
+gems); the frozen markers + both declared moves present; the old
+live-leg name gone. Standing: the full parallel suite green and
+count-agnostic (0F/0E, coverage runs==enum, wall ≤ 150 s), the wire
+digests + session golden exact at the canonical seat, the seam-bench
+sentinel, the oracle pins. The gate is RED at the base on the
+accessor-marker leg (the probe-staged arm: all GREEN).
+
+**Judging notes (frozen).** Judge each lane against its CONTRACT, not
+byte-against the probe (`probe/I123-pr34-review-fixes` @ `e8f3ac3` is one
+valid shape; the reference delta is `git diff 2c1b60c e8f3ac3` — LOCAL,
+at `tmp/i123/wt`, tear down post-integration). The error-class swap for
+timed-out/hung POSTs (the Net::HTTP family → the async timeout family)
+is sanctioned runtime mechanics — the pi-carried message bytes are the
+contract, and no pin asserts a transport-internal timeout class. The two
+declared pin moves (the live leg's re-seat to the skip outcome; the
+architect_loop description pin's re-seat) preserve discrimination and
+carry their coverage argument in the Grounds §3 — the judge ratifies
+them with OQ-3.
 
 ```gates
-# Each gate backs one prose AC above. Remove the comment markers to activate.
-# `cmd` paths resolve against the REPO TREE; `cwd` is relative to the SPACE
-# ROOT. The judge-time remap is asymmetric: a `cwd` under repos/<repo> is
-# remapped into the lane worktree, one outside it passes through unchanged.
-# End a multi-step `cmd` with `echo SENTINEL` + `stdout_match`: /bin/sh (the
-# gate runner's shell) has no `set -e`, so an early branch can exit 0 — the
-# sentinel proves the command reached its end.
-# Draft, then run `architect rehearse pr34-review-fixes` — before the freeze, while
-# a bad gate still costs nothing.
-# - id: suite-green        # unique slug within the iteration (required)
-#   ac: AC1                # which prose AC this gate backs (required)
-#   cwd: repos/my-repo     # run dir, space-root-relative (optional)
-#   cmd: |-                # block style by default — a plain scalar breaks on `: `
-#     bundle exec rake test && echo SUITE_OK
-#   expect:                # at least one of: exit_code, stdout_match, threshold
-#     exit_code: 0
-#     stdout_match: SUITE_OK
+- id: transport-async-wire
+  ac: AC1
+  cwd: repos/tart
+  timeout: 600
+  cmd: |
+    # I123 AC(transport) — the MCP Streamable HTTP transport rides the app's
+    # async-http stack (the owner PR-34 review item 2): Net::HTTP is GONE
+    # from lib/tart/mcp/ (the fast-llm gem's one runtime is the app's wire;
+    # models/listing.rb is the house pattern), async/http is the transport's
+    # one client, the I122 pin set passes COLD and un-weakened (13 held pins
+    # + the 2 NEW bounded-wire regression pins — both-arms legs: a RED here
+    # means the conversion regressed a timeout law or a carried byte), the
+    # launcher pins are untouched, and the rig stays hermetic (the fixture
+    # binds loopback only). Base RED class: net/http required in
+    # lib/tart/mcp/http.rb (grep hit).
+    fail() { echo "FAIL transport-async-wire: $1"; exit 1; }
+    if grep -rn "net/http" lib/tart/mcp/ >/dev/null 2>&1; then
+      fail "Net::HTTP still referenced under lib/tart/mcp/ (the owner review item 2)"
+    fi
+    grep -q 'require "async/http"' lib/tart/mcp/http.rb || fail "async/http is not the transport requirement"
+    grep -q "Async::HTTP::Client" lib/tart/mcp/http.rb || fail "the Async::HTTP client is missing from the transport"
+    grep -q 'TCPServer.new("127.0.0.1"' test/support/mcp_http_echo_server.rb || fail "the fixture no longer binds loopback only (hermeticity)"
+    out=$(env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/mcp_http_test.rb 2>&1)
+    runs=$(printf '%s\n' "$out" | sed -n 's/^\([0-9]*\) runs, [0-9]* assertions, 0 failures, 0 errors, 0 skips$/\1/p')
+    [ -n "$runs" ] || { printf '%s\n' "$out" | tail -4; fail "the mcp_http pin set is not a clean 0F/0E run"; }
+    [ "$runs" -ge 15 ] || fail "the mcp_http pin set weakened (runs=$runs want >= 15: 13 held + 2 new)"
+    out=$(env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/mcp_http_test.rb -n "/stalled_get_stream|slow_sse_reply/" 2>&1)
+    runs=$(printf '%s\n' "$out" | sed -n 's/^\([0-9]*\) runs, [0-9]* assertions, 0 failures, 0 errors, 0 skips$/\1/p')
+    [ "$runs" = "2" ] || fail "the two bounded-wire regression pins did not run clean (runs=$runs want 2)"
+    out=$(env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/mcp_test.rb 2>&1)
+    runs=$(printf '%s\n' "$out" | sed -n 's/^\([0-9]*\) runs, [0-9]* assertions, 0 failures, 0 errors, 0 skips$/\1/p')
+    [ -n "$runs" ] && [ "$runs" -ge 25 ] || fail "the launcher pin set is not a clean >= 25-run hold"
+    echo "TRANSPORT_ASYNC_WIRE_OK net_http=absent async_http=one_client pins=15_unweakened bounded=2 hermetic=loopback"
+  expect:
+    exit_code: 0
+    stdout_match: TRANSPORT_ASYNC_WIRE_OK
+- id: transport-decomp
+  ac: AC2
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # I123 AC(transport) — idiomatic decomposition (the owner PR-34 review
+    # item 1): every method definition in lib/tart/mcp/http.rb fits the
+    # frozen cap of at most 20 CODE lines (blank and full-line comment lines
+    # excluded; the def line through its matching end), the SSE
+    # line-parsing machinery stays its own class in the file, and the file's
+    # structure comment stays truthful (it names the async-http wire — no
+    # stale Net::HTTP description). Measured arms: base max 29 code lines
+    # (send) -> RED; the reference delivered arm max 18.
+    fail() { echo "FAIL transport-decomp: $1"; exit 1; }
+    grep -q "class SseParser" lib/tart/mcp/http.rb || fail "the SSE parsing machinery is not its own class in the file"
+    grep -q "async-http stack" lib/tart/mcp/http.rb || fail "the structure comment does not name the async-http stack (truthfulness)"
+    rb=$(mktemp /tmp/t123dec.XXXXXX)
+    ruby - > "$rb" 2>&1 <<'RUBY'
+    lines = File.readlines("lib/tart/mcp/http.rb")
+    bad = []
+    count = 0
+    max = 0
+    i = 0
+    while i < lines.length
+      if lines[i] =~ /^\s*def /
+        count += 1
+        start = i
+        depth = lines[i][/^\s*/].length
+        j = i + 1
+        j += 1 while j < lines.length && !(lines[j] =~ /^\s*end\b/ && lines[j][/^\s*/].length == depth)
+        code = lines[start..j].count { |l| l !~ /^\s*(#|\s*$)/ }
+        max = code if code > max
+        bad << [code, lines[i].strip] if code > 20
+        i = j + 1
+      else
+        i += 1
+      end
+    end
+    if bad.any?
+      bad.sort_by { |b| -b[0] }.each { |code, name| puts "OVER_CAP #{name} code=#{code} (cap 20)" }
+      exit 1
+    end
+    puts "DECOMP_MEASURE methods=#{count} max_code_lines=#{max} cap=20"
+    RUBY
+    rc=$?
+    cat "$rb"
+    rm -f "$rb"
+    [ "$rc" -eq 0 ] || { echo "FAIL transport-decomp: a method exceeds the 20-code-line cap (see OVER_CAP above)"; exit 1; }
+    echo "TRANSPORT_DECOMP_OK cap=20_code_lines sse_parser=own_class structure_comment=truthful"
+  expect:
+    exit_code: 0
+    stdout_match: TRANSPORT_DECOMP_OK
+- id: cadence-guard
+  ac: AC3
+  cwd: repos/tart
+  timeout: 600
+  cmd: |
+    # I123 AC(cadence) — the 6576da6 threshold port (the owner PR-34 review
+    # item 3, supervisor ruling B: the full commit): the threshold functions
+    # (max(150k tokens, 15% of the window), strictly-over), the driving-guard
+    # legs with pi's three skip texts byte-carried (tart-shaped numbers via
+    # the en-US comma grouping), the carried wordings (the architect_compact
+    # description re-send + threshold sentences, the architect_loop tool
+    # sentence, the playbook Compaction paragraph), the playbook re-send hook
+    # (hooks.on(:compaction) -> send_next_turn, the I47 seam), and the
+    # context_usage read-accessor on the real loop. Base RED class: none of
+    # it exists (runs=0 on the filtered legs, strings absent).
+    fail() { echo "FAIL cadence-guard: $1"; exit 1; }
+    run_leg() {
+      floor=$1; filter=$2; label=$3
+      out=$(env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/architect_loop_test.rb -n "$filter" 2>&1)
+      runs=$(printf '%s\n' "$out" | sed -n 's/^\([0-9]*\) runs, [0-9]* assertions, 0 failures, 0 errors, 0 skips$/\1/p')
+      [ -n "$runs" ] || { printf '%s\n' "$out" | tail -4; fail "$label: no clean 0F/0E run line"; }
+      [ "$runs" -ge "$floor" ] || fail "$label: runs=$runs want >= $floor"
+    }
+    run_leg 2 "/compaction_threshold_is|should_compact_never/" "the threshold unit legs"
+    run_leg 5 "/skips_below_the_threshold|skips_unmeasurable_usage|skips_nil_tokens_with|over_the_threshold_compacts_with|not_driving_is_unconditional/" "the driving-guard legs"
+    run_leg 2 "/resends_the_driver_playbook|context_usage_reads/" "the re-send + accessor legs"
+    grep -q "COMPACT_FLOOR_TOKENS = 150_000" lib/tart/architect_loop.rb || fail "the 150k floor constant is missing"
+    grep -q "COMPACT_WINDOW_FRACTION = 0.15" lib/tart/architect_loop.rb || fail "the 15% window fraction constant is missing"
+    grep -q "def context_usage" lib/tart/agent/loop.rb || fail "the usage read-accessor is missing from the loop (I29/I31 seams)"
+    grep -q 'custom_type: "architect-driver-playbook"' lib/tart/architect_loop.rb || fail "the compaction re-send hook is missing"
+    grep -q "call architect_compact after each child launch, never before the first (the tool self-guards on context size)" lib/tart/tools/architect_loop.rb \
+      || fail "the architect_loop tool description sentence was not carried (the 6576da6 wording)"
+    grep -q "the playbook is re-sent into the session after any compaction; everything else is recoverable from disk" lib/tart/tools/architect_compact.rb \
+      || fail "the architect_compact description re-send sentence was not carried"
+    grep -q "a call with the context under the compaction threshold" lib/tart/tools/architect_compact.rb \
+      || fail "the architect_compact description threshold sentence was not carried (first half)"
+    grep -q "(max(150k tokens, 15% of the context window)) is a skipped no-op" lib/tart/tools/architect_compact.rb \
+      || fail "the architect_compact description threshold sentence was not carried (second half)"
+    grep -q "the tool self-guards on context size, so a call under the compaction threshold is a cheap no-op: keep the cadence, never measure tokens yourself" lib/tart/architect_loop.rb \
+      || fail "the playbook Compaction paragraph was not carried"
+    grep -q "it is re-sent into the session after every compaction" lib/tart/architect_loop.rb \
+      || fail "the playbook re-send sentence was not carried"
+    grep -q "architect_compact: skipped" lib/tart/tools/architect_compact.rb || fail "the skip texts are missing"
+    echo "CADENCE_GUARD_OK threshold=max(150k,15%) strictly_over=true skip_texts=3 wordings=carried re_send=hooked accessor=context_usage"
+  expect:
+    exit_code: 0
+    stdout_match: CADENCE_GUARD_OK
+- id: cadence-live-skip
+  ac: AC4
+  cwd: repos/tart
+  timeout: 600
+  cmd: |
+    # I123 AC(cadence) — the LIVE re-seated leg (the I123 declared pin
+    # move): after a child launch the driver calls architect_compact on a
+    # REAL session with a measured 1,000,000-token window — under the 150k
+    # floor the call is a skipped no-op live: no summarization request, the
+    # skip text back to the driver as the tool result, the original prompt
+    # intact through the completion wake. (The playbook-carry chain keeps its
+    # real-loop coverage: the post-run drain test + the over-threshold tool
+    # leg.) Base RED class: runs=0 (the renamed leg does not exist).
+    fail() { echo "FAIL cadence-live-skip: $1"; exit 1; }
+    grep -q "test_live_cadence_call_after_first_child_launch_skips_under_threshold" test/architect_loop_test.rb \
+      || fail "the re-seated live leg is missing (the declared pin move)"
+    out=$(env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/architect_loop_test.rb -n "/test_live_cadence_call_after_first_child_launch_skips_under_threshold/" 2>&1)
+    runs=$(printf '%s\n' "$out" | sed -n 's/^\([0-9]*\) runs, [0-9]* assertions, 0 failures, 0 errors, 0 skips$/\1/p')
+    [ "$runs" = "1" ] || { printf '%s\n' "$out" | tail -4; fail "the live skip leg did not run clean (runs=$runs want 1)"; }
+    echo "CADENCE_LIVE_SKIP_OK leg=1 no_summarization=asserted skip_text_to_driver=regex wake_history=uncompacted"
+  expect:
+    exit_code: 0
+    stdout_match: CADENCE_LIVE_SKIP_OK
+- id: scope-docs
+  ac: AC5
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # I123 AC — scope + the frozen lists, judged from the tree itself.
+    # (a) the working-tree delta vs the base 2c1b60c (tracked diff +
+    # untracked files, the disposable t123cache/ scratch excluded) is INSIDE
+    # the frozen 9-path touch set — transport 4 + cadence 5, NO shared file
+    # (the lanes must not touch each other's files); (b) the MUST-NOT list
+    # is byte-identical to the base (the other mcp seams stdio/config/
+    # client/jsonrpc/tool — http.rb-local decomposition only, the
+    # OUT-OF-SCOPE Net::HTTP sites session_sink + exa_client, the gem lock,
+    # the gems); (c) the frozen content markers + the two declared moves
+    # (the live-leg re-seat, the description-pin re-seat) are present and
+    # the old live-leg name is gone.
+    BASE=2c1b60c
+    fail() { echo "FAIL scope-docs: $1"; exit 1; }
+    transport_touch="lib/tart/mcp/http.rb test/mcp_http_test.rb test/mcp_test.rb test/support/mcp_http_echo_server.rb"
+    cadence_touch="lib/tart/tools/architect_compact.rb lib/tart/architect_loop.rb lib/tart/tools/architect_loop.rb lib/tart/agent/loop.rb test/architect_loop_test.rb"
+    touch_set="$transport_touch $cadence_touch"
+    for f in $transport_touch; do
+      for t in $cadence_touch; do [ "$f" = "$t" ] && fail "the touch lists overlap on $f (the lane-separation law)"; done
+    done
+    delta=$(git diff --name-only "$BASE" -- .)
+    delta="$delta $(git status --porcelain | grep '^??' | cut -c4-)"
+    outside=""
+    for f in $delta; do
+      case "$f" in t[0-9]*cache/*) continue ;; esac
+      found=0
+      for t in $touch_set; do [ "$f" = "$t" ] && found=1; done
+      [ "$found" = 1 ] || outside="$outside $f"
+    done
+    [ -z "$outside" ] || fail "delta outside the frozen touch set:$outside"
+    git diff --quiet "$BASE" -- lib/tart/mcp/stdio.rb lib/tart/mcp/config.rb lib/tart/mcp/client.rb lib/tart/mcp/jsonrpc.rb lib/tart/mcp/tool.rb lib/tart/session_sink.rb lib/tart/tools/support/exa_client.rb Gemfile Gemfile.lock gems \
+      || fail "a MUST-NOT file moved vs $BASE (the frozen list: the other mcp seams, session_sink, exa_client, the gem lock, the gems)"
+    grep -q "def context_usage" lib/tart/agent/loop.rb || fail "the usage accessor marker is missing"
+    grep -q "Async::HTTP::Client" lib/tart/mcp/http.rb || fail "the async-http wire marker is missing"
+    grep -q "test_live_cadence_call_after_first_child_launch_skips_under_threshold" test/architect_loop_test.rb \
+      || fail "the declared live-leg move is missing"
+    grep -q "call architect_compact after each child launch, never before the first (the tool self-guards on context size)" test/architect_loop_test.rb \
+      || fail "the declared description-pin re-seat is missing"
+    grep -q "test_live_compaction_after_first_child_launch_carries_the_playbook" test/architect_loop_test.rb \
+      && fail "the old live-leg name survives (the declared rename)"
+    echo "SCOPE_DOCS_OK touch_set=9 transport=4 cadence=5 overlap=none must_not=byte_identical moves=live_reseat+description_pin"
+  expect:
+    exit_code: 0
+    stdout_match: SCOPE_DOCS_OK
+- id: suite-par
+  ac: AC5
+  cwd: repos/tart
+  timeout: 600
+  cmd: |
+    # I121 AC7 (carried) — carried from I118's frozen fence byte-for-byte apart from the
+    # era swap (t118cache -> t123cache) and this header. PARALLEL-ONLY (the
+    # owner law). THE SUITE COUNT IS A FINDING, NEVER A FROZEN LITERAL (the
+    # I119 pins add to the I118-integrated 1765; the measured value is recorded,
+    # not targeted). The gate proves 0 failures / 0 errors, the runner's
+    # coverage audit self-agrees (runs == enum), the wall inside the 150s
+    # budget, and prints the runs literal for the record — the zero-change bar
+    # for every non-templated config. Measurement prefix per the I112-I118
+    # digests (PATH mise-shim scrub + TART_* env scrub minus the exempt pair).
+    # Cache: t123cache (era-swapped; disposable — delete before integrate if
+    # the bounds check balks). Fork override: set ONLY when the lock carries a
+    # GIT section (never at this lineage — the published lock is the point).
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')
+    FORK=/Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby
+    if grep -q '^GIT' Gemfile.lock 2>/dev/null && [ "$(git -C "$FORK" rev-parse --abbrev-ref HEAD)" = "event-fd-seam" ]; then
+      bundle config set --local local.ratatui_ruby "$FORK" >/dev/null 2>&1
+    fi
+    echo "ARM=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo detached) want=FINDING"
+    ck_dir=${T123_CACHE:-$PWD/t123cache}
+    mkdir -p "$ck_dir"
+    ck_key() { printf '%s.%s.%s' "$(git rev-parse HEAD)" "$(git status --porcelain | grep -vE '^\?\? t[0-9]' | shasum -a 256 | cut -c1-16)" "$1"; }
+    ck_k=$(ck_key par-c1); ck_t="$ck_dir/$ck_k.log"; ck_e="$ck_dir/$ck_k.ec"
+    if [ -s "$ck_t" ] && [ -f "$ck_e" ]; then
+      echo "CACHE_HIT key=$ck_k"
+      pout=$(cat "$ck_t"); pec=$(cat "$ck_e")
+    else
+      echo "CACHE_MISS key=$ck_k"
+      env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par > "$ck_t" 2>&1
+      pec=$?
+      echo "$pec" > "$ck_e"
+      pout=$(cat "$ck_t")
+    fi
+    printf '%s\n' "$pout" | grep -E '^PARALLEL|^COVERAGE'
+    [ "$pec" -eq 0 ] || { echo "FAIL suite-par: parallel leg ec=$pec"; printf '%s\n' "$pout" | tail -5; exit 1; }
+    printf '%s\n' "$pout" | grep -q '^PARALLEL_OK runs=[0-9]* assertions=[0-9]* failures=0 errors=0 ' || { echo "FAIL suite-par: the PARALLEL_OK shape moved (0F/0E required)"; exit 1; }
+    cov=$(printf '%s\n' "$pout" | sed -n 's/^COVERAGE_OK runs=\([0-9]*\) enum=\([0-9]*\)$/\1 \2/p')
+    [ -n "$cov" ] || { echo "FAIL suite-par: no COVERAGE_OK literal"; exit 1; }
+    [ "$(echo "$cov" | cut -d' ' -f1)" = "$(echo "$cov" | cut -d' ' -f2)" ] || { echo "FAIL suite-par: coverage audit disagrees with the run count ($cov)"; exit 1; }
+    pw=$(printf '%s\n' "$pout" | sed -n 's/^PARALLEL_OK .*wall=\([0-9]*\)\.[0-9]*s$/\1/p')
+    [ -n "$pw" ] || { echo "FAIL suite-par: no PARALLEL wall literal"; exit 1; }
+    echo "PARALLEL_LEG runner_wall=${pw}s (budget 150s)"
+    [ "$pw" -le 150 ] || { echo "FAIL suite-par: parallel wall ${pw}s exceeds 150s"; exit 1; }
+    echo "SUITE_PAR_OK arm=pr34-review-fixes runs=$(echo "$cov" | cut -d' ' -f1) finding=never-a-target parallel_wall=${pw}s"
+  expect:
+    exit_code: 0
+    stdout_match: SUITE_PAR_OK
+- id: wire-golden
+  ac: AC5
+  cwd: repos/tart
+  timeout: 600
+  cmd: |
+    # I121 AC7 (carried) — carried from I118's frozen fence byte-for-byte apart from the
+    # era swap (t117 -> t119 out-dirs) and this header. Lane-seat BODY reds are
+    # the recorded I105-F9 <cwd> pointer class — re-prove at the canonical seat,
+    # never amend.
+    # Carried from I114's frozen fence, AMENDED per the I114 verdict's
+    # STANDING FIX (the pointer-derived-literal class, third strike:
+    # I107/J1 base-root-pin, I102 BODY absolute-prefix, I114
+    # oracle-package-dir): the body digester now PATH-NORMALIZES the
+    # running oracle's package dir out of the <docs> triple before
+    # hashing, resolving the pointer through tart's OWN
+    # SystemPrompt.pi_package_dir on the rig's DEFAULT oracle — the
+    # literal survives every future repin that moves the oracle install
+    # path (proved by the alt-install-path simulation at freeze time).
+    # The normalized literal d7bb1b19 (measured cold twice at 72f8598,
+    # two different out dirs) SUPERSEDES the raw 1497b893 docket literal;
+    # the <cwd> seat pointer stays the I105-F9 same-path-swap
+    # adjudication (unchanged). TOOLS/params/session literals unchanged.
+    # Private-tmux prefix + BOTH rail kill switches + HERDR_*/detection
+    # scrubs.
+    FORK=/Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby
+    # I118 amendment: the override is set ONLY when the lock carries a GIT
+    # section (the standing base at rehearsal); at the delivered arm the
+    # published lock makes bundler ignore it anyway — never setting it is
+    # the fork-independence proof.
+    if grep -q "^GIT" Gemfile.lock 2>/dev/null && [ "$(git -C "$FORK" rev-parse --abbrev-ref HEAD)" = "event-fd-seam" ]; then
+      bundle config set --local local.ratatui_ruby "$FORK" >/dev/null 2>&1
+    fi
+    TM=$(mktemp -d /tmp/t123tm.XXXXXX)
+    H=$(env | grep '^HERDR_' | cut -d= -f1 | sed 's/^/-u /' | tr '\n' ' ')
+    V=$(env | grep -E '^(TERM_PROGRAM|TERMINAL_EMULATOR|KITTY_WINDOW_ID|GHOSTTY_RESOURCES_DIR|WEZTERM_PANE|ITERM_SESSION_ID|WT_SESSION|WARP_SESSION_ID|WARP_TERMINAL_SESSION_UUID)=' | cut -d= -f1 | sed 's/^/-u /' | tr '\n' ' ')
+    rm -rf tmp/t123-wire
+    env $H $V -u BUNDLE_GEMFILE TART_HYPERLINKS=0 TART_IMAGE_PROTOCOL=none TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$TM" gems/tui-split-rig/bin/tui-split-rig run gems/tui-split-rig/scenarios/s1_text_turn.yml --out tmp/t123-wire >/dev/null 2>&1
+    ec=$?
+    tmux -S "$TM/default" kill-server 2>/dev/null
+    rm -rf "$TM"
+    [ "$ec" -eq 0 ] || { echo "FAIL wire-golden: rig ec=$ec (unknown-candidate classes present — check the tmux server env leak)"; exit 1; }
+    dig=$(env -u BUNDLE_GEMFILE ruby -Ilib -Igems/tui-split-rig/lib -rjson -rdigest -e '
+    require "tart"
+    require "tui_split_rig"
+    pkg = Tart::Agent::SystemPrompt.pi_package_dir(pi_bin: TuiSplitRig.resolve_pi_bin(env: {}))
+    abort "oracle package dir unresolved (pi_package_dir walked past package.json)" unless pkg
+    lines = File.readlines("tmp/t123-wire/run-1/tart-requests.jsonl")
+    b = lines.map { |l| Digest::SHA256.hexdigest(JSON.generate(JSON.parse(l)).gsub("tmp/t123-wire/run-1/sandbox", "<SBX>").gsub(pkg, "<ORACLE_PKG>")) }
+    t = Digest::SHA256.hexdigest(JSON.generate(JSON.parse(lines[0])["body"]["tools"]))
+    puts "BODY=#{b[0]}"
+    puts "NBODY=#{b.size}"
+    puts "TOOLS=#{t}"')
+    rm -rf tmp/t123-wire
+    echo "$dig"
+    printf '%s\n' "$dig" | grep -q 'NBODY=1$' || { echo "FAIL wire-golden: request count"; exit 1; }
+    printf '%s\n' "$dig" | grep -q 'BODY=d7bb1b19c0476a0a1fe6c207d5e6e4f247315dcfd530031bf4e6a3b6cccdb49b$' || { echo "FAIL wire-golden: normalized message-body bytes moved"; exit 1; }
+    printf '%s\n' "$dig" | grep -q 'TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15$' || { echo "FAIL wire-golden: TOOLS literal moved"; exit 1; }
+    decl=$(env -u BUNDLE_GEMFILE ruby -Ilib -e 'require "tart"; require "digest"; require "json"; m = {"read"=>Tart::Tools::Read,"edit"=>Tart::Tools::Edit,"write"=>Tart::Tools::Write,"bash"=>Tart::Tools::Bash,"find"=>Tart::Tools::Find,"grep"=>Tart::Tools::Grep,"ls"=>Tart::Tools::Ls,"web_search"=>Tart::Tools::WebSearch,"web_fetch"=>Tart::Tools::WebFetch,"memory"=>Tart::Tools::Memory,"subagent"=>Tart::Tools::Subagent,"contact_supervisor"=>Tart::Tools::ContactSupervisor,"architect_loop"=>Tart::Tools::ArchitectLoop,"architect_compact"=>Tart::Tools::ArchitectCompact}; puts Digest::SHA256.hexdigest(m.keys.sort.map { |n| "#{n}:#{JSON.generate(m[n].parameters)}" }.join("\n"))')
+    [ "$decl" = "d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30" ] || { echo "FAIL wire-golden: parameters digest moved ($decl)"; exit 1; }
+    S=$(mktemp -d /tmp/t123sg.XXXXXX)
+    cat > "$S/sg.rb" <<'RUBY'
+        require "tart"
+        require "tmpdir"
+        require "json"
+        require "digest"
+        FakeMsg = Struct.new(:role, :attrs) do def to_h = attrs end
+        VOLATILE = %w[id parentId timestamp parentSession cwd firstKeptEntryId].freeze
+        normalize = lambda do |obj|
+          case obj
+          when Hash then obj.each_with_object({}) { |(k, v), h| h[k] = VOLATILE.include?(k) && !v.nil? ? "<#{k}>" : normalize.call(v) }
+          when Array then obj.map { |v| normalize.call(v) }
+          else obj
+          end
+        end
+        digest_lines = lambda { |path| Digest::SHA256.hexdigest(File.readlines(path).map { |l| JSON.generate(normalize.call(JSON.parse(l))) }.join("\n")) }
+        out = {}
+        Dir.mktmpdir do |dir|
+          root = File.join(dir, "agent")
+          plain = Tart::Agent::Session::Recorder.new(cwd: dir, root: root)
+          plain.append_message(FakeMsg.new(:user, {role: "user", content: "list the files"}))
+          plain.append_message(FakeMsg.new(:assistant, {role: "assistant", content: nil, tool_calls: [{id: "call_1", name: "ls", arguments: {path: "."}}]}))
+          plain.append_message(FakeMsg.new(:tool, {role: "tool", tool_call_id: "call_1", content: "fixture.txt"}))
+          plain.append_message(FakeMsg.new(:assistant, {role: "assistant", content: "the listing is above"}))
+          rec = Tart::Agent::Session::Recorder.new(cwd: dir, root: root)
+          rec.append_message(FakeMsg.new(:user, {role: "user", content: "list the files"}))
+          rec.append_message(FakeMsg.new(:assistant, {role: "assistant", content: nil, tool_calls: [{id: "call_1", name: "ls", arguments: {path: "."}}]}))
+          rec.append_message(FakeMsg.new(:tool, {role: "tool", tool_call_id: "call_1", content: "fixture.txt"}))
+          rec.append_message(FakeMsg.new(:assistant, {role: "assistant", content: "the listing is above"}))
+          rec.append_bash_execution(Tart::Agent::Session.bash_execution_message(command: "echo hi", output: "hi", exit_code: 0, cancelled: false, truncated: false, full_output_path: nil))
+          rec.append_compaction(summary: "Earlier turns summarized.", first_kept_entry_id: nil, tokens_before: 15, details: "auto")
+          forked = Tart::Agent::Session::Recorder.new(cwd: dir, root: root, parent_session: rec.path)
+          forked.append_message(FakeMsg.new(:user, {role: "user", content: "after the fork"}))
+          out[:plain] = digest_lines.call(plain.path)
+          out[:plain_context] = Digest::SHA256.hexdigest(JSON.generate(Tart::Agent::Session.context_messages(plain.path)))
+          out[:plain_roles] = Tart::Agent::Session.context_messages(plain.path).map { |m| m[:role] }.inspect
+          out[:primary] = digest_lines.call(rec.path)
+          out[:forked] = digest_lines.call(forked.path)
+          out[:context] = Digest::SHA256.hexdigest(JSON.generate(Tart::Agent::Session.context_messages(rec.path)))
+          out[:fork_roles] = Tart::Agent::Session.context_messages(forked.path).map { |m| m[:role] }.inspect
+        end
+        want = {plain: "928183de7736e9ad59237d6eb4bf7eb0215f8933ac1e1c2c4d8cb0e61ca38728", plain_context: "d3c1574f049f9688309656a21d42100e32b0203025f77f8afbed70819cb228ee", plain_roles: "[:user, :assistant, :tool, :assistant]", primary: "cb29e42e1ba9ecc29e28ce3d833e68fbd8f17ddfa2700b02b1b6bd98b24baa29", forked: "3a5f6d606f5952fd2e0e25bf085d442c386d18bb0d60a4bdd7c43b04b203ae8d", context: "f75f99b4516b3e69f41d847bb5266d7cac897e3fd320190f588d83e26497a029", fork_roles: "[:user, :user]"}
+        bad = want.keys.select { |k| out[k] != want[k] }
+        abort "session bytes moved: #{bad.inspect}" unless bad.empty?
+        puts "SESSION_GOLDEN_OK"
+    RUBY
+    sgout=$(env -u BUNDLE_GEMFILE bundle exec ruby -Ilib "$S/sg.rb" 2>&1); sgec=$?
+    rm -rf "$S"
+    printf '%s\n' "$sgout" | tail -2
+    [ "$sgec" -eq 0 ] || { echo "FAIL wire-golden: session-golden probe ec=$sgec"; exit 1; }
+    printf '%s\n' "$sgout" | grep -q 'SESSION_GOLDEN_OK' || { echo "FAIL wire-golden: session sentinel"; exit 1; }
+    echo "WIRE_GOLDEN_OK body+tools+params+session=exact"
+  expect:
+    exit_code: 0
+    stdout_match: WIRE_GOLDEN_OK
+- id: seam-bench
+  ac: AC5
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # ARCHITECT.md's per-repo verification gate, second leg: the seam bench.
+    out=$(env -u BUNDLE_GEMFILE bundle exec ruby bench/seam_bench.rb 2>&1); ec=$?
+    printf '%s\n' "$out" | tail -2
+    [ "$ec" -eq 0 ] || { echo "FAIL seam-bench: ec=$ec"; exit 1; }
+    printf '%s\n' "$out" | tail -1 | grep -q '^SEAM_BENCH_OK' || { echo "FAIL seam-bench: no SEAM_BENCH_OK"; exit 1; }
+    echo "SEAM_BENCH_SENTINEL"
+  expect:
+    exit_code: 0
+    stdout_match: SEAM_BENCH_SENTINEL
+- id: oracle-pins
+  ac: AC5
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # I119 AC8 — carried verbatim from I118's frozen fence (the standing
+    # environment-static guard: pi is the read-only oracle).
+    # The retirement + promotion guard (GREEN at base, judge re-proves): the
+    # retired v1.1.0 pin NEVER moved and its I67-built dist is BYTE-STABLE
+    # (retirement != deletion — the worktree-oracle law), the promoted
+    # oracle-v1.6.0 branch == tag v1.6.0 and is LOCAL-ONLY (never pushed),
+    # the worktree sits ON that branch and its built cli.js boots 1.6.0, and
+    # repos/pi local main stays at the I67 freeze. All paths absolute (the
+    # FORK-precedent law — this gate runs from any seat incl. the
+    # lane-worktree remap).
+    S=/Users/eric/architect/spaces/20261009-pi-port
+    PI=$S/repos/pi
+    WT=$S/build/pi-oracle-v1.6.0
+    CAN=$WT/packages/coding-agent/dist/bundle/cli.js
+    RET=$PI/packages/coding-agent/dist/bundle/cli.js
+    fail() { echo "FAIL oracle-pins: $1"; exit 1; }
+    [ "$(git -C "$PI" branch --show-current)" = "oracle-v1.1.0" ] || fail "repos/pi HEAD moved off the retired pin branch"
+    [ "$(git -C "$PI" rev-parse HEAD)" = "abe508e1b89912adde45528136c3221eb69acdd7" ] || fail "retired pinned HEAD moved"
+    [ "$(git -C "$PI" rev-parse oracle-v1.1.0)" = "abe508e1b89912adde45528136c3221eb69acdd7" ] || fail "oracle-v1.1.0 branch moved"
+    [ -z "$(git -C "$PI" status --porcelain -uno)" ] || fail "repos/pi tracked tree dirty"
+    [ "$(git -C "$PI" rev-parse main)" = "f1b2e77f5b13b2a199b1052cb79c235451afe7d7" ] || fail "repos/pi local main moved (I67 froze f1b2e77f)"
+    [ "$(git -C "$PI" rev-parse oracle-v1.6.0)" = "faac585884ae2c013a6b1400f3e9e77f10b34bac" ] || fail "promoted branch != tag v1.6.0"
+    git -C "$PI" branch -r | grep -q 'oracle-v1.6.0' && fail "promoted branch exists on a remote (pushed!)"
+    [ "$(git -C "$WT" rev-parse HEAD)" = "faac585884ae2c013a6b1400f3e9e77f10b34bac" ] || fail "the candidate worktree moved off oracle-v1.6.0"
+    [ -x "$CAN" ] || fail "promoted cli.js missing/not executable (rebuild IN THE WORKTREE ONLY: npm ci && npm run build at build/pi-oracle-v1.6.0 — NEVER in repos/pi)"
+    v=$(env -u PI_PACKAGE_DIR node "$CAN" --version 2>/dev/null)
+    [ "$v" = "1.6.0" ] || fail "promoted cli.js --version said '$v' (PI_PACKAGE_DIR hazard: I67 — strip it)"
+    [ -x "$RET" ] || fail "the retired v1.1.0 dist cli.js is GONE (retirement is byte-stable, never deletion)"
+    rv=$(env -u PI_PACKAGE_DIR node "$RET" --version 2>/dev/null)
+    [ "$rv" = "1.1.0" ] || fail "the retired dist no longer boots 1.1.0 (said '$rv')"
+    n=$(find "$PI/packages/coding-agent/dist" -type f | wc -l | tr -d ' ')
+    [ "$n" = "1070" ] || fail "retired dist file census moved: $n != 1070"
+    d=$(find "$PI/packages/coding-agent/dist" -type f -exec shasum -a 256 {} + | sort -k2 | shasum -a 256 | cut -d' ' -f1)
+    [ "$d" = "c486fb88b4993f0562d571786d04c7b24a2a518c9201052ac3229a14cb560411" ] || fail "retired dist BYTES moved (tree digest $d)"
+    echo "ORACLE_PINS_OK retired=abe508e1b@1.1.0_dist_byte_stable promoted=faac58588@1.6.0 local_only=1"
+  expect:
+    exit_code: 0
+    stdout_match: ORACLE_PINS_OK
 ```
 
 ## Builder Prompt
