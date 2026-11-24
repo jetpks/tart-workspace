@@ -102,7 +102,7 @@ tickets: []
 tags: []
 project:
   status: active
-  current_iteration: mcp-streamable-http
+  current_iteration: pr34-review-fixes
   iterations:
   - name: seam-spike
     ordinal: 1
@@ -4384,4 +4384,10 @@ project:
     rehearsal:
       gates_digest: b43d405e76d0dae92ec4c844a7e54a475c6fab37d1606dc815df3f43aac0f49b
       at: '2026-11-24T02:06:22-07:00'
+  - name: pr34-review-fixes
+    ordinal: 123
+    file: architecture/I123-pr34-review-fixes.md
+    freeze_sha:
+    verdict: pending
+    lanes: []
   integration_branch: project/pi-1.6-merge
