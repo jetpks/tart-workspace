@@ -4398,12 +4398,13 @@ project:
       - test/mcp_test.rb
       - test/support/mcp_http_echo_server.rb
       base_sha: 2c1b60c6d2c2329ae0f8fb3c278c3390075cf306
-      worktree: build/I123-pr34-review-fixes-transport/wt
-      integration_branch:
+      worktree:
+      integration_branch: project/pi-1.6-merge
       harness: pi
       model: openrouter/z-ai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: 38bb1753ee5a3055d9c06bb9554b0a464c966c23
     - name: cadence
       repo: tart
       touch_set:
@@ -4413,12 +4414,13 @@ project:
       - lib/tart/agent/loop.rb
       - test/architect_loop_test.rb
       base_sha: 2c1b60c6d2c2329ae0f8fb3c278c3390075cf306
-      worktree: build/I123-pr34-review-fixes-cadence/wt
-      integration_branch:
+      worktree:
+      integration_branch: project/pi-1.6-merge
       harness: pi
       model: openrouter/z-ai/glm-5.3-flash
       variant: false
       effort: high
+      integrate_sha: d5c9fe93fb07f72952c6b6db320d7ec9e20434b0
     rehearsal:
       gates_digest: b763d12f62b7836dca9a430f107f9c966e8cf3972956f58324d1d5979bcd4f8b
       at: '2026-11-24T13:40:48-07:00'
