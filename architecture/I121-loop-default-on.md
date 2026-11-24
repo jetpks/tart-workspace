@@ -503,51 +503,616 @@ cold reliability (real children, the CHILD_BELT_S budgets).
 
 ## Acceptance Criteria
 
-<!-- PROOF. Write the prose conditions of correctness (AC1, AC2, …) that the
-architect judges against. Calibrate precision to the property (SKILL.md §4): a
-property criterion is bounded from the defect's side only — freeze a floor, not
-an equality; exactness is for criteria whose number is itself the deliverable.
-A presence-grep gate on prose is a tripwire, never the proof — its criterion
-should say which. Runnable checks live in the fenced ```gates block below
-(parsed at freeze time — absent or empty is allowed; malformed fails freeze).
-Pre-freeze check — snapshot: no count/name-set/byte-identity frozen at merely
-today's value; control: every baseline actually run this session; mechanism: no
-*how* where the *what* is the requirement; interface: every CLI surface the
-Specification names (verb, flag spelling, subcommand) executed once before it
-freezes; dry-run:
-`architect rehearse loop-default-on` — RED (clean non-zero) discriminates; GREEN
-is a declared regression guard or a gate that measures nothing; BROKEN is
-advisory (a correct RED can look broken — confirm it); EMPTY is no gates or an
-untouched placeholder.
-`architect freeze loop-default-on` needs a fresh rehearsal stamp — editing gates
-stales it; `--skip-rehearse REASON` records the skip. The stamp records that you
-looked, never that gates passed. Freeze commits this file and records its SHA as
-freeze_sha. Read-only afterward — any change to Grounds/Specification/Acceptance
-Criteria = automatic iteration FAIL. -->
+Property-level, each independently judgeable. The frozen ```gates block
+below is the machine-checkable form: **9 gates — 4 standing carried from
+the I120 frozen fence with era swaps only (`suite-par`, `wire-golden`,
+`seam-bench`, `oracle-pins`; the arm label swaps to `arm=loop-default-on`,
+the cache/wire scratch era-swaps `t120*`→`t121*`) + 5 new** (the flip's
+own discriminators + the scope/docs guard). The carried gates keep their
+standing semantics: suite-par is count-agnostic (0F/0E + coverage
+runs==enum + wall ≤150 s; the count is a FINDING — **1822** measured at
+the base, **1829** at the probe arm, never a target), wire-golden pins
+BODY `d7bb1b19…` + TOOLS `af3bf2d7…` + the params digest `d4cc39c6…` +
+the session golden EXACT at the canonical seat (the lane-seat BODY red is
+the recorded I105-F9 `<cwd>` class — re-prove at the canonical seat,
+never amend), seam-bench the `SEAM_BENCH_SENTINEL`, oracle-pins the
+environment-static guard.
 
-> Gate-pass is necessary, not sufficient: the architect also reads the diff against the
-> cited **BRIEF §sections** intent and the §1 cardinal invariant before the verdict.
+**The designed-RED vector (5, every one verified RED-for-the-right-reason
+at the base `a3bea81` by direct cold runs this session):**
+`loop-default-law` ("the DEFAULTS row did not flip: nil"),
+`loop-default-boot` ("the default boot resolved settings answer OFF (the
+flip did not land)" — leg 1, the register-site composition; the gate's
+print leg is GREEN at base, the regression pin), `loop-launch-e2e`
+("architect_loop pins runs=0 (want >=4; 0 = filter empty, declared-new)"),
+`loop-rig-staging` ("staging pins runs=1 (want >=3)" — only the pre-existing
+stage pin matches at base; the staging legs are declared-new),
+`scope-docs` ("README carries no Architect loop section"). The four
+standing gates are GREEN at the base (suite-par `runs=1822` 0F/0E/5S wall
+36.8 s; wire-golden body+tools+params+session exact; SEAM_BENCH_SENTINEL;
+ORACLE_PINS_OK). At the PRE-VERIFIED probe arm
+(`probe/I121-loop-default-on` @ `0239a73`, the canonical seat staged): all
+NINE GREEN — `LOOP_DEFAULT_LAW_OK`, `LOOP_DEFAULT_BOOT_OK`,
+`LOOP_LAUNCH_E2E_OK legs=6 (gate 4 / settings 1 / launcher 1)`,
+`LOOP_RIG_STAGING_OK legs=3`, `SCOPE_DOCS_OK touch_set=10
+register_sites=1 playbook_text=byte_identical docs=2`,
+`SUITE_PAR_OK arm=loop-default-on runs=1829` (0F/0E/5S wall 42 s),
+`WIRE_GOLDEN_OK body+tools+params+session=exact` (TOOLS `af3bf2d7…` — the
+staged opt-out keeps the parity wire frozen through the flip),
+`SEAM_BENCH_SENTINEL`, `ORACLE_PINS_OK`.
 
-**AC1.** ...
+**AC1 — a DEFAULT boot registers the loop surface, hermetically at the
+default seat.** With NO settings row and NO env tier, the module
+predicate over a default boot's resolved settings answers ON
+(`Settings::DEFAULTS["architect_loop"] == true`; the bin/tart seat helper
+— eval'd source, the footer-window gate idiom — agrees), and the
+register-site composition (the module predicate gating the ONE register
+call, bin/tart's exact `if` shape) lands the full surface: the
+`architect_loop` + `architect_compact` tools on the hooks registry, the
+`/loop` command, and the builder guard ARMED (a git-write bash call in a
+lane-worktree cwd blocks with the I95-carried denial; a plain cwd is
+outside this pin's seat — the existing I95 guard pins cover the
+outside-worktree pass-through, byte-unchanged). The opted-out seat (the
+SAME composition over an explicit `{"architect_loop": false}` row)
+registers NOTHING. Gates: `loop-default-law`, `loop-default-boot` (leg 1).
+
+**AC2 — both-direction overrides, the ladder, the identity namespacing.**
+The settings row and the env tier override BOTH directions: file
+`false`/`"0"`/`"false"` opts out; env `"1"`/`"true"` turns on and BEATS an
+off file row; env `"0"`/`"false"` opts out and BEATS an on file row; the
+env tier rides the identity namespace (`PI_`/`TART_`, never the other
+identity's spelling — the discrimination re-seated over a staged file
+opt-out so it stays observable under default-on); the "on" spelling
+stays off (the carried I95 discrimination); the resolution lives in
+`Settings.resolve_setting` (env > file > default, the I70 false-presence
+cure) with the DEFAULTS/RESOLUTION_ENV registries in settings.rb and the
+module predicate delegating. The row is a KNOWN settings key (no
+unknown-key diagnostic — the I70 known-key precedent, pinned in
+settings_test). Gate: `loop-default-law` (+ the settings legs of
+`loop-launch-e2e`).
+
+**AC3 — the print boot never registers.** A default-home `bin/tart -p`
+boot (NO settings.json at all) answers the wire tools exactly
+`read bash edit write subagent` — subagents ON (the I70 flip, print
+registers), architect tools NEVER (the I95 interactive-only law,
+unchanged by this flip). GREEN at the base (the regression pin) and must
+stay GREEN at the lane tree. Gate: `loop-default-boot` (leg 2) + the
+launcher leg of `loop-launch-e2e`.
+
+**AC4 — the session-start regeneration, write-if-changed, against a
+staged yaml.** A default-gated session start (fresh) regenerates the
+role agent files under `<spaceRoot>/.tart/agents/` from the staged
+`architect.yaml`: a PRE-STAGED STALE file (a different provider pin —
+the measured 2026-11-24 residue shape: `zai/glm-5.3` frontmatter against
+an `openrouter/*`-era yaml) is REWRITTEN to match the yaml; an IDENTICAL
+file is byte-untouched with its mtime unchanged (write-if-changed); the
+remaining roles generate. The regeneration is the SOLE tart-side carrier
+for the flipper-era staleness (the Grounds ruling: no flipper leg; the
+flipper stays a space file). Gate: `loop-launch-e2e` (the regen leg).
+
+**AC5 — the end-to-end default launch.** On a default-gated live harness
+(the register-site composition over a default boot's resolved settings —
+the I95 legs' explicit-register arm byte-unchanged), `/loop --from
+<plan>` through the registered command handler prints pi's engaged
+notice byte-carried, installs the composed driver playbook (the
+module-state text equals the composer's output), and DRIVING BEGINS
+IN-TURN: the driver's first request spawns the real `architect-spec`
+child (async, the routing model pin, the role timeout — a REAL
+`bin/tart -p` child through the real Manager over the generated
+project-tier profile), the first child in flight before the turn ends,
+and the child settles terminal with its pid reaped. The 2026-11-24
+manual-install deviation is the native path. Gate: `loop-launch-e2e`
+(the launch leg).
+
+**AC6 — the parity surface: explicit staging, the frozen digests hold.**
+Every rig parity path stages the explicit opt-out on BOTH I70 legs:
+`stage_tart_home` writes the staged settings.json ALWAYS carrying
+`"architect_loop" => false` (beside `"subagents" => false`; the
+compaction rows still ride ONLY the context_window scenarios,
+byte-identical when present), and `tart_command` stages the
+identity-namespaced env row `PI_/TART_ARCHITECT_LOOP=0` (the
+non-compaction boots' staged file is moved aside). No parity path rides
+the app default. The wire-golden BODY/TOOLS/params/session digests hold
+EXACT at the lane tree (measured GREEN at the probe arm at the canonical
+seat: TOOLS `af3bf2d7…` through the flip). Gates: `loop-rig-staging` +
+`wire-golden`.
+
+**AC7 — the standing guards + the static laws + scope + docs.** The
+standing battery holds (suite-par count-agnostic with the count printed —
+1822 base / 1829 probe arm, a FINDING; seam-bench; oracle-pins), the
+integrated diff vs `a3bea81` touches EXACTLY the frozen 10-path touch
+set (bin/tart comment-only), the MUST-NOT files are byte-identical
+(`lib/tart/tools/**` — NO driver-playbook text changes — plus the I47
+seam, the subagents machinery, the compaction seam, the I119/I120
+endpoint/resolver seams, the models catalog, the MCP seam, the print
+path, the schemas/shapes, the gem/lock/spec, the rig's scenarios/bins),
+exactly ONE `ArchitectLoop.register(` site remains in bin/tart gated by
+`architect_loop_enabled?(settings, identity)`, and the docs land (the
+README `## Architect loop` section with the default-on law + both
+opt-out tiers + the print-never law; the CHANGELOG Unreleased entry).
+Deviations itemized in the lane report: the default flip itself (ruled
+here), the declared pin move (discrimination preserved), the foreign-tier
+assert re-seat, the two-leg staging. Gates: `suite-par`, `seam-bench`,
+`oracle-pins`, `scope-docs`.
+
+Gate calibration (pre-declared): the 5 designed-RED gates must all cure at
+the lane tree (GREEN, non-vacuous — the floors assert runs > 0); the 4
+carried gates must stay GREEN. A test OUTSIDE the whitelist breaking on
+the flip is a STOP-and-disclose, never a silent widening. The
+launcher/SystemPrompt environment-dependent pins inside suite-par
+adjudicate env-class exactly as standing (the I59+ class); the live
+launch leg's cold-boot budget rides the runner's own belts
+(CHILD_BELT_S) — a reproducible cold failure is root-cause territory, a
+transient re-run cold before adjudicating (the standing practice).
 
 ```gates
-# Each gate backs one prose AC above. Remove the comment markers to activate.
-# `cmd` paths resolve against the REPO TREE; `cwd` is relative to the SPACE
-# ROOT. The judge-time remap is asymmetric: a `cwd` under repos/<repo> is
-# remapped into the lane worktree, one outside it passes through unchanged.
-# End a multi-step `cmd` with `echo SENTINEL` + `stdout_match`: /bin/sh (the
-# gate runner's shell) has no `set -e`, so an early branch can exit 0 — the
-# sentinel proves the command reached its end.
-# Draft, then run `architect rehearse loop-default-on` — before the freeze, while
-# a bad gate still costs nothing.
-# - id: suite-green        # unique slug within the iteration (required)
-#   ac: AC1                # which prose AC this gate backs (required)
-#   cwd: repos/my-repo     # run dir, space-root-relative (optional)
-#   cmd: |-                # block style by default — a plain scalar breaks on `: `
-#     bundle exec rake test && echo SUITE_OK
-#   expect:                # at least one of: exit_code, stdout_match, threshold
-#     exit_code: 0
-#     stdout_match: SUITE_OK
+- id: loop-default-law
+  ac: AC1
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # I121 AC1/AC2 — the flip's resolution law: the DEFAULTS row + the
+    # RESOLUTION_ENV entry, the resolve_setting ladder (env > file > default)
+    # overriding in BOTH directions ("1"/"true" on, "0"/"false" off), the module
+    # predicate delegating to it, and the bin/tart seat helper (eval'd source —
+    # the footer-window gate idiom). Designed-RED at the base: the DEFAULTS row
+    # does not exist pre-flip. The ambient gate tier scrubs both identity
+    # spellings (the never-ride-the-parent-env law).
+    out=$(env -u BUNDLE_GEMFILE -u TART_ARCHITECT_LOOP -u PI_ARCHITECT_LOOP bundle exec ruby -Ilib -e 'require "tart"
+    S = Tart::Settings
+    AL = Tart::ArchitectLoop
+    fail = ->(m) { abort "FAIL: #{m}" }
+    fail.("the DEFAULTS row did not flip: #{S::DEFAULTS["architect_loop"].inspect}") unless S::DEFAULTS["architect_loop"] == true
+    fail.("the env registry entry moved") unless S::RESOLUTION_ENV["architect_loop"] == "ARCHITECT_LOOP"
+    fail.("the module predicate is not default-on") unless AL.enabled?({}, identity: "pi", env: {}) == true
+    fail.("the file opt-out tier lost") unless AL.enabled?({"architect_loop" => false}, identity: "pi", env: {}) == false
+    fail.("the file 0 spelling lost") unless AL.enabled?({"architect_loop" => "0"}, identity: "pi", env: {}) == false
+    fail.("the file false spelling lost") unless AL.enabled?({"architect_loop" => "false"}, identity: "pi", env: {}) == false
+    fail.("the env on tier lost") unless AL.enabled?({}, identity: "tart", env: {"TART_ARCHITECT_LOOP" => "1"}) == true
+    fail.("the env true spelling lost") unless AL.enabled?({}, identity: "tart", env: {"TART_ARCHITECT_LOOP" => "true"}) == true
+    fail.("the env off tier lost") unless AL.enabled?({}, identity: "tart", env: {"TART_ARCHITECT_LOOP" => "0"}) == false
+    fail.("the env false spelling lost") unless AL.enabled?({}, identity: "tart", env: {"TART_ARCHITECT_LOOP" => "false"}) == false
+    fail.("env-over-file on lost") unless AL.enabled?({"architect_loop" => false}, identity: "tart", env: {"TART_ARCHITECT_LOOP" => "1"}) == true
+    fail.("env-over-file off lost") unless AL.enabled?({"architect_loop" => true}, identity: "tart", env: {"TART_ARCHITECT_LOOP" => "0"}) == false
+    fail.("a foreign identity tier reads") unless AL.enabled?({"architect_loop" => false}, identity: "tart", env: {"PI_ARCHITECT_LOOP" => "1"}) == false
+    src = File.read("bin/tart").sub(/^Tart::Executable\.run\(ARGV\)\n\z/, "")
+    eval(src, TOPLEVEL_BINDING, "bin/tart")
+    fail.("the bin/tart seat helper is not default-on") unless Tart::Executable.architect_loop_enabled?({}, "pi") == true
+    fail.("the seat helper lost the file opt-out") unless Tart::Executable.architect_loop_enabled?({"architect_loop" => false}, "pi") == false
+    puts "LOOP_DEFAULT_LAW_OK"'); ec=$?
+    [ "$ec" -eq 0 ] || { echo "FAIL loop-default-law: ec=$ec"; printf '%s\n' "$out" | tail -4; exit 1; }
+    printf '%s\n' "$out" | grep -q 'LOOP_DEFAULT_LAW_OK' || { echo "FAIL loop-default-law: no OK sentinel"; printf '%s\n' "$out" | tail -4; exit 1; }
+    echo "LOOP_DEFAULT_LAW_OK tiers=env>file>default directions=both spellings=1/true-on_0/false-off seat=delegating"
+  expect:
+    exit_code: 0
+    stdout_match: LOOP_DEFAULT_LAW_OK
+- id: loop-default-boot
+  ac: AC1
+  cwd: repos/tart
+  timeout: 300
+  cmd: |
+    # I121 AC1/AC3 — the default-seat proof, hermetic at the seat itself:
+    # (leg 1, interactive) the register-site composition — the module predicate
+    # over a DEFAULT boot s resolved settings (no architect_loop row, no env
+    # tier) gates the ONE register call — lands the full surface (both tools +
+    # the /loop command) and ARMS the builder guard (a git-write bash call in a
+    # lane-worktree cwd blocks with the carried denial); the opted-out seat
+    # registers NOTHING. (leg 2, print) the print boot NEVER registers the
+    # module at a DEFAULT home (no settings.json at all — subagents on, the
+    # I70 flip; architect tools ABSENT, the I95 law unchanged by the flip).
+    # Designed-RED at the base: the predicate answers OFF pre-flip, so leg 1
+    # fails at the composition assert; leg 2 is GREEN at base (the regression
+    # pin). The print leg mirrors the I70 subagents-default-boot gate shape.
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    out=$(env -u BUNDLE_GEMFILE -u TART_ARCHITECT_LOOP -u PI_ARCHITECT_LOOP PATH="$P" bundle exec ruby -Ilib -Itest -Itest/support -e 'require "tart"
+    require "mock_llm_server"
+    require "tmpdir"; require "fileutils"; require "json"; require "open3"; require "rbconfig"
+    fail = ->(m) { abort "FAIL: #{m}" }
+    dir = Dir.mktmpdir("i121-boot-")
+    begin
+      space = File.join(dir, "space")
+      FileUtils.mkdir_p(space)
+      File.write(File.join(space, "space.yaml"), "name: toy\n")
+      File.write(File.join(space, "architect.yaml"), <<~YAML)
+        version: 1
+        roles:
+          spec: {model: mock/toy-spec}
+          builder: {model: mock/toy-builder}
+          judge: {model: mock/toy-judge}
+          narrator: {model: mock/toy-narrator}
+      YAML
+      home = File.join(dir, "home")
+      FileUtils.mkdir_p(File.join(home, ".tart"))
+      File.write(File.join(home, ".tart", "models.json"), JSON.generate(
+        "providers" => {"mock" => {"name" => "mock", "baseUrl" => "http://127.0.0.1:9",
+          "models" => %w[toy-spec toy-builder toy-judge toy-narrator].map { |id| {"id" => id, "name" => id} }}}))
+      settings = Tart::Settings.load(cwd: space, root: File.join(home, ".tart")).settings
+      fail.("the default boot resolved settings answer OFF (the flip did not land)") unless Tart::ArchitectLoop.enabled?(settings, identity: "pi")
+      hooks = Tart::Hooks.new
+      notices = []
+      lane_wt = File.join(dir, "build", "i121-x", "wt")
+      FileUtils.mkdir_p(lane_wt)
+      Tart::ArchitectLoop.register(hooks: hooks, cwd: lane_wt, identity: "pi", agent: -> { nil },
+        output: ->(t) { notices << t },
+        env: {"SPACE_ARCHITECT_GLOBAL_CONFIG" => File.join(dir, "absent.yaml")},
+        catalog: -> { Tart::Models.load(root: File.join(home, ".tart")) }) if Tart::ArchitectLoop.enabled?(settings, identity: "pi")
+      names = hooks.registered_tools.map { |t| t.name.to_s }.sort
+      fail.("the default boot registered no module surface: #{names.inspect}") unless names == %w[architect_compact architect_loop]
+      fail.("/loop not registered") unless hooks.registered_commands.any? { |c| c[:name] == "loop" }
+      tools = Tart::Tools::Registry.build(selected: %w[bash], cwd: lane_wt, hooks: hooks)
+      blocked = tools["bash"].call(command: "git commit -m nope")
+      fail.("the builder guard did not arm: #{blocked.inspect}") unless blocked.to_s.start_with?("architect builder guard: git commit")
+      # The opted-out seat: the SAME composition over an explicit file opt-out.
+      opt_home = File.join(dir, "opt-home")
+      FileUtils.mkdir_p(File.join(opt_home, ".tart"))
+      File.write(File.join(opt_home, ".tart", "settings.json"), JSON.generate("architect_loop" => false))
+      opt_settings = Tart::Settings.load(cwd: space, root: File.join(opt_home, ".tart")).settings
+      fail.("the file opt-out resolves on") if Tart::ArchitectLoop.enabled?(opt_settings, identity: "pi")
+      hooks2 = Tart::Hooks.new
+      Tart::ArchitectLoop.register(hooks: hooks2, cwd: lane_wt, identity: "pi", agent: -> { nil },
+        output: ->(t) { notices << t },
+        env: {"SPACE_ARCHITECT_GLOBAL_CONFIG" => File.join(dir, "absent.yaml")},
+        catalog: -> { Tart::Models.load(root: File.join(home, ".tart")) }) if Tart::ArchitectLoop.enabled?(opt_settings, identity: "pi")
+      fail.("the opted-out seat registered: #{hooks2.registered_tools.map { |t| t.name.to_s }.inspect}") unless hooks2.registered_tools.empty? && hooks2.registered_commands.empty?
+      # (leg 2) the print boot at a DEFAULT home: subagents ON (I70), architect
+      # tools NEVER (I95). The I70 t70_boot gate shape: real bin/tart -p over
+      # the MockLLMServer, the request_count peek first (the drains hazard).
+      server = MockLLMServer.new
+      server.script([{type: :message, content: "ok"}])
+      server.start
+      print_home = Dir.mktmpdir("i121-print-")
+      print_env = {"PATH" => ENV.fetch("PATH"), "HOME" => print_home, "TART_IDENTITY" => "pi",
+                   "PI_API_KEY" => "k", "PI_API_BASE" => server.url,
+                   "TART_MCP_CONFIG" => File.join(print_home, "absent-mcp.json")}
+      _out, _err, st = Open3.capture3(print_env, RbConfig.ruby, "bin/tart", "-p", "say hi", chdir: Dir.pwd)
+      fail.("print boot exit #{st.exitstatus}") unless st.exitstatus == 0
+      fail.("the print boot made no request") unless server.request_count >= 1
+      body = server.captured_request_logs.pop[:body]
+      server.stop
+      FileUtils.rm_rf(print_home)
+      pnames = body["tools"].map { |t| t["function"]["name"] }
+      fail.("the default print wire moved: #{pnames.inspect} (subagents must be ON, architect tools NEVER)") unless pnames == %w[read bash edit write subagent]
+      puts "LOOP_DEFAULT_BOOT_OK"
+    ensure
+      FileUtils.rm_rf(dir)
+    end'); ec=$?
+    [ "$ec" -eq 0 ] || { echo "FAIL loop-default-boot: ec=$ec"; printf '%s\n' "$out" | tail -6; exit 1; }
+    printf '%s\n' "$out" | grep -q 'LOOP_DEFAULT_BOOT_OK' || { echo "FAIL loop-default-boot: no OK sentinel"; printf '%s\n' "$out" | tail -6; exit 1; }
+    echo "LOOP_DEFAULT_BOOT_OK surface=tools+loop+guard opt_out=registers_nothing print=never_registers"
+  expect:
+    exit_code: 0
+    stdout_match: LOOP_DEFAULT_BOOT_OK
+- id: loop-launch-e2e
+  ac: AC4
+  cwd: repos/tart
+  timeout: 600
+  cmd: |
+    # I121 AC4/AC5 — the end-to-end default launch, hermetic: the /loop_default/
+    # pin family. (a) the gate law + both-direction tiers (the moved I95 gate
+    # pin, discrimination preserved); (b) the register-site composition over a
+    # DEFAULT boot's resolved settings registers the surface and arms the guard
+    # (the opted-out seat registers nothing); (c) a default-gated session start
+    # regenerates the role files from a staged architect.yaml WRITE-IF-CHANGED
+    # (the stale .tart/agents residue is the designed-RED discriminator); (d)
+    # the /loop --from launch on a default-gated harness installs the driver
+    # playbook (pi's engaged notice byte-carried) and driving begins in-turn —
+    # the first child in flight in the launch turn (a REAL bin/tart -p child
+    # through the real Manager); (e) the settings known-key pin; (f) the print
+    # never-registers pin (the real launcher). Designed-RED at the base: the
+    # gate pin fails at the DEFAULTS row, the family legs fail at the predicate.
+    # The live leg boots real children — the CHILD_BELT_S cold-boot budget
+    # rides the runner's own belts.
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    out1=$(env -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/architect_loop_test.rb -n /loop_default/ 2>&1); ec1=$?
+    runs1=$(printf '%s\n' "$out1" | grep -oE '[0-9]+ runs, ' | head -1 | cut -d' ' -f1)
+    [ "${runs1:-0}" -ge 4 ] || { echo "FAIL loop-launch-e2e: architect_loop pins runs=${runs1:-0} (want >=4; 0 = filter empty, declared-new)"; printf '%s\n' "$out1" | tail -6; exit 1; }
+    [ "$ec1" -eq 0 ] || { echo "FAIL loop-launch-e2e: architect_loop pins ec=$ec1"; printf '%s\n' "$out1" | tail -8; exit 1; }
+    out2=$(env -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/settings_test.rb -n /loop_default/ 2>&1); ec2=$?
+    runs2=$(printf '%s\n' "$out2" | grep -oE '[0-9]+ runs, ' | head -1 | cut -d' ' -f1)
+    [ "${runs2:-0}" -ge 1 ] || { echo "FAIL loop-launch-e2e: settings pins runs=${runs2:-0} (want >=1)"; exit 1; }
+    [ "$ec2" -eq 0 ] || { echo "FAIL loop-launch-e2e: settings pins ec=$ec2"; printf '%s\n' "$out2" | tail -8; exit 1; }
+    out3=$(env -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/launcher_smoke_test.rb -n /loop_default/ 2>&1); ec3=$?
+    runs3=$(printf '%s\n' "$out3" | grep -oE '[0-9]+ runs, ' | head -1 | cut -d' ' -f1)
+    [ "${runs3:-0}" -ge 1 ] || { echo "FAIL loop-launch-e2e: launcher pins runs=${runs3:-0} (want >=1)"; exit 1; }
+    [ "$ec3" -eq 0 ] || { echo "FAIL loop-launch-e2e: launcher pins ec=$ec3"; printf '%s\n' "$out3" | tail -8; exit 1; }
+    echo "LOOP_LAUNCH_E2E_OK legs=6 (gate $runs1 / settings $runs2 / launcher $runs3)"
+  expect:
+    exit_code: 0
+    stdout_match: LOOP_LAUNCH_E2E_OK
+- id: loop-rig-staging
+  ac: AC6
+  cwd: repos/tart
+  timeout: 300
+  cmd: |
+    # I121 AC6 — the parity surface: the I70 explicit-staging ruling, second
+    # application. Every rig parity path stages the explicit architect-loop
+    # OPT-OUT (no parity path rides the app default, which flipped ON this
+    # iteration) on BOTH legs the I70 flip established: the always-staged
+    # settings.json row ("architect_loop" => false, beside "subagents" =>
+    # false) and the identity-namespaced env tier (PI_/TART_ARCHITECT_LOOP=0)
+    # for the non-compaction boots whose staged file moves aside. The frozen
+    # wire digests ride the standing wire-golden gate. Designed-RED at the
+    # base: neither staging leg exists pre-flip.
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    out=$(env -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Igems/tui-split-rig/lib -Igems/tui-split-rig/test gems/tui-split-rig/test/scenario_test.rb -n "/architect_loop|stages_two_mock_models/" 2>&1); ec=$?
+    runs=$(printf '%s\n' "$out" | grep -oE '[0-9]+ runs, ' | head -1 | cut -d' ' -f1)
+    [ "${runs:-0}" -ge 3 ] || { echo "FAIL loop-rig-staging: staging pins runs=${runs:-0} (want >=3; 0 = the legs are declared-new)"; printf '%s\n' "$out" | tail -6; exit 1; }
+    [ "$ec" -eq 0 ] || { echo "FAIL loop-rig-staging: ec=$ec"; printf '%s\n' "$out" | tail -8; exit 1; }
+    grep -q '"architect_loop" => false' gems/tui-split-rig/lib/tui_split_rig/runner.rb || { echo "FAIL loop-rig-staging: the staged settings row is absent from stage_tart_home"; exit 1; }
+    grep -q 'ARCHITECT_LOOP.*"0"' gems/tui-split-rig/lib/tui_split_rig/runner.rb || { echo "FAIL loop-rig-staging: the staged env tier is absent from tart_command"; exit 1; }
+    echo "LOOP_RIG_STAGING_OK settings_row=architect_loop_false env_tier=identity_namespaced_0 legs=$runs"
+  expect:
+    exit_code: 0
+    stdout_match: LOOP_RIG_STAGING_OK
+- id: suite-par
+  ac: AC7
+  cwd: repos/tart
+  timeout: 600
+  cmd: |
+    # I120 AC7 — carried from I118's frozen fence byte-for-byte apart from the
+    # era swap (t118cache -> t121cache) and this header. PARALLEL-ONLY (the
+    # owner law). THE SUITE COUNT IS A FINDING, NEVER A FROZEN LITERAL (the
+    # I119 pins add to the I118-integrated 1765; the measured value is recorded,
+    # not targeted). The gate proves 0 failures / 0 errors, the runner's
+    # coverage audit self-agrees (runs == enum), the wall inside the 150s
+    # budget, and prints the runs literal for the record — the zero-change bar
+    # for every non-templated config. Measurement prefix per the I112-I118
+    # digests (PATH mise-shim scrub + TART_* env scrub minus the exempt pair).
+    # Cache: t121cache (era-swapped; disposable — delete before integrate if
+    # the bounds check balks). Fork override: set ONLY when the lock carries a
+    # GIT section (never at this lineage — the published lock is the point).
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')
+    FORK=/Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby
+    if grep -q '^GIT' Gemfile.lock 2>/dev/null && [ "$(git -C "$FORK" rev-parse --abbrev-ref HEAD)" = "event-fd-seam" ]; then
+      bundle config set --local local.ratatui_ruby "$FORK" >/dev/null 2>&1
+    fi
+    echo "ARM=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo detached) want=FINDING"
+    ck_dir=${T121_CACHE:-$PWD/t121cache}
+    mkdir -p "$ck_dir"
+    ck_key() { printf '%s.%s.%s' "$(git rev-parse HEAD)" "$(git status --porcelain | grep -vE '^\?\? t[0-9]' | shasum -a 256 | cut -c1-16)" "$1"; }
+    ck_k=$(ck_key par-c1); ck_t="$ck_dir/$ck_k.log"; ck_e="$ck_dir/$ck_k.ec"
+    if [ -s "$ck_t" ] && [ -f "$ck_e" ]; then
+      echo "CACHE_HIT key=$ck_k"
+      pout=$(cat "$ck_t"); pec=$(cat "$ck_e")
+    else
+      echo "CACHE_MISS key=$ck_k"
+      env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par > "$ck_t" 2>&1
+      pec=$?
+      echo "$pec" > "$ck_e"
+      pout=$(cat "$ck_t")
+    fi
+    printf '%s\n' "$pout" | grep -E '^PARALLEL|^COVERAGE'
+    [ "$pec" -eq 0 ] || { echo "FAIL suite-par: parallel leg ec=$pec"; printf '%s\n' "$pout" | tail -5; exit 1; }
+    printf '%s\n' "$pout" | grep -q '^PARALLEL_OK runs=[0-9]* assertions=[0-9]* failures=0 errors=0 ' || { echo "FAIL suite-par: the PARALLEL_OK shape moved (0F/0E required)"; exit 1; }
+    cov=$(printf '%s\n' "$pout" | sed -n 's/^COVERAGE_OK runs=\([0-9]*\) enum=\([0-9]*\)$/\1 \2/p')
+    [ -n "$cov" ] || { echo "FAIL suite-par: no COVERAGE_OK literal"; exit 1; }
+    [ "$(echo "$cov" | cut -d' ' -f1)" = "$(echo "$cov" | cut -d' ' -f2)" ] || { echo "FAIL suite-par: coverage audit disagrees with the run count ($cov)"; exit 1; }
+    pw=$(printf '%s\n' "$pout" | sed -n 's/^PARALLEL_OK .*wall=\([0-9]*\)\.[0-9]*s$/\1/p')
+    [ -n "$pw" ] || { echo "FAIL suite-par: no PARALLEL wall literal"; exit 1; }
+    echo "PARALLEL_LEG runner_wall=${pw}s (budget 150s)"
+    [ "$pw" -le 150 ] || { echo "FAIL suite-par: parallel wall ${pw}s exceeds 150s"; exit 1; }
+    echo "SUITE_PAR_OK arm=loop-default-on runs=$(echo "$cov" | cut -d' ' -f1) finding=never-a-target parallel_wall=${pw}s"
+  expect:
+    exit_code: 0
+    stdout_match: SUITE_PAR_OK
+- id: wire-golden
+  ac: AC6
+  cwd: repos/tart
+  timeout: 600
+  cmd: |
+    # I120 AC7 — carried from I118's frozen fence byte-for-byte apart from the
+    # era swap (t117 -> t119 out-dirs) and this header. Lane-seat BODY reds are
+    # the recorded I105-F9 <cwd> pointer class — re-prove at the canonical seat,
+    # never amend.
+    # Carried from I114's frozen fence, AMENDED per the I114 verdict's
+    # STANDING FIX (the pointer-derived-literal class, third strike:
+    # I107/J1 base-root-pin, I102 BODY absolute-prefix, I114
+    # oracle-package-dir): the body digester now PATH-NORMALIZES the
+    # running oracle's package dir out of the <docs> triple before
+    # hashing, resolving the pointer through tart's OWN
+    # SystemPrompt.pi_package_dir on the rig's DEFAULT oracle — the
+    # literal survives every future repin that moves the oracle install
+    # path (proved by the alt-install-path simulation at freeze time).
+    # The normalized literal d7bb1b19 (measured cold twice at 72f8598,
+    # two different out dirs) SUPERSEDES the raw 1497b893 docket literal;
+    # the <cwd> seat pointer stays the I105-F9 same-path-swap
+    # adjudication (unchanged). TOOLS/params/session literals unchanged.
+    # Private-tmux prefix + BOTH rail kill switches + HERDR_*/detection
+    # scrubs.
+    FORK=/Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby
+    # I118 amendment: the override is set ONLY when the lock carries a GIT
+    # section (the standing base at rehearsal); at the delivered arm the
+    # published lock makes bundler ignore it anyway — never setting it is
+    # the fork-independence proof.
+    if grep -q "^GIT" Gemfile.lock 2>/dev/null && [ "$(git -C "$FORK" rev-parse --abbrev-ref HEAD)" = "event-fd-seam" ]; then
+      bundle config set --local local.ratatui_ruby "$FORK" >/dev/null 2>&1
+    fi
+    TM=$(mktemp -d /tmp/t121tm.XXXXXX)
+    H=$(env | grep '^HERDR_' | cut -d= -f1 | sed 's/^/-u /' | tr '\n' ' ')
+    V=$(env | grep -E '^(TERM_PROGRAM|TERMINAL_EMULATOR|KITTY_WINDOW_ID|GHOSTTY_RESOURCES_DIR|WEZTERM_PANE|ITERM_SESSION_ID|WT_SESSION|WARP_SESSION_ID|WARP_TERMINAL_SESSION_UUID)=' | cut -d= -f1 | sed 's/^/-u /' | tr '\n' ' ')
+    rm -rf tmp/t121-wire
+    env $H $V -u BUNDLE_GEMFILE TART_HYPERLINKS=0 TART_IMAGE_PROTOCOL=none TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$TM" gems/tui-split-rig/bin/tui-split-rig run gems/tui-split-rig/scenarios/s1_text_turn.yml --out tmp/t121-wire >/dev/null 2>&1
+    ec=$?
+    tmux -S "$TM/default" kill-server 2>/dev/null
+    rm -rf "$TM"
+    [ "$ec" -eq 0 ] || { echo "FAIL wire-golden: rig ec=$ec (unknown-candidate classes present — check the tmux server env leak)"; exit 1; }
+    dig=$(env -u BUNDLE_GEMFILE ruby -Ilib -Igems/tui-split-rig/lib -rjson -rdigest -e '
+    require "tart"
+    require "tui_split_rig"
+    pkg = Tart::Agent::SystemPrompt.pi_package_dir(pi_bin: TuiSplitRig.resolve_pi_bin(env: {}))
+    abort "oracle package dir unresolved (pi_package_dir walked past package.json)" unless pkg
+    lines = File.readlines("tmp/t121-wire/run-1/tart-requests.jsonl")
+    b = lines.map { |l| Digest::SHA256.hexdigest(JSON.generate(JSON.parse(l)).gsub("tmp/t121-wire/run-1/sandbox", "<SBX>").gsub(pkg, "<ORACLE_PKG>")) }
+    t = Digest::SHA256.hexdigest(JSON.generate(JSON.parse(lines[0])["body"]["tools"]))
+    puts "BODY=#{b[0]}"
+    puts "NBODY=#{b.size}"
+    puts "TOOLS=#{t}"')
+    rm -rf tmp/t121-wire
+    echo "$dig"
+    printf '%s\n' "$dig" | grep -q 'NBODY=1$' || { echo "FAIL wire-golden: request count"; exit 1; }
+    printf '%s\n' "$dig" | grep -q 'BODY=d7bb1b19c0476a0a1fe6c207d5e6e4f247315dcfd530031bf4e6a3b6cccdb49b$' || { echo "FAIL wire-golden: normalized message-body bytes moved"; exit 1; }
+    printf '%s\n' "$dig" | grep -q 'TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15$' || { echo "FAIL wire-golden: TOOLS literal moved"; exit 1; }
+    decl=$(env -u BUNDLE_GEMFILE ruby -Ilib -e 'require "tart"; require "digest"; require "json"; m = {"read"=>Tart::Tools::Read,"edit"=>Tart::Tools::Edit,"write"=>Tart::Tools::Write,"bash"=>Tart::Tools::Bash,"find"=>Tart::Tools::Find,"grep"=>Tart::Tools::Grep,"ls"=>Tart::Tools::Ls,"web_search"=>Tart::Tools::WebSearch,"web_fetch"=>Tart::Tools::WebFetch,"memory"=>Tart::Tools::Memory,"subagent"=>Tart::Tools::Subagent,"contact_supervisor"=>Tart::Tools::ContactSupervisor,"architect_loop"=>Tart::Tools::ArchitectLoop,"architect_compact"=>Tart::Tools::ArchitectCompact}; puts Digest::SHA256.hexdigest(m.keys.sort.map { |n| "#{n}:#{JSON.generate(m[n].parameters)}" }.join("\n"))')
+    [ "$decl" = "d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30" ] || { echo "FAIL wire-golden: parameters digest moved ($decl)"; exit 1; }
+    S=$(mktemp -d /tmp/t121sg.XXXXXX)
+    cat > "$S/sg.rb" <<'RUBY'
+        require "tart"
+        require "tmpdir"
+        require "json"
+        require "digest"
+        FakeMsg = Struct.new(:role, :attrs) do def to_h = attrs end
+        VOLATILE = %w[id parentId timestamp parentSession cwd firstKeptEntryId].freeze
+        normalize = lambda do |obj|
+          case obj
+          when Hash then obj.each_with_object({}) { |(k, v), h| h[k] = VOLATILE.include?(k) && !v.nil? ? "<#{k}>" : normalize.call(v) }
+          when Array then obj.map { |v| normalize.call(v) }
+          else obj
+          end
+        end
+        digest_lines = lambda { |path| Digest::SHA256.hexdigest(File.readlines(path).map { |l| JSON.generate(normalize.call(JSON.parse(l))) }.join("\n")) }
+        out = {}
+        Dir.mktmpdir do |dir|
+          root = File.join(dir, "agent")
+          plain = Tart::Agent::Session::Recorder.new(cwd: dir, root: root)
+          plain.append_message(FakeMsg.new(:user, {role: "user", content: "list the files"}))
+          plain.append_message(FakeMsg.new(:assistant, {role: "assistant", content: nil, tool_calls: [{id: "call_1", name: "ls", arguments: {path: "."}}]}))
+          plain.append_message(FakeMsg.new(:tool, {role: "tool", tool_call_id: "call_1", content: "fixture.txt"}))
+          plain.append_message(FakeMsg.new(:assistant, {role: "assistant", content: "the listing is above"}))
+          rec = Tart::Agent::Session::Recorder.new(cwd: dir, root: root)
+          rec.append_message(FakeMsg.new(:user, {role: "user", content: "list the files"}))
+          rec.append_message(FakeMsg.new(:assistant, {role: "assistant", content: nil, tool_calls: [{id: "call_1", name: "ls", arguments: {path: "."}}]}))
+          rec.append_message(FakeMsg.new(:tool, {role: "tool", tool_call_id: "call_1", content: "fixture.txt"}))
+          rec.append_message(FakeMsg.new(:assistant, {role: "assistant", content: "the listing is above"}))
+          rec.append_bash_execution(Tart::Agent::Session.bash_execution_message(command: "echo hi", output: "hi", exit_code: 0, cancelled: false, truncated: false, full_output_path: nil))
+          rec.append_compaction(summary: "Earlier turns summarized.", first_kept_entry_id: nil, tokens_before: 15, details: "auto")
+          forked = Tart::Agent::Session::Recorder.new(cwd: dir, root: root, parent_session: rec.path)
+          forked.append_message(FakeMsg.new(:user, {role: "user", content: "after the fork"}))
+          out[:plain] = digest_lines.call(plain.path)
+          out[:plain_context] = Digest::SHA256.hexdigest(JSON.generate(Tart::Agent::Session.context_messages(plain.path)))
+          out[:plain_roles] = Tart::Agent::Session.context_messages(plain.path).map { |m| m[:role] }.inspect
+          out[:primary] = digest_lines.call(rec.path)
+          out[:forked] = digest_lines.call(forked.path)
+          out[:context] = Digest::SHA256.hexdigest(JSON.generate(Tart::Agent::Session.context_messages(rec.path)))
+          out[:fork_roles] = Tart::Agent::Session.context_messages(forked.path).map { |m| m[:role] }.inspect
+        end
+        want = {plain: "928183de7736e9ad59237d6eb4bf7eb0215f8933ac1e1c2c4d8cb0e61ca38728", plain_context: "d3c1574f049f9688309656a21d42100e32b0203025f77f8afbed70819cb228ee", plain_roles: "[:user, :assistant, :tool, :assistant]", primary: "cb29e42e1ba9ecc29e28ce3d833e68fbd8f17ddfa2700b02b1b6bd98b24baa29", forked: "3a5f6d606f5952fd2e0e25bf085d442c386d18bb0d60a4bdd7c43b04b203ae8d", context: "f75f99b4516b3e69f41d847bb5266d7cac897e3fd320190f588d83e26497a029", fork_roles: "[:user, :user]"}
+        bad = want.keys.select { |k| out[k] != want[k] }
+        abort "session bytes moved: #{bad.inspect}" unless bad.empty?
+        puts "SESSION_GOLDEN_OK"
+    RUBY
+    sgout=$(env -u BUNDLE_GEMFILE bundle exec ruby -Ilib "$S/sg.rb" 2>&1); sgec=$?
+    rm -rf "$S"
+    printf '%s\n' "$sgout" | tail -2
+    [ "$sgec" -eq 0 ] || { echo "FAIL wire-golden: session-golden probe ec=$sgec"; exit 1; }
+    printf '%s\n' "$sgout" | grep -q 'SESSION_GOLDEN_OK' || { echo "FAIL wire-golden: session sentinel"; exit 1; }
+    echo "WIRE_GOLDEN_OK body+tools+params+session=exact"
+  expect:
+    exit_code: 0
+    stdout_match: WIRE_GOLDEN_OK
+- id: seam-bench
+  ac: AC7
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # ARCHITECT.md's per-repo verification gate, second leg: the seam bench.
+    out=$(env -u BUNDLE_GEMFILE bundle exec ruby bench/seam_bench.rb 2>&1); ec=$?
+    printf '%s\n' "$out" | tail -2
+    [ "$ec" -eq 0 ] || { echo "FAIL seam-bench: ec=$ec"; exit 1; }
+    printf '%s\n' "$out" | tail -1 | grep -q '^SEAM_BENCH_OK' || { echo "FAIL seam-bench: no SEAM_BENCH_OK"; exit 1; }
+    echo "SEAM_BENCH_SENTINEL"
+  expect:
+    exit_code: 0
+    stdout_match: SEAM_BENCH_SENTINEL
+- id: scope-docs
+  ac: AC7
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # I121 AC7 — scope + the static laws + docs, judged from the tree itself.
+    # (a) the lane's delta vs the base `a3bea81` (tracked diff + untracked
+    #     files, the disposable t<N>cache/ scratch excluded) is INSIDE the
+    #     frozen touch set; (b) the MUST-NOT files are byte-identical to the
+    #     base (the I95 port's tool bodies — NO driver-playbook TEXT changes,
+    #     the whole tools/ dir; the I47 Hooks seam; the subagents machinery;
+    #     the compaction seam; the I119/I120 endpoint + resolver seam; the
+    #     models catalog; the MCP seam; the print path; the schemas/shapes;
+    #     the gem/lock/spec; the rig's scenarios + bins); (c) the seat laws:
+    #     exactly ONE ArchitectLoop.register call site in bin/tart (the
+    #     interactive boot), gated by architect_loop_enabled? — the print boot
+    #     has NO site; (d) docs: the README's Architect loop section (the
+    #     default-on law + both opt-out tiers) + the CHANGELOG Unreleased
+    #     entry.
+    BASE=a3bea81
+    fail() { echo "FAIL scope-docs: $1"; exit 1; }
+    touch_set="lib/tart/settings.rb lib/tart/architect_loop.rb bin/tart gems/tui-split-rig/lib/tui_split_rig/runner.rb gems/tui-split-rig/test/scenario_test.rb test/architect_loop_test.rb test/settings_test.rb test/launcher_smoke_test.rb README.md CHANGELOG.md"
+    delta=$(git diff --name-only "$BASE" -- .)
+    delta="$delta $(git status --porcelain | grep '^??' | cut -c4-)"
+    outside=""
+    for f in $delta; do
+      case "$f" in t[0-9]*cache/*) continue ;; esac
+      found=0
+      for t in $touch_set; do [ "$f" = "$t" ] && found=1; done
+      [ "$found" = 1 ] || outside="$outside $f"
+    done
+    [ -z "$outside" ] || fail "delta outside the frozen touch set:$outside"
+    git diff --quiet "$BASE" -- lib/tart/tools lib/tart/hooks.rb lib/tart/subagents.rb lib/tart/subagents lib/tart/child_env.rb lib/tart/compaction.rb lib/tart/agent lib/tart/commands.rb lib/tart/print.rb lib/tart/identity.rb lib/tart/schemas lib/tart/shapes lib/tart/models.rb lib/tart/models lib/tart/endpoints.rb lib/tart/config_value.rb lib/tart/render lib/tart/mcp.rb lib/tart/mcp lib/tart.rb lib/tart/memory.rb lib/tart/herdr.rb lib/tart/session_sink.rb lib/tart/skills.rb lib/tart/prompts.rb Gemfile Gemfile.lock tart.gemspec bench Rakefile test/support gems/tui-split-rig/scenarios gems/tui-split-rig/bin gems/tui-split-rig/lib/tui_split_rig/scenario.rb gems/tui-split-rig/test/sweep_test.rb gems/tui-split-rig/test/oracle_bin_test.rb || fail "a MUST-NOT file moved vs $BASE"
+    [ "$(grep -c 'ArchitectLoop.register(' bin/tart)" = "1" ] || fail "bin/tart must carry exactly ONE register site (the interactive boot)"
+    grep -q 'if architect_loop_enabled?(settings, identity)' bin/tart || fail "the register site is not gated by architect_loop_enabled? (the seat byte-law)"
+    stray=$(grep -n 'ArchitectLoop' bin/tart | grep -v '#' | grep -vE 'ArchitectLoop\.register\(hooks:, cwd: workdir|ArchitectLoop\.enabled\?\(settings, identity:\)')
+    [ -z "$stray" ] || fail "a stray ArchitectLoop reference outside the seat:$stray"
+    grep -q '^## Architect loop' README.md || fail "README carries no Architect loop section"
+    grep -q '"architect_loop": false' README.md || fail "README does not document the settings opt-out row"
+    grep -q 'ARCHITECT_LOOP' README.md || fail "README does not document the env opt-out tier"
+    grep -q 'Print mode never' README.md || fail "README does not document the print-never law"
+    awk '/^## Unreleased/{u=1} /^## [0-9]/{u=0} u' CHANGELOG.md | grep -q 'Architect loop is on by default' || fail "CHANGELOG Unreleased carries no loop-default-on entry"
+    echo "SCOPE_DOCS_OK touch_set=10 register_sites=1 playbook_text=byte_identical docs=2"
+  expect:
+    exit_code: 0
+    stdout_match: SCOPE_DOCS_OK
+- id: oracle-pins
+  ac: AC7
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # I119 AC8 — carried verbatim from I118's frozen fence (the standing
+    # environment-static guard: pi is the read-only oracle).
+    # The retirement + promotion guard (GREEN at base, judge re-proves): the
+    # retired v1.1.0 pin NEVER moved and its I67-built dist is BYTE-STABLE
+    # (retirement != deletion — the worktree-oracle law), the promoted
+    # oracle-v1.6.0 branch == tag v1.6.0 and is LOCAL-ONLY (never pushed),
+    # the worktree sits ON that branch and its built cli.js boots 1.6.0, and
+    # repos/pi local main stays at the I67 freeze. All paths absolute (the
+    # FORK-precedent law — this gate runs from any seat incl. the
+    # lane-worktree remap).
+    S=/Users/eric/architect/spaces/20261009-pi-port
+    PI=$S/repos/pi
+    WT=$S/build/pi-oracle-v1.6.0
+    CAN=$WT/packages/coding-agent/dist/bundle/cli.js
+    RET=$PI/packages/coding-agent/dist/bundle/cli.js
+    fail() { echo "FAIL oracle-pins: $1"; exit 1; }
+    [ "$(git -C "$PI" branch --show-current)" = "oracle-v1.1.0" ] || fail "repos/pi HEAD moved off the retired pin branch"
+    [ "$(git -C "$PI" rev-parse HEAD)" = "abe508e1b89912adde45528136c3221eb69acdd7" ] || fail "retired pinned HEAD moved"
+    [ "$(git -C "$PI" rev-parse oracle-v1.1.0)" = "abe508e1b89912adde45528136c3221eb69acdd7" ] || fail "oracle-v1.1.0 branch moved"
+    [ -z "$(git -C "$PI" status --porcelain -uno)" ] || fail "repos/pi tracked tree dirty"
+    [ "$(git -C "$PI" rev-parse main)" = "f1b2e77f5b13b2a199b1052cb79c235451afe7d7" ] || fail "repos/pi local main moved (I67 froze f1b2e77f)"
+    [ "$(git -C "$PI" rev-parse oracle-v1.6.0)" = "faac585884ae2c013a6b1400f3e9e77f10b34bac" ] || fail "promoted branch != tag v1.6.0"
+    git -C "$PI" branch -r | grep -q 'oracle-v1.6.0' && fail "promoted branch exists on a remote (pushed!)"
+    [ "$(git -C "$WT" rev-parse HEAD)" = "faac585884ae2c013a6b1400f3e9e77f10b34bac" ] || fail "the candidate worktree moved off oracle-v1.6.0"
+    [ -x "$CAN" ] || fail "promoted cli.js missing/not executable (rebuild IN THE WORKTREE ONLY: npm ci && npm run build at build/pi-oracle-v1.6.0 — NEVER in repos/pi)"
+    v=$(env -u PI_PACKAGE_DIR node "$CAN" --version 2>/dev/null)
+    [ "$v" = "1.6.0" ] || fail "promoted cli.js --version said '$v' (PI_PACKAGE_DIR hazard: I67 — strip it)"
+    [ -x "$RET" ] || fail "the retired v1.1.0 dist cli.js is GONE (retirement is byte-stable, never deletion)"
+    rv=$(env -u PI_PACKAGE_DIR node "$RET" --version 2>/dev/null)
+    [ "$rv" = "1.1.0" ] || fail "the retired dist no longer boots 1.1.0 (said '$rv')"
+    n=$(find "$PI/packages/coding-agent/dist" -type f | wc -l | tr -d ' ')
+    [ "$n" = "1070" ] || fail "retired dist file census moved: $n != 1070"
+    d=$(find "$PI/packages/coding-agent/dist" -type f -exec shasum -a 256 {} + | sort -k2 | shasum -a 256 | cut -d' ' -f1)
+    [ "$d" = "c486fb88b4993f0562d571786d04c7b24a2a518c9201052ac3229a14cb560411" ] || fail "retired dist BYTES moved (tree digest $d)"
+    echo "ORACLE_PINS_OK retired=abe508e1b@1.1.0_dist_byte_stable promoted=faac58588@1.6.0 local_only=1"
+  expect:
+    exit_code: 0
+    stdout_match: ORACLE_PINS_OK
 ```
 
 ## Builder Prompt
