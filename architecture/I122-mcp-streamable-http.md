@@ -657,51 +657,607 @@ else moves.
 
 ## Acceptance Criteria
 
-<!-- PROOF. Write the prose conditions of correctness (AC1, AC2, …) that the
-architect judges against. Calibrate precision to the property (SKILL.md §4): a
-property criterion is bounded from the defect's side only — freeze a floor, not
-an equality; exactness is for criteria whose number is itself the deliverable.
-A presence-grep gate on prose is a tripwire, never the proof — its criterion
-should say which. Runnable checks live in the fenced ```gates block below
-(parsed at freeze time — absent or empty is allowed; malformed fails freeze).
-Pre-freeze check — snapshot: no count/name-set/byte-identity frozen at merely
-today's value; control: every baseline actually run this session; mechanism: no
-*how* where the *what* is the requirement; interface: every CLI surface the
-Specification names (verb, flag spelling, subcommand) executed once before it
-freezes; dry-run:
-`architect rehearse mcp-streamable-http` — RED (clean non-zero) discriminates; GREEN
-is a declared regression guard or a gate that measures nothing; BROKEN is
-advisory (a correct RED can look broken — confirm it); EMPTY is no gates or an
-untouched placeholder.
-`architect freeze mcp-streamable-http` needs a fresh rehearsal stamp — editing gates
-stales it; `--skip-rehearse REASON` records the skip. The stamp records that you
-looked, never that gates passed. Freeze commits this file and records its SHA as
-freeze_sha. Read-only afterward — any change to Grounds/Specification/Acceptance
-Criteria = automatic iteration FAIL. -->
+Property-level, each independently judgeable. The frozen ```gates block
+below is the machine-checkable form: **9 gates — 4 standing carried from
+the I121 frozen fence with era swaps only (`suite-par`, `wire-golden`,
+`seam-bench`, `oracle-pins`; the arm label swaps to
+`arm=mcp-streamable-http`, the cache/wire scratch era-swaps
+`t121*`→`t122*`) + 5 new** (the transport's own discriminators + the
+never-raise law + the byte-held bar + the scope/docs guard). The carried
+gates keep their standing semantics: suite-par is count-agnostic (0F/0E +
+coverage runs==enum + wall ≤150 s; the count is a FINDING — **1829**
+measured at the base, **1845** at the probe arm, never a target),
+wire-golden pins BODY `d7bb1b19…` + TOOLS `af3bf2d7…` + the params digest
+`d4cc39c6…` + the session golden EXACT at the canonical seat (the
+lane-seat BODY red is the recorded I105-F9 `<cwd>` class — re-prove at
+the canonical seat, never amend), seam-bench the `SEAM_BENCH_SENTINEL`,
+oracle-pins the environment-static guard.
 
-> Gate-pass is necessary, not sufficient: the architect also reads the diff against the
-> cited **BRIEF §sections** intent and the §1 cardinal invariant before the verdict.
+**The designed-RED vector (5, every one verified RED-for-the-right-reason
+at the base `82eec00` by direct cold runs this session):**
+`mcp-http-pins` ("No such file or directory -- test/mcp_http_test.rb" —
+the transport pin file is declared-new), `mcp-http-e2e` ("fixture server
+did not boot" — the fixture is declared-new), `boot-never-raise` ("the
+owners exact http entry (the recorded crash): the raw ConfigError crash
+is still on stderr" — the owner's recorded crash reproduced cold at the
+base, the entry's root defect), `stdio-held` ("the declared re-seat (url
+entries load as http) is missing"), `scope-docs` ("the load seats moved
+(2 explicit boots + the lenient build_tools default = 3)"). The four
+standing gates are GREEN at the base. At the PRE-VERIFIED probe arm
+(`probe/I122-mcp-streamable-http` @ `2119a43`, the canonical seat staged):
+all NINE GREEN — `MCP_HTTP_PINS_OK transport=13 launcher=3
+stdio_held=25+17`, `MCP_HTTP_E2E_OK boot=sync_wrapped_seat tools=2
+round_trip=ok`, `BOOT_NEVER_RAISE_OK legs=6 classes=5+control
+crash=absent`, `STDIO_HELD_OK stdio_jsonrpc_tool=byte_identical
+declared_moves=1 dead_string=absent`, `SCOPE_DOCS_OK touch_set=13
+seats=3+2 must_not=byte_identical docs=2+help dead_string=absent`,
+`SUITE_PAR_OK arm=mcp-streamable-http runs=1845` (0F/0E/5S wall 39 s),
+`WIRE_GOLDEN_OK body+tools+params+session=exact` (the (D) arm does not
+disturb the wire), `SEAM_BENCH_SENTINEL`, `ORACLE_PINS_OK`.
 
-**AC1.** ...
+**AC1. The Streamable HTTP transport connects and serves tools at the
+boot-shaped reactor seat.** A configured http server (the loopback
+fixture, NEVER the production gateway) connects through the real
+`build_tools` helper inside ONE Sync-wrapped host-reactor seat with the
+staged config: its tools list (`mcp__<server>__echo`/`__sleep` — the
+sanitized wire names) and a call round-trip through the loadout both
+succeed (the `mcp-http-e2e` gate: `MCP_HTTP_E2E_OK … round_trip=ok`);
+the transport's own pins prove the SSE reply arm, the session +
+`MCP-Protocol-Version` headers on every POST after initialize, the
+401/404 named taxonomy, the header `$VAR` resolution at connect (the
+resolved value rides the request; the unresolvable value is the named
+`MCP server "<name>" header "<KEY>"` connect failure), the GET-stream
+server-request round trip, and close's best-effort session DELETE.
+The boot-seat CONNECT DEFERRAL is the ratified scope split (the driver's
+plan addendum re-baselining ENTRY 3, the supervisor-relayed owner ruling
+2026-11-24): every bare boot (interactive, print, subagent children)
+warn-and-skips at the NAMED reactor-seat line, both transports — the
+pre-existing I107 D2 class, renamed/extended to `mcp-boot-reactor`, the
+named follow-up entry; the (A) session-Sync variant is DEAD by
+measurement (`Core::Loop#run`'s `Async do` blocking-wrapper contract
+breaks under an ambient scheduler: instant session exit, empty capture,
+wire-golden ec=2 — Grounds §5), so the deferral is the ruling, never a
+silent gap. Backed by `mcp-http-pins` (legs a+b) + `mcp-http-e2e`.
+
+**AC2. A bad mcp.json NEVER crashes a boot — every failure class is a
+named skip/warn, the good servers still load.** At the REAL launcher
+(`bin/tart -p`, staged HOME + staged TART_MCP_CONFIG): the owner's exact
+http entry, malformed JSON, a bad root shape, the legacy `sse` type, and
+a per-server schema failure each complete the run with the NAMED
+diagnostic on stderr (`tart: <path>: <pi's exact string>`, the
+models.error warn seat) and NO raw ConfigError backtrace; a missing file
+stays no-servers-no-diagnostics (byte-held); an unreadable file is a
+diagnostic (an Errno crash today). The INTERACTIVE seat consumes the
+same lenient loader and surfaces the diagnostics as command rows (the
+models.error row seat — source-pinned, the models precedent is the
+behavioral analog); `build_tools`' default kwarg is the lenient loader
+(the default-kwarg landmine — a Ruby default-kwarg raise escapes the
+method's own rescue, the print-boot crash measured at the base — is
+dead). The lenient walk's FIRST diagnostic is byte-equal to
+`Config.load`'s raise message (the same traversal), and a bad server
+never takes its good siblings down (both arms load). Backed by
+`boot-never-raise` (declared-RED at the base: the owner's crash
+reproduced) + `mcp-http-pins` (the loader legs) + `scope-docs` (the
+seat greps).
+
+**AC3. stdio is byte-held.** `lib/tart/mcp/stdio.rb`,
+`lib/tart/mcp/jsonrpc.rb`, `lib/tart/mcp/tool.rb`, and
+`test/support/mcp_echo_server.rb` are byte-identical to the base; the
+existing stdio pins hold with EXACTLY ONE declared move
+(`test_url_entries_are_rejected_stdio_only` →
+`test_url_entries_load_as_streamable_http` — the url arm now loads, url
+winning over command, pi's dispatch); the dead port-specific string
+`streamable HTTP transport is not supported (stdio only)` is ABSENT
+from lib and pins; the I119 env law and the I73 scrub composition are
+untouched by construction (the stdio branch of the dispatch is
+byte-held). Backed by `stdio-held` + `mcp-http-pins` (legs c+d — the
+full stdio/schema pin files).
+
+**AC4. The fail-fast contracts re-frozen with the new composition.**
+`Mcp::Config.load` and `Mcp::Config.validate_server!` keep their raise
+contracts BYTE-HELD: first failure in parsed insertion order, pi's exact
+strings, the `"#{path}: "` prefix on load — and the schema's http arm
+carries pi's exact v1.6.0 strings in pi's order (`legacy SSE transport
+is not supported; use the streamable HTTP URL`; `url must be an http or
+https URL`; `headers must map names to strings`; `needs either
+"command" (stdio) or "url" (streamable HTTP)`), with the stdio-field
+traversal byte-held for EVERY entry (the itemized pi divergence: a junk
+stdio field on an http entry rejects with the stdio string — the I43
+first-failure order preserved). The never-raise lives ONLY at the boot
+seats (the lenient loader); no other boundary raises where it did not,
+and the schema module stays ConfigError-free. Backed by `mcp-http-pins`
+(the schema/loader legs) + `stdio-held`.
+
+**AC5. The standing guards hold; the deviations are itemized.**
+`suite-par` (count-agnostic; 1845 at the probe = 1829 + 16 pins, a
+FINDING), `wire-golden` (BODY `d7bb1b19…` + TOOLS `af3bf2d7…` EXACT at
+the canonical seat — no default boot gains or loses a tool),
+`seam-bench`, `oracle-pins` all GREEN at the delivered arm. The
+deviation/parity notes itemize, never silently: the four transport cuts
+(OAuth, reconnect/resumption, answer-then-close SSE consumption,
+id/retry), the stdio-field traversal divergence, the ratified boot-seat
+deferral (`mcp-boot-reactor`, with the (A)-is-dead measurement as its
+grounds), the one declared pin move, and the touch set (13 paths
+exactly). Backed by all nine gates + `scope-docs`.
 
 ```gates
-# Each gate backs one prose AC above. Remove the comment markers to activate.
-# `cmd` paths resolve against the REPO TREE; `cwd` is relative to the SPACE
-# ROOT. The judge-time remap is asymmetric: a `cwd` under repos/<repo> is
-# remapped into the lane worktree, one outside it passes through unchanged.
-# End a multi-step `cmd` with `echo SENTINEL` + `stdout_match`: /bin/sh (the
-# gate runner's shell) has no `set -e`, so an early branch can exit 0 — the
-# sentinel proves the command reached its end.
-# Draft, then run `architect rehearse mcp-streamable-http` — before the freeze, while
-# a bad gate still costs nothing.
-# - id: suite-green        # unique slug within the iteration (required)
-#   ac: AC1                # which prose AC this gate backs (required)
-#   cwd: repos/my-repo     # run dir, space-root-relative (optional)
-#   cmd: |-                # block style by default — a plain scalar breaks on `: `
-#     bundle exec rake test && echo SUITE_OK
-#   expect:                # at least one of: exit_code, stdout_match, threshold
-#     exit_code: 0
-#     stdout_match: SUITE_OK
+- id: mcp-http-pins
+  ac: AC1
+  cwd: repos/tart
+  timeout: 600
+  cmd: |
+    # I122 AC1/AC3/AC4 — the Streamable HTTP pins (the mcp_streamable token,
+    # one stable filter for the iteration; every leg asserts runs > 0 with a
+    # FLOOR, never an equality; the counts are FINDINGS). Legs:
+    #   a. test/mcp_http_test.rb -n /mcp_streamable/ (the transport + schema
+    #      http arm + the never-raising loader; floor 13)
+    #   b. test/launcher_smoke_test.rb -n /mcp_streamable/ (the real-boot
+    #      never-raise + seat classes; floor 3)
+    #   c. test/mcp_test.rb FULL (the stdio bar — byte-held pins, the ONE
+    #      declared move inside; floor 25)
+    #   d. test/schemas_test.rb FULL (the schema table incl. the moved rows;
+    #      floor 17)
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    run_leg() {
+      file=$1; name=$2; floor=$3
+      if [ "$name" = "-" ]; then
+        out=$(env -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor \
+          bundle exec ruby -Ilib -Itest "$file" 2>&1)
+      else
+        out=$(env -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor \
+          bundle exec ruby -Ilib -Itest "$file" -n "$name" 2>&1)
+      fi
+      ec=$?
+      [ "$ec" -eq 0 ] || { echo "FAIL mcp-http-pins: $file ($name) ec=$ec"; printf '%s\n' "$out" | tail -6; exit 1; }
+      runs=$(printf '%s\n' "$out" | sed -n 's/^\([0-9]*\) runs,.*$/\1/p' | tail -1)
+      [ -n "$runs" ] || { echo "FAIL mcp-http-pins: no runs literal in $file ($name)"; exit 1; }
+      [ "$runs" -ge "$floor" ] || { echo "FAIL mcp-http-pins: $file ($name) runs=$runs below floor $floor"; exit 1; }
+      echo "LEG_OK file=$file runs=$runs floor=$floor"
+    }
+    run_leg test/mcp_http_test.rb /mcp_streamable/ 13
+    run_leg test/launcher_smoke_test.rb /mcp_streamable/ 3
+    run_leg test/mcp_test.rb - 25
+    run_leg test/schemas_test.rb - 17
+    echo "MCP_HTTP_PINS_OK transport=13 launcher=3 stdio_held=25+17"
+  expect:
+    exit_code: 0
+    stdout_match: MCP_HTTP_PINS_OK
+- id: mcp-http-e2e
+  ac: AC1
+  cwd: repos/tart
+  timeout: 300
+  cmd: |
+    # I122 AC1 — the BOOT-SHAPED SEAT connect proof, hermetic (the loopback
+    # fixture HTTP echo server, NEVER the production gateway): the eval'd
+    # bin/tart (the footer-window idiom, minus its run line) builds the REAL
+    # boot loadout through the REAL build_tools helper inside ONE Sync-wrapped
+    # host-reactor seat (the shape the mcp-boot-reactor follow-up lands at
+    # the boot; today the bare boots warn-and-skip at the reactor seat) with
+    # the staged TART_MCP_CONFIG — the Streamable HTTP server's tools merge
+    # into the loadout, then a call round-trips through the boot helper. The
+    # fixture server is a real subprocess on 127.0.0.1.
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    S=$(mktemp -d /tmp/t122e2e.XXXXXX)
+    cat > "$S/e2e.rb" <<'RUBY'
+    require "tmpdir"
+    src = File.read("bin/tart").sub(/^Tart::Executable\.run\(ARGV\)\n\z/, "")
+    eval(src, TOPLEVEL_BINDING, "bin/tart")
+    require "open3"
+    stdin, stdout, _err, thr = Open3.popen3({"MCP_HTTP_ECHO_LOG" => "#{Dir.pwd}/tmp/t122e2e-requests.jsonl"},
+                                            RbConfig.ruby, "test/support/mcp_http_echo_server.rb")
+    port = stdout.gets.to_s.delete_prefix("PORT=").strip.to_i
+    abort "fixture server did not boot" unless port.positive?
+    dir = Dir.mktmpdir("t122-e2e-")
+    config = File.join(dir, "mcp.json")
+    File.write(config, JSON.generate({mcpServers: {"prod-mcp-gw" =>
+      {type: "http", url: "http://127.0.0.1:#{port}/mcp"}}}))
+    ENV["TART_MCP_CONFIG"] = config
+    tool_names = nil
+    called = nil
+    begin
+      Sync do
+        Tart::TUI.run(headless: true, viewport: :fullscreen) do |_session|
+          tools = Tart::Executable.build_tools(dir, {}, identity: Tart::Identity::DEFAULT,
+                                                           session_env: {}, hooks: nil)
+          tool_names = tools.keys.grep(/^mcp__/).sort
+          called = tools["mcp__prod_mcp_gw__echo"]&.execute("message" => "boot-round-trip")
+          raise Interrupt
+        end
+      end
+    rescue Interrupt
+      nil
+    end
+    Process.kill("TERM", thr.pid)
+    abort "E2E_FAIL no mcp tools on the interactive boot loadout (got #{tool_names.inspect})" if tool_names.empty?
+    abort "E2E_FAIL the boot seat did not list the echo tool (got #{tool_names.inspect})" unless
+      tool_names == %w[mcp__prod_mcp_gw__echo mcp__prod_mcp_gw__sleep]
+    abort "E2E_FAIL the call round-trip failed (got #{called.inspect})" unless called == "echo: boot-round-trip"
+    puts "E2E_OK tools=#{tool_names.join(',')} call=#{called}"
+    RUBY
+    rm -f tmp/t122e2e-requests.jsonl
+    out=$(env -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest "$S/e2e.rb" 2>&1)
+    ec=$?
+    rm -rf "$S" tmp/t122e2e-requests.jsonl
+    printf '%s\n' "$out" | grep -v 'IO::Buffer'
+    [ "$ec" -eq 0 ] || { echo "FAIL mcp-http-e2e: ec=$ec"; exit 1; }
+    printf '%s\n' "$out" | grep -q '^E2E_OK tools=mcp__prod_mcp_gw__echo,mcp__prod_mcp_gw__sleep call=echo: boot-round-trip$' || { echo "FAIL mcp-http-e2e: sentinel"; exit 1; }
+    echo "MCP_HTTP_E2E_OK boot=sync_wrapped_seat tools=2 round_trip=ok"
+  expect:
+    exit_code: 0
+    stdout_match: MCP_HTTP_E2E_OK
+- id: boot-never-raise
+  ac: AC2
+  cwd: repos/tart
+  timeout: 600
+  cmd: |
+    # I122 AC2 — the never-raise law at the REAL boots, cold, per failure
+    # class (the models.json law; NO live LLM endpoint — the staged
+    # TART_API_BASE is a closed loopback port, so the run's LLM request fails
+    # AFTER the boot; the discriminator is the stderr shape: the raw
+    # ConfigError backtrace is the recorded crash, the named warn row is the
+    # law). Classes: the owner's exact http entry (the recorded crash),
+    # malformed JSON, a bad root shape, the legacy sse transport, a
+    # per-server schema failure. A POSITIVE control (absent config) proves
+    # the harness itself.
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    S=$(mktemp -d /tmp/t122nr.XXXXXX)
+    mkdir -p "$S/home"
+    fail() { echo "FAIL boot-never-raise: $1"; exit 1; }
+    run_boot() {
+      label=$1; config=$2; want=$3
+      TART_MCP_CONFIG="$config" TART_API_KEY=gate-key TART_API_BASE=http://127.0.0.1:9 \
+        env -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor \
+        bundle exec ruby bin/tart -p "hi" > "$S/out" 2> "$S/err"
+      ec=$?
+      if grep -q "Tart::Mcp::Config::ConfigError\|Tart::Mcp::Config.load" "$S/err"; then
+        fail "$label: the raw ConfigError crash is still on stderr"
+      fi
+      if [ "$want" != "-" ] && ! grep -q "$want" "$S/err"; then
+        fail "$label: the named warn line is missing (stderr: $(tail -3 "$S/err"))"
+      fi
+      echo "LEG_OK class=$label exit=$ec warn=$want"
+    }
+    cat > "$S/http.json" <<'EOF'
+    {"mcpServers": {"prod-mcp-gw": {"type": "http", "url": "http://127.0.0.1:9/mcp"}}}
+    EOF
+    cat > "$S/malformed.json" <<'EOF'
+    {"mcpServers": {"x"
+    EOF
+    cat > "$S/root.json" <<'EOF'
+    [1, 2]
+    EOF
+    cat > "$S/sse.json" <<'EOF'
+    {"mcpServers": {"x": {"type": "sse", "url": "https://e/mcp"}}}
+    EOF
+    cat > "$S/schema.json" <<'EOF'
+    {"mcpServers": {"x": {"cwd": 3}}}
+    EOF
+    run_boot "the owners exact http entry (the recorded crash)" \
+      "$S/http.json" 'tart: mcp server "prod-mcp-gw" failed to connect: MCP HTTP start runs on the host reactor'
+    run_boot "malformed json" "$S/malformed.json" "tart: $S/malformed.json: "
+    run_boot "bad root shape" "$S/root.json" 'expected an object with an "mcpServers" object'
+    run_boot "legacy sse transport" "$S/sse.json" "legacy SSE transport is not supported; use the streamable HTTP URL"
+    run_boot "per-server schema failure" "$S/schema.json" 'server "x": cwd must be a string'
+    run_boot "absent config (the control)" "$S/absent.json" "-"
+    rm -rf "$S"
+    echo "BOOT_NEVER_RAISE_OK legs=6 classes=5+control crash=absent"
+  expect:
+    exit_code: 0
+    stdout_match: BOOT_NEVER_RAISE_OK
+- id: stdio-held
+  ac: AC3
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # I122 AC3 — stdio byte-held: the stdio seam's lib files are
+    # byte-identical to the base `82eec00` (the transport work touches the
+    # NEW http transport, the dispatch in mcp.rb, and the one-line client
+    # hook — never the stdio transport, the JSON-RPC vocabulary, or the tool
+    # wrapper), and the frozen stdio pin names all survive (no deletions,
+    # only the ONE declared re-seat).
+    BASE=82eec00
+    fail() { echo "FAIL stdio-held: $1"; exit 1; }
+    git diff --quiet "$BASE" -- lib/tart/mcp/stdio.rb lib/tart/mcp/jsonrpc.rb lib/tart/mcp/tool.rb \
+      || fail "a stdio-seam lib file moved vs $BASE (stdio.rb / jsonrpc.rb / tool.rb are byte-held)"
+    [ "$(grep -c '^    def test_' test/mcp_test.rb)" -ge 24 ] || fail "the stdio pin file lost test methods"
+    for pin in test_client_initialize_list_and_call_round_trip \
+      test_close_reaps_the_child_process \
+      test_request_timeout_is_a_failure_typed_by_the_timeout_error \
+      test_child_env_stdio_child_gets_the_scrubbed_base_and_config_wins \
+      test_transport_passes_child_stderr_through \
+      test_registry_skips_a_server_that_fails_to_connect \
+      test_registry_without_mcp_servers_never_connects_anything \
+      test_first_invalid_server_in_insertion_order_wins \
+      test_tool_name_sanitizes_and_hashes_like_pi; do
+      grep -q "def $pin" test/mcp_test.rb || fail "the stdio pin $pin is gone"
+    done
+    grep -q 'def test_url_entries_load_as_streamable_http' test/mcp_test.rb \
+      || fail "the declared re-seat (url entries load as http) is missing"
+    if grep -q 'test_url_entries_are_rejected_stdio_only' test/mcp_test.rb; then
+      fail "the dead stdio-only rejection pin still exists"
+    fi
+    grep -q 'streamable HTTP transport is not supported' test/mcp_test.rb test/schemas_test.rb lib/tart/schemas/mcp.rb lib/tart/mcp/config.rb \
+      && fail "the dead port-specific error string survives in a pin or the lib"
+    echo "STDIO_HELD_OK stdio_jsonrpc_tool=byte_identical pins=survive declared_moves=1 dead_string=absent"
+  expect:
+    exit_code: 0
+    stdout_match: STDIO_HELD_OK
+- id: scope-docs
+  ac: AC5
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # I122 AC5/AC6 — scope + the static laws + docs, judged from the tree
+    # itself. (a) the lane's delta vs the base `82eec00` (tracked diff +
+    # untracked files, the disposable t<N>cache/ scratch excluded) is INSIDE
+    # the frozen touch set; (b) the MUST-NOT files are byte-identical to the
+    # base (the stdio fixture, the I73 scrub construction, the I119 resolver,
+    # the tools/agent/render/subagents/settings/endpoints seams, the gem
+    # lock/spec, the rig); (c) the seat laws: exactly TWO explicit boot load
+    # seats + the lenient build_tools default, the interactive diagnostics
+    # rows + the print warns, ONE Sync-wrapped TUI.run; (d) docs: the README
+    # MCP section (both transports + the never-raise law) + the CHANGELOG
+    # Unreleased entries + the bin/tart help sentence.
+    BASE=82eec00
+    fail() { echo "FAIL scope-docs: $1"; exit 1; }
+    touch_set="lib/tart/mcp/http.rb lib/tart/mcp.rb lib/tart/mcp/client.rb lib/tart/mcp/config.rb lib/tart/schemas/mcp.rb bin/tart test/mcp_http_test.rb test/support/mcp_http_echo_server.rb test/mcp_test.rb test/schemas_test.rb test/launcher_smoke_test.rb README.md CHANGELOG.md"
+    delta=$(git diff --name-only "$BASE" -- .)
+    delta="$delta $(git status --porcelain | grep '^??' | cut -c4-)"
+    outside=""
+    for f in $delta; do
+      case "$f" in t[0-9]*cache/*) continue ;; esac
+      found=0
+      for t in $touch_set; do [ "$f" = "$t" ] && found=1; done
+      [ "$found" = 1 ] || outside="$outside $f"
+    done
+    [ -z "$outside" ] || fail "delta outside the frozen touch set:$outside"
+    git diff --quiet "$BASE" -- lib/tart/mcp/stdio.rb lib/tart/mcp/jsonrpc.rb lib/tart/mcp/tool.rb test/support/mcp_echo_server.rb lib/tart/config_value.rb lib/tart/child_env.rb lib/tart/tools lib/tart/agent lib/tart/render lib/tart/subagents.rb lib/tart/subagents lib/tart/settings.rb lib/tart/models.rb lib/tart/models lib/tart/endpoints.rb lib/tart/print.rb lib/tart/identity.rb lib/tart/core lib/tart/tui.rb lib/tart/session_sink.rb lib/tart/architect_loop.rb lib/tart/skills.rb lib/tart/prompts.rb lib/tart/hooks.rb lib/tart/memory.rb lib/tart/herdr.rb lib/tart.rb lib/tart/schemas.rb lib/tart/schemas/models.rb lib/tart/schemas/tools.rb lib/tart/schemas/settings.rb lib/tart/schemas/subagents.rb lib/tart/shapes Gemfile Gemfile.lock tart.gemspec bench Rakefile test/flow_test.rb test/support/parallel_runner.rb test/support/mock_llm_server.rb test/support/mock_ingest_server.rb gems || fail "a MUST-NOT file moved vs $BASE"
+    [ "$(grep -c 'Mcp::Config\.load_with_diagnostics(mcp_config_path)' bin/tart)" = "3" ] \
+      || fail "the load seats moved (2 explicit boots + the lenient build_tools default = 3)"
+    grep -q 'Mcp::Config.load_with_diagnostics(mcp_config_path).servers' bin/tart \
+      || fail "the build_tools default is not the lenient loader (the landmine law)"
+    grep -q 'mcp.diagnostics.each { |d| surface.command_line(d) }' bin/tart \
+      || fail "the interactive diagnostics rows seat is missing"
+    grep -q 'mcp.diagnostics.each { |d| warn "tart: #{d}" }' bin/tart \
+      || fail "the print diagnostics warn seat is missing"
+    grep -q 'streamable HTTP transport is not supported' bin/tart README.md lib/tart/schemas/mcp.rb \
+      && fail "the dead port-specific error string survives"
+    grep -q 'Streamable HTTP' README.md || fail "README does not document the HTTP transport"
+    grep -q '"type": "http", "url"' README.md || fail "README carries no http arm example"
+    grep -q 'never crashes a boot' README.md || fail "README does not document the never-raise law"
+    grep -q 'sse' README.md || fail "README does not document the sse rejection"
+    awk '/^## Unreleased/{u=1} /^## [0-9]/{u=0} u' CHANGELOG.md | grep -q 'Streamable HTTP MCP servers' \
+      || fail "CHANGELOG Unreleased carries no streamable-http entry"
+    awk '/^## Unreleased/{u=1} /^## [0-9]/{u=0} u' CHANGELOG.md | grep -q 'never crashes a boot' \
+      || fail "CHANGELOG Unreleased carries no never-raise entry"
+    grep -q 'streamable HTTP entries a url' bin/tart || fail "the help sentence does not name the http arm"
+    echo "SCOPE_DOCS_OK touch_set=13 seats=3+2 must_not=byte_identical docs=2+help dead_string=absent"
+  expect:
+    exit_code: 0
+    stdout_match: SCOPE_DOCS_OK
+- id: suite-par
+  ac: AC5
+  cwd: repos/tart
+  timeout: 600
+  cmd: |
+    # I121 AC7 (carried) — carried from I118's frozen fence byte-for-byte apart from the
+    # era swap (t118cache -> t122cache) and this header. PARALLEL-ONLY (the
+    # owner law). THE SUITE COUNT IS A FINDING, NEVER A FROZEN LITERAL (the
+    # I119 pins add to the I118-integrated 1765; the measured value is recorded,
+    # not targeted). The gate proves 0 failures / 0 errors, the runner's
+    # coverage audit self-agrees (runs == enum), the wall inside the 150s
+    # budget, and prints the runs literal for the record — the zero-change bar
+    # for every non-templated config. Measurement prefix per the I112-I118
+    # digests (PATH mise-shim scrub + TART_* env scrub minus the exempt pair).
+    # Cache: t122cache (era-swapped; disposable — delete before integrate if
+    # the bounds check balks). Fork override: set ONLY when the lock carries a
+    # GIT section (never at this lineage — the published lock is the point).
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')
+    FORK=/Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby
+    if grep -q '^GIT' Gemfile.lock 2>/dev/null && [ "$(git -C "$FORK" rev-parse --abbrev-ref HEAD)" = "event-fd-seam" ]; then
+      bundle config set --local local.ratatui_ruby "$FORK" >/dev/null 2>&1
+    fi
+    echo "ARM=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo detached) want=FINDING"
+    ck_dir=${T122_CACHE:-$PWD/t122cache}
+    mkdir -p "$ck_dir"
+    ck_key() { printf '%s.%s.%s' "$(git rev-parse HEAD)" "$(git status --porcelain | grep -vE '^\?\? t[0-9]' | shasum -a 256 | cut -c1-16)" "$1"; }
+    ck_k=$(ck_key par-c1); ck_t="$ck_dir/$ck_k.log"; ck_e="$ck_dir/$ck_k.ec"
+    if [ -s "$ck_t" ] && [ -f "$ck_e" ]; then
+      echo "CACHE_HIT key=$ck_k"
+      pout=$(cat "$ck_t"); pec=$(cat "$ck_e")
+    else
+      echo "CACHE_MISS key=$ck_k"
+      env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par > "$ck_t" 2>&1
+      pec=$?
+      echo "$pec" > "$ck_e"
+      pout=$(cat "$ck_t")
+    fi
+    printf '%s\n' "$pout" | grep -E '^PARALLEL|^COVERAGE'
+    [ "$pec" -eq 0 ] || { echo "FAIL suite-par: parallel leg ec=$pec"; printf '%s\n' "$pout" | tail -5; exit 1; }
+    printf '%s\n' "$pout" | grep -q '^PARALLEL_OK runs=[0-9]* assertions=[0-9]* failures=0 errors=0 ' || { echo "FAIL suite-par: the PARALLEL_OK shape moved (0F/0E required)"; exit 1; }
+    cov=$(printf '%s\n' "$pout" | sed -n 's/^COVERAGE_OK runs=\([0-9]*\) enum=\([0-9]*\)$/\1 \2/p')
+    [ -n "$cov" ] || { echo "FAIL suite-par: no COVERAGE_OK literal"; exit 1; }
+    [ "$(echo "$cov" | cut -d' ' -f1)" = "$(echo "$cov" | cut -d' ' -f2)" ] || { echo "FAIL suite-par: coverage audit disagrees with the run count ($cov)"; exit 1; }
+    pw=$(printf '%s\n' "$pout" | sed -n 's/^PARALLEL_OK .*wall=\([0-9]*\)\.[0-9]*s$/\1/p')
+    [ -n "$pw" ] || { echo "FAIL suite-par: no PARALLEL wall literal"; exit 1; }
+    echo "PARALLEL_LEG runner_wall=${pw}s (budget 150s)"
+    [ "$pw" -le 150 ] || { echo "FAIL suite-par: parallel wall ${pw}s exceeds 150s"; exit 1; }
+    echo "SUITE_PAR_OK arm=mcp-streamable-http runs=$(echo "$cov" | cut -d' ' -f1) finding=never-a-target parallel_wall=${pw}s"
+  expect:
+    exit_code: 0
+    stdout_match: SUITE_PAR_OK
+- id: wire-golden
+  ac: AC5
+  cwd: repos/tart
+  timeout: 600
+  cmd: |
+    # I121 AC7 (carried) — carried from I118's frozen fence byte-for-byte apart from the
+    # era swap (t117 -> t119 out-dirs) and this header. Lane-seat BODY reds are
+    # the recorded I105-F9 <cwd> pointer class — re-prove at the canonical seat,
+    # never amend.
+    # Carried from I114's frozen fence, AMENDED per the I114 verdict's
+    # STANDING FIX (the pointer-derived-literal class, third strike:
+    # I107/J1 base-root-pin, I102 BODY absolute-prefix, I114
+    # oracle-package-dir): the body digester now PATH-NORMALIZES the
+    # running oracle's package dir out of the <docs> triple before
+    # hashing, resolving the pointer through tart's OWN
+    # SystemPrompt.pi_package_dir on the rig's DEFAULT oracle — the
+    # literal survives every future repin that moves the oracle install
+    # path (proved by the alt-install-path simulation at freeze time).
+    # The normalized literal d7bb1b19 (measured cold twice at 72f8598,
+    # two different out dirs) SUPERSEDES the raw 1497b893 docket literal;
+    # the <cwd> seat pointer stays the I105-F9 same-path-swap
+    # adjudication (unchanged). TOOLS/params/session literals unchanged.
+    # Private-tmux prefix + BOTH rail kill switches + HERDR_*/detection
+    # scrubs.
+    FORK=/Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby
+    # I118 amendment: the override is set ONLY when the lock carries a GIT
+    # section (the standing base at rehearsal); at the delivered arm the
+    # published lock makes bundler ignore it anyway — never setting it is
+    # the fork-independence proof.
+    if grep -q "^GIT" Gemfile.lock 2>/dev/null && [ "$(git -C "$FORK" rev-parse --abbrev-ref HEAD)" = "event-fd-seam" ]; then
+      bundle config set --local local.ratatui_ruby "$FORK" >/dev/null 2>&1
+    fi
+    TM=$(mktemp -d /tmp/t122tm.XXXXXX)
+    H=$(env | grep '^HERDR_' | cut -d= -f1 | sed 's/^/-u /' | tr '\n' ' ')
+    V=$(env | grep -E '^(TERM_PROGRAM|TERMINAL_EMULATOR|KITTY_WINDOW_ID|GHOSTTY_RESOURCES_DIR|WEZTERM_PANE|ITERM_SESSION_ID|WT_SESSION|WARP_SESSION_ID|WARP_TERMINAL_SESSION_UUID)=' | cut -d= -f1 | sed 's/^/-u /' | tr '\n' ' ')
+    rm -rf tmp/t122-wire
+    env $H $V -u BUNDLE_GEMFILE TART_HYPERLINKS=0 TART_IMAGE_PROTOCOL=none TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$TM" gems/tui-split-rig/bin/tui-split-rig run gems/tui-split-rig/scenarios/s1_text_turn.yml --out tmp/t122-wire >/dev/null 2>&1
+    ec=$?
+    tmux -S "$TM/default" kill-server 2>/dev/null
+    rm -rf "$TM"
+    [ "$ec" -eq 0 ] || { echo "FAIL wire-golden: rig ec=$ec (unknown-candidate classes present — check the tmux server env leak)"; exit 1; }
+    dig=$(env -u BUNDLE_GEMFILE ruby -Ilib -Igems/tui-split-rig/lib -rjson -rdigest -e '
+    require "tart"
+    require "tui_split_rig"
+    pkg = Tart::Agent::SystemPrompt.pi_package_dir(pi_bin: TuiSplitRig.resolve_pi_bin(env: {}))
+    abort "oracle package dir unresolved (pi_package_dir walked past package.json)" unless pkg
+    lines = File.readlines("tmp/t122-wire/run-1/tart-requests.jsonl")
+    b = lines.map { |l| Digest::SHA256.hexdigest(JSON.generate(JSON.parse(l)).gsub("tmp/t122-wire/run-1/sandbox", "<SBX>").gsub(pkg, "<ORACLE_PKG>")) }
+    t = Digest::SHA256.hexdigest(JSON.generate(JSON.parse(lines[0])["body"]["tools"]))
+    puts "BODY=#{b[0]}"
+    puts "NBODY=#{b.size}"
+    puts "TOOLS=#{t}"')
+    rm -rf tmp/t122-wire
+    echo "$dig"
+    printf '%s\n' "$dig" | grep -q 'NBODY=1$' || { echo "FAIL wire-golden: request count"; exit 1; }
+    printf '%s\n' "$dig" | grep -q 'BODY=d7bb1b19c0476a0a1fe6c207d5e6e4f247315dcfd530031bf4e6a3b6cccdb49b$' || { echo "FAIL wire-golden: normalized message-body bytes moved"; exit 1; }
+    printf '%s\n' "$dig" | grep -q 'TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15$' || { echo "FAIL wire-golden: TOOLS literal moved"; exit 1; }
+    decl=$(env -u BUNDLE_GEMFILE ruby -Ilib -e 'require "tart"; require "digest"; require "json"; m = {"read"=>Tart::Tools::Read,"edit"=>Tart::Tools::Edit,"write"=>Tart::Tools::Write,"bash"=>Tart::Tools::Bash,"find"=>Tart::Tools::Find,"grep"=>Tart::Tools::Grep,"ls"=>Tart::Tools::Ls,"web_search"=>Tart::Tools::WebSearch,"web_fetch"=>Tart::Tools::WebFetch,"memory"=>Tart::Tools::Memory,"subagent"=>Tart::Tools::Subagent,"contact_supervisor"=>Tart::Tools::ContactSupervisor,"architect_loop"=>Tart::Tools::ArchitectLoop,"architect_compact"=>Tart::Tools::ArchitectCompact}; puts Digest::SHA256.hexdigest(m.keys.sort.map { |n| "#{n}:#{JSON.generate(m[n].parameters)}" }.join("\n"))')
+    [ "$decl" = "d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30" ] || { echo "FAIL wire-golden: parameters digest moved ($decl)"; exit 1; }
+    S=$(mktemp -d /tmp/t122sg.XXXXXX)
+    cat > "$S/sg.rb" <<'RUBY'
+        require "tart"
+        require "tmpdir"
+        require "json"
+        require "digest"
+        FakeMsg = Struct.new(:role, :attrs) do def to_h = attrs end
+        VOLATILE = %w[id parentId timestamp parentSession cwd firstKeptEntryId].freeze
+        normalize = lambda do |obj|
+          case obj
+          when Hash then obj.each_with_object({}) { |(k, v), h| h[k] = VOLATILE.include?(k) && !v.nil? ? "<#{k}>" : normalize.call(v) }
+          when Array then obj.map { |v| normalize.call(v) }
+          else obj
+          end
+        end
+        digest_lines = lambda { |path| Digest::SHA256.hexdigest(File.readlines(path).map { |l| JSON.generate(normalize.call(JSON.parse(l))) }.join("\n")) }
+        out = {}
+        Dir.mktmpdir do |dir|
+          root = File.join(dir, "agent")
+          plain = Tart::Agent::Session::Recorder.new(cwd: dir, root: root)
+          plain.append_message(FakeMsg.new(:user, {role: "user", content: "list the files"}))
+          plain.append_message(FakeMsg.new(:assistant, {role: "assistant", content: nil, tool_calls: [{id: "call_1", name: "ls", arguments: {path: "."}}]}))
+          plain.append_message(FakeMsg.new(:tool, {role: "tool", tool_call_id: "call_1", content: "fixture.txt"}))
+          plain.append_message(FakeMsg.new(:assistant, {role: "assistant", content: "the listing is above"}))
+          rec = Tart::Agent::Session::Recorder.new(cwd: dir, root: root)
+          rec.append_message(FakeMsg.new(:user, {role: "user", content: "list the files"}))
+          rec.append_message(FakeMsg.new(:assistant, {role: "assistant", content: nil, tool_calls: [{id: "call_1", name: "ls", arguments: {path: "."}}]}))
+          rec.append_message(FakeMsg.new(:tool, {role: "tool", tool_call_id: "call_1", content: "fixture.txt"}))
+          rec.append_message(FakeMsg.new(:assistant, {role: "assistant", content: "the listing is above"}))
+          rec.append_bash_execution(Tart::Agent::Session.bash_execution_message(command: "echo hi", output: "hi", exit_code: 0, cancelled: false, truncated: false, full_output_path: nil))
+          rec.append_compaction(summary: "Earlier turns summarized.", first_kept_entry_id: nil, tokens_before: 15, details: "auto")
+          forked = Tart::Agent::Session::Recorder.new(cwd: dir, root: root, parent_session: rec.path)
+          forked.append_message(FakeMsg.new(:user, {role: "user", content: "after the fork"}))
+          out[:plain] = digest_lines.call(plain.path)
+          out[:plain_context] = Digest::SHA256.hexdigest(JSON.generate(Tart::Agent::Session.context_messages(plain.path)))
+          out[:plain_roles] = Tart::Agent::Session.context_messages(plain.path).map { |m| m[:role] }.inspect
+          out[:primary] = digest_lines.call(rec.path)
+          out[:forked] = digest_lines.call(forked.path)
+          out[:context] = Digest::SHA256.hexdigest(JSON.generate(Tart::Agent::Session.context_messages(rec.path)))
+          out[:fork_roles] = Tart::Agent::Session.context_messages(forked.path).map { |m| m[:role] }.inspect
+        end
+        want = {plain: "928183de7736e9ad59237d6eb4bf7eb0215f8933ac1e1c2c4d8cb0e61ca38728", plain_context: "d3c1574f049f9688309656a21d42100e32b0203025f77f8afbed70819cb228ee", plain_roles: "[:user, :assistant, :tool, :assistant]", primary: "cb29e42e1ba9ecc29e28ce3d833e68fbd8f17ddfa2700b02b1b6bd98b24baa29", forked: "3a5f6d606f5952fd2e0e25bf085d442c386d18bb0d60a4bdd7c43b04b203ae8d", context: "f75f99b4516b3e69f41d847bb5266d7cac897e3fd320190f588d83e26497a029", fork_roles: "[:user, :user]"}
+        bad = want.keys.select { |k| out[k] != want[k] }
+        abort "session bytes moved: #{bad.inspect}" unless bad.empty?
+        puts "SESSION_GOLDEN_OK"
+    RUBY
+    sgout=$(env -u BUNDLE_GEMFILE bundle exec ruby -Ilib "$S/sg.rb" 2>&1); sgec=$?
+    rm -rf "$S"
+    printf '%s\n' "$sgout" | tail -2
+    [ "$sgec" -eq 0 ] || { echo "FAIL wire-golden: session-golden probe ec=$sgec"; exit 1; }
+    printf '%s\n' "$sgout" | grep -q 'SESSION_GOLDEN_OK' || { echo "FAIL wire-golden: session sentinel"; exit 1; }
+    echo "WIRE_GOLDEN_OK body+tools+params+session=exact"
+  expect:
+    exit_code: 0
+    stdout_match: WIRE_GOLDEN_OK
+- id: seam-bench
+  ac: AC5
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # ARCHITECT.md's per-repo verification gate, second leg: the seam bench.
+    out=$(env -u BUNDLE_GEMFILE bundle exec ruby bench/seam_bench.rb 2>&1); ec=$?
+    printf '%s\n' "$out" | tail -2
+    [ "$ec" -eq 0 ] || { echo "FAIL seam-bench: ec=$ec"; exit 1; }
+    printf '%s\n' "$out" | tail -1 | grep -q '^SEAM_BENCH_OK' || { echo "FAIL seam-bench: no SEAM_BENCH_OK"; exit 1; }
+    echo "SEAM_BENCH_SENTINEL"
+  expect:
+    exit_code: 0
+    stdout_match: SEAM_BENCH_SENTINEL
+- id: oracle-pins
+  ac: AC5
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # I119 AC8 — carried verbatim from I118's frozen fence (the standing
+    # environment-static guard: pi is the read-only oracle).
+    # The retirement + promotion guard (GREEN at base, judge re-proves): the
+    # retired v1.1.0 pin NEVER moved and its I67-built dist is BYTE-STABLE
+    # (retirement != deletion — the worktree-oracle law), the promoted
+    # oracle-v1.6.0 branch == tag v1.6.0 and is LOCAL-ONLY (never pushed),
+    # the worktree sits ON that branch and its built cli.js boots 1.6.0, and
+    # repos/pi local main stays at the I67 freeze. All paths absolute (the
+    # FORK-precedent law — this gate runs from any seat incl. the
+    # lane-worktree remap).
+    S=/Users/eric/architect/spaces/20261009-pi-port
+    PI=$S/repos/pi
+    WT=$S/build/pi-oracle-v1.6.0
+    CAN=$WT/packages/coding-agent/dist/bundle/cli.js
+    RET=$PI/packages/coding-agent/dist/bundle/cli.js
+    fail() { echo "FAIL oracle-pins: $1"; exit 1; }
+    [ "$(git -C "$PI" branch --show-current)" = "oracle-v1.1.0" ] || fail "repos/pi HEAD moved off the retired pin branch"
+    [ "$(git -C "$PI" rev-parse HEAD)" = "abe508e1b89912adde45528136c3221eb69acdd7" ] || fail "retired pinned HEAD moved"
+    [ "$(git -C "$PI" rev-parse oracle-v1.1.0)" = "abe508e1b89912adde45528136c3221eb69acdd7" ] || fail "oracle-v1.1.0 branch moved"
+    [ -z "$(git -C "$PI" status --porcelain -uno)" ] || fail "repos/pi tracked tree dirty"
+    [ "$(git -C "$PI" rev-parse main)" = "f1b2e77f5b13b2a199b1052cb79c235451afe7d7" ] || fail "repos/pi local main moved (I67 froze f1b2e77f)"
+    [ "$(git -C "$PI" rev-parse oracle-v1.6.0)" = "faac585884ae2c013a6b1400f3e9e77f10b34bac" ] || fail "promoted branch != tag v1.6.0"
+    git -C "$PI" branch -r | grep -q 'oracle-v1.6.0' && fail "promoted branch exists on a remote (pushed!)"
+    [ "$(git -C "$WT" rev-parse HEAD)" = "faac585884ae2c013a6b1400f3e9e77f10b34bac" ] || fail "the candidate worktree moved off oracle-v1.6.0"
+    [ -x "$CAN" ] || fail "promoted cli.js missing/not executable (rebuild IN THE WORKTREE ONLY: npm ci && npm run build at build/pi-oracle-v1.6.0 — NEVER in repos/pi)"
+    v=$(env -u PI_PACKAGE_DIR node "$CAN" --version 2>/dev/null)
+    [ "$v" = "1.6.0" ] || fail "promoted cli.js --version said '$v' (PI_PACKAGE_DIR hazard: I67 — strip it)"
+    [ -x "$RET" ] || fail "the retired v1.1.0 dist cli.js is GONE (retirement is byte-stable, never deletion)"
+    rv=$(env -u PI_PACKAGE_DIR node "$RET" --version 2>/dev/null)
+    [ "$rv" = "1.1.0" ] || fail "the retired dist no longer boots 1.1.0 (said '$rv')"
+    n=$(find "$PI/packages/coding-agent/dist" -type f | wc -l | tr -d ' ')
+    [ "$n" = "1070" ] || fail "retired dist file census moved: $n != 1070"
+    d=$(find "$PI/packages/coding-agent/dist" -type f -exec shasum -a 256 {} + | sort -k2 | shasum -a 256 | cut -d' ' -f1)
+    [ "$d" = "c486fb88b4993f0562d571786d04c7b24a2a518c9201052ac3229a14cb560411" ] || fail "retired dist BYTES moved (tree digest $d)"
+    echo "ORACLE_PINS_OK retired=abe508e1b@1.1.0_dist_byte_stable promoted=faac58588@1.6.0 local_only=1"
+  expect:
+    exit_code: 0
+    stdout_match: ORACLE_PINS_OK
 ```
 
 ## Builder Prompt
