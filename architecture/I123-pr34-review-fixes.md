@@ -130,7 +130,7 @@ Land the owner's three PR-#34 review fixes as one iteration on `project/pi-1.6-m
 ## Frozen expectations (do not redesign)
 
 - The error-class swap for a timed-out/hung POST (Net::HTTP's family → the async timeout family) is runtime mechanics, NOT a behavioral deviation — the pi-carried messages are the contract; no test pins a transport-internal timeout class.
-- The reference arm (the pre-verified shape): probe `probe/I123-pr34-review-fixes` @ `e8f3ac3`, delta = exactly the 9 touch paths, all nine gates GREEN at the canonical seat, `SUITE_PAR runs=1856` (0F/0E/5S).
+- The reference arm (the pre-verified shape): probe `probe/I123-pr34-review-fixes` @ `e8f3ac3`, delta = 8 of the 9 touch paths (INSIDE the frozen set; `test/mcp_test.rb` untouched), all nine gates GREEN at the canonical seat, `SUITE_PAR runs=1856` (0F/0E/5S).
 
 ## Named exclusions (Constraints, itemized)
 
