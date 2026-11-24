@@ -2211,11 +2211,138 @@ them with OQ-3.
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I123-pr34-review-fixes-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence pr34-review-fixes --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### transport
+
+## PHASE 0 outcome
+
+No disagreements with the frozen spec. Checks performed before code: locked deps re-verified live
+(`Gemfile.lock`: async 2.46.0 / async-http 0.105.0 / protocol-http 0.72.1; loopback probe confirmed
+`Protocol::HTTP::Request[verb, path, headers:, body:]` wraps a String body as `Body::Buffered`
+content-length, `response.body.read` chunk-then-nil, per-chunk `with_timeout`, release→`client.close`
+returns immediately, `Async::TimeoutError < StandardError`); `Mcp::Client.new(on_error:)` +
+`request_timeout_ms:` exist (`lib/tart/mcp/client.rb`); no external user of http.rb internals;
+`test/mcp_test.rb:379-381` exercises only the config surface → untouched (matches the reference arm).
+Two judgment notes recorded in lieu of disagreements: (a) the probe's structure comment carries a
+backtick typo — base comment bytes kept instead; (b) hazard 1 names `client.post/get/delete` while the
+shipped shape dispatches uniformly via `client.call(Protocol::HTTP::Request[verb, …])` — both verified
+on 0.105.0; one `perform` serves POST + DELETE.
+
+## Delta (working tree vs base `2c1b60c`)
+
+```
+ M lib/tart/mcp/http.rb                 | 398 ++++++++++++++++++++++-------------
+ M test/mcp_http_test.rb                |  35 +++   (pure addition, 0 lines removed)
+ M test/support/mcp_http_echo_server.rb |  10 +    (pure addition, 0 lines removed)
+ 3 files changed, 296 insertions(+), 147 deletions(-)
+```
+
+- Commits: `git log 2c1b60c..HEAD` = 0 (worktree left dirty, no git writes).
+- Untracked: none. `t123cache/`: absent (removed before reporting).
+- Touch set: exactly 3 of the frozen 4 paths; `test/mcp_test.rb` untouched (launcher surface didn't move).
+- Cadence lane's 5 paths: untouched (absent from `git status --porcelain`).
+
+## Byte-parity audit (pi-carried strings vs base)
+
+Full string-literal diff of `lib/tart/mcp/http.rb` base vs delivered: only 5 deltas, all wire
+mechanics — `+"async/http"`, `+"POST"`, `+"DELETE"` (new wire), `-"net/http"`, `-"https"` (the
+Net::HTTP `use_ssl` scheme check, gone with the stack). Message-string census (count base→now):
+
+| string | base | now |
+|---|---|---|
+| `MCP server requires authentication` | 1 | 1 |
+| `MCP session expired` | 1 | 1 |
+| `MCP HTTP request failed with status #{status}…` | 1 | 1 |
+| `MCP server accepted request … without a response` | 1 | 1 (moved `send`→`dispatch_reply`, bytes identical) |
+| `Unsupported MCP response content type: …` | 1 | 1 |
+| `Unsupported MCP GET response content type: …` | 1 | 1 |
+| `MCP response stream failed: stream ended without a response` | 1 | 1 |
+| `MCP SSE event exceeds #{@max_message_bytes} bytes` | 2 | 2 |
+| `MCP JSON response exceeds #{@max_message_bytes} bytes` | 1 | 1 |
+| `MCP HTTP start runs on the host reactor (Sync-wrapped scenario or tool task)` | 1 | 1 |
+| 500-char snippet line (`ERROR_MESSAGE_BODY_CHARS - 3`) | 1 | 1 |
+| `ERROR_MESSAGE_BODY_CHARS = 500` / `CLOSE_DELETE_TIMEOUT_S = 1` | 1/1 | 1/1 |
+
+## AC1 gate `transport-async-wire` — verbatim output
+
+```
+TRANSPORT_ASYNC_WIRE_OK net_http=absent async_http=one_client pins=15_unweakened bounded=2 hermetic=loopback
+```
+
+Legs, run individually (verbatim tails):
+
+```
+env -u BUNDLE_GEMFILE … bundle exec ruby -Ilib -Itest test/mcp_http_test.rb
+15 runs, 77 assertions, 0 failures, 0 errors, 0 skips          (13 held + 2 new; floor ≥15)
+
+… test/mcp_http_test.rb -n "/stalled_get_stream|slow_sse_reply/"
+2 runs, 5 assertions, 0 failures, 0 errors, 0 skips            (exactly 2)
+
+env -u BUNDLE_GEMFILE … bundle exec ruby -Ilib -Itest test/mcp_test.rb
+25 runs, 127 assertions, 0 failures, 0 errors, 0 skips         (floor ≥25)
+```
+
+New pins added (names carry the gate's filter tokens):
+- `test_mcp_streamable_http_stalled_get_stream_fails_within_the_request_timeout` (`MCP_HTTP_ECHO_GET_STALL`, reader fails ≤ request timeout via `Mcp::Client.new(on_error:)`)
+- `test_mcp_streamable_http_slow_sse_reply_fails_within_the_request_timeout` (`MCP_HTTP_ECHO_SSE`+`MCP_HTTP_ECHO_SLOW_SSE`, failure in bounded wait `< 3`, not the fixture's 2 s drip)
+
+Fixture toggles added (doc lines + two branches; `TCPServer.new("127.0.0.1"…)` loopback bind untouched):
+- `MCP_HTTP_ECHO_GET_STALL` — GET answers 200 SSE headers only, then sends nothing.
+- `MCP_HTTP_ECHO_SLOW_SSE` — SSE answer chunk arrives `sleep 2.0` after the immediate notification.
+
+## AC2 gate `transport-decomp` — verbatim output
+
+```
+DECOMP_MEASURE methods=43 max_code_lines=18 cap=20
+TRANSPORT_DECOMP_OK cap=20_code_lines sse_parser=own_class structure_comment=truthful
+```
+
+| measure | base | delivered |
+|---|---|---|
+| method defs | 33 | 43 |
+| max code lines in a def | 29 (`send`) | 18 |
+| `SseParser` own class | present | present (+`consume_line_break`/`apply_field`/`append_data` split) |
+| structure comment | Net::HTTP wording | names the async-http stack, the pool law, the bounds |
+
+Decomposition shape: `send` = build-request + one bounded `perform` + `handle_response`;
+`handle_response`/`dispatch_reply` (reply taxonomy); `start_get_stream`/`consume_get_stream`/
+`consume_get_reply` (GET-stream pair + its taxonomy); `read_sse`/`emit_sse_event` (SSE driver);
+`SseParser` (framer, own class); `close` = stop + `send_session_delete` + emit-close. The pool law
+lives in `perform`'s ensure (`release(response)` then `client.close`, every path); no `return` inside
+any `Async do` block; one client per attempt; POST/DELETE whole-bounded by `task.with_timeout`, every
+body read per-chunk bounded by the request timeout; GET stream = host-reactor transient task (I107
+seat law byte-held, its pin green in the 15).
+
+## Standing gates (AC5) — lane-seat outcomes
+
+`seam-bench`:
+```
+SEAM_BENCH_OK
+```
+
+`suite-par`:
+```
+COVERAGE_OK runs=1847 enum=1847
+PARALLEL_OK runs=1847 assertions=13486 failures=0 errors=0 skips=5 workers=8 wall=42.8s
+```
+(= base 1845 + these 2 pins; the cadence lane's 9 land at the integrated seat; 0F/0E, coverage
+runs==enum, wall 42.8 s ≤ 150 s budget.)
+
+`wire-golden` at THIS lane seat (judge re-proves at the canonical seat; not amended, not chased):
+```
+BODY=1c12206511eba9fbf696e910f06db42f4ec104dc5498684a1831ad6ccef7b76f
+NBODY=1
+TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15
+FAIL wire-golden: normalized message-body bytes moved
+```
+- BODY red = the recorded I105-F9 `<cwd>` pointer class per the lane-seat prediction. TOOLS literal
+  exact; NBODY=1 exact. Remaining legs, run separately at this seat:
+  - params digest: `d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30` (= frozen literal)
+  - session golden: `SESSION_GOLDEN_OK`
+- `scope-docs`: cross-lane markers (`def context_usage`, the two cadence re-seat names) belong to the
+  cadence lane and land at the integrated seat; this lane's marker leg (`Async::HTTP::Client` in
+  http.rb) is green; delta-vs-touch-set disjointness shown above.
+
+STATUS: COMPLETE
 
 ## Verdict
 
