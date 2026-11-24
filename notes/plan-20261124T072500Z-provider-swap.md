@@ -229,3 +229,131 @@ judge `openrouter/z-ai/glm-5.3:high`, narrator
 `openrouter/z-ai/glm-5.3-flash:low`. If the window flips mid-plan, the
 flipper's commit governs the next spawns — in-flight children keep their
 spawn-time provider (accepted tail cost per the flipper's own header).
+
+## ENTRY 2 — iteration loop-default-on (repo: tart, 1 lane `core`)
+
+**Objective.** Make the I95 driver-mode surface an official, default part of
+tart. The 2026-11-24 provider-swap launch exposed the gap that keeps
+tripping the owner's tart sessions: tart ALREADY ports the full
+architect-loop extension (`lib/tart/architect_loop.rb` — I95: the `/loop`
+user command AND the `architect_loop` tool, the driver-playbook install,
+`.tart/agents` generation, spawn-contract validation, the builder guard),
+but it registers ONLY when the settings row `architect_loop` / the
+`<IDENTITY>_ARCHITECT_LOOP` env tier is on — **default OFF** (bin/tart:500,
+`architect_loop_enabled?` :739). On every default boot the tool is absent,
+so an architect session in tart cannot launch the loop natively and must
+install the playbook by hand (the 2026-11-24 deviation). Flip the default
+ON — the exact shape of I70 `subagents-default-on` (the standing
+precedent): the settings row and env tier become overrides ("1"/"true"
+on, "0"/"false" off), a default boot registers the `/loop` command + the
+`architect_loop`/`architect_compact` tools + the builder guard, and the
+generated role agent files under `<spaceRoot>/.tart/agents/` regenerate
+write-if-changed from `architect.yaml` at session start. The print boot
+never registers (unchanged — driver mode is the launching interactive
+session's concept). Read the I95 arch file first: its gate-off was a
+ship-state, not a frozen ruling; the I70 arch file is the flip pattern.
+
+**Grounds to read.** `architecture/I95-loop-parity.md` (the gate's frozen
+semantics, owner ruling 3 — tart never reads/writes `.pi/agents`),
+`architecture/I70-subagents-default-on.md` (the default-flip precedent),
+`notes/spec-digest-20261123T202854Z-env-templates.md` (binding conventions),
+`lib/tart/architect_loop.rb` (register/gate/generator/driver_playbook),
+`bin/tart:494-505` + `:733-745` (the gate + register seat),
+`lib/tart/settings.rb` (the settings-row tiers),
+`lib/tart/tools/architect_loop.rb` + `lib/tart/tools/architect_compact.rb`.
+Also the SPACE-side residue the spec should rule on (NOT repo code): the
+z.ai window flipper `bin/model-window.fish` (a space file) rewrites
+`architect.yaml` + `.pi/agents/architect-*.md` only — pi-era targets; tart
+reads `.tart/agents`, whose generator regenerates from `architect.yaml` at
+session start (write-if-changed). At plan time the generated `.tart/agents`
+frontmatter is STALE (says `zai/*` while `architect.yaml` says
+`openrouter/*` post-`b1d1ffe`) precisely because no gate-on session has
+regenerated it. The spec decides whether the flipper grows a `.tart/agents`
+leg (a space-file edit the driver/owner executes) or the generator's
+session-start rewrite is declared the sole tart-side carrier — frozen
+either way.
+
+**Acceptance direction.** (1) A DEFAULT boot (no settings row, no env)
+registers the loop surface: `/loop` resolves, the `architect_loop` tool is
+ callable, the builder guard arms — proven hermetically at the default
+seat. (2) The settings row and env tier override BOTH directions ("0"/
+"false" disables; "1"/"true" enables) — pinned. (3) The print boot never
+registers — pinned. (4) The role agent files regenerate from
+`architect.yaml` write-if-changed on a gate-on session start — pinned
+against a staged yaml. (5) `/loop --from <plan>` on a default interactive
+boot installs the driver playbook and driving begins in-turn (an
+end-to-end hermetic launch pin — the 2026-11-24 manual-install deviation
+becomes the native path). (6) The standing guards hold; deviations
+itemized (the default flip itself, ruled here).
+
+**Constraints.** Repo tart only; base = ENTRY 1's integrated tip on
+`project/pi-1.6-merge`; NO PUSH. No driver-playbook TEXT changes (the I95
+port stands verbatim — this entry only flips the gate). fast-llm frozen.
+House laws per the I119 digest. The flipper space-file edit (if the spec
+rules that way) is executed by the driver/owner OUTSIDE the lane and noted
+in the spec digest — the lane never commits space files.
+
+## ENTRY 3 — iteration mcp-streamable-http (repo: tart, 1 lane `core`)
+
+**Objective.** Fix the owner's recorded crash (space-root `mcp-for-later.md`,
+verbatim backtrace): a `~/.tart/mcp.json` declaring a Streamable HTTP MCP
+server kills the INTERACTIVE BOOT with a raw ConfigError —
+`Tart::Mcp::Config.load: ~/.tart/mcp.json: server "prod-mcp-gw": streamable
+HTTP transport is not supported (stdio only) (Tart::Mcp::Config::ConfigError)`
+raised at bin/tart:422 (`mcp_servers = Mcp::Config.load(mcp_config_path)` — a
+BARE call in the interactive boot; the `build_tools` seat :1004-1008 already
+rescues ConfigError, the boot does not). The owner runs a production
+streamable-HTTP gateway ("prod-mcp-gw") — this is a needed transport, not
+a theoretical one. TWO defects, one entry: (a) tart's MCP layer supports
+stdio only, while BRIEF §2 promised "ruby_llm's built-in client (stdio +
+Streamable HTTP + custom transports)" — port the Streamable HTTP transport
+against pi's own oracle (`repos/pi/packages/mcp/src/transports/
+streamable-http.ts`, `createDefaultTransport` at
+`packages/coding-agent/src/extensions/mcp/runtime.ts:98`); (b) the boot law:
+an unparseable/unsupported `mcp.json` must NEVER crash the interactive
+boot — the models.json never-raise law applies (load returns diagnostics,
+the boot proceeds, the bad server is skipped with the named warning row;
+pi's connect-failure warn-and-skip precedent is already in `mcp.rb`).
+
+**Grounds to read.** `mcp-for-later.md` (space root — the verbatim
+backtrace), BRIEF §2 (the transport promise),
+`notes/spec-digest-20261123T202854Z-env-templates.md` (binding conventions;
+its MCP facts: `Mcp.server_tools` resolves env VALUES inside the connect
+rescue; `mcp/stdio.rb:134-156` spawn_child; the I73 scrub law),
+`lib/tart/mcp/config.rb` (the raise at :48, `Schemas::Mcp`, the OQ-3
+fail-fast contract — the spec must rule how the never-raise boot law
+composes with the frozen fail-fast contract), `lib/tart/mcp/{client,
+jsonrpc,stdio,tool}.rb`, `lib/tart/mcp.rb` (server_tools, the connect
+rescue, `Mcp.tools_for` — NEVER gains a keyword param,
+test/flow_test.rb:201), `bin/tart:422` + `:1004-1008`, pi's
+`packages/mcp/src/transports/streamable-http.ts` + `runtime.ts:98-124` +
+its config schema (the `type: "http"`/`url` server arm + headers), and the
+I119 arch file's MCP section. RELATED, NAMED, DEFAULT OUT OF SCOPE: the
+`mcp-print-reactor` backlog defect (I119-discovered: print mode and
+subagent children never CONNECT stdio servers — `Stdio#start` requires the
+host reactor, mcp/stdio.rb:79-80). The streamable-HTTP transport may NOT
+share that constraint (async HTTP on the reactor, no subprocess) — the
+spec measures and rules whether print-mode HTTP connection rides free,
+is folded, or stays deferred; frozen either way, never silent.
+
+**Acceptance direction.** (1) A `mcp.json` with a Streamable HTTP server
+connects on the interactive boot: tools list, call round-trip — proven
+hermetically (a local HTTP MCP echo server; NO live gateway calls in
+gates). (2) The interactive boot NEVER crashes on any mcp.json failure
+class — malformed JSON, schema failure, unsupported transport, unreachable
+server — each becomes a named skip/warn and the boot completes with the
+remaining servers' tools (the models.json law, pinned per class).
+(3) stdio behavior byte-held (existing MCP pins unchanged). (4) The
+`Config.load`/`server_tools`/schema seams' fail-fast CONTRACTS re-frozen
+explicitly with the new composition (validate_server! keeps pi's exact
+strings; the boot seat owns the never-raise). (5) The standing guards hold;
+the mcp-print-reactor relationship ruled and recorded in the deviation
+notes.
+
+**Constraints.** Repo tart only; base = ENTRY 2's integrated tip on
+`project/pi-1.6-merge`; NO PUSH. fast-llm frozen (the transport is tart's
+own mcp layer, not the gem). Hermetic gates only — a local HTTP echo
+server, never the production gateway. The owner's `~/.tart/mcp.json` is
+real and load-bearing — the lane never reads or modifies it; gates stage
+their own configs. House laws per the I119 digest (gate authoring, SSH
+socket, one name-filter token — `mcp_streamable` suggested).
