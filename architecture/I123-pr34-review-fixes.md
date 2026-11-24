@@ -697,10 +697,752 @@ them with OQ-3.
 
 ## Builder Prompt
 
-<!-- The exact lane-prompt(s) dispatched, recorded as provenance. One ###
-subsection per lane. A copy is written to build/I123-pr34-review-fixes-<lane>/prompt.md
-for stdin dispatch. Record + commit:
-`architect section pr34-review-fixes prompt --append --lane <lane> --from build/I123-pr34-review-fixes-<lane>/prompt.md`. -->
+### transport
+
+# I123 pr34-review-fixes — lane `transport` (repo tart)
+
+You are the builder for ONE lane of iteration `pr34-review-fixes`: rework the
+MCP Streamable HTTP transport `lib/tart/mcp/http.rb` (475 lines, `Net::HTTP`)
+onto the app's async-http stack (the owner's PR-#34 review item 2 — the
+fast-llm gem's one runtime is the app's wire; `lib/tart/models/listing.rb:60-115`
+is the in-repo house pattern) while decomposing its very long methods into
+idiomatic single-purpose units (item 1). The OTHER lane of this iteration
+(`cadence`) ports the threshold-guarded `architect_compact` cadence into the
+driver-mode surface — its five files are NOT yours. Your lane worktree is cut
+at `project/pi-1.6-merge` @ `2c1b60c` (the PR #34 head, = origin); your
+deliverable is the WORKING-TREE state of that worktree. fast-llm stays FROZEN
+(async-http 0.105.0 is already locked in Gemfile.lock — NO Gemfile change, no
+new gems). The behavior contract is the I122 pin set: every pi-carried failure
+message stays BYTE-IDENTICAL, the hermetic rig stays hermetic (loopback only,
+never the network, never the owner's real `~/.tart/mcp.json`), and the I107
+reactor-seat law holds byte-for-byte. NO PUSH — the driver pushes post-verdict.
+
+## The operating rules (the lane-prompt template — verbatim)
+
+Execute the architect spec below. Operating rules:
+
+PHASE 0 — Before any code: reply with your plan and EVERY disagreement you have
+with this spec, with reasons, citing real files in this repo. Silent compliance
+is a failure. Silent scope additions are a failure. If you have no
+disagreements, state what you checked before concluding the spec is sound.
+Verify the named APIs/formats/versions against the live dependencies before
+planning around them.
+
+PHASE 1 — Treat the shared contracts (schemas/interfaces) named in the spec,
+and the repo's existing public interfaces, as FROZEN: do not change them —
+other lanes depend on them. You have no access to the space's architecture/
+directory; the architect owns it. The ACCEPTANCE CRITERIA below are frozen —
+verify your work against them; never weaken or work around them. If an AC's
+letter can only be satisfied by making the artifact worse than the property the
+AC asserts, build the right thing and raise the conflict in your report — name
+the AC, the conflict, and the evidence. This is not permission to skip work or
+weaken a criterion: the conflict is reported, never silently resolved.
+
+PHASE 2 — Build YOUR LANE ONLY: exactly the files listed in BOUNDARIES. You
+are one of several parallel lane agents working in isolated worktrees; files
+outside your lane belong to other agents — touching them fails your lane.
+No placeholder implementations — search the codebase before implementing;
+full implementations only. Write IDIOMATIC, house-consistent code: read the
+neighbouring code and match its conventions (naming, guards, predicates,
+error/persistence idioms, the language's expressive collection/enumerable
+forms); well-factored and DRY-ish; terse but clear; pragmatic, not clever — the
+smallest change that does the job, no abstraction it doesn't need. Consistency
+with the surrounding code is part of correctness here: a change that works but
+fights the house style (or introduces an inconsistency a careful reader of this
+repo would never write) is not done. Tests stay simple and terse, exercising
+public behavior, no mock/stub of the class under test. Verify your work by
+running the acceptance criteria's gate commands and record the verbatim output. Do NOT commit and do NOT run any
+git write command (commit/add/branch/reset/checkout) — the architect commits
+and merges after verification, and verifies you made no commits. Do NOT delete
+lock files or escalate privileges if a command fails; record the exact error
+and continue. Do NOT use `run_in_background` (or shell `&`) for your own work —
+this process terminates when you end your turn and reaps its own children, so
+backgrounded work is SIGTERMed and its output lost while the run still exits
+0; run long commands serially in the foreground instead. Give every
+potentially long command an explicit timeout; if a
+runtime will not start unattended (interactive prompt, server with no timeout),
+record the exact failure in your report and route around it — never busy-wait
+or retry in a loop. The one sanctioned exception is a deliberate wait on a
+detached process this lane itself launched: end that phase at
+`STATUS: SWEEP_RUNNING` (pid + run dir) per `### Long-running sweep` in
+dispatch.md, instead of polling for it to finish — this clause still forbids
+retry loops and sitting on an unattended runtime with no timeout. When done, write your report to the scratch file given to
+you, build/<id>-<lane>/report.md (an absolute path outside your worktree),
+with RAW results only — tables, numbers, command output — no interpretation, no
+"promising". Every status claim must be backed by a command result from this
+run. Keep the report compact — tables and numbers, not prose. Do not title the
+report — the architect's tooling supplies the `### <lane>` heading when it
+transcribes; keep any headings inside the report at `###` or deeper. End it with
+exactly one status line: STATUS: COMPLETE | COMPLETE_WITH_CONCERNS (list them)
+| BLOCKED (exact blocker + what you tried). Verdicts belong to the architect
+and the human. Persist until your lane is fully handled end-to-end; do not stop
+at analysis or partial fixes.
+
+Your scratch report path (the template's "scratch file given to you"):
+`/Users/eric/architect/spaces/20261009-pi-port/build/I123-pr34-review-fixes-transport/report.md`
+(an absolute path OUTSIDE your worktree; create the directory if absent).
+
+## The ground rules (binding)
+
+- The builder guard denies every git WRITE verb (commit/push/merge/rebase/
+  checkout/branch/reset/…). `git status`, `git diff`, `git log`, `git show` are
+  allowed (reads). Leave the worktree DIRTY (uncommitted); never stage, never
+  commit — the CLI owns commits. NEVER modify `repos/pi`,
+  `build/pi-oracle-v1.6.0`, `repos/fast-llm`, `repos/pi-extensions`, the fork
+  repo, the space's files, or any remote. **NO PUSH** — the driver pushes the
+  branch post-verdict (owner-sanctioned).
+- **No test deleted or weakened; no assertion relaxed** — the 13 I122
+  `mcp_http_test.rb` pins and the 25 `mcp_test.rb` launcher pins pass
+  UN-WEAKENED at your arm (AC1's ≥15 / ≥25 floors assert this).
+- **Byte-carried strings**: every pi-carried failure message (the 401/404/Http
+  taxonomy, the 500-char snippet shape, the 202-204 rejection, the
+  stream-ended/unsupported-content/SSE-cap strings) stays byte-identical — the
+  error-CLASS swap for a timed-out/hung POST (Net::HTTP's family → the async
+  timeout family) is the one sanctioned mechanics change; the MESSAGE bytes
+  are the contract.
+- **Lanes must not touch each other's files** — the `cadence` lane's five
+  paths (`lib/tart/tools/architect_compact.rb`, `lib/tart/architect_loop.rb`,
+  `lib/tart/tools/architect_loop.rb`, `lib/tart/agent/loop.rb`,
+  `test/architect_loop_test.rb`) are outside your boundary; the scope gate
+  asserts the disjointness.
+- PHASE 0 FIRST (below): reply with your plan and EVERY disagreement before any
+  code change; cite real files in this repo.
+- House style: the smallest change that does the job; tests terse, exercising
+  public behavior, INJECTED env hashes (never `ENV` in units), no live API, no
+  wall-clock asserts beyond generous belts; every long command an explicit
+  timeout.
+
+## May touch (the frozen 4-path set — exactly; `architect verify` enforces it)
+
+```
+lib/tart/mcp/http.rb                    (the transport — the conversion + the decomposition)
+test/mcp_http_test.rb                   (the pins + the 2 NEW bounded-wire legs)
+test/mcp_test.rb                        (ONLY if the transport surface it exercises moves —
+                                         the reference arm did NOT need it)
+test/support/mcp_http_echo_server.rb    (ONLY the two new bounded-wire toggles — a test-side
+                                         server, not the transport)
+```
+
+## Must NOT touch (byte-identical to `2c1b60c`)
+
+- The OTHER lane's five files: `lib/tart/tools/architect_compact.rb`,
+  `lib/tart/architect_loop.rb`, `lib/tart/tools/architect_loop.rb`,
+  `lib/tart/agent/loop.rb`, `test/architect_loop_test.rb`.
+- The other mcp seams — http.rb-local decomposition ONLY:
+  `lib/tart/mcp/stdio.rb`, `lib/tart/mcp/config.rb`, `lib/tart/mcp/client.rb`,
+  `lib/tart/mcp/jsonrpc.rb`, `lib/tart/mcp/tool.rb`, and `lib/tart/mcp.rb`.
+- The OUT-OF-SCOPE `Net::HTTP` sites: `lib/tart/session_sink.rb` (the I74
+  one-shot-POST precedent), `lib/tart/tools/support/exa_client.rb`.
+- `test/support/mcp_echo_server.rb` (the stdio fixture, byte-held);
+  `Gemfile`/`Gemfile.lock`/`tart.gemspec`/gem versions; `gems/**` (fast-llm
+  FROZEN); `bench/`, `Rakefile`; every wire/session golden literal; every file
+  outside the frozen touch set.
+- Do NOT touch the boot seat (the `mcp-boot-reactor` follow-up stands — the
+  boot-seat connect deferral is ratified scope); do NOT port OAuth,
+  reconnect/backoff/Last-Event-ID resumption, or the SSE id/retry fields (the
+  I122 itemized cuts stay cut); do NOT read or modify the owner's real
+  `~/.tart/mcp.json`.
+
+## Measured spec-time facts (the delivered arm is PRE-VERIFIED at the probe — match it)
+
+- A reference implementation + the full pin set was executed at the LOCAL probe
+  `probe/I123-pr34-review-fixes` @ `e8f3ac3` (worktree `tmp/i123/wt` in the
+  space, i.e. `/Users/eric/architect/spaces/20261009-pi-port/tmp/i123/wt`).
+  **REFERENCE ONLY — consultable, never checkout-and-copy**: read it with
+  `git -C /Users/eric/architect/spaces/20261009-pi-port/tmp/i123/wt diff 2c1b60c e8f3ac3 -- lib/tart/mcp/http.rb test/mcp_http_test.rb test/support/mcp_http_echo_server.rb`
+  (or `git show e8f3ac3:<path>`). You build in YOUR OWN worktree from the base
+  `2c1b60c`, and you must be able to DEFEND EVERY LINE you ship — the CONTRACT
+  below governs; the probe is one valid shape, not a byte target. The probe's
+  reference delta touches exactly 3 of your 4 paths (`test/mcp_test.rb`
+  untouched — its launcher surface does not move).
+- Measured at the probe arm (all NINE frozen gates GREEN at the canonical
+  seat): `TRANSPORT_ASYNC_WIRE_OK net_http=absent async_http=one_client
+  pins=15_unweakened bounded=2 hermetic=loopback`; `TRANSPORT_DECOMP_OK
+  cap=20_code_lines` — the file's methods went 33 → 43 defs, max code-length
+  29 → 18; `SUITE_PAR_OK arm=pr34-review-fixes runs=1856` (0F/0E/5S; = the
+  base 1845 + 11 new pins across BOTH lanes — 2 yours, 9 the cadence lane's;
+  counts are FINDINGS, never targets).
+- At the BASE `2c1b60c` (the rehearsal seat, re-confirmed cold 2026-11-24):
+  `SUITE_PAR_OK runs=1845` (0F/0E/5S, wall 81 s); `mcp_http_test.rb` = 13
+  runs; `mcp_test.rb` = 25 runs; the four standing gates GREEN; your two gates
+  RED with the declared discriminators ("Net::HTTP still referenced under
+  lib/tart/mcp/" / "the structure comment does not name the async-http stack").
+  Your arm turns YOUR two gates GREEN with nothing else red; expect ≈1847
+  suite runs at YOUR lane seat (1845 + your 2 pins).
+- The 13 I122 transport pins passed against the async-http reference arm on
+  the FIRST cold run (no fixture flake), and the two new bounded-wire pins
+  passed at BOTH arms — they are regression pins, not arm discriminators.
+- At a LANE-shaped seat the wire-golden BODY red is the recorded I105-F9
+  `<cwd>` pointer class (TOOLS/params/session exact) — quote it in your
+  report, do NOT chase or amend it; the judge re-proves at the canonical seat.
+
+## Hazards (read first)
+
+1. The async-http API (measured at spec time against the LOCKED 0.105.0 —
+   re-verify in PHASE 0): `Async::HTTP::Client#post/get/delete` come from
+   `Protocol::HTTP::Methods` (`client.post(path, headers:, body:)`; a String
+   body wraps as `Body::Buffered` with content-length — the fixture's
+   `conn.read(content-length)` parse holds); `response.body.read` returns the
+   next chunk or nil; `#each` drains + closes, `#finish` buffers + closes,
+   `#discard` drains without reuse; `Async::Task#with_timeout(duration)`
+   delegates to `Fiber.scheduler.with_timeout` and raises the timeout family
+   through `.wait`.
+2. **The body-release/pool law** (listing.rb): ALWAYS release the response
+   body before `client.close` — an unread body leaves the connection a busy
+   pool resource and `close` blocks in the async-pool `wait_until_free`.
+   Release + close in the attempt's `ensure`, on every path.
+3. NO `return` inside the `Async do` block (the ruby-4.0 non-local return
+   across the fiber boundary unwinds the method before the request fires —
+   the listing.rb law); the body is a plain value expression.
+4. One-off `Async do … end.wait` works ON and OFF the host reactor alike
+   (inside a reactor it nests as a child task) — `send`/`close` keep working
+   from every seat exactly as today. The GET-stream reader task stays a
+   HOST-REACTOR task (the I107 T6/D2 law: off-reactor `start` fails with the
+   named seat error, byte-for-byte — pinned by
+   `test_mcp_streamable_http_close_sends_the_delete_and_off_reactor_is_the_named_seat_error`).
+5. The timeout semantics swap is sanctioned mechanics: today `open_timeout`/
+   `read_timeout` bound each read with NO whole-attempt cap (the port's
+   mechanical approximation of pi's client-deadline fetch bound — pi bounds
+   the fetch via the entry sendController signal). Your arm bounds every
+   POST/DELETE attempt WHOLE by `task.with_timeout` (the DELETE keeps its
+   1 s bound) and every body read per-chunk by the request timeout
+   (read_timeout semantics preserved). The two new fixture toggles prove the
+   bounds at both arms.
+6. The client-level 30 s deadline (`await_response`'s `Async::Queue.pop(timeout:)`
+   — a `Thread::Queue` delegate, parks the native thread, scheduler-free)
+   sits AFTER `send` returns — it is NOT yours to move.
+7. The fixture HTTP echo server binds 127.0.0.1 ONLY with a free port, prints
+   "PORT=…/READY" on stdout for the parent, and shuts down on TERM — `exit!`
+   in the TERM trap (a `listener.kill` in the trap wedges); kill it in
+   `teardown` (`Process.kill("TERM", pid)` + detach); never `close_write` its
+   stdin at boot (its shutdown gate reads stdin). The two new toggles
+   (`MCP_HTTP_ECHO_GET_STALL`, `MCP_HTTP_ECHO_SLOW_SSE`) are env-keyed
+   test-side branches in YOUR touch set.
+8. /bin/sh has no `set -e`; no `case` inside `$( )`; heredoc terminators at
+   column 0; an APOSTROPHE inside a single-quoted `ruby -e` body terminates
+   the shell quote (`sh -n` catches it).
+9. The suite is PARALLEL-ONLY; `t123cache/` is disposable scratch (delete it
+   before reporting if it exists). Do NOT `git commit` (a signed commit hangs
+   without the agent socket; you never commit anyway).
+
+## Verification (exact — run from your lane worktree)
+
+- Your lane's cold pins (the transport-async-wire gate legs):
+  `env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/mcp_http_test.rb`
+  → a clean **≥ 15** runs, 0 failures, 0 errors (13 held + your 2 new);
+  the name filter `… test/mcp_http_test.rb -n "/stalled_get_stream|slow_sse_reply/"`
+  → **exactly 2** runs clean; the WHOLE
+  `env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/mcp_test.rb`
+  → a clean **≥ 25** run hold.
+- The decomposition cap (the transport-decomp gate's scanner, run it and quote
+  the `DECOMP_MEASURE methods=N max_code_lines=M cap=20` line — M must be ≤ 20;
+  the base measures 29, the reference arm 18): the scanner is embedded verbatim
+  in the gates below.
+- Full suite (~80 s): `P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)`;
+  `U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')`;
+  `env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par`
+  → `PARALLEL_OK runs=N … failures=0 errors=0` + `COVERAGE_OK runs=N enum=N`
+  + wall ≤ 150 s (expect ≈1847 at your seat; the count is a FINDING).
+- `env -u BUNDLE_GEMFILE bundle exec ruby bench/seam_bench.rb` → `SEAM_BENCH_OK`.
+- The frozen gates live in the Acceptance Criteria below, verbatim — the judge
+  re-runs them (the wire-golden BODY and the scope-docs cross-lane markers are
+  judged at the integrated/canonical seat; quote your lane-seat outcomes, never
+  amend the gates). Your report reproduces the per-file command outputs and the
+  suite summary line.
+
+## Rulings you inherit (do not re-litigate; PHASE 0 may still flag conflicts)
+
+- The timeout-semantics swap (whole-attempt `with_timeout` for POST/DELETE;
+  per-chunk inactivity bounds for reads) and the timeout error-CLASS change
+  are sanctioned runtime mechanics (frozen expectation, OQ-4) — the pi-carried
+  MESSAGE bytes are the contract; no test pins a transport-internal timeout
+  class.
+- No persistent pooled client: ONE client per attempt = today's per-POST
+  connection shape, byte-parity (pooling would be a behavior change nobody
+  asked for).
+- The I122 itemized cuts stay cut (OAuth, reconnect/backoff/Last-Event-ID
+  resumption, fetch injection, SSE id/retry fields).
+
+## The frozen Specification (verbatim from the arch file)
+
+## Objective
+
+Land the owner's three PR-#34 review fixes as one iteration on `project/pi-1.6-merge` @ `2c1b60c` (BRIEF §8 exact parity; BRIEF §5 for the itemized mechanics swaps): (a) **lane `transport`** — rework `lib/tart/mcp/http.rb` onto the app's async-http stack (the fast-llm gem's one runtime; `models/listing.rb` the house pattern) while decomposing its long methods into idiomatic single-purpose units (owner items 1+2); (b) **lane `cadence`** — port the 6576da6 threshold-guarded `architect_compact` cadence into tart's driver-mode surface (owner item 3, supervisor ruling B: the full commit — the guard, the playbook re-send after every compaction, both tool-description updates). Both lanes preserve behavior: every I122 pin passes un-weakened, pi-carried strings stay byte-carried, the hermetic rig stays hermetic, the I107 reactor-seat law holds.
+
+## Base, lanes, and driver notes (exact)
+
+- Base `project/pi-1.6-merge` @ `2c1b60c` (= local = origin). Integrate lands on the branch tip. **NO PUSH** during the loop — the driver pushes post-verdict (owner-sanctioned).
+- TWO lanes, repo tart, touch sets DISJOINT (the lane-separation law; the scope-docs gate asserts it):
+
+```lanes
+  - name: transport
+    repo: tart
+    touch:
+      - lib/tart/mcp/http.rb
+      - test/mcp_http_test.rb
+      - test/mcp_test.rb
+      - test/support/mcp_http_echo_server.rb
+  - name: cadence
+    repo: tart
+    touch:
+      - lib/tart/tools/architect_compact.rb
+      - lib/tart/architect_loop.rb
+      - lib/tart/tools/architect_loop.rb
+      - lib/tart/agent/loop.rb
+      - test/architect_loop_test.rb
+```
+
+- Lane `transport` may touch `test/mcp_test.rb` ONLY if the transport surface it exercises moves (the reference did not need it); `test/support/mcp_http_echo_server.rb` is a test-side server, touched only for the two new bounded-wire toggles. Lane `cadence` may touch `lib/tart/agent/loop.rb` ONLY for the public `context_usage` read-accessor — no scheduling changes, no new emission points.
+- Verification gate: `bundle exec rake test:par` (CI's gate), full suite green at integrate (base 1845; the count is a FINDING, never a target — the reference arm measured 1856 = +11 pins). Per-lane cold runs: `env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/mcp_http_test.rb` (transport) / `… test/architect_loop_test.rb` (cadence).
+
+## Lane `transport` — the async-http conversion + the idiomatic decomposition
+
+**L1. The wire is async-http (`lib/tart/mcp/http.rb`).** `Net::HTTP` is GONE from `lib/tart/mcp/` — `require "async/http"` replaces `require "net/http"`, `Async::HTTP::Client` is the one client. The conversion shape (the listing.rb house pattern, frozen):
+- ONE one-off `Async do |task| … end.wait` reactor task per HTTP attempt — `send`/`close`/the GET-stream task keep working from every seat exactly as today (inside a reactor the block nests as a child task; off-reactor it creates a transient reactor — `start`'s seat law is untouched and byte-held).
+- ONE client per attempt (a per-POST connection — today's shape; NO persistent pooled client).
+- **The body-release/pool law on every path:** the response body is ALWAYS released before `client.close` (release + close in the attempt's `ensure` — an unread body leaves the connection a busy pool resource and `close` blocks in `wait_until_free`).
+- **Timeouts bounded:** every POST/DELETE attempt is whole-attempt-bounded by `task.with_timeout` (pi's own semantics — pi bounds the fetch by the client's request deadline via the entry sendController signal; the DELETE keeps its 1 s bound); every body read (JSON bodies, SSE chunks, GET-stream chunks) is inactivity-bounded per chunk by the request timeout (Net::HTTP read_timeout semantics preserved). No unbounded network wait anywhere in the file.
+
+**L2. Behavior byte-holds (the I122 contract, un-weakened).** The pi-carried taxonomy stays byte-identical: 401 `AuthRequiredError` / 404-with-session `SessionExpiredError` / `HttpError` with the 500-char snippet / the 202-204 rejection / the JSON-SSE-unsupported dispatch / "MCP response stream failed: stream ended without a response" / the SSE event-cap strings; `Mcp-Session-Id` capture/echo + `MCP-Protocol-Version` after initialize; the answer-then-close SSE reply consumption; the one-shot GET stream (405 quiet stop, no reconnect) as a HOST-REACTOR task; close's best-effort session DELETE; the I107 seat error byte-for-byte. All 13 `mcp_http_test.rb` pins pass un-weakened; the 25 `mcp_test.rb` launcher pins stay green.
+
+**L3. The idiomatic decomposition (the frozen cap).** Every `def` in `lib/tart/mcp/http.rb` is at most **20 CODE lines** (blank and full-line comment lines excluded; the def line through its matching end). The long methods break into single-purpose units: `send` = build-request + one bounded attempt + reply dispatch; the reply taxonomy (`handle_response`/`dispatch_reply`), the GET-stream pair (`start_get_stream`/`consume_get_stream` + its reply taxonomy), the SSE driver (`read_sse` + `emit_sse_event`), and the SSE line framer (`SseParser`, its own class in the same file, with `process_line`/`apply_field`/`append_data` and the `consume_lines`/`consume_line_break` split). The I122 itemized cuts stay cut (OAuth, resumption, fetch injection, id/retry). The file's structure comment stays TRUTHFUL: it names the async-http stack, the pool law, and the bounds — no stale Net::HTTP wording.
+
+**L4. The two new bounded-wire regression pins (both-arms legs, `test/mcp_http_test.rb` + the fixture toggles).** `MCP_HTTP_ECHO_GET_STALL` (GET opens a stream, sends nothing — the reader task must fail within the request timeout, observed via `Mcp::Client.new(on_error:)`) and `MCP_HTTP_ECHO_SLOW_SSE` (the SSE answer arrives 2 s after an immediate notification — the request must fail within a bounded wait, never the fixture's drip). Both pass at the base arm (the Net::HTTP read_timeout) AND the delivered arm (the with_timeout bounds) — they are regression pins, not arm discriminators. The rig stays hermetic (loopback only, PORT/READY handshake, `exit!` in the TERM trap untouched).
+
+## Frozen expectations (do not redesign)
+
+- The error-class swap for a timed-out/hung POST (Net::HTTP's family → the async timeout family) is runtime mechanics, NOT a behavioral deviation — the pi-carried messages are the contract; no test pins a transport-internal timeout class.
+- The reference arm (the pre-verified shape): probe `probe/I123-pr34-review-fixes` @ `e8f3ac3`, delta = 8 of the 9 touch paths (INSIDE the frozen set; `test/mcp_test.rb` untouched), all nine gates GREEN at the canonical seat, `SUITE_PAR runs=1856` (0F/0E/5S).
+
+## Named exclusions (Constraints, itemized)
+
+- **Must NOT change:** `lib/tart/mcp/stdio.rb`, `lib/tart/mcp/config.rb`, `lib/tart/mcp/client.rb`, `lib/tart/mcp/jsonrpc.rb`, `lib/tart/mcp/tool.rb` (http.rb-local decomposition only), `lib/tart/session_sink.rb`, `lib/tart/tools/support/exa_client.rb` (the OUT-OF-SCOPE Net::HTTP sites), the fast-llm gem, `Gemfile`/`Gemfile.lock` (async-http already locked — no new gems), `test/support/mcp_echo_server.rb` (the stdio fixture, byte-held), every file outside the frozen touch sets.
+- No test deleted or weakened (the two declared pin moves are re-seats that preserve discrimination — L6); no network in tests (loopback fixtures only); no new gem dependencies; no README/CHANGELOG requirement; no boot-seat behavior changes; NO PUSH.
+
+## The frozen Acceptance Criteria (verbatim from the arch file — your lane: AC1 + AC2; AC5's scope/standing gates judge the integration)
+
+### AC1 — lane `transport`: the wire is the app's async-http stack (gate `transport-async-wire`)
+
+`Net::HTTP` is gone from `lib/tart/mcp/` (no `net/http` reference
+anywhere under it); `lib/tart/mcp/http.rb` requires `async/http` and
+drives `Async::HTTP::Client` as its one client; the I122 pin set passes
+cold and un-weakened — the full `test/mcp_http_test.rb` file runs a
+clean **≥ 15** pins (13 held + the 2 new bounded-wire legs; a weakened
+or dropped pin fails the floor), `test/mcp_test.rb` a clean **≥ 25**
+launcher-pin hold, the two bounded-wire legs run clean by name-filter
+(`stalled_get_stream` + `slow_sse_reply` = exactly 2), and the fixture
+still binds loopback only (hermeticity). The gate is RED at the base on
+the net/http grep — the owner's item 2 is its subject.
+
+### AC2 — lane `transport`: the idiomatic decomposition (gate `transport-decomp`)
+
+Every method definition in `lib/tart/mcp/http.rb` fits the frozen cap:
+**at most 20 CODE lines** (blank and full-line comment lines excluded;
+the def line through its matching end) — the owner's "very long
+methods" letter, bounded from the defect's side (base max 29 code lines
+in `send`; the reference arm measures 18). The SSE line-parsing
+machinery is its own class in the same file (`SseParser`), and the
+file's structure comment stays truthful — it names the async-http stack
+(no stale Net::HTTP description). The gate is RED at the base on the
+structure-comment leg (and would RED on the cap: `send` at 29).
+
+### AC5 — both lanes: the standing guards + the frozen scope (gates `scope-docs`, `suite-par`, `wire-golden`, `seam-bench`, `oracle-pins`)
+
+Scope: the working-tree delta vs the base `2c1b60c` (tracked + untracked,
+the disposable `t123cache/` scratch excluded) is INSIDE the frozen 9-path
+touch set — transport 4 + cadence 5, no shared file (the
+lane-separation law asserted in the gate); the MUST-NOT list is
+byte-identical to the base (the other mcp seams stdio/config/client/
+jsonrpc/tool, `session_sink.rb`, `exa_client.rb`, the gem lock, the
+gems); the frozen markers + both declared moves present; the old
+live-leg name gone. Standing: the full parallel suite green and
+count-agnostic (0F/0E, coverage runs==enum, wall ≤ 150 s), the wire
+digests + session golden exact at the canonical seat, the seam-bench
+sentinel, the oracle pins. The gate is RED at the base on the
+accessor-marker leg (the probe-staged arm: all GREEN).
+
+**Judging notes (frozen).** Judge each lane against its CONTRACT, not
+byte-against the probe (`probe/I123-pr34-review-fixes` @ `e8f3ac3` is one
+valid shape; the reference delta is `git diff 2c1b60c e8f3ac3` — LOCAL,
+at `tmp/i123/wt`, tear down post-integration). The error-class swap for
+timed-out/hung POSTs (the Net::HTTP family → the async timeout family)
+is sanctioned runtime mechanics — the pi-carried message bytes are the
+contract, and no pin asserts a transport-internal timeout class. The two
+declared pin moves (the live leg's re-seat to the skip outcome; the
+architect_loop description pin's re-seat) preserve discrimination and
+carry their coverage argument in the Grounds §3 — the judge ratifies
+them with OQ-3.
+
+## The frozen gates (verbatim from the arch file's ```gates block — yours first, then the shared/standing five)
+
+- id: transport-async-wire
+  ac: AC1
+  cwd: repos/tart
+  timeout: 600
+  cmd: |
+    # I123 AC(transport) — the MCP Streamable HTTP transport rides the app's
+    # async-http stack (the owner PR-34 review item 2): Net::HTTP is GONE
+    # from lib/tart/mcp/ (the fast-llm gem's one runtime is the app's wire;
+    # models/listing.rb is the house pattern), async/http is the transport's
+    # one client, the I122 pin set passes COLD and un-weakened (13 held pins
+    # + the 2 NEW bounded-wire regression pins — both-arms legs: a RED here
+    # means the conversion regressed a timeout law or a carried byte), the
+    # launcher pins are untouched, and the rig stays hermetic (the fixture
+    # binds loopback only). Base RED class: net/http required in
+    # lib/tart/mcp/http.rb (grep hit).
+    fail() { echo "FAIL transport-async-wire: $1"; exit 1; }
+    if grep -rn "net/http" lib/tart/mcp/ >/dev/null 2>&1; then
+      fail "Net::HTTP still referenced under lib/tart/mcp/ (the owner review item 2)"
+    fi
+    grep -q 'require "async/http"' lib/tart/mcp/http.rb || fail "async/http is not the transport requirement"
+    grep -q "Async::HTTP::Client" lib/tart/mcp/http.rb || fail "the Async::HTTP client is missing from the transport"
+    grep -q 'TCPServer.new("127.0.0.1"' test/support/mcp_http_echo_server.rb || fail "the fixture no longer binds loopback only (hermeticity)"
+    out=$(env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/mcp_http_test.rb 2>&1)
+    runs=$(printf '%s\n' "$out" | sed -n 's/^\([0-9]*\) runs, [0-9]* assertions, 0 failures, 0 errors, 0 skips$/\1/p')
+    [ -n "$runs" ] || { printf '%s\n' "$out" | tail -4; fail "the mcp_http pin set is not a clean 0F/0E run"; }
+    [ "$runs" -ge 15 ] || fail "the mcp_http pin set weakened (runs=$runs want >= 15: 13 held + 2 new)"
+    out=$(env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/mcp_http_test.rb -n "/stalled_get_stream|slow_sse_reply/" 2>&1)
+    runs=$(printf '%s\n' "$out" | sed -n 's/^\([0-9]*\) runs, [0-9]* assertions, 0 failures, 0 errors, 0 skips$/\1/p')
+    [ "$runs" = "2" ] || fail "the two bounded-wire regression pins did not run clean (runs=$runs want 2)"
+    out=$(env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/mcp_test.rb 2>&1)
+    runs=$(printf '%s\n' "$out" | sed -n 's/^\([0-9]*\) runs, [0-9]* assertions, 0 failures, 0 errors, 0 skips$/\1/p')
+    [ -n "$runs" ] && [ "$runs" -ge 25 ] || fail "the launcher pin set is not a clean >= 25-run hold"
+    echo "TRANSPORT_ASYNC_WIRE_OK net_http=absent async_http=one_client pins=15_unweakened bounded=2 hermetic=loopback"
+  expect:
+    exit_code: 0
+    stdout_match: TRANSPORT_ASYNC_WIRE_OK
+- id: transport-decomp
+  ac: AC2
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # I123 AC(transport) — idiomatic decomposition (the owner PR-34 review
+    # item 1): every method definition in lib/tart/mcp/http.rb fits the
+    # frozen cap of at most 20 CODE lines (blank and full-line comment lines
+    # excluded; the def line through its matching end), the SSE
+    # line-parsing machinery stays its own class in the file, and the file's
+    # structure comment stays truthful (it names the async-http wire — no
+    # stale Net::HTTP description). Measured arms: base max 29 code lines
+    # (send) -> RED; the reference delivered arm max 18.
+    fail() { echo "FAIL transport-decomp: $1"; exit 1; }
+    grep -q "class SseParser" lib/tart/mcp/http.rb || fail "the SSE parsing machinery is not its own class in the file"
+    grep -q "async-http stack" lib/tart/mcp/http.rb || fail "the structure comment does not name the async-http stack (truthfulness)"
+    rb=$(mktemp /tmp/t123dec.XXXXXX)
+    ruby - > "$rb" 2>&1 <<'RUBY'
+    lines = File.readlines("lib/tart/mcp/http.rb")
+    bad = []
+    count = 0
+    max = 0
+    i = 0
+    while i < lines.length
+      if lines[i] =~ /^\s*def /
+        count += 1
+        start = i
+        depth = lines[i][/^\s*/].length
+        j = i + 1
+        j += 1 while j < lines.length && !(lines[j] =~ /^\s*end\b/ && lines[j][/^\s*/].length == depth)
+        code = lines[start..j].count { |l| l !~ /^\s*(#|\s*$)/ }
+        max = code if code > max
+        bad << [code, lines[i].strip] if code > 20
+        i = j + 1
+      else
+        i += 1
+      end
+    end
+    if bad.any?
+      bad.sort_by { |b| -b[0] }.each { |code, name| puts "OVER_CAP #{name} code=#{code} (cap 20)" }
+      exit 1
+    end
+    puts "DECOMP_MEASURE methods=#{count} max_code_lines=#{max} cap=20"
+    RUBY
+    rc=$?
+    cat "$rb"
+    rm -f "$rb"
+    [ "$rc" -eq 0 ] || { echo "FAIL transport-decomp: a method exceeds the 20-code-line cap (see OVER_CAP above)"; exit 1; }
+    echo "TRANSPORT_DECOMP_OK cap=20_code_lines sse_parser=own_class structure_comment=truthful"
+  expect:
+    exit_code: 0
+    stdout_match: TRANSPORT_DECOMP_OK
+
+- id: scope-docs
+  ac: AC5
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # I123 AC — scope + the frozen lists, judged from the tree itself.
+    # (a) the working-tree delta vs the base 2c1b60c (tracked diff +
+    # untracked files, the disposable t123cache/ scratch excluded) is INSIDE
+    # the frozen 9-path touch set — transport 4 + cadence 5, NO shared file
+    # (the lanes must not touch each other's files); (b) the MUST-NOT list
+    # is byte-identical to the base (the other mcp seams stdio/config/
+    # client/jsonrpc/tool — http.rb-local decomposition only, the
+    # OUT-OF-SCOPE Net::HTTP sites session_sink + exa_client, the gem lock,
+    # the gems); (c) the frozen content markers + the two declared moves
+    # (the live-leg re-seat, the description-pin re-seat) are present and
+    # the old live-leg name is gone.
+    BASE=2c1b60c
+    fail() { echo "FAIL scope-docs: $1"; exit 1; }
+    transport_touch="lib/tart/mcp/http.rb test/mcp_http_test.rb test/mcp_test.rb test/support/mcp_http_echo_server.rb"
+    cadence_touch="lib/tart/tools/architect_compact.rb lib/tart/architect_loop.rb lib/tart/tools/architect_loop.rb lib/tart/agent/loop.rb test/architect_loop_test.rb"
+    touch_set="$transport_touch $cadence_touch"
+    for f in $transport_touch; do
+      for t in $cadence_touch; do [ "$f" = "$t" ] && fail "the touch lists overlap on $f (the lane-separation law)"; done
+    done
+    delta=$(git diff --name-only "$BASE" -- .)
+    delta="$delta $(git status --porcelain | grep '^??' | cut -c4-)"
+    outside=""
+    for f in $delta; do
+      case "$f" in t[0-9]*cache/*) continue ;; esac
+      found=0
+      for t in $touch_set; do [ "$f" = "$t" ] && found=1; done
+      [ "$found" = 1 ] || outside="$outside $f"
+    done
+    [ -z "$outside" ] || fail "delta outside the frozen touch set:$outside"
+    git diff --quiet "$BASE" -- lib/tart/mcp/stdio.rb lib/tart/mcp/config.rb lib/tart/mcp/client.rb lib/tart/mcp/jsonrpc.rb lib/tart/mcp/tool.rb lib/tart/session_sink.rb lib/tart/tools/support/exa_client.rb Gemfile Gemfile.lock gems \
+      || fail "a MUST-NOT file moved vs $BASE (the frozen list: the other mcp seams, session_sink, exa_client, the gem lock, the gems)"
+    grep -q "def context_usage" lib/tart/agent/loop.rb || fail "the usage accessor marker is missing"
+    grep -q "Async::HTTP::Client" lib/tart/mcp/http.rb || fail "the async-http wire marker is missing"
+    grep -q "test_live_cadence_call_after_first_child_launch_skips_under_threshold" test/architect_loop_test.rb \
+      || fail "the declared live-leg move is missing"
+    grep -q "call architect_compact after each child launch, never before the first (the tool self-guards on context size)" test/architect_loop_test.rb \
+      || fail "the declared description-pin re-seat is missing"
+    grep -q "test_live_compaction_after_first_child_launch_carries_the_playbook" test/architect_loop_test.rb \
+      && fail "the old live-leg name survives (the declared rename)"
+    echo "SCOPE_DOCS_OK touch_set=9 transport=4 cadence=5 overlap=none must_not=byte_identical moves=live_reseat+description_pin"
+  expect:
+    exit_code: 0
+    stdout_match: SCOPE_DOCS_OK
+- id: suite-par
+  ac: AC5
+  cwd: repos/tart
+  timeout: 600
+  cmd: |
+    # I121 AC7 (carried) — carried from I118's frozen fence byte-for-byte apart from the
+    # era swap (t118cache -> t123cache) and this header. PARALLEL-ONLY (the
+    # owner law). THE SUITE COUNT IS A FINDING, NEVER A FROZEN LITERAL (the
+    # I119 pins add to the I118-integrated 1765; the measured value is recorded,
+    # not targeted). The gate proves 0 failures / 0 errors, the runner's
+    # coverage audit self-agrees (runs == enum), the wall inside the 150s
+    # budget, and prints the runs literal for the record — the zero-change bar
+    # for every non-templated config. Measurement prefix per the I112-I118
+    # digests (PATH mise-shim scrub + TART_* env scrub minus the exempt pair).
+    # Cache: t123cache (era-swapped; disposable — delete before integrate if
+    # the bounds check balks). Fork override: set ONLY when the lock carries a
+    # GIT section (never at this lineage — the published lock is the point).
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')
+    FORK=/Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby
+    if grep -q '^GIT' Gemfile.lock 2>/dev/null && [ "$(git -C "$FORK" rev-parse --abbrev-ref HEAD)" = "event-fd-seam" ]; then
+      bundle config set --local local.ratatui_ruby "$FORK" >/dev/null 2>&1
+    fi
+    echo "ARM=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo detached) want=FINDING"
+    ck_dir=${T123_CACHE:-$PWD/t123cache}
+    mkdir -p "$ck_dir"
+    ck_key() { printf '%s.%s.%s' "$(git rev-parse HEAD)" "$(git status --porcelain | grep -vE '^\?\? t[0-9]' | shasum -a 256 | cut -c1-16)" "$1"; }
+    ck_k=$(ck_key par-c1); ck_t="$ck_dir/$ck_k.log"; ck_e="$ck_dir/$ck_k.ec"
+    if [ -s "$ck_t" ] && [ -f "$ck_e" ]; then
+      echo "CACHE_HIT key=$ck_k"
+      pout=$(cat "$ck_t"); pec=$(cat "$ck_e")
+    else
+      echo "CACHE_MISS key=$ck_k"
+      env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par > "$ck_t" 2>&1
+      pec=$?
+      echo "$pec" > "$ck_e"
+      pout=$(cat "$ck_t")
+    fi
+    printf '%s\n' "$pout" | grep -E '^PARALLEL|^COVERAGE'
+    [ "$pec" -eq 0 ] || { echo "FAIL suite-par: parallel leg ec=$pec"; printf '%s\n' "$pout" | tail -5; exit 1; }
+    printf '%s\n' "$pout" | grep -q '^PARALLEL_OK runs=[0-9]* assertions=[0-9]* failures=0 errors=0 ' || { echo "FAIL suite-par: the PARALLEL_OK shape moved (0F/0E required)"; exit 1; }
+    cov=$(printf '%s\n' "$pout" | sed -n 's/^COVERAGE_OK runs=\([0-9]*\) enum=\([0-9]*\)$/\1 \2/p')
+    [ -n "$cov" ] || { echo "FAIL suite-par: no COVERAGE_OK literal"; exit 1; }
+    [ "$(echo "$cov" | cut -d' ' -f1)" = "$(echo "$cov" | cut -d' ' -f2)" ] || { echo "FAIL suite-par: coverage audit disagrees with the run count ($cov)"; exit 1; }
+    pw=$(printf '%s\n' "$pout" | sed -n 's/^PARALLEL_OK .*wall=\([0-9]*\)\.[0-9]*s$/\1/p')
+    [ -n "$pw" ] || { echo "FAIL suite-par: no PARALLEL wall literal"; exit 1; }
+    echo "PARALLEL_LEG runner_wall=${pw}s (budget 150s)"
+    [ "$pw" -le 150 ] || { echo "FAIL suite-par: parallel wall ${pw}s exceeds 150s"; exit 1; }
+    echo "SUITE_PAR_OK arm=pr34-review-fixes runs=$(echo "$cov" | cut -d' ' -f1) finding=never-a-target parallel_wall=${pw}s"
+  expect:
+    exit_code: 0
+    stdout_match: SUITE_PAR_OK
+- id: wire-golden
+  ac: AC5
+  cwd: repos/tart
+  timeout: 600
+  cmd: |
+    # I121 AC7 (carried) — carried from I118's frozen fence byte-for-byte apart from the
+    # era swap (t117 -> t119 out-dirs) and this header. Lane-seat BODY reds are
+    # the recorded I105-F9 <cwd> pointer class — re-prove at the canonical seat,
+    # never amend.
+    # Carried from I114's frozen fence, AMENDED per the I114 verdict's
+    # STANDING FIX (the pointer-derived-literal class, third strike:
+    # I107/J1 base-root-pin, I102 BODY absolute-prefix, I114
+    # oracle-package-dir): the body digester now PATH-NORMALIZES the
+    # running oracle's package dir out of the <docs> triple before
+    # hashing, resolving the pointer through tart's OWN
+    # SystemPrompt.pi_package_dir on the rig's DEFAULT oracle — the
+    # literal survives every future repin that moves the oracle install
+    # path (proved by the alt-install-path simulation at freeze time).
+    # The normalized literal d7bb1b19 (measured cold twice at 72f8598,
+    # two different out dirs) SUPERSEDES the raw 1497b893 docket literal;
+    # the <cwd> seat pointer stays the I105-F9 same-path-swap
+    # adjudication (unchanged). TOOLS/params/session literals unchanged.
+    # Private-tmux prefix + BOTH rail kill switches + HERDR_*/detection
+    # scrubs.
+    FORK=/Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby
+    # I118 amendment: the override is set ONLY when the lock carries a GIT
+    # section (the standing base at rehearsal); at the delivered arm the
+    # published lock makes bundler ignore it anyway — never setting it is
+    # the fork-independence proof.
+    if grep -q "^GIT" Gemfile.lock 2>/dev/null && [ "$(git -C "$FORK" rev-parse --abbrev-ref HEAD)" = "event-fd-seam" ]; then
+      bundle config set --local local.ratatui_ruby "$FORK" >/dev/null 2>&1
+    fi
+    TM=$(mktemp -d /tmp/t123tm.XXXXXX)
+    H=$(env | grep '^HERDR_' | cut -d= -f1 | sed 's/^/-u /' | tr '\n' ' ')
+    V=$(env | grep -E '^(TERM_PROGRAM|TERMINAL_EMULATOR|KITTY_WINDOW_ID|GHOSTTY_RESOURCES_DIR|WEZTERM_PANE|ITERM_SESSION_ID|WT_SESSION|WARP_SESSION_ID|WARP_TERMINAL_SESSION_UUID)=' | cut -d= -f1 | sed 's/^/-u /' | tr '\n' ' ')
+    rm -rf tmp/t123-wire
+    env $H $V -u BUNDLE_GEMFILE TART_HYPERLINKS=0 TART_IMAGE_PROTOCOL=none TERM=xterm-256color COLORTERM=truecolor TMUX_TMPDIR="$TM" gems/tui-split-rig/bin/tui-split-rig run gems/tui-split-rig/scenarios/s1_text_turn.yml --out tmp/t123-wire >/dev/null 2>&1
+    ec=$?
+    tmux -S "$TM/default" kill-server 2>/dev/null
+    rm -rf "$TM"
+    [ "$ec" -eq 0 ] || { echo "FAIL wire-golden: rig ec=$ec (unknown-candidate classes present — check the tmux server env leak)"; exit 1; }
+    dig=$(env -u BUNDLE_GEMFILE ruby -Ilib -Igems/tui-split-rig/lib -rjson -rdigest -e '
+    require "tart"
+    require "tui_split_rig"
+    pkg = Tart::Agent::SystemPrompt.pi_package_dir(pi_bin: TuiSplitRig.resolve_pi_bin(env: {}))
+    abort "oracle package dir unresolved (pi_package_dir walked past package.json)" unless pkg
+    lines = File.readlines("tmp/t123-wire/run-1/tart-requests.jsonl")
+    b = lines.map { |l| Digest::SHA256.hexdigest(JSON.generate(JSON.parse(l)).gsub("tmp/t123-wire/run-1/sandbox", "<SBX>").gsub(pkg, "<ORACLE_PKG>")) }
+    t = Digest::SHA256.hexdigest(JSON.generate(JSON.parse(lines[0])["body"]["tools"]))
+    puts "BODY=#{b[0]}"
+    puts "NBODY=#{b.size}"
+    puts "TOOLS=#{t}"')
+    rm -rf tmp/t123-wire
+    echo "$dig"
+    printf '%s\n' "$dig" | grep -q 'NBODY=1$' || { echo "FAIL wire-golden: request count"; exit 1; }
+    printf '%s\n' "$dig" | grep -q 'BODY=d7bb1b19c0476a0a1fe6c207d5e6e4f247315dcfd530031bf4e6a3b6cccdb49b$' || { echo "FAIL wire-golden: normalized message-body bytes moved"; exit 1; }
+    printf '%s\n' "$dig" | grep -q 'TOOLS=af3bf2d76ab263b613bb896f6a3873f8634cbdf439fdf448e02aad72d2849a15$' || { echo "FAIL wire-golden: TOOLS literal moved"; exit 1; }
+    decl=$(env -u BUNDLE_GEMFILE ruby -Ilib -e 'require "tart"; require "digest"; require "json"; m = {"read"=>Tart::Tools::Read,"edit"=>Tart::Tools::Edit,"write"=>Tart::Tools::Write,"bash"=>Tart::Tools::Bash,"find"=>Tart::Tools::Find,"grep"=>Tart::Tools::Grep,"ls"=>Tart::Tools::Ls,"web_search"=>Tart::Tools::WebSearch,"web_fetch"=>Tart::Tools::WebFetch,"memory"=>Tart::Tools::Memory,"subagent"=>Tart::Tools::Subagent,"contact_supervisor"=>Tart::Tools::ContactSupervisor,"architect_loop"=>Tart::Tools::ArchitectLoop,"architect_compact"=>Tart::Tools::ArchitectCompact}; puts Digest::SHA256.hexdigest(m.keys.sort.map { |n| "#{n}:#{JSON.generate(m[n].parameters)}" }.join("\n"))')
+    [ "$decl" = "d4cc39c63f9363f07985550861d40f67f4711d9de8021afb1e69bee4f0407b30" ] || { echo "FAIL wire-golden: parameters digest moved ($decl)"; exit 1; }
+    S=$(mktemp -d /tmp/t123sg.XXXXXX)
+    cat > "$S/sg.rb" <<'RUBY'
+        require "tart"
+        require "tmpdir"
+        require "json"
+        require "digest"
+        FakeMsg = Struct.new(:role, :attrs) do def to_h = attrs end
+        VOLATILE = %w[id parentId timestamp parentSession cwd firstKeptEntryId].freeze
+        normalize = lambda do |obj|
+          case obj
+          when Hash then obj.each_with_object({}) { |(k, v), h| h[k] = VOLATILE.include?(k) && !v.nil? ? "<#{k}>" : normalize.call(v) }
+          when Array then obj.map { |v| normalize.call(v) }
+          else obj
+          end
+        end
+        digest_lines = lambda { |path| Digest::SHA256.hexdigest(File.readlines(path).map { |l| JSON.generate(normalize.call(JSON.parse(l))) }.join("\n")) }
+        out = {}
+        Dir.mktmpdir do |dir|
+          root = File.join(dir, "agent")
+          plain = Tart::Agent::Session::Recorder.new(cwd: dir, root: root)
+          plain.append_message(FakeMsg.new(:user, {role: "user", content: "list the files"}))
+          plain.append_message(FakeMsg.new(:assistant, {role: "assistant", content: nil, tool_calls: [{id: "call_1", name: "ls", arguments: {path: "."}}]}))
+          plain.append_message(FakeMsg.new(:tool, {role: "tool", tool_call_id: "call_1", content: "fixture.txt"}))
+          plain.append_message(FakeMsg.new(:assistant, {role: "assistant", content: "the listing is above"}))
+          rec = Tart::Agent::Session::Recorder.new(cwd: dir, root: root)
+          rec.append_message(FakeMsg.new(:user, {role: "user", content: "list the files"}))
+          rec.append_message(FakeMsg.new(:assistant, {role: "assistant", content: nil, tool_calls: [{id: "call_1", name: "ls", arguments: {path: "."}}]}))
+          rec.append_message(FakeMsg.new(:tool, {role: "tool", tool_call_id: "call_1", content: "fixture.txt"}))
+          rec.append_message(FakeMsg.new(:assistant, {role: "assistant", content: "the listing is above"}))
+          rec.append_bash_execution(Tart::Agent::Session.bash_execution_message(command: "echo hi", output: "hi", exit_code: 0, cancelled: false, truncated: false, full_output_path: nil))
+          rec.append_compaction(summary: "Earlier turns summarized.", first_kept_entry_id: nil, tokens_before: 15, details: "auto")
+          forked = Tart::Agent::Session::Recorder.new(cwd: dir, root: root, parent_session: rec.path)
+          forked.append_message(FakeMsg.new(:user, {role: "user", content: "after the fork"}))
+          out[:plain] = digest_lines.call(plain.path)
+          out[:plain_context] = Digest::SHA256.hexdigest(JSON.generate(Tart::Agent::Session.context_messages(plain.path)))
+          out[:plain_roles] = Tart::Agent::Session.context_messages(plain.path).map { |m| m[:role] }.inspect
+          out[:primary] = digest_lines.call(rec.path)
+          out[:forked] = digest_lines.call(forked.path)
+          out[:context] = Digest::SHA256.hexdigest(JSON.generate(Tart::Agent::Session.context_messages(rec.path)))
+          out[:fork_roles] = Tart::Agent::Session.context_messages(forked.path).map { |m| m[:role] }.inspect
+        end
+        want = {plain: "928183de7736e9ad59237d6eb4bf7eb0215f8933ac1e1c2c4d8cb0e61ca38728", plain_context: "d3c1574f049f9688309656a21d42100e32b0203025f77f8afbed70819cb228ee", plain_roles: "[:user, :assistant, :tool, :assistant]", primary: "cb29e42e1ba9ecc29e28ce3d833e68fbd8f17ddfa2700b02b1b6bd98b24baa29", forked: "3a5f6d606f5952fd2e0e25bf085d442c386d18bb0d60a4bdd7c43b04b203ae8d", context: "f75f99b4516b3e69f41d847bb5266d7cac897e3fd320190f588d83e26497a029", fork_roles: "[:user, :user]"}
+        bad = want.keys.select { |k| out[k] != want[k] }
+        abort "session bytes moved: #{bad.inspect}" unless bad.empty?
+        puts "SESSION_GOLDEN_OK"
+    RUBY
+    sgout=$(env -u BUNDLE_GEMFILE bundle exec ruby -Ilib "$S/sg.rb" 2>&1); sgec=$?
+    rm -rf "$S"
+    printf '%s\n' "$sgout" | tail -2
+    [ "$sgec" -eq 0 ] || { echo "FAIL wire-golden: session-golden probe ec=$sgec"; exit 1; }
+    printf '%s\n' "$sgout" | grep -q 'SESSION_GOLDEN_OK' || { echo "FAIL wire-golden: session sentinel"; exit 1; }
+    echo "WIRE_GOLDEN_OK body+tools+params+session=exact"
+  expect:
+    exit_code: 0
+    stdout_match: WIRE_GOLDEN_OK
+- id: seam-bench
+  ac: AC5
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # ARCHITECT.md's per-repo verification gate, second leg: the seam bench.
+    out=$(env -u BUNDLE_GEMFILE bundle exec ruby bench/seam_bench.rb 2>&1); ec=$?
+    printf '%s\n' "$out" | tail -2
+    [ "$ec" -eq 0 ] || { echo "FAIL seam-bench: ec=$ec"; exit 1; }
+    printf '%s\n' "$out" | tail -1 | grep -q '^SEAM_BENCH_OK' || { echo "FAIL seam-bench: no SEAM_BENCH_OK"; exit 1; }
+    echo "SEAM_BENCH_SENTINEL"
+  expect:
+    exit_code: 0
+    stdout_match: SEAM_BENCH_SENTINEL
+- id: oracle-pins
+  ac: AC5
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # I119 AC8 — carried verbatim from I118's frozen fence (the standing
+    # environment-static guard: pi is the read-only oracle).
+    # The retirement + promotion guard (GREEN at base, judge re-proves): the
+    # retired v1.1.0 pin NEVER moved and its I67-built dist is BYTE-STABLE
+    # (retirement != deletion — the worktree-oracle law), the promoted
+    # oracle-v1.6.0 branch == tag v1.6.0 and is LOCAL-ONLY (never pushed),
+    # the worktree sits ON that branch and its built cli.js boots 1.6.0, and
+    # repos/pi local main stays at the I67 freeze. All paths absolute (the
+    # FORK-precedent law — this gate runs from any seat incl. the
+    # lane-worktree remap).
+    S=/Users/eric/architect/spaces/20261009-pi-port
+    PI=$S/repos/pi
+    WT=$S/build/pi-oracle-v1.6.0
+    CAN=$WT/packages/coding-agent/dist/bundle/cli.js
+    RET=$PI/packages/coding-agent/dist/bundle/cli.js
+    fail() { echo "FAIL oracle-pins: $1"; exit 1; }
+    [ "$(git -C "$PI" branch --show-current)" = "oracle-v1.1.0" ] || fail "repos/pi HEAD moved off the retired pin branch"
+    [ "$(git -C "$PI" rev-parse HEAD)" = "abe508e1b89912adde45528136c3221eb69acdd7" ] || fail "retired pinned HEAD moved"
+    [ "$(git -C "$PI" rev-parse oracle-v1.1.0)" = "abe508e1b89912adde45528136c3221eb69acdd7" ] || fail "oracle-v1.1.0 branch moved"
+    [ -z "$(git -C "$PI" status --porcelain -uno)" ] || fail "repos/pi tracked tree dirty"
+    [ "$(git -C "$PI" rev-parse main)" = "f1b2e77f5b13b2a199b1052cb79c235451afe7d7" ] || fail "repos/pi local main moved (I67 froze f1b2e77f)"
+    [ "$(git -C "$PI" rev-parse oracle-v1.6.0)" = "faac585884ae2c013a6b1400f3e9e77f10b34bac" ] || fail "promoted branch != tag v1.6.0"
+    git -C "$PI" branch -r | grep -q 'oracle-v1.6.0' && fail "promoted branch exists on a remote (pushed!)"
+    [ "$(git -C "$WT" rev-parse HEAD)" = "faac585884ae2c013a6b1400f3e9e77f10b34bac" ] || fail "the candidate worktree moved off oracle-v1.6.0"
+    [ -x "$CAN" ] || fail "promoted cli.js missing/not executable (rebuild IN THE WORKTREE ONLY: npm ci && npm run build at build/pi-oracle-v1.6.0 — NEVER in repos/pi)"
+    v=$(env -u PI_PACKAGE_DIR node "$CAN" --version 2>/dev/null)
+    [ "$v" = "1.6.0" ] || fail "promoted cli.js --version said '$v' (PI_PACKAGE_DIR hazard: I67 — strip it)"
+    [ -x "$RET" ] || fail "the retired v1.1.0 dist cli.js is GONE (retirement is byte-stable, never deletion)"
+    rv=$(env -u PI_PACKAGE_DIR node "$RET" --version 2>/dev/null)
+    [ "$rv" = "1.1.0" ] || fail "the retired dist no longer boots 1.1.0 (said '$rv')"
+    n=$(find "$PI/packages/coding-agent/dist" -type f | wc -l | tr -d ' ')
+    [ "$n" = "1070" ] || fail "retired dist file census moved: $n != 1070"
+    d=$(find "$PI/packages/coding-agent/dist" -type f -exec shasum -a 256 {} + | sort -k2 | shasum -a 256 | cut -d' ' -f1)
+    [ "$d" = "c486fb88b4993f0562d571786d04c7b24a2a518c9201052ac3229a14cb560411" ] || fail "retired dist BYTES moved (tree digest $d)"
+    echo "ORACLE_PINS_OK retired=abe508e1b@1.1.0_dist_byte_stable promoted=faac58588@1.6.0 local_only=1"
+  expect:
+    exit_code: 0
+    stdout_match: ORACLE_PINS_OK
+```
+
+## Effort call
+
+- Effort HIGH, one builder, this single lane. The conversion is a
+  self-contained rework of one file with a pre-verified reference arm; the pins
+  are hermetic and fixture-driven. No cross-lane coordination — the cadence
+  lane's files are simply not yours.
 
 ## Builder Report
 
