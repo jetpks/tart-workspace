@@ -106,3 +106,33 @@ nvidia's inkling-2-small) — those exist only in the live catalogue
 - If the oracle pin ever moves past v1.8.0, re-check
   `catalogRevision`-style provenance for that refresh (same three-step
   recipe; the pinned revision will then be the right default).
+
+## Landing (2026-12-06)
+
+- Pushed: branch `project/model-catalog-refresh` → **PR jetpks/tart#44**
+  (https://github.com/jetpks/tart/pull/44), base `main`, MERGEABLE,
+  CI = the two `tests` jobs (3.4.13 / 4.0.10).
+
+## Oracle-pin verification (same session)
+
+Asked to confirm tart's target is pi 1.6.0 and "check out that tag".
+
+- **The repin is real and ~2 weeks old:** I114 `oracle-repin` landed
+  2026-11-23 (`9f1cb89`/`f77dc7e`, merged as `7b9a83c` = PR #33);
+  `Identity::ORACLE_VERSION = "1.6.0"` (`lib/tart/identity.rb:32`).
+- **The oracle checkout IS on tag v1.6.0** —
+  `build/pi-oracle-v1.6.0` worktree, branch `oracle-v1.6.0` ==
+  `v1.6.0` == `faac58588`, tracked tree clean, dist built,
+  `env -u PI_PACKAGE_DIR node …/cli.js --version` → `1.6.0`. Nothing to
+  check out; both I114 gates re-run GREEN:
+  `ORACLE_PINS_OK retired=abe508e1b@1.1.0_dist_byte_stable promoted=faac58588@1.6.0 local_only=1`
+  and
+  `REPIN_STATE_OK oracle_version=1.6.0 default=…/build/pi-oracle-v1.6.0/packages/coding-agent/dist/bundle/cli.js`.
+- **`repos/pi` is NOT the oracle any more and must not move:** I114 retired
+  it in place (`oracle-v1.1.0` @ `abe508e1b`, branch local-only, dist
+  byte-stable, boots 1.1.0, 1070-file census / tree digest pinned by the
+  `oracle-pins` gate). The worktree-oracle law puts every oracle candidate
+  under `build/`. Moving `repos/pi` HEAD to v1.6.0 would fail that gate and
+  leave the v1.1.0 dist (gitignored, so a checkout neither updates nor
+  deletes it) lying about its version — it would take an I-iteration to
+  re-shape the pin, not a checkout.
