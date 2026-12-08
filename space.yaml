@@ -4428,7 +4428,7 @@ project:
     ordinal: 124
     file: architecture/I124-subagent-notify-delivery.md
     freeze_sha: ff1ceaaad0cee15ca4645cab9867d45acb2b7bab
-    verdict: pending
+    verdict: continue
     lanes:
     - name: loop
       repo: tart
