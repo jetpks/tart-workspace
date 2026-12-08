@@ -589,10 +589,659 @@ verdict.
 
 ## Builder Prompt
 
-<!-- The exact lane-prompt(s) dispatched, recorded as provenance. One ###
-subsection per lane. A copy is written to build/I124-subagent-notify-delivery-<lane>/prompt.md
-for stdin dispatch. Record + commit:
-`architect section subagent-notify-delivery prompt --append --lane <lane> --from build/I124-subagent-notify-delivery-<lane>/prompt.md`. -->
+### loop
+
+# I124 subagent-notify-delivery — lane `loop` (repo tart)
+
+You are the builder for ONE lane of iteration `subagent-notify-delivery`: lane `loop` — the
+run-end drain (defect A of the finding). Today `Hooks#send_next_turn` queues a
+message that is only drained by the next user/steering message, and `Loop#wake`
+no-ops while a run is in flight — so a subagent completion that lands while the
+parent runs a tool, a model call, or the post-run compaction strands its
+notification until a human types. You make the END of the in-flight run deliver
+it: a pure peek on the hooks queue, a third source in `run_loop`'s exit check,
+and the existing drain path as the next round's opening. `lib/tart/agent/loop.rb`
+and `lib/tart/hooks.rb` are your two lib files; `Loop#wake`'s `@in_run` guard
+STAYS byte-for-byte. The OTHER lane of this iteration (`manager`) fixes the
+reaper and the watcher in `lib/tart/subagents/manager.rb` — its three files are
+NOT yours. Your lane worktree is cut at `main` @ `ba6db1f`; your deliverable is
+the WORKING-TREE state of that worktree. No new gem, no `Gemfile*` change, no
+timer, no poll, no `agent_end` re-kick. The observable notify contract
+(`custom_message` entry, `custom_type "subagent-notify"`, body, display flag)
+is byte-held — it lives in files that are not yours. NO PUSH — the owner lands.
+
+## The operating rules (the lane-prompt template — verbatim)
+
+Execute the architect spec below. Operating rules:
+
+PHASE 0 — Before any code: reply with your plan and EVERY disagreement you have
+with this spec, with reasons, citing real files in this repo. Silent compliance
+is a failure. Silent scope additions are a failure. If you have no
+disagreements, state what you checked before concluding the spec is sound.
+Verify the named APIs/formats/versions against the live dependencies before
+planning around them.
+
+PHASE 1 — Treat the shared contracts (schemas/interfaces) named in the spec,
+and the repo's existing public interfaces, as FROZEN: do not change them —
+other lanes depend on them. You have no access to the space's architecture/
+directory; the architect owns it. The ACCEPTANCE CRITERIA below are frozen —
+verify your work against them; never weaken or work around them. If an AC's
+letter can only be satisfied by making the artifact worse than the property the
+AC asserts, build the right thing and raise the conflict in your report — name
+the AC, the conflict, and the evidence. This is not permission to skip work or
+weaken a criterion: the conflict is reported, never silently resolved.
+
+PHASE 2 — Build YOUR LANE ONLY: exactly the files listed in BOUNDARIES. You
+are one of several parallel lane agents working in isolated worktrees; files
+outside your lane belong to other agents — touching them fails your lane.
+No placeholder implementations — search the codebase before implementing;
+full implementations only. Write IDIOMATIC, house-consistent code: read the
+neighbouring code and match its conventions (naming, guards, predicates,
+error/persistence idioms, the language's expressive collection/enumerable
+forms); well-factored and DRY-ish; terse but clear; pragmatic, not clever — the
+smallest change that does the job, no abstraction it doesn't need. Consistency
+with the surrounding code is part of correctness here: a change that works but
+fights the house style (or introduces an inconsistency a careful reader of this
+repo would never write) is not done. Tests stay simple and terse, exercising
+public behavior, no mock/stub of the class under test. Verify your work by
+running the acceptance criteria's gate commands and record the verbatim output. Do NOT commit and do NOT run any
+git write command (commit/add/branch/reset/checkout) — the architect commits
+and merges after verification, and verifies you made no commits. Do NOT delete
+lock files or escalate privileges if a command fails; record the exact error
+and continue. Do NOT use `run_in_background` (or shell `&`) for your own work —
+this process terminates when you end your turn and reaps its own children, so
+backgrounded work is SIGTERMed and its output lost while the run still exits
+0; run long commands serially in the foreground instead. Give every
+potentially long command an explicit timeout; if a
+runtime will not start unattended (interactive prompt, server with no timeout),
+record the exact failure in your report and route around it — never busy-wait
+or retry in a loop. The one sanctioned exception is a deliberate wait on a
+detached process this lane itself launched: end that phase at
+`STATUS: SWEEP_RUNNING` (pid + run dir) per `### Long-running sweep` in
+dispatch.md, instead of polling for it to finish — this clause still forbids
+retry loops and sitting on an unattended runtime with no timeout. When done, write your report to the scratch file given to
+you, build/<id>-<lane>/report.md (an absolute path outside your worktree),
+with RAW results only — tables, numbers, command output — no interpretation, no
+"promising". Every status claim must be backed by a command result from this
+run. Keep the report compact — tables and numbers, not prose. Do not title the
+report — the architect's tooling supplies the `### <lane>` heading when it
+transcribes; keep any headings inside the report at `###` or deeper. End it with
+exactly one status line: STATUS: COMPLETE | COMPLETE_WITH_CONCERNS (list them)
+| BLOCKED (exact blocker + what you tried). Verdicts belong to the architect
+and the human. Persist until your lane is fully handled end-to-end; do not stop
+at analysis or partial fixes.
+
+Your scratch report path (the template's "scratch file given to you"):
+`/Users/eric/architect/spaces/20261009-pi-port/build/I124-subagent-notify-delivery-loop/report.md`
+(an absolute path OUTSIDE your worktree; create the directory if absent).
+
+## The ground rules (binding)
+
+- The builder guard denies every git WRITE verb (commit/push/merge/rebase/checkout/branch/reset/…). `git status`, `git diff`, `git log`,
+  `git show` are allowed (reads). Leave the worktree DIRTY (uncommitted); never stage, never commit — the CLI owns commits. NEVER modify
+  `repos/pi`, `build/pi-oracle-*`, `repos/fast-llm`, `repos/pi-extensions`, the space's files, or any remote. **NO PUSH** — the owner lands.
+- **No test deleted or weakened; no assertion relaxed.** The held pins pass UN-WEAKENED at your arm (the floors below assert it).
+- **The leg NAMES are the contract**: the gates filter tests by name (the tables in the Specification). Write those exact names; the bodies
+  are yours and must prove the "must prove" column, every line of it.
+- **The fences are disjoint**: lane `loop` may write ONLY the files under "May touch" below. At your seat the OTHER lane's gate is RED by
+  construction (its legs do not exist there) — not yours to satisfy, never a reason to touch its files.
+- **No observable deviation** is expected (BRIEF §8): the notify's wire/session shape is byte-identical. If you find one, STOP and report it
+  in PHASE 0 — never edit anything outside your fence to accommodate it.
+- Cold and deterministic tests only: gate on the mock server's request count / real process state, never on sleeps for synchronisation.
+
+## May touch (the frozen 6-path set of lane `loop` — exactly; `architect verify` and the `scope` gate enforce it)
+
+- `lib/tart/agent/loop.rb`
+- `lib/tart/hooks.rb`
+- `test/agent_loop_test.rb`
+- `test/hooks_test.rb`
+- `test/subagents_wake_wiring_test.rb`
+- `test/subagents_e2e_test.rb`
+
+## Must NOT touch (byte-identical to `ba6db1f`)
+
+Lane `manager`'s fence (3 paths — the other builder's files):
+
+- `lib/tart/subagents/manager.rb`
+- `test/subagents_test.rb`
+- `test/subagent_box_test.rb`
+
+The named exclusions: `lib/tart/subagents/supervisor.rb`, `lib/tart/subagents/wake_bridge.rb`, `lib/tart/subagents.rb`,
+`lib/tart/tools/subagent.rb`, `lib/tart/architect_loop.rb`, `lib/tart/tools/architect_loop.rb`, `lib/tart/tools/architect_compact.rb`,
+`lib/tart/render/chat.rb` (the 5 s sweep cadence stays), `lib/tart/render/subagent_box.rb`, `lib/tart/tools/bash.rb`,
+`lib/tart/tools/find.rb`, `lib/tart/wake.rb` (reused as-is), `Gemfile*`, `bench/**`, `CHANGELOG.md`, and every test file not in your
+fence (notably `test/architect_loop_test.rb`, `test/session_succession_test.rb`, `test/subagents_health_test.rb`, `test/loop_test.rb`).
+The `scope` gate fails on ANY path outside your fence — this list names the tempting ones.
+
+## Measured spec-time facts (the base `ba6db1f`; a pre-verified reference arm exists — match the contract, defend every line)
+
+- Base `main` @ `ba6db1f` cold counts (`env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/<f>_test.rb`):
+  `hooks` **18 runs / 45 assertions**; `agent_loop` **77 / 390**; `subagents_wake_wiring` **6 / 155**;
+  `subagents_e2e` **12 / 264**; `loop` 15 / 28; `architect_loop` 38 / 541 (outside your fence — must stay green UNTOUCHED).
+  All 0F/0E.
+- Measured seams (line numbers at `ba6db1f`): `agent/loop.rb` — `wake` :253 (`return false if @in_run` :254; the emptiness check
+  DRAINS the hooks queue and re-queues it — a transient empty window), `run_loop` :471 (the `@wake_opening` drain arm :500-501; the exit
+  check :511-512 `break if held.empty?`), `request_manual_compaction` :444, the post-run compaction call :555 (inside the run),
+  `add_user_message` :939 (the only drain caller today), `drain_next_turn_messages` :958; `hooks.rb` — `@next_turn = []` :41 (a
+  same-reactor Array since I107, NO mutex), `send_next_turn` :114-118, `pending_next_turn` :121-125 (the only DRAIN). There is no
+  non-draining peek at the base.
+- A pre-verified reference arm exists (never shown to you; the architect's rehearsal scratch): `hooks` 19 / 50, `agent_loop` 84 / 469,
+  0F/0E — so the contract is satisfiable inside your fence with the frozen leg names. Judge yourself against the CONTRACT, not against it.
+- The mock LLM server (`test/support/mock_llm_server.rb`) serves `match:` entries by request content; when nothing matches an
+  exhausted script it answers an EMPTY assistant message. An unexpected extra round therefore shows up as an empty answer, not an error —
+  script the run-end round's response explicitly in your new legs (the three busy shapes need `slow_stream`, a sleeping tool, and a
+  `request_manual_compaction` + slow summarization respectively).
+
+## Hazards (read first)
+
+- (1) `test/subagents_e2e_test.rb` may carry pins that scripted the STRANDED notify (no request after the run while a notify sat queued) —
+  that is the defect's own footprint. Re-seat such a pin to the delivered behavior and SAY SO in the report (which pin, why); never delete or
+  weaken one. Its 12 pins stay green.
+- (2) The I48 wake-wiring pins (`test/subagents_wake_wiring_test.rb`, 6 runs) stay green — the idle wake-open path is BEHAVIOR-UNCHANGED
+  (notify → `wake` → `run(nil)` with `@wake_opening`). Replacing `wake`'s drain-then-restore emptiness check with the pure peek is sanctioned
+  (it removes a transient empty window); the `@in_run` guard is not.
+- (3) `run(nil)` on an empty queue (the raced-empty arm) makes NO model call. A run ending with nothing pending makes NO further request.
+- (4) In the I48/I95 harnesses `wake` runs on another thread's reactor than `run` (the wake kernel); `@in_run` is read across threads by the
+  harness's design — add no thread-safety machinery, change no event vocabulary (`agent_start`/`agent_end`/`:turn_start`/`:turn_end` counts
+  must stay: the run-end round is an OUTER round of the same run).
+- (5) The playbook re-send (`lib/tart/architect_loop.rb`, `hooks.on(:compaction)` → `send_next_turn`) and memory's `send_next_turn` ride your
+  drain too — that is A5, not a bug. `test/architect_loop_test.rb` (38 pins) must stay green UNTOUCHED at your seat; a change there is a
+  PHASE 0 report, never an edit.
+
+## Verification (exact — run from your lane worktree)
+
+- Your pins (the `loop-run-end-drain` gate legs): `env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/hooks_test.rb`
+  → a clean **≥ 19** runs (18 held + 1 new); `… test/agent_loop_test.rb` → a clean **≥ 84** (77 held + 7 new); the name filters in the gates
+  below → 1 / 3 / 4 runs clean. Also quote `… test/subagents_wake_wiring_test.rb` (≥ 6), `… test/subagents_e2e_test.rb` (≥ 12) and
+  `… test/architect_loop_test.rb` (≥ 38, untouched).
+- Full suite: `P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)`;
+  `U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')`;
+  `env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par`
+  → `PARALLEL_OK runs=N … failures=0 errors=0` + `COVERAGE_OK runs=N enum=N` + wall ≤ 150 s (the count is a FINDING).
+- `env -u BUNDLE_GEMFILE bundle exec ruby bench/seam_bench.rb` → `SEAM_BENCH_OK`.
+
+## Rulings you inherit (do not re-litigate; PHASE 0 may still flag conflicts)
+
+- OQ-1: the peek's name is frozen as `Hooks#next_turn_pending?` (the ENTRY allowed any name; gate `loop-run-end-drain` greps this one).
+- OQ-2: "the first EOF is handled at once regardless of sibling pipes" is proven by the armed-once/no-leak leg plus the structural tripwires,
+  not by a latency assertion (a single-run latency bound cannot discriminate the base deterministically — the base's sequential wait only
+  delays ≤ `POLL_INTERVAL`). Do not add timing thresholds.
+- OQ-4 (lane `manager`): the reference arm's lost-settle in the post-reactor seat is the defect you must NOT inherit (M8). The fence stands
+  as frozen; if you conclude the fix needs a file outside it, report BLOCKED with the evidence — the judge rules on a bounds override, never
+  the builder.
+- A re-seated e2e pin that scripted the stranded notify is sanctioned when the report names it (which pin, why).
+- Standing laws: no push, no commits, no test weakening, byte-carried strings, lanes never touch each other's files. Judge-time: each lane is
+  judged against ITS contract, never byte-against any reference arm; a lane-seat red on `suite-par` is re-run cold at the canonical seat.
+
+## The frozen Specification (verbatim from the arch file)
+
+## Objective
+
+Land the two independent harness fixes from the finding as ONE iteration on `main` @ `ba6db1f`, in two lanes with disjoint fences. **(A, lane `loop`)** a `send_next_turn` message queued while a run is in flight — a subagent completion during a tool call, a model call, or the post-run compaction — is delivered as the OPENING of the next outer round the moment the in-flight run ends, with no human message and no re-kick machinery. **(B, lane `manager`)** an OWNED run never converges through the reaper: the box sweep can no longer fabricate a silent "stale-run reconciliation" failure for a child that finished its work, and the watcher handles the first exit-pipe EOF at once regardless of sibling pipes. Both are MECHANISM changes sanctioned by BRIEF §5.1 (signal delivery / process spawn-reap); the OBSERVABLE notify contract is byte-held under BRIEF §8 (AC4). Zero observable deviation is expected — nothing to itemize in the parity table.
+
+## Base, lanes, and driver notes (exact)
+
+- Base `main` @ `ba6db1f`. Integrate `--into project/subagent-notify-delivery`. **NO PUSH** — the owner lands. Builders never commit.
+- TWO lanes, repo tart, fences DISJOINT — the ```lanes block below is the single source of truth (gate `scope` is GENERATED from it; nothing in this file re-lists it by hand):
+
+```lanes
+  - name: loop
+    repo: tart
+    touch:
+      - lib/tart/agent/loop.rb
+      - lib/tart/hooks.rb
+      - test/agent_loop_test.rb
+      - test/hooks_test.rb
+      - test/subagents_wake_wiring_test.rb
+      - test/subagents_e2e_test.rb
+  - name: manager
+    repo: tart
+    touch:
+      - lib/tart/subagents/manager.rb
+      - test/subagents_test.rb
+      - test/subagent_box_test.rb
+```
+
+- Neither lane reads-writes the other's files. At a lane seat the OTHER lane's gate is RED by construction (its legs do not exist there) — not yours to satisfy, never a reason to touch its files.
+- Routing pins (the plan): builder `zai/glm-5.3-flash:high` for both lanes; effort high at dispatch.
+- Verification gate (exact): `bundle exec rake` is replaced by the PARALLEL-ONLY suite (the standing prefix below), plus the seam bench. Per-file cold: `env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/<file>_test.rb`.
+
+## Lane `loop` — the run-end drain (defect A)
+
+**L1. The non-draining peek — `lib/tart/hooks.rb`.** Add `Hooks#next_turn_pending?` (the frozen name — OQ-1): true iff the nextTurn queue is non-empty. A PURE READ: drains nothing, appends nothing, emits nothing, adds no lock and no scheduler-visible suspension. Fact: the queue is a same-reactor Array since I107 (`@next_turn`, `hooks.rb:41`) with no mutex at the base — there is nothing to take; do not add one. `pending_next_turn` (`:121-125`) stays the only drain. `send_next_turn` (`:114-118`) is unchanged.
+
+**L2. The run-end drain — `lib/tart/agent/loop.rb#run_loop` (`:471-513`).** The outer loop's exit check (`:511-512`) consults the peek as a THIRD source beside steering and follow-ups: `held.empty?` no longer ends the run while a nextTurn message is pending. On the next outer iteration, when nothing was added by the prompt/steering/follow-up arms, the pending next-turn queue IS the round's opening — drained through the EXISTING `drain_next_turn_messages` (`:958`, the §I47 path: `custom_message` session entry, `:message_start`/`:message_end` carrying `Hooks::CustomMessage`) exactly as the `@wake_opening` arm already does at `:500-501`; if the queue raced empty between the check and the drain → break with NO model call.
+
+**L3. Precedence and exactly-once (pi's, unchanged).** A prompt opens the run; else steering opens the round (held follow-ups ride after it, arrival order); else follow-ups open on the empty steering drain — and in every one of those arms the next-turn queue drains AFTER the opening through the existing `add_user_message` path (`:939-948`), which calls the drain per added message. FIFO across all arms. Exactly once: the queue has ONE drain family (`drain_next_turn_messages`, reached from `add_user_message` or the opening arm) and is never re-queued — nothing is duplicated, nothing dropped, whether or not the completion kick's fiber got to run.
+
+**L4. `Loop#wake` (`:253-272`) — the guard stays, the emptiness check becomes the peek.** `return false if @in_run` (`:254`) STAYS byte-for-byte — never two fibers driving one Loop. Replace the drain-then-restore emptiness check (`pending = @hooks.pending_next_turn` … `reverse_each { send_next_turn(**item) }`) with the pure peek: nothing pending (next-turn AND queued messages AND the steer inbox) → return false; else `@wake_opening = true; run(nil)`. The idle wake-open path (I48 §5.3) is BEHAVIOR-UNCHANGED. No `agent_end` hook, no re-kick, no timer, no poll: an idle session with nothing pending makes no model call and spins nothing (A2).
+
+**L5. Doc truthfulness (house style: comments cite the pi/async source they mirror, line numbers verified against the space's pi oracle checkout).** The `running?` and `wake` comments no longer describe the dropped kick riding the next prompt's drain as design (the sentence ending "add_user_message drain instead" is gone); they describe the run-end delivery. Comments only — no behavior rides on this item.
+
+**L6. The pins — the FROZEN LEG NAMES (gate `loop-run-end-drain` filters by name; bodies are yours, every assertion below is required):**
+
+| file | leg name (exact) | must prove |
+|---|---|---|
+| `test/hooks_test.rb` | `test_next_turn_pending_is_a_pure_peek_that_drains_nothing` | false on empty; true after a queue; still true after a second; the drain returns BOTH in FIFO order (the peek drained nothing); false after the drain |
+| `test/agent_loop_test.rb` | `test_next_turn_queued_during_a_model_call_opens_the_run_end_round` | the model call is in flight (`running?` asserted) when `send_next_turn` lands; the run's final answer lands; exactly ONE further request carries the notify as its trailing user message AFTER that answer; the model answers it; `:message_start`/`:message_end` with a `role == :custom` message, `custom_type "subagent-notify"`; ONE `custom_message` session entry; ONE `agent_start`/`agent_end` (the notify round is an outer round of the SAME run); the queue is empty after |
+| `test/agent_loop_test.rb` | `test_next_turn_queued_during_a_tool_call_opens_the_run_end_round` | the same contract with a tool call in flight (a bash-shaped tool) when the notify lands |
+| `test/agent_loop_test.rb` | `test_next_turn_queued_during_the_post_run_compaction_opens_the_run_end_round` | `request_manual_compaction` scheduled; the notify lands while the summarization request is in flight (`running?` asserted; a `:compaction` event observed); the notify round rides the COMPACTED history (the summary is in its request) and opens AFTER the compaction — the 28-minute shape |
+| `test/agent_loop_test.rb` | `test_next_turn_messages_queued_mid_run_drain_fifo_exactly_once` | two notifies queued mid-run both open ONE round in arrival order; a `wake` landing mid-run still returns false and changes nothing; one `custom_message` session entry per message, nothing left queued |
+| `test/agent_loop_test.rb` | `test_run_end_steering_opens_the_round_and_the_next_turn_queue_drains_after_it` | a steering message at run end opens the round; the notify follows it through the `add_user_message` path (both-arms pin — it holds at the base too) |
+| `test/agent_loop_test.rb` | `test_run_end_follow_up_opens_the_round_and_the_next_turn_queue_drains_after_it` | the follow-up arm of the same precedence (both-arms pin) |
+| `test/agent_loop_test.rb` | `test_a_run_ending_with_nothing_pending_makes_no_extra_request` | the peek is false before and after; no further request arrives after the run (a short settle window); the run is not left `running?` |
+
+Cold and deterministic: gate on the mock server's request count, never on sleeps for synchronisation; every `Hooks` in the new legs is a real `Hooks` holding the event sink and a real `Agent::Session::Recorder` (the session entry is asserted from the file, not from memory).
+
+**Hazards (read first).** (1) `test/subagents_e2e_test.rb` may carry pins that scripted the STRANDED notify (no request after the run while a notify sat queued) — that is the defect's own footprint: re-seat such a pin to the delivered behavior and SAY SO in the report (which pin, why); never delete or weaken one. (2) The I48 wake-wiring pins (`test/subagents_wake_wiring_test.rb`, 6 runs) must stay green — the idle path is unchanged. (3) `run(nil)` without `@wake_opening` must still make no model call on an empty queue (the raced-empty arm). (4) Do not touch `lib/tart/wake.rb`, `lib/tart/subagents/**`, `lib/tart/tools/bash.rb`, `lib/tart/render/chat.rb`.
+
+## Lane `manager` — owned records never meet the reaper; the watcher's event queue (defect B)
+
+**M1. `sweep_home` (`:1236-1256`) skips owned records.** The reap call is guarded: `reap_run(record) if record && !record[:owned]`. The fleet read leaves an owned record to the watcher / `reconcile_run` → `settle_run` → `notify_completion`.
+
+**M2. `reap_run` (`:1271-1290`) refuses an owned record UP FRONT.** The FIRST statement of its body — before the terminal check and before any leg — routes an owned record to `reconcile_run` (the owned path). Legs (a)–(d), `adopt_terminal_disk`, `reap_dead_repair` and its text "Marked run failed by stale-run reconciliation." stay VERBATIM for NON-OWNED records (I78 Law 2/3) — now unreachable for a run this process spawned. `reconcile_run`'s own `return reap_run(record) unless record[:owned]` (`:1048`) is its mirror; the two never recurse for one ownership value.
+
+**M3. The watcher's exit wait is an EVENT QUEUE (async 2.46.0 `lib/async/queue.rb`; the house idiom `tools/bash.rb:286-295` + the I103 `@ready` park).** `ensure_watcher` (`:1080-1086`) creates one `Async::Queue` per watcher instance and stays a transient child of `Async::Task.current`. ONE transient reader task per RUNNING record (`Async::Task.current.async(transient: true)`), ARMED ONCE and tracked on the record (re-arming returns early while the reader is alive — never per pass), parks on the exit pipe's `readpartial(1)` (rescuing `EOFError`/`Errno::EIO`/`IOError`) and pushes the record into the queue at the child's death EOF. The watcher parks on `exits.pop(timeout: POLL_INTERVAL)` — the FIRST EOF is handled at once regardless of sibling pipes still open; the per-pass re-scan after the pop keeps today's cadence and content (the settle pass, `enforce_deadline` both-sides T2, the supervisor channel `poll_once`). `close_exit_pipe` (`:1065`) stops the record's reader FIRST, then closes the pipe — a record settling by any other path (deadline backstop, stop ladder, the reconcile pass, shutdown) leaves no parked reader, and the watcher skips terminal records. The watcher still exits when no record is running and `ensure_watcher` still restarts it on spawn. `POLL_INTERVAL = 0.25` (`:71`) keeps ONLY its role as the sweep-cadence / deadline-backstop bound (the pop timeout). **No `Thread.new` — the watcher stays on the reactor.** The sequential per-sibling waits under one shared timeout (`:1117`) are gone.
+
+**M4. `disk_find` (`:1441-1466`) — return-existing behavior FROZEN.** The fix is at the reap call sites, never the lookup. The only sanctioned delta inside it is initializing the new reader slot on the record it synthesizes (as on the spawn record at `:284`); nil-tolerant reads make even that optional.
+
+**M5. Doc truthfulness (house style: cite the async source mirrored).** `watch_loop`'s comment no longer describes sibling read tasks / sequential waits as design — it describes the event queue, the once-per-record reader, the pop timeout as cadence; `sweep_home`'s and `kick_wake`'s comments describe the new behavior (the kick is only the idle session's door). Comments only.
+
+**M6. Unchanged in behavior (B4 — existing pins stay green un-weakened):** `enforce_deadline` (both-sides T2), the stop ladder (owned-only, `:495-497`), `poll_once` every pass, the print-mode `drain`/`reconcile_outstanding` settlement path, `box_sweep`'s "did any box-observable fact change" contract, `settle_run` and `notify_completion` (byte-held — AC4).
+
+**M7. The pins — the FROZEN LEG NAMES in `test/subagents_test.rb` (gate `manager-owned-settle` / `manager-watcher-queue` filter by name; bodies are yours, every assertion below is required):**
+
+| leg name (exact) | must prove |
+|---|---|
+| `test_box_sweep_between_the_exit_and_the_settle_completes_the_owned_run_and_notifies` | an owned async record; the runner has EXITED and nothing has settled it (still `:running`, no `result.json` — the race window, driven deterministically: the bare seat where `ensure_watcher` arms nothing, or the watcher's re-scan held back); `box_sweep` runs HERE; the record settles `completed`; `status.json` state `completed`; `result.json` `success: true`; `outstanding?` false; a `subagent-notify` queued on the hooks whose body starts `Background task completed: **<agent>**` and carries the output preview, `display: false`; NO file in the run dir contains "stale-run reconciliation" |
+| `test_the_reaper_refuses_an_owned_record_and_the_fleet_sweep_skips_it` | `sweep_home` alone leaves an owned running record byte-identical (`status.json` before == after, state `:running`, nothing queued); a DIRECT `reap_run(record)` on it converges through the owned path: `completed`, `success: true`, no stale-run text in `result.json`/`status.json`, the notify queued |
+| `test_exit_readers_are_armed_once_and_never_leak_past_a_settle_by_another_path` | on the reactor (`Sync do … end`): the watcher arms the record's reader; across several `POLL_INTERVAL` passes it is the SAME live task (not re-armed); the record settles by the STOP LADDER (`stop(id:)` — not the watcher's re-scan); afterwards the reader slot is cleared and the task is not alive |
+| `test_the_watcher_settles_the_first_exit_at_once_while_a_sibling_still_runs` | the slow sibling spawned FIRST, the fast child second; the fast child settles `completed` while the sibling is still `:running` and its pid alive; then the sibling settles; exactly two notifies (both-arms pin — it holds at the base too; the discriminating legs are the armed-once leg and the tripwires) |
+| `test_the_watcher_exits_with_the_last_record_and_rearms_on_the_next_spawn` | the watcher task exits once no record is running (bounded await); the next spawn arms a NEW live watcher task |
+
+Cold and deterministic; `Process.detach(pid).join` (ECHILD/ESRCH tolerated) is the house way to wait for a child's death AND reap. `test/subagent_box_test.rb` (in the fence) may gain a pin that `box_sweep` over an owned exited-not-settled record still reports a box-observable change — optional; its 30 existing pins stay green.
+
+**M8. The settle must survive the watcher's own reactor (the I107 post-reactor seat — the reference arm FAILS this; do not inherit its lifecycle).** Measured this session: in the I95/I123 live harness (`test/architect_loop_test.rb`, OUTSIDE the fence, must stay green UNTOUCHED) `spawn_run` runs on the driver run's own reactor — a background thread's `Async do |root| root.async { agent.run }.wait end` — which COMPLETES when the run ends and takes its transient tasks with it. At the base the watcher's pass settles the child inside that pass (`settle_run` on the watcher fiber, TracePoint-verified); at the reference arm the watcher makes exactly one pass, arms one reader, and is never resumed — the child exits after finishing its work and NOTHING settles it (`status.json` stays `running`, no `result.json`, no notify; three live legs hang). The properties the lane owes: (i) once the exit pipe EOFs, the settle must not depend on a further scheduling hop that a completing host reactor can drop — the record is settled by the pass that observes the exit; (ii) a reader left behind by a completed reactor must never block a later `ensure_watcher` on a live reactor from re-arming and settling exited records (a dead reactor's task is not "alive" for re-arm purposes); (iii) the print-mode `drain` / `reconcile_outstanding` path stays the bare-tail settler (B4). Prove it with the two harness facts above plus your own leg under the frozen name `test_exit_readers_are_armed_once_and_never_leak_past_a_settle_by_another_path`.
+
+**Hazards (read first).** (1) Do NOT make the reaper notify (an adopter never speaks for a run it did not spawn) and do NOT change `disk_find`'s lookup. (2) A reader that fires for a record the re-scan leaves `:running` would re-arm on the next pass — the base's per-pass reads behaved the same; introduce no new spin and add no sleep to paper over it. (3) The stop ladder / deadline / shutdown paths must leave no reader task alive (`close_exit_pipe` is the single funnel — keep it so). (4) `test/session_succession_test.rb` and `test/subagents_health_test.rb` are READ-ONLY proofs (outside the fence): run them, never edit them. (5) M8: `test/architect_loop_test.rb` (38 runs cold at the base, ~3 s — the live legs spawn real children) is your regression proof for the post-reactor seat; run it cold after every watcher change and quote the run line; a leg that never returns is the reference arm's failure mode, not a flake. (6) Do not edit `lib/` to trace — use `TracePoint` from a `-r` script if you need to see the watcher.
+
+## Both lanes — the frozen invariants
+
+- **C1 (BRIEF §8) — the notify contract is byte-identical.** `notify_completion` (`manager.rb:1475-1486`) is untouched by lane `manager`; the settle order `notify_completion` → `signal_state_change` → `close_exit_pipe` (`:1032-1037`) is untouched; `NOTIFY_CUSTOM_TYPE` (`lib/tart/subagents.rb:38`, outside both fences) is untouched; the notification queues inside the settle's critical section (the JUDGE FIX). Gate `notify-contract` holds all of it (a both-arms regression guard).
+- **C2 — no new surface.** No new dependency, no `Gemfile*` change; the primitives come from the locked `async` 2.46.0. No `Thread.new` in the watcher. No change to the on-disk `status.json` / `result.json` vocabulary or to `POLL_INTERVAL`'s role.
+- **Not touched by either lane:** `lib/tart/subagents/supervisor.rb`, `lib/tart/subagents/wake_bridge.rb`, `lib/tart/tools/subagent.rb`, `lib/tart/architect_loop.rb`, `lib/tart/render/chat.rb`, `lib/tart/render/subagent_box.rb`, `lib/tart/tools/bash.rb`, `lib/tart/tools/find.rb`, `lib/tart/wake.rb`, `Gemfile*`, `bench/**`, `CHANGELOG.md`, and every test file outside the fences. The scope gate catches ANY path outside the lane's own fence — this list names the tempting ones.
+
+## Frozen expectations (do not redesign)
+
+- The designed-RED vector is in the Acceptance Criteria. At the PRE-VERIFIED reference arm (the §3 probe, an UNCOMMITTED delta in `tmp/i124/wt`, never committed anywhere, never shown to builders): `hooks` 19 runs, `agent_loop` 84, `subagents` 49, all 0F/0E; the three new gates GREEN there. Judge each lane against ITS CONTRACT, never byte-against the probe.
+- No test deleted or weakened; no network in tests; no sleeps for synchronisation; no README/CHANGELOG requirement; NO PUSH.
+
+## Named exclusions (do not build)
+
+- `lib/tart/tools/find.rb`'s unbounded drain (its own backlog line); the C4 live-run oracle and `classify.py` (judge/driver-level); an `agent_end` re-kick hook (the finding's rejected, producer-specific alternative); any change to the 5 s sweep cadence.
+
+## Verification (exact — run from your lane worktree)
+
+```
+env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/<file>_test.rb
+# the parallel suite, the standing prefix:
+P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -); U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' '); env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par
+timeout 90 bundle exec ruby bench/seam_bench.rb        # prints SEAM_BENCH_OK + JSON on pass
+```
+Your lane's gate + the four shared gates (`notify-contract`, `scope`, `suite-par`, `seam-bench`) must be GREEN at your seat; the other lane's gate is RED there by construction.
+
+
+## The frozen Acceptance Criteria (verbatim from the arch file — your lane: AC1; AC4's and AC5's shared gates judge every seat)
+
+Property-level, each independently judgeable. The frozen ```gates block
+below is the machine-checkable form: **7 gates — 3 new (one per defect
+lane) + 4 shared (`notify-contract`, `scope`, `suite-par`,
+`seam-bench`)**. `suite-par` and `seam-bench` are the standing guards
+carried from the I123 frozen fence with the era swap only
+(`t123cache`→`t124cache`, the arm label); `scope` is GENERATED from the
+```lanes block (the I32 carry-in — nothing re-lists the fences by hand);
+`notify-contract` holds BRIEF §8. Suite semantics: count-agnostic (0F/0E +
+the runner's coverage audit runs==enum + wall ≤ 150 s; the count is a
+FINDING — never a target). Floors are floors: base + the declared legs,
+never a snapshot.
+
+**The designed-RED vector (3):** `loop-run-end-drain` (no peek + runs=0 on
+the name-filtered legs at the base), `manager-owned-settle` (the `reap_run`
+up-front tripwire, then the sweep's fabricated failure; runs=0), and
+`manager-watcher-queue` (the `read_tasks` fan-out survives; the armed-once
+leg cannot exist). **The reference arm is GREEN on the three new gates' own
+legs and RED on `notify-contract` (its manager half hangs the live
+architect-loop legs — Grounds §3): that RED is the defect lane `manager`
+must not inherit, not a gate fault. **GREEN by design (4):** `notify-contract` and `scope`
+are both-arms regression guards (the base already satisfies them; the
+scope gate's arms were exercised by hand against the probe's uncommitted
+delta and a reconstructed out-of-fence delta — Grounds §3), `suite-par`
+and `seam-bench` are the standing guards. Measured arms (Grounds §2/§3):
+base `hooks` 18 / `agent_loop` 77 / `subagents` 44 / `subagent_box` 30;
+the reference arm 19 / 84 / 49 / 30.
+
+### AC1 — lane `loop`: the run-end drain (gate `loop-run-end-drain`)
+
+A `send_next_turn` message queued while a run is in flight — during a
+MODEL call, a TOOL call, and the SCHEDULED post-run compaction — is
+delivered the moment that run ends as the OPENING of the next outer
+round: exactly ONE further model request carries it as the trailing user
+message (after the run's final answer when there is one), the §I47 path
+records it (`:message_start`/`:message_end` with the `CustomMessage`,
+`custom_type "subagent-notify"`, ONE `custom_message` session entry), the
+model is called on it, the round is an outer round of the SAME run, and
+the queue is empty afterwards. Two queued messages drain FIFO in ONE
+round, each delivered exactly once, with a mid-run `wake` still returning
+false; pi's precedence stands at run end (steering opens, follow-ups open
+on an empty steering drain, the next-turn queue drains after the opening
+through `add_user_message`). `Hooks#next_turn_pending?` is a pure peek
+(drains nothing); `Loop#wake`'s `@in_run` guard is byte-held; a run
+ending with nothing pending makes NO further request; the idle wake-open
+path (I48 §5.3) is unchanged (the wake-wiring pins stay green). The
+frozen leg names (eight) exist and run clean; the two files hold their
+floors (`hooks` ≥ 19, `agent_loop` ≥ 84). RED at the base on the peek
+grep and runs=0.
+
+### AC2 — lane `manager`: an owned record never meets the reaper — the race closed (gate `manager-owned-settle`)
+
+`reap_run`'s FIRST statement routes an owned record to `reconcile_run`
+(never a reaper leg), and `sweep_home` does not hand it one at all.
+Driven deterministically at the exited-not-yet-settled point, `box_sweep`
+settles the owned run `completed` with `success: true` in `result.json`,
+`outstanding?` false, the `subagent-notify` queued on the hooks (body
+`Background task completed: **<agent>**` + preview, `display: false`), and
+the string "stale-run reconciliation" in NO file of the run dir;
+`sweep_home` alone leaves the owned record byte-identical. The NON-OWNED
+path is verbatim (I78 Law 2/3): the repair text stays, and
+`test/session_succession_test.rb` (≥ 10) + `test/subagents_health_test.rb`
+(≥ 11) stay green UNTOUCHED (outside the fence — the scope gate holds
+that). `subagents` ≥ 49 and `subagent_box` ≥ 30 hold their floors.
+RED at the base on the `reap_run` up-front tripwire — and behind it both
+legs fail on the fabricated failure.
+
+### AC3 — lane `manager`: the watcher's event queue (gate `manager-watcher-queue`)
+
+Readers are armed ONCE per running record (the same live task across
+watcher passes), a record settling by another path (the stop ladder here)
+leaves no live reader and a cleared slot, the first exit is settled while
+a sibling still runs (a both-arms pin), and the watcher exits with the
+last record and is re-armed by the next spawn. No `Thread.new` in the
+manager; the per-pass `read_tasks` fan-out (the sequential sibling wait's
+vehicle) is gone (tripwire); an `Async::Queue` is the watcher's park and
+its comment says so (truthfulness tripwire). The settle survives the
+watcher's own reactor completing (the I107 post-reactor seat,
+Specification M8): `test/architect_loop_test.rb` runs its 38 pins clean
+UNTOUCHED (the live legs hang at the reference arm — a RED there is the
+lost-settle defect, never a flake). RED at the base on the
+fan-out tripwire and the armed-once leg.
+
+### AC4 — both lanes: the notify contract and the frozen surface (gate `notify-contract`)
+
+`notify_completion` is byte-identical to the base `ba6db1f` (the body
+lines, the error line when not completed, the preview, `Run dir:` /
+`Session file:`, `display: state != "completed"`); the settle's
+critical-section order is the JUDGE FIX's (notify, broadcast, pipe
+close); `NOTIFY_CUSTOM_TYPE` is untouched; the body-pinning suite outside
+both fences (`test/architect_loop_test.rb`, ≥ 38) stays green. GREEN at
+the base by design — a both-arms regression guard; a RED here means a
+lane moved the pi-carried contract.
+
+### AC5 — both lanes: the frozen scope + the standing guards (gates `scope`, `suite-par`, `seam-bench`)
+
+At a lane seat the delta vs `ba6db1f` (committed + uncommitted tracked +
+untracked, the disposable `t<NN>cache/` scratch excluded) lies INSIDE
+that lane's own fence — read from the frozen ```lanes block at run time,
+per lane (the branch name selects the fence; any other seat judges the
+union); the two fences are disjoint by construction. Standing: the full
+parallel suite green and count-agnostic, the seam-bench sentinel. GREEN
+at the base by design (guards).
+
+**Judging notes (frozen).** Judge each lane against ITS CONTRACT, not
+byte-against the probe (Grounds §3 — `tmp/i124/wt` is one valid shape,
+never committed, tear down post-integration). The leg NAMES are the
+contract (the gates filter by name); the bodies are the builder's, held
+to the "must prove" column of the Specification's tables. A re-seated
+e2e pin that scripted the stranded notify is sanctioned when the report
+names it. Lane-seat reds on `suite-par` re-run cold at the canonical seat
+before adjudicating. The OQs (Grounds) are ratified or overturned at
+verdict.
+
+
+## The frozen gates (verbatim from the arch file's ```gates block — yours first)
+
+### `loop-run-end-drain`
+
+```yaml
+- id: loop-run-end-drain
+  ac: AC1
+  cwd: repos/tart
+  timeout: 900
+  cmd: |
+    # I124 AC1 (lane loop, defect A) — the run-end drain: a nextTurn message
+    # queued while a run is in flight opens the next outer round the moment
+    # the run ends, with no prompt, no steering and no re-kick. The three
+    # busy shapes (model call, tool call, the post-run compaction) each
+    # prove the full §I47 delivery; FIFO + exactly-once + pi's
+    # steering/follow-up precedence; the idle contract (nothing pending ->
+    # no extra request). The @in_run guard in Loop#wake stays.
+    # Base RED class: no peek (grep) and runs=0 on the name-filtered legs.
+    fail() { echo "FAIL loop-run-end-drain: $1"; exit 1; }
+    grep -q "return false if @in_run" lib/tart/agent/loop.rb || fail "the @in_run guard left Loop#wake (never two fibers driving one Loop)"
+    grep -q "def next_turn_pending?" lib/tart/hooks.rb || fail "Hooks has no non-draining next-turn peek (base RED class)"
+    grep -q "add_user_message drain instead" lib/tart/agent/loop.rb && fail "the wake doc still describes the dropped kick riding the next prompt's drain as design (truthfulness)"
+    run_leg() {
+      floor=$1; file=$2; filter=$3; label=$4
+      out=$(env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest "$file" -n "$filter" 2>&1)
+      runs=$(printf '%s\n' "$out" | sed -n 's/^\([0-9]*\) runs, [0-9]* assertions, 0 failures, 0 errors, 0 skips$/\1/p')
+      if [ -z "$runs" ]; then printf '%s\n' "$out" | grep -E '^ +[0-9]+\) (Failure|Error):|^Tart::[A-Za-z]+Test#|Error:|Expected|Actual|runs, ' | head -16; fail "$label: not a clean 0F/0E run"; fi
+      [ "$runs" -ge "$floor" ] || fail "$label: runs=$runs want >= $floor (base RED class: the legs do not exist)"
+    }
+    run_leg 1 test/hooks_test.rb "/test_next_turn_pending_is_a_pure_peek_that_drains_nothing/" "the pure-peek leg"
+    run_leg 3 test/agent_loop_test.rb "/test_next_turn_queued_during_a_model_call_opens_the_run_end_round|test_next_turn_queued_during_a_tool_call_opens_the_run_end_round|test_next_turn_queued_during_the_post_run_compaction_opens_the_run_end_round/" "the three busy shapes"
+    run_leg 4 test/agent_loop_test.rb "/test_next_turn_messages_queued_mid_run_drain_fifo_exactly_once|test_run_end_steering_opens_the_round_and_the_next_turn_queue_drains_after_it|test_run_end_follow_up_opens_the_round_and_the_next_turn_queue_drains_after_it|test_a_run_ending_with_nothing_pending_makes_no_extra_request/" "the FIFO / exactly-once / precedence / idle legs"
+    out=$(env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/hooks_test.rb 2>&1)
+    runs=$(printf '%s\n' "$out" | sed -n 's/^\([0-9]*\) runs, [0-9]* assertions, 0 failures, 0 errors, 0 skips$/\1/p')
+    [ -n "$runs" ] && [ "$runs" -ge 19 ] || fail "the hooks pin set is not a clean >= 19-run hold (18 held + 1 new): runs='$runs'"
+    out=$(env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/agent_loop_test.rb 2>&1)
+    runs=$(printf '%s\n' "$out" | sed -n 's/^\([0-9]*\) runs, [0-9]* assertions, 0 failures, 0 errors, 0 skips$/\1/p')
+    [ -n "$runs" ] && [ "$runs" -ge 84 ] || fail "the agent_loop pin set is not a clean >= 84-run hold (77 held + 7 new): runs='$runs'"
+    echo "LOOP_RUN_END_DRAIN_OK guard=@in_run_kept peek=pure busy_shapes=3 fifo=exactly_once idle=no_request"
+  expect:
+    exit_code: 0
+    stdout_match: LOOP_RUN_END_DRAIN_OK
+```
+## The frozen gates (verbatim from the arch file's ```gates block — then the shared four)
+
+### `notify-contract`
+
+```yaml
+- id: notify-contract
+  ac: AC4
+  cwd: repos/tart
+  timeout: 300
+  cmd: |
+    # I124 AC4 (both lanes, C1/C2) — the notify contract is byte-identical
+    # (BRIEF §8): notify_completion is byte-for-byte the base's (the body
+    # lines, the error line, the preview, display: state != "completed"),
+    # the settle's critical-section order is the JUDGE FIX's (notify, then
+    # the broadcast, then the pipe close), the custom type is untouched,
+    # and the body-pinning suite OUTSIDE both fences stays green.
+    # A both-arms REGRESSION GUARD: GREEN at the base by design.
+    fail() { echo "FAIL notify-contract: $1"; exit 1; }
+    grep -q 'NOTIFY_CUSTOM_TYPE = "subagent-notify"' lib/tart/subagents.rb || fail "the notify custom type moved (lib/tart/subagents.rb — outside both fences)"
+    ruby - <<'RUBY' || exit 1
+    path = "lib/tart/subagents/manager.rb"
+    now = File.readlines(path)
+    base = IO.popen(["git", "show", "ba6db1f:#{path}"], &:read).lines
+    abort "FAIL notify-contract: the base #{path} is unreadable at ba6db1f" if base.empty?
+    grab = lambda do |lines, name|
+      i = lines.index { |l| l.match?(/^\s*def #{Regexp.escape(name)}\b/) } or abort "FAIL notify-contract: no def #{name}"
+      indent = lines[i][/^\s*/].length
+      j = ((i + 1)...lines.length).find { |k| lines[k].match?(/^\s{#{indent}}end\b/) } or abort "FAIL notify-contract: no end for #{name}"
+      lines[i..j]
+    end
+    if grab.call(now, "notify_completion").join != grab.call(base, "notify_completion").join
+      abort "FAIL notify-contract: notify_completion is not byte-identical to ba6db1f (the body lines and the display flag are the pi-carried contract, BRIEF §8)"
+    end
+    settle = grab.call(now, "settle_run").reject { |l| l.strip.start_with?("#") }.join
+    order = ["notify_completion(record)", "signal_state_change", "close_exit_pipe(record)"].map do |needle|
+      settle.index(needle) or abort "FAIL notify-contract: settle_run lost `#{needle}` (the JUDGE FIX: the notify queues inside the settle's critical section, before the broadcast and the pipe close)"
+    end
+    abort "FAIL notify-contract: the settle_run order moved (notify must precede the broadcast and the close)" unless order == order.sort
+    puts "NOTIFY_BUILDER_OK notify_completion=byte_identical_to_ba6db1f settle_order=notify<broadcast<close"
+    RUBY
+    out=$(env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/architect_loop_test.rb 2>&1)
+    runs=$(printf '%s\n' "$out" | sed -n 's/^\([0-9]*\) runs, [0-9]* assertions, 0 failures, 0 errors, 0 skips$/\1/p')
+    [ -n "$runs" ] && [ "$runs" -ge 38 ] || fail "the body-pinning architect_loop pins (outside both fences) are not a clean >= 38-run hold: runs='$runs'"
+    echo "NOTIFY_CONTRACT_OK builder=byte_identical_to_base custom_type=subagent-notify settle_order=judge_fix"
+  expect:
+    exit_code: 0
+    stdout_match: NOTIFY_CONTRACT_OK
+```
+
+### `scope`
+
+```yaml
+- id: scope
+  ac: AC5
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # I124 AC5 — scope, GENERATED from the frozen ```lanes block of the
+    # arch file (the I32 carry-in: the lanes block is the source of truth —
+    # nothing here re-lists a fence by hand). The seat's lane is read off
+    # the branch name (lane/*-loop / lane/*-manager); any other seat (the
+    # rehearsal base, the integration checkout) judges the UNION. The delta
+    # vs ba6db1f = committed + uncommitted tracked (renames split, deletes
+    # counted) + untracked files, the disposable t<NN>cache/ scratch
+    # excluded; every path must be inside the selected fence.
+    # A GUARD: GREEN at the base by construction (the tree is clean); its
+    # arms were exercised by hand against the probe's uncommitted delta and
+    # a reconstructed out-of-fence delta (Grounds §3).
+    fail() { echo "FAIL scope: $1"; exit 1; }
+    ARCH=/Users/eric/architect/spaces/20261009-pi-port/architecture/I124-subagent-notify-delivery.md
+    BASE=ba6db1f
+    br=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo detached)
+    case "$br" in lane/*-loop) lane=loop ;; lane/*-manager) lane=manager ;; *) lane= ;; esac
+    fences=$(mktemp /tmp/t124fence.XXXXXX)
+    ruby -ryaml - "$ARCH" > "$fences" <<'RUBY' || { rm -f "$fences"; fail "the frozen lanes block did not parse"; }
+    text = File.read(ARGV[0])
+    block = text[/^```lanes\n(.*?)^```/m, 1] or abort "no lanes block in the arch file"
+    lanes = YAML.safe_load(block)
+    abort "the lanes block is not a list of lanes" unless lanes.is_a?(Array) && lanes.size >= 2
+    seen = {}
+    lanes.each do |l|
+      paths = l["touch"] or abort "lane #{l["name"]} declares no touch set"
+      paths.each do |p|
+        abort "the touch sets overlap on #{p} (the lane-separation law)" if seen[p]
+        seen[p] = true
+      end
+      puts "FENCE_#{l["name"].upcase}='#{paths.join(" ")}'"
+    end
+    puts "FENCE_UNION='#{seen.keys.join(" ")}'"
+    RUBY
+    . "$fences"; rm -f "$fences"
+    case "$lane" in
+      loop) fence="$FENCE_LOOP" ;;
+      manager) fence="$FENCE_MANAGER" ;;
+      *) fence="$FENCE_UNION" ;;
+    esac
+    [ -n "$fence" ] || fail "no fence resolved for lane '${lane}'"
+    delta=$(git diff --name-only --no-renames "$BASE" -- .; git status --porcelain -uall | grep '^??' | cut -c4-)
+    outside=""
+    n=0
+    for f in $delta; do
+      case "$f" in t[0-9]*cache/*) continue ;; esac
+      n=$((n + 1))
+      found=0
+      for t in $fence; do [ "$f" = "$t" ] && found=1; done
+      [ "$found" = 1 ] || outside="$outside $f"
+    done
+    [ -z "$outside" ] || fail "delta outside the lane '${lane:-union}' fence:$outside"
+    echo "SCOPE_OK lane=${lane:-union} delta_files=$n fences=generated_from_lanes_block overlap=none"
+  expect:
+    exit_code: 0
+    stdout_match: SCOPE_OK
+```
+
+### `suite-par`
+
+```yaml
+- id: suite-par
+  ac: AC5
+  cwd: repos/tart
+  timeout: 600
+  cmd: |
+    # I123 AC5 (carried) — carried from I123's frozen fence byte-for-byte apart from the
+    # era swap (t123cache -> t124cache), the arm label and this header. PARALLEL-ONLY (the
+    # owner law). THE SUITE COUNT IS A FINDING, NEVER A FROZEN LITERAL (the
+    # I119 pins add to the I118-integrated 1765; the measured value is recorded,
+    # not targeted). The gate proves 0 failures / 0 errors, the runner's
+    # coverage audit self-agrees (runs == enum), the wall inside the 150s
+    # budget, and prints the runs literal for the record — the zero-change bar
+    # for every non-templated config. Measurement prefix per the I112-I118
+    # digests (PATH mise-shim scrub + TART_* env scrub minus the exempt pair).
+    # Cache: t124cache (era-swapped; disposable — delete before integrate if
+    # the bounds check balks). Fork override: set ONLY when the lock carries a
+    # GIT section (never at this lineage — the published lock is the point).
+    P=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/mise/shims$' | paste -sd: -)
+    U=$(env | grep '^TART_' | cut -d= -f1 | grep -vE '^(TART_TEST_JOBS|TART_E2E_SPACE)$' | sed 's/^/-u /' | tr '\n' ' ')
+    FORK=/Users/eric/architect/spaces/20261009-pi-port/repos/RatatuiRuby
+    if grep -q '^GIT' Gemfile.lock 2>/dev/null && [ "$(git -C "$FORK" rev-parse --abbrev-ref HEAD)" = "event-fd-seam" ]; then
+      bundle config set --local local.ratatui_ruby "$FORK" >/dev/null 2>&1
+    fi
+    echo "ARM=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo detached) want=FINDING"
+    ck_dir=${T124_CACHE:-$PWD/t124cache}
+    mkdir -p "$ck_dir"
+    ck_key() { printf '%s.%s.%s' "$(git rev-parse HEAD)" "$(git status --porcelain | grep -vE '^\?\? t[0-9]' | shasum -a 256 | cut -c1-16)" "$1"; }
+    ck_k=$(ck_key par-c1); ck_t="$ck_dir/$ck_k.log"; ck_e="$ck_dir/$ck_k.ec"
+    if [ -s "$ck_t" ] && [ -f "$ck_e" ]; then
+      echo "CACHE_HIT key=$ck_k"
+      pout=$(cat "$ck_t"); pec=$(cat "$ck_e")
+    else
+      echo "CACHE_MISS key=$ck_k"
+      env $U -u BUNDLE_GEMFILE PATH="$P" TERM=xterm-256color COLORTERM=truecolor bundle exec rake test:par > "$ck_t" 2>&1
+      pec=$?
+      echo "$pec" > "$ck_e"
+      pout=$(cat "$ck_t")
+    fi
+    printf '%s\n' "$pout" | grep -E '^PARALLEL|^COVERAGE'
+    [ "$pec" -eq 0 ] || { echo "FAIL suite-par: parallel leg ec=$pec"; printf '%s\n' "$pout" | tail -5; exit 1; }
+    printf '%s\n' "$pout" | grep -q '^PARALLEL_OK runs=[0-9]* assertions=[0-9]* failures=0 errors=0 ' || { echo "FAIL suite-par: the PARALLEL_OK shape moved (0F/0E required)"; exit 1; }
+    cov=$(printf '%s\n' "$pout" | sed -n 's/^COVERAGE_OK runs=\([0-9]*\) enum=\([0-9]*\)$/\1 \2/p')
+    [ -n "$cov" ] || { echo "FAIL suite-par: no COVERAGE_OK literal"; exit 1; }
+    [ "$(echo "$cov" | cut -d' ' -f1)" = "$(echo "$cov" | cut -d' ' -f2)" ] || { echo "FAIL suite-par: coverage audit disagrees with the run count ($cov)"; exit 1; }
+    pw=$(printf '%s\n' "$pout" | sed -n 's/^PARALLEL_OK .*wall=\([0-9]*\)\.[0-9]*s$/\1/p')
+    [ -n "$pw" ] || { echo "FAIL suite-par: no PARALLEL wall literal"; exit 1; }
+    echo "PARALLEL_LEG runner_wall=${pw}s (budget 150s)"
+    [ "$pw" -le 150 ] || { echo "FAIL suite-par: parallel wall ${pw}s exceeds 150s"; exit 1; }
+    echo "SUITE_PAR_OK arm=subagent-notify-delivery runs=$(echo "$cov" | cut -d' ' -f1) finding=never-a-target parallel_wall=${pw}s"
+  expect:
+    exit_code: 0
+    stdout_match: SUITE_PAR_OK
+```
+
+### `seam-bench`
+
+```yaml
+- id: seam-bench
+  ac: AC5
+  cwd: repos/tart
+  timeout: 120
+  cmd: |
+    # ARCHITECT.md's per-repo verification gate, second leg: the seam bench.
+    out=$(env -u BUNDLE_GEMFILE bundle exec ruby bench/seam_bench.rb 2>&1); ec=$?
+    printf '%s\n' "$out" | tail -2
+    [ "$ec" -eq 0 ] || { echo "FAIL seam-bench: ec=$ec"; exit 1; }
+    printf '%s\n' "$out" | tail -1 | grep -q '^SEAM_BENCH_OK' || { echo "FAIL seam-bench: no SEAM_BENCH_OK"; exit 1; }
+    echo "SEAM_BENCH_SENTINEL"
+  expect:
+    exit_code: 0
+    stdout_match: SEAM_BENCH_SENTINEL
+```
+## Effort call
+
+- Effort HIGH, one builder, this single lane. A self-contained change with pre-verified legs and hermetic, fixture-driven pins; no cross-lane coordination — the other lane's files are simply not yours. Nothing here needs a long-running sweep; every command in this prompt is bounded.
 
 ## Builder Report
 
