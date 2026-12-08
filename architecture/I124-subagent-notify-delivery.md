@@ -2064,6 +2064,84 @@ SUITE_PAR_OK arm=subagent-notify-delivery runs=1865 finding=never-a-target paral
 
 STATUS: COMPLETE
 
+### manager
+
+### Per-AC status
+
+| AC | lane | status | evidence |
+|---|---|---|---|
+| AC2 (owned records never meet the reaper) | manager | GREEN | gate `manager-owned-settle` ec=0 (verbatim output below); `subagents` 49/383, `subagent_box` 31/134, `session_succession` 10/180 (untouched), `subagents_health` 11/104 (untouched), all 0F/0E |
+| AC3 (the watcher's event queue + M8 post-reactor settle) | manager | GREEN | gate `manager-watcher-queue` ec=0; `architect_loop` 38/541 clean in 4 cold `timeout 120` runs (untouched file, live legs never hung) |
+| AC4 (notify contract, shared) | both | GREEN at this seat | gate `notify-contract` ec=0: `NOTIFY_BUILDER_OK notify_completion=byte_identical_to_ba6db1f settle_order=notify<broadcast<close` |
+| AC5 (scope + standing guards, shared) | both | GREEN at this seat | `SCOPE_OK lane=manager delta_files=3`; `SUITE_PAR_OK runs=1863 … wall=40.7s`; `SEAM_BENCH_SENTINEL` |
+
+### Delta (uncommitted working tree; `git log ba6db1f..HEAD` = 0 entries)
+
+| file | change |
+|---|---|
+| `lib/tart/subagents/manager.rb` | (M1) `sweep_home` reap call site: `reap_run(record) if record && !record[:owned]` + comment. (M2) `reap_run` FIRST statement `return reconcile_run(record) if record[:owned]` + comment; legs (a)–(d), `adopt_terminal_disk`, `reap_dead_repair` and its text byte-verbatim. (M3) `ensure_watcher` creates one `Async::Queue` per watcher instance (`@exits`); new `arm_exit_reader` — ONE transient reader per RUNNING record, armed ONCE, tracked on `record[:exit_reader]`, parks on `exit_pipe.readpartial(1)` (rescuing `EOFError`/`Errno::EIO`/`IOError`) and pushes the record into the queue; `watch_loop` parks on `@exits.pop(timeout: POLL_INTERVAL)` with `rescue Async::Cancel`, then the UNCHANGED per-pass re-scan (`poll_once`, `enforce_deadline`, `exited?` → `settle_run`/`reap_run`); the `read_tasks` fan-out + per-pass re-arm deleted (4 occurrences → 0); `close_exit_pipe` stops the record's reader FIRST, then closes the pipe and clears the slot. No `Thread.new` (0 before, 0 after). (M4) `exit_reader: nil` added to the spawn record and `disk_find`'s synthesized record only; the lookup untouched. (M5) doc truthfulness: `ensure_watcher`/`watch_loop`/`arm_exit_reader`/`sweep_home`/`kick_wake`/`close_exit_pipe`/`wait_task_quietly`/`stop_task_quietly` comments + the stale class-level "plain thread" line; the "event queue" description present. `settle_run`, `notify_completion`, `enforce_deadline`, the stop ladder, `drain`/`reconcile_outstanding`, `box_sweep`, `POLL_INTERVAL`, the on-disk vocabulary: untouched |
+| `test/subagents_test.rb` | +5 legs, the frozen names: `test_box_sweep_between_the_exit_and_the_settle_completes_the_owned_run_and_notifies`, `test_the_reaper_refuses_an_owned_record_and_the_fleet_sweep_skips_it` (both deliberately BARE-seat — `ensure_watcher` arms nothing there, so the exited child sits in the race window deterministically), `test_exit_readers_are_armed_once_and_never_leak_past_a_settle_by_another_path`, `test_the_watcher_settles_the_first_exit_at_once_while_a_sibling_still_runs`, `test_the_watcher_exits_with_the_last_record_and_rearms_on_the_next_spawn` (Sync reactor), + 1 helper `await_armed_reader`. No existing test touched |
+| `test/subagent_box_test.rb` | +1 optional pin (sanctioned by M7): `test_box_sweep_over_an_owned_exited_not_settled_run_reports_a_change` — `box_sweep` returns true over an owned exited-not-settled record and no stale-run text lands. No existing pin touched |
+
+### Gate runs (exact commands, verbatim results)
+
+`bash <gate-script transcribed verbatim from the gates block>` from the lane worktree:
+
+```
+REAP_RUN_REFUSES_UP_FRONT first_statement=return reconcile_run(record) if record[:owned]
+MANAGER_OWNED_SETTLE_OK sweep=skips_owned reap_run=refuses_up_front race=settles_completed_and_notifies stale_run_text=non_owned_only   (ec=0)
+MANAGER_WATCHER_QUEUE_OK readers=armed_once no_leak=true first_eof=at_once no_thread_new=0 no_sequential_sibling_wait=0   (ec=0)
+NOTIFY_BUILDER_OK notify_completion=byte_identical_to_ba6db1f settle_order=notify<broadcast<close
+NOTIFY_CONTRACT_OK builder=byte_identical_to_base custom_type=subagent-notify settle_order=judge_fix   (ec=0)
+SCOPE_OK lane=manager delta_files=3 fences=generated_from_lanes_block overlap=none   (ec=0)
+PARALLEL_OK runs=1863 assertions=13616 failures=0 errors=0 skips=5 workers=8 wall=40.7s
+COVERAGE_OK runs=1863 enum=1863
+PARALLEL_LEG runner_wall=40s (budget 150s)
+SUITE_PAR_OK arm=subagent-notify-delivery runs=1863 finding=never-a-target parallel_wall=40s   (ec=0)
+SEAM_BENCH_OK        (via `env -u BUNDLE_GEMFILE bundle exec ruby bench/seam_bench.rb`, ec=0 → SEAM_BENCH_SENTINEL)
+```
+
+### Per-file cold runs (the prompt's verification commands, `env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/<f>_test.rb`)
+
+| file | base | this seat | runs |
+|---|---|---|---|
+| `subagents_test.rb` | 44 / 335 | **49 / 383** 0F/0E | ×2 (both clean, 35.9s) |
+| `subagent_box_test.rb` | 30 / 128 | **31 / 134** 0F/0E | ×2 (both clean, 2.1s) |
+| `architect_loop_test.rb` (untouched, M8 proof, `timeout 120`) | 38 / 541 | **38 / 541** 0F/0E | ×4 cold, all clean, never hung |
+| `session_succession_test.rb` (read-only) | 10 / 180 | **10 / 180** 0F/0E | gate + standalone |
+| `subagents_health_test.rb` (read-only) | 11 / 104 | **11 / 104** 0F/0E | gate + standalone |
+| `subagents_e2e_test.rb` (the OTHER lane's file — green through my change) | 12 / 264 | **12 / 264** 0F/0E | standalone |
+
+Name-filtered gate legs: owned-settle filter → `2 runs, 29 assertions, 0 failures, 0 errors, 0 skips`; watcher filter → `3 runs, 19 assertions, 0 failures, 0 errors, 0 skips`.
+
+### M8 evidence (the settle survives the watcher's own reactor) — no bounds override needed
+
+The owner's M8 override ruling was NOT triggered: the whole fix is inside `lib/tart/subagents/manager.rb`. Measurements:
+
+- BEFORE (base `ba6db1f`): `timeout 120 env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/architect_loop_test.rb` → `38 runs, 541 assertions, 0 failures, 0 errors, 0 skips` (2.698s).
+- AFTER (my watcher): same command → `38 runs, 541 assertions, 0 failures, 0 errors, 0 skips` ×4 (2.70–2.77s). No leg ever hung.
+- Mechanism, verified against the locked async 2.46.0 source and a script-side `prepend` probe (no lib edits): `Async::Cancel < Exception` (async-2.46.0 `lib/async/cancel.rb:8`), NOT a `StandardError`. At the post-reactor seat, when the run task completes, the unfinished transient watcher moves up to the root (`Node#consume`) and `Scheduler#run_once → finished? → stop` injects `Async::Cancel` AT THE WATCHER'S PARK. Probe at base: `settle_run` executes ON THE WATCHER FIBER (same thread, different fiber, scheduler present) AFTER the run task completed and BEFORE `Async do … end` returns — the base survives because its park (`wait_task_quietly`) swallows that Cancel and the re-scan becomes the final settle pass. A pop park without that rescue (the reference arm's shape) unwinds the watcher → lost settle → the live legs hang. My `rescue Async::Cancel` around the pop reproduces the base's swallow exactly; the settle never depends on the reader→push hop: a dropped hop degrades to the pop timeout or the cancel rescue, and in both cases the re-scan observes the exit via `exited?` and settles on the watcher fiber.
+- Property (ii): `Task#alive?` is false for a cancelled/dead task (`finish!` nils `@fiber`), so a reader left behind by a completed reactor never blocks re-arm; leg `test_the_watcher_exits_with_the_last_record_and_rearms_on_the_next_spawn` pins the watcher side, and `arm_exit_reader`'s guard re-arms on the next live watcher (proven by the same 38/541 live legs, where the wake turns run on a different reactor).
+
+### Probe-measured facts recorded during the work (scratch `t124cache/`, removed post-verification)
+
+- Reader-arm ordering: the arm's slot assignment lands ONE scheduler hop after `spawn_run` returns (probe trace: `ensure_watcher exit` at t=0.0091, `arm_exit_reader exit slot=<Task>` at t=0.0092) — the reader's eager resume parks in the pipe read and hands control through the event loop. This is why `await_armed_reader` (bounded 10s state poll, 0.02s step) gates the armed-once leg instead of an immediate read.
+- Reader stability: same task object, `alive?=true`, queue size 0 (no spurious pushes) across 1.2s of passes with the child alive.
+
+### Deviations (itemized)
+
+1. **No bounds override.** The sanctioned M8 out-of-fence edit was not needed; no file outside the 3-path fence was touched (`git diff --name-only ba6db1f` = exactly the fence; every named exclusion byte-identical; proven by the scope gate + explicit `git diff --stat` over the exclusion list, empty).
+2. **Leg `test_exit_readers_are_armed_once…` elapses 2.5 × `POLL_INTERVAL` with one `sleep`.** The window IS the assertion (a negative — the reader is not re-armed across passes); it is not event synchronisation and adds no timing threshold (OQ-2 respected: no latency bounds anywhere).
+3. **`await_armed_reader` helper** (bounded state poll) — see probe facts above; the arm has no signal seam, so a poll on the observable slot is the only deterministic gate.
+4. **`wait_terminal` returns nil by design** (`Test.await_event` uses a bare `return if yield`), so the new legs call it for its settling side effect and assert the state on the `runs` snapshot — matching the file's existing leg style.
+5. **Optional box pin added** — explicitly sanctioned by M7 ("may gain a pin").
+
+### Open questions
+
+- None blocking. Recorded for the judge: a reader whose push races a settle leaves a stale queue item; the watcher's re-scan skips terminal records, so it is a harmless wake, and the next pass re-arms at the normal cadence — base-equivalent per hazard (2), no new spin introduced (probe: queue size stayed 0 with a live child across passes).
+
+STATUS: COMPLETE
+
 ## Verdict
 
 <!-- ARCHITECT JUDGMENT, written in a LATER session than the dispatch.
