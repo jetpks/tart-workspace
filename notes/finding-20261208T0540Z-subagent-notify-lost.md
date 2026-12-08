@@ -129,3 +129,65 @@ for every producer; not required once B lands.)
   with the stale-run message and no notify).
 - Re-run `classify.py` against a fresh space: population B must be 0;
   population A's `after_human` / `with_other_notify` classes must be 0.
+
+## Addendum (same day) — async primitive research + the sequential-wait scan
+
+Owner direction after the finding: replace the sequential waits with a
+real async primitive, and scan for the same mistake elsewhere. Researched
+against the socketry clone at `~/architect/src/github.com/socketry/async`
+**v2.46.0 — byte-matched to tart's Gemfile.lock**.
+
+**Primitive census (`lib/async/`):** `Barrier`, `Waiter` (deprecated →
+Barrier), `Condition`, `Notification` (a Condition signalled through
+`Fiber.scheduler.push`), `Queue` / `LimitedQueue` (Thread::Queue-backed,
+`pop(timeout:)` → nil on expiry, fiber-scheduler-aware), `Semaphore`,
+`Promise`/`Variable`, `Deadline`, `Clock`, `Cancel`/`Stop`.
+
+- `Waiter#first` is literally "wake on the first to finish" — but
+  `@deprecated`. `Barrier#wait` **with a block** is its sanctioned
+  successor: it pops the finished-task queue and yields each task the
+  moment it finishes. Without a block it calls `task.wait` per finished
+  task — still any-of. But `Barrier` is an **all-of** fan-out primitive:
+  `wait` loops until `@tasks.empty?` or `break`, and is designed to be
+  resumed for the *same* task set. `Task#wait_all` is itself the
+  sequential pattern ("remaining children may not be waited on" on the
+  first failure) — not a tool for this.
+- The watcher needs **any-of with a full re-scan** afterwards (the
+  deadline backstop rides the re-scan). That is an **event queue**, not a
+  barrier: `Async::Queue` of exit events + one long-lived transient
+  reader per running record + `pop(timeout: POLL_INTERVAL)` as the park.
+  This is already the house idiom twice over — `tools/bash.rb:286-295`
+  (`completed` queue fed by a reaper task, `pop(timeout:
+  CHECKPOINT_INTERVAL)`) and the I103 `@ready` park
+  (`manager.rb:452`, `Tart::Wake` in `lib/tart/wake.rb`, nine call
+  sites). Readers are armed **once per record** (tracked on the record),
+  not re-armed per pass; `close_exit_pipe` already EOFs them when a
+  record settles by another path, and the watcher skips terminal records.
+  The 250ms `POLL_INTERVAL` stays only as the deadline backstop.
+
+**Sequential-wait scan (every `.wait`/`join`/`waitpid` call site in
+`lib/` + `bin/`, non-test):** exactly ONE instance of the mistake —
+`manager.rb:1117`, sequential waits under a **shared** timeout (the
+combination is the defect: a completed sibling's handling waits behind
+every other sibling). Two near-neighbours, both correct: `bash.rb:347`
+`join_tasks_bounded` — sequential but **per-task** 1s cap, all-of by
+design (a drain must finish every reader); `find.rb:148-149` —
+`out_task.wait; err_task.wait`, all-of after `waitpid2`, ordering
+irrelevant. (`find.rb` carries a different latent risk — no bound at all;
+a grandchild holding the pipe blocks the drain forever — worth its own
+line in the backlog, not this defect.) Everything else is a single-task
+wait.
+
+**Refined fix shape for the iteration (three changes; two load-bearing):**
+1. **B-root (load-bearing):** `sweep_home` must not `reap_run` an owned
+   record (`reap_run(record) if record && !record[:owned]`); `reap_run`
+   refuses owned records up front (`reconcile_run` instead). Closes the
+   silent-failure path regardless of timing.
+2. **B-window (the wait shape):** the watcher's exit-pipe wait becomes
+   the event-queue design above — first EOF handled immediately, siblings
+   no longer widen the window. Shrinks the race to ~0; does not replace 1.
+3. **A (load-bearing, no async primitive involved):** `run_loop`'s exit
+   check consults a non-draining `Hooks#next_turn_pending?` and drains
+   the next-turn queue as the next opening — so a notify queued during a
+   tool call, a model call, or compaction (all inside `@in_run`) is
+   delivered the moment the run ends. This is the user-reported symptom.
