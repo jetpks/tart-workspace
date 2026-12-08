@@ -4439,13 +4439,29 @@ project:
       - test/hooks_test.rb
       - test/subagents_wake_wiring_test.rb
       - test/subagents_e2e_test.rb
+      base_sha: ba6db1f24df9b475a0bd639893ef76b65b1e4fbc
+      worktree: build/I124-subagent-notify-delivery-loop/wt
+      integration_branch: project/subagent-notify-delivery
+      harness: pi
+      model: zai/glm-5.3-flash
+      variant: false
+      effort: high
+      integrate_sha: 7a5bdafcc1a0617cb4cb18311b1f4166b023e0e7
     - name: manager
       repo: tart
       touch_set:
       - lib/tart/subagents/manager.rb
       - test/subagents_test.rb
       - test/subagent_box_test.rb
+      base_sha: ba6db1f24df9b475a0bd639893ef76b65b1e4fbc
+      worktree: build/I124-subagent-notify-delivery-manager/wt
+      integration_branch: project/subagent-notify-delivery
+      harness: pi
+      model: zai/glm-5.3-flash
+      variant: false
+      effort: high
+      integrate_sha: 6be5aa15814a306ec6c64d13e7c7bd0d378f81b5
     rehearsal:
       gates_digest: 032f88975432dbe5ef117a6ccb8e38e9025f5cd3726e9fa58888ed9b2d680ec9
       at: '2026-12-08T00:50:55-07:00'
-  integration_branch: project/pi-1.6-merge
+  integration_branch: project/subagent-notify-delivery
