@@ -208,7 +208,10 @@ never a snapshot.
 the name-filtered legs at the base), `manager-owned-settle` (the `reap_run`
 up-front tripwire, then the sweep's fabricated failure; runs=0), and
 `manager-watcher-queue` (the `read_tasks` fan-out survives; the armed-once
-leg cannot exist). **GREEN by design (4):** `notify-contract` and `scope`
+leg cannot exist). **The reference arm is GREEN on the three new gates' own
+legs and RED on `notify-contract` (its manager half hangs the live
+architect-loop legs — Grounds §3): that RED is the defect lane `manager`
+must not inherit, not a gate fault. **GREEN by design (4):** `notify-contract` and `scope`
 are both-arms regression guards (the base already satisfies them; the
 scope gate's arms were exercised by hand against the probe's uncommitted
 delta and a reconstructed out-of-fence delta — Grounds §3), `suite-par`
@@ -264,7 +267,11 @@ a sibling still runs (a both-arms pin), and the watcher exits with the
 last record and is re-armed by the next spawn. No `Thread.new` in the
 manager; the per-pass `read_tasks` fan-out (the sequential sibling wait's
 vehicle) is gone (tripwire); an `Async::Queue` is the watcher's park and
-its comment says so (truthfulness tripwire). RED at the base on the
+its comment says so (truthfulness tripwire). The settle survives the
+watcher's own reactor completing (the I107 post-reactor seat,
+Specification M8): `test/architect_loop_test.rb` runs its 38 pins clean
+UNTOUCHED (the live legs hang at the reference arm — a RED there is the
+lost-settle defect, never a flake). RED at the base on the
 fan-out tripwire and the armed-once leg.
 
 ### AC4 — both lanes: the notify contract and the frozen surface (gate `notify-contract`)
