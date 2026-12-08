@@ -4427,7 +4427,25 @@ project:
   - name: subagent-notify-delivery
     ordinal: 124
     file: architecture/I124-subagent-notify-delivery.md
-    freeze_sha:
+    freeze_sha: ff1ceaaad0cee15ca4645cab9867d45acb2b7bab
     verdict: pending
-    lanes: []
+    lanes:
+    - name: loop
+      repo: tart
+      touch_set:
+      - lib/tart/agent/loop.rb
+      - lib/tart/hooks.rb
+      - test/agent_loop_test.rb
+      - test/hooks_test.rb
+      - test/subagents_wake_wiring_test.rb
+      - test/subagents_e2e_test.rb
+    - name: manager
+      repo: tart
+      touch_set:
+      - lib/tart/subagents/manager.rb
+      - test/subagents_test.rb
+      - test/subagent_box_test.rb
+    rehearsal:
+      gates_digest: 032f88975432dbe5ef117a6ccb8e38e9025f5cd3726e9fa58888ed9b2d680ec9
+      at: '2026-12-08T00:50:55-07:00'
   integration_branch: project/pi-1.6-merge
