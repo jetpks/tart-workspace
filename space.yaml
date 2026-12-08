@@ -4440,7 +4440,7 @@ project:
       - test/subagents_wake_wiring_test.rb
       - test/subagents_e2e_test.rb
       base_sha: ba6db1f24df9b475a0bd639893ef76b65b1e4fbc
-      worktree: build/I124-subagent-notify-delivery-loop/wt
+      worktree:
       integration_branch: project/subagent-notify-delivery
       harness: pi
       model: zai/glm-5.3-flash
@@ -4454,7 +4454,7 @@ project:
       - test/subagents_test.rb
       - test/subagent_box_test.rb
       base_sha: ba6db1f24df9b475a0bd639893ef76b65b1e4fbc
-      worktree: build/I124-subagent-notify-delivery-manager/wt
+      worktree:
       integration_branch: project/subagent-notify-delivery
       harness: pi
       model: zai/glm-5.3-flash
