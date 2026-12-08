@@ -1949,11 +1949,120 @@ verdict.
 
 ## Builder Report
 
-<!-- RAW EVIDENCE ONLY — tables, numbers, command output. The builder writes this
-to build/I124-subagent-notify-delivery-<lane>/report.md; the architect transcribes it here
-VERBATIM with `architect evidence subagent-notify-delivery --lane <lane>` (byte-for-byte, no
-interpretation). One ### subsection per lane; includes the builder's PHASE 0
-disagreements and its STATUS line. -->
+### loop
+
+### lane loop — I124 subagent-notify-delivery (repo tart, base ba6db1f, branch lane/I124-subagent-notify-delivery-loop)
+
+Working tree left DIRTY (uncommitted). `git status --porcelain -uall`:
+```
+ M lib/tart/agent/loop.rb
+ M lib/tart/hooks.rb
+ M test/agent_loop_test.rb
+ M test/hooks_test.rb
+?? t124cache/…par-c1.ec / .log   (the suite-par gate's own disposable cache; scope-excluded by the gate's rule)
+```
+`git diff --stat`: 4 files changed, 344 insertions(+), 21 deletions(-). NO commits, NO git writes.
+
+### Per-AC status
+
+| AC | status | evidence |
+|---|---|---|
+| AC1 (lane loop, gate loop-run-end-drain) | PASS | gate GREEN at this seat (below); 8 frozen legs exist and run clean; floors hooks ≥ 19 (19), agent_loop ≥ 84 (84) |
+| AC4 (notify-contract, shared) | PASS | NOTIFY_BUILDER_OK + NOTIFY_CONTRACT_OK, exit 0; architect_loop 38/541 untouched |
+| AC5 (scope / suite-par / seam-bench, shared) | PASS | SCOPE_OK lane=loop delta_files=4; SUITE_PAR_OK runs=1865 wall=82s; SEAM_BENCH_OK |
+| AC2/AC3 (lane manager's gates) | RED AT THIS SEAT BY CONSTRUCTION | its legs do not exist here — never a reason to touch its files |
+
+### Base measured at this seat (pre-change, cold, `env -u BUNDLE_GEMFILE TERM=xterm-256color COLORTERM=truecolor bundle exec ruby -Ilib -Itest test/<f>_test.rb`)
+
+| file | runs/assertions | F/E |
+|---|---|---|
+| hooks | 18 runs, 45 assertions | 0/0 |
+| agent_loop | 77 runs, 390 assertions | 0/0 |
+| subagents_wake_wiring | 6 runs, 155 assertions | 0/0 |
+| subagents_e2e | 12 runs, 264 assertions | 0/0 |
+| loop | 15 runs, 28 assertions | 0/0 |
+| architect_loop | 38 runs, 541 assertions | 0/0 |
+
+All match the brief's measured base exactly.
+
+### What changed, per spec item
+
+| item | file | change |
+|---|---|---|
+| L1 | lib/tart/hooks.rb | +`Hooks#next_turn_pending?` (the frozen name): `!@next_turn.empty?` — a pure read, no drain/append/emit, no lock. `pending_next_turn` untouched (still the only drain); `send_next_turn` untouched. |
+| L2 | lib/tart/agent/loop.rb | Exit check `break if held.empty?` → `break if held.empty? && !next_turn_pending?`. The opening arm: `opening = first ? @wake_opening : next_turn_pending?` then `drain_next_turn_messages if opening; break if opening && @new_messages.size == before` — the existing `@wake_opening` arm generalized; raced-empty → break with NO model call. Private `Loop#next_turn_pending?` helper (`@hooks ? @hooks.next_turn_pending? : false`) beside the drain family. |
+| L3 | (no code) | Precedence/exactly-once unchanged: one drain family (`drain_next_turn_messages`, reached from `add_user_message` per added message or the opening arm); the peek never drains, so nothing can duplicate. |
+| L4 | lib/tart/agent/loop.rb | `wake`: `return false if @in_run` BYTE-HELD; the drain-then-restore emptiness check replaced by the pure peek (`!@hooks&.next_turn_pending? && !queued_messages? && !steer_inbox_pending?` → return false); the re-queue lines deleted. Idle wake-open path behavior-unchanged. |
+| L5 | lib/tart/agent/loop.rb | `running?` and `wake` comments now describe the run-end delivery; the sentence ending "add_user_message drain instead" is gone (only occurrence in the repo's lib except supervisor.rb:191 — OUTSIDE the fence, untouched, flagged under open questions). |
+| L6 | test/hooks_test.rb (+1), test/agent_loop_test.rb (+7) | The eight frozen legs, all bodies proving the "must prove" column. Real `Hooks` + real `Agent::Session::Recorder` everywhere the session entry is asserted (read from the file via `Agent::Session.load_entries`). |
+
+### The eight legs (frozen names) — filtered runs (verbatim)
+
+```
+ruby -Ilib -Itest test/hooks_test.rb -n "/test_next_turn_pending_is_a_pure_peek_that_drains_nothing/"
+→ 1 runs, 18 assertions, 0 failures, 0 errors, 0 skips
+ruby -Ilib -Itest test/agent_loop_test.rb -n "/…model_call…|…tool_call…|…post_run_compaction…/"
+→ 3 runs, 37 assertions, 0 failures, 0 errors, 0 skips
+ruby -Ilib -Itest test/agent_loop_test.rb -n "/…fifo_exactly_once|…steering_opens_the_round…|…follow_up_opens_the_round…|…nothing_pending_makes_no_extra_request/"
+→ 4 runs, 33 assertions, 0 failures, 0 errors, 0 skips
+(7 legs together, 3 consecutive cold repetitions: 7 runs, 88 assertions, 0F/0E — every time)
+```
+
+Determinism notes (for the record): the three busy shapes gate on `@server.request_count` via `await(@server, …)` — the I103 arrival gate — never on sleeps for synchronisation; the in-flight windows are the fixtures themselves (slow_stream chunks, a real `bash` tool running `sleep 0.5`, the slow summarization stream, a 0.5 s `on_tool_call` consult for the steering leg's wind-down — the SleepTool fixture idiom). The idle leg's absence proof uses the sanctioned bounded settle (0.2 s) then gates on `@server.request_count == 1`.
+
+### Gate runs (exact commands + verbatim results, this seat)
+
+1. `loop-run-end-drain` (gate body verbatim, run as a script from the worktree root):
+```
+LOOP_RUN_END_DRAIN_OK guard=@in_run_kept peek=pure busy_shapes=3 fifo=exactly_once idle=no_request   (exit 0)
+```
+2. `notify-contract` (gate body verbatim):
+```
+NOTIFY_BUILDER_OK notify_completion=byte_identical_to_ba6db1f settle_order=notify<broadcast<close
+NOTIFY_CONTRACT_OK builder=byte_identical_to_base custom_type=subagent-notify settle_order=judge_fix   (exit 0)
+```
+3. `scope` (gate body verbatim):
+```
+SCOPE_OK lane=loop delta_files=4 fences=generated_from_lanes_block overlap=none   (exit 0)
+```
+(ran twice: before and after `t124cache/` appeared — GREEN both times)
+4. `suite-par` (the standing prefix; gate script with the era-swapped cache):
+```
+ARM=lane/I124-subagent-notify-delivery-loop want=FINDING
+CACHE_MISS key=ba6db1f…par-c1
+COVERAGE_OK runs=1865 enum=1865
+PARALLEL_OK runs=1865 assertions=13659 failures=0 errors=0 skips=5 workers=8 wall=82.7s
+PARALLEL_LEG runner_wall=82s (budget 150s)
+SUITE_PAR_OK arm=subagent-notify-delivery runs=1865 finding=never-a-target parallel_wall=82s   (exit 0)
+```
+(a direct cold `rake test:par` before the gate also printed `PARALLEL_OK runs=1865 assertions=13659 failures=0 errors=0 skips=5 workers=8 wall=41.2s` + `COVERAGE_OK runs=1865 enum=1865`)
+5. `seam-bench`: `env -u BUNDLE_GEMFILE bundle exec ruby bench/seam_bench.rb` → `SEAM_BENCH_OK`, exit 0.
+
+### Post-change cold holds (all in-fence + the untouched-fence proofs)
+
+| file | command (prefix as above) | result | floor |
+|---|---|---|---|
+| hooks | `… ruby -Ilib -Itest test/hooks_test.rb` | 19 runs, 50 assertions, 0F/0E | ≥ 19 ✓ |
+| agent_loop | `… ruby -Ilib -Itest test/agent_loop_test.rb` (3 consecutive cold runs) | 84 runs, 478 assertions, 0F/0E — every time | ≥ 84 ✓ |
+| subagents_wake_wiring | `… test/subagents_wake_wiring_test.rb` | 6 runs, 155 assertions, 0F/0E (byte-identical to base) | ≥ 6 ✓ |
+| subagents_e2e | `… test/subagents_e2e_test.rb` | 12 runs, 264 assertions, 0F/0E (byte-identical to base) | ≥ 12 ✓ |
+| architect_loop (UNTOUCHED) | `… test/architect_loop_test.rb` | 38 runs, 541 assertions, 0F/0E (byte-identical to base) | ≥ 38 ✓ |
+| loop (UNTOUCHED, outside fence) | `… test/loop_test.rb` | 15 runs, 28 assertions, 0F/0E (byte-identical to base) | — |
+
+### Deviations (itemized)
+
+1. NONE against the frozen Specification, gates, fences, or rulings. The `@in_run` guard is byte-held; the peek name is `next_turn_pending?`; no new gem/deps/timer/poll/`agent_end` re-kick; no `Gemfile*`/`bench/**`/`CHANGELOG.md` change; no excluded file touched.
+2. Hazard 1 (e2e stranded-notify pin re-seat) proved VACUOUS at this seat: all 12 e2e pins read pre-change; none scripts a stranded notify. The async notify pins (leg B, E2) ride print mode, where the Manager gets no kernel (`Subagents.register` passes neither kernel nor agent on print boots) so `kick_wake` no-ops and the `drain`/`reconcile_outstanding` settler records the session tail — the defect-A delivery path never engages there. `test/subagents_e2e_test.rb` is UNTOUCHED (12/264 = base exactly). Named per the hazard's reporting duty; no pin re-seated.
+3. `test/subagents_wake_wiring_test.rb` and `test/subagents_e2e_test.rb` carry NO delta (in-fence permission, not an obligation — the 8 legs live in hooks_test/agent_loop_test per the frozen L6 table). The final delta is exactly 4 paths, all in the fence.
+4. The steering leg drives "steering at run end opens the round" deterministically via an all-terminate batch whose `on_tool_call` consult sleeps 0.5 s (the SleepTool fixture idiom), so the steering reaches the exit check's `held` arm instead of racing a microsecond wind-down window; the shape also holds at the base (verified by reading the base path — the held arm is base behavior; no base run was executed for this pin).
+5. Scratch left in the worktree: `t124cache/` (created by the suite-par gate itself; the gate's own rule excludes `t[0-9]*cache/*` from the scope delta — scope re-run GREEN after it appeared). Gate scripts live OUTSIDE the worktree at `../gate-scripts/`.
+
+### Open questions (none blocking)
+
+- `lib/tart/subagents/supervisor.rb:191` still carries the comment "queued ask rides the next add_user_message drain" — a doc-truthfulness residue of the pre-I124 busy-parent shape (the ask now delivers at run end like the completion notify). OUTSIDE this lane's fence (named exclusion) — untouched, flagged for the architect only.
+- suite-par runs=1865 is the FINDING value recorded at this seat (base-seat count not re-measured in this run; the gate is count-agnostic).
+
+STATUS: COMPLETE
 
 ## Verdict
 
